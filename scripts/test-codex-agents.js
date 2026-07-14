@@ -4,7 +4,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { validateCodexAgents } = require('./validate-codex-agents');
+const { validateCodexAgents, validateEnvelopes } = require('./validate-codex-agents');
 
 const repoRoot = path.join(__dirname, '..');
 const source = path.join(repoRoot, '.codex');
@@ -75,8 +75,41 @@ withFixture((root) => {
   fs.writeFileSync(newFile, fs.readFileSync(newFile, 'utf8').replace('name = "repo_explorer"', 'name = "repo-explorer"'));
 }, /inventory mismatch|invalid agent name/);
 
+// --- Codex execution-envelope hardening (offline, in-memory clones only) ---
+const evidencePath = path.join(repoRoot, 'docs', 'release-evidence', 'v1.38.0', 'orchestration', 'g0b-smoke.json');
+const g0bEvidence = JSON.parse(fs.readFileSync(evidencePath, 'utf8'));
+
+const envelopeBaseline = validateEnvelopes(g0bEvidence);
+assert(envelopeBaseline.ok, `envelope baseline failed: ${JSON.stringify(envelopeBaseline.codes)} :: ${envelopeBaseline.errors.map((e) => e.message).join(' | ')}`);
+
+function withEnvelope(mutate, expectedCode) {
+  const evidence = JSON.parse(JSON.stringify(g0bEvidence));
+  mutate(evidence);
+  const result = validateEnvelopes(evidence);
+  assert(!result.ok, `envelope mutation unexpectedly passed: expected ${expectedCode}`);
+  assert(
+    result.codes.length === 1 && result.codes[0] === expectedCode,
+    `envelope mutation expected only ${expectedCode} but got ${JSON.stringify(result.codes)}; errors: ${result.errors.map((e) => e.message).join(' | ')}`
+  );
+}
+
+const envelopeMutations = [
+  ['E-ROLE', (e) => { e.roles[0].role_profile_sha256 = 'f'.repeat(64); }],
+  ['E-DEVBIND', (e) => { e.roles[1].developer_instructions_sha256 = '0'.repeat(64); }],
+  ['E-TUPLE', (e) => { e.roles[2].effective_model = `${e.roles[2].effective_model}-drift`; }],
+  ['E-ENVKEY', (e) => { delete e.roles[3].thread_id; }],
+  ['E-RECURSION', (e) => { e.roles[4].nested_thread_count = 1; }],
+  ['E-OVERLAP', (e) => { e.roles[5].max_observed_worker_overlap = 4; }],
+  ['E-TIMEOUT', (e) => { e.roles[6].timed_out = true; }],
+  ['E-GITDRIFT', (e) => { e.roles[7].changed_paths = ['scripts/injected.js']; }],
+  ['E-RAWROLLOUT', (e) => { e.raw_rollouts_tracked = true; }],
+];
+for (const [code, mutate] of envelopeMutations) withEnvelope(mutate, code);
+
 console.log(JSON.stringify({
   ok: true,
   baseline_profiles: baseline.summary.parsed_profiles,
   mutations: 8,
+  envelope_baseline: envelopeBaseline.summary.envelopes,
+  envelope_mutations: envelopeMutations.length,
 }, null, 2));
