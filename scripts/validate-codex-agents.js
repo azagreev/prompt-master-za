@@ -4,6 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const repoRoot = path.join(__dirname, '..');
 
@@ -224,10 +225,186 @@ function validateCodexAgents(root = repoRoot) {
   };
 }
 
-if (require.main === module) {
-  const result = validateCodexAgents();
-  console.log(JSON.stringify(result, null, 2));
-  process.exitCode = result.ok ? 0 : 1;
+const EXPECTED_ENVELOPE_ROLES = [
+  'repo_explorer',
+  'eval_architect',
+  'runtime_author',
+  'test_author',
+  'docs_author',
+  'adversarial_reviewer',
+  'test_runner',
+  'package_checker',
+  'docs_reviewer',
+];
+
+const REQUIRED_ENVELOPE_KEYS = [
+  'transport',
+  'logical_role',
+  'thread_id',
+  'cli_version',
+  'role_profile_sha256',
+  'developer_instructions_sha256',
+  'task_packet_sha256',
+  'requested_model',
+  'effective_model',
+  'requested_effort',
+  'effective_effort',
+  'requested_sandbox',
+  'effective_sandbox',
+  'argv_sha256',
+  'started_at',
+  'ended_at',
+  'exit_code',
+  'timed_out',
+  'timeout_seconds',
+  'sanitized_rollout_projection_sha256',
+  'collaboration_tool_calls',
+  'nested_thread_count',
+  'git_before',
+  'git_after',
+  'changed_paths',
+  'max_observed_worker_overlap',
+  'verdict',
+];
+
+const HEX64 = /^[0-9a-f]{64}$/;
+
+function sha256Hex(buffer) {
+  return crypto.createHash('sha256').update(buffer).digest('hex');
 }
 
-module.exports = { expectedRoles, parseFlatAgentToml, parseProjectConfig, validateCodexAgents };
+// Fail-closed structural/hash validation of the g0b-smoke execution envelopes.
+// Offline only: recomputes the two offline-reproducible digests (raw role-profile
+// file SHA-256 and canonical TOML-decoded developer_instructions SHA-256) and
+// checks structural facts. The raw-rollout and argv digests are NOT recomputable
+// offline; their structural presence is validated but never re-derived here. A
+// worker-set verdict is never trusted for closure; the root attests separately.
+function validateEnvelopes(evidence, root = repoRoot) {
+  const errors = [];
+  const push = (code, envelope, message) => errors.push({ code, envelope, message });
+
+  if (!evidence || typeof evidence !== 'object') {
+    push('E-ENVKEY', '(root)', 'evidence must be an object');
+    return { ok: false, errors, codes: ['E-ENVKEY'], summary: { envelopes: 0, roles: 0, probe: 0 } };
+  }
+
+  if (evidence.raw_rollouts_tracked !== false) {
+    push('E-RAWROLLOUT', '(root)', 'top-level raw_rollouts_tracked must be exactly false');
+  }
+
+  const envelopes = [];
+  if (Array.isArray(evidence.roles)) envelopes.push(...evidence.roles);
+  if (evidence.non_recursion_probe && typeof evidence.non_recursion_probe === 'object') {
+    envelopes.push(evidence.non_recursion_probe);
+  }
+
+  for (const env of envelopes) {
+    if (!env || typeof env !== 'object') {
+      push('E-ENVKEY', '(unknown)', 'envelope must be an object');
+      continue;
+    }
+    const label = typeof env.logical_role === 'string' ? env.logical_role : '(unknown)';
+
+    for (const key of REQUIRED_ENVELOPE_KEYS) {
+      if (!Object.prototype.hasOwnProperty.call(env, key)) {
+        push('E-ENVKEY', label, `missing canonical key ${key}`);
+      }
+    }
+
+    const notApplicable = env.profile_binding === 'not_applicable';
+
+    if (!notApplicable && !(typeof env.role_profile_sha256 === 'string' && HEX64.test(env.role_profile_sha256))) {
+      push('E-NULL', label, 'role_profile_sha256 must be non-null 64-hex unless profile_binding=="not_applicable"');
+    }
+
+    if (!notApplicable) {
+      if (!EXPECTED_ENVELOPE_ROLES.includes(env.logical_role)) {
+        push('E-ROLE', label, `logical_role ${env.logical_role} is not one of the 9 expected roles`);
+      } else {
+        let raw = null;
+        try {
+          raw = fs.readFileSync(path.join(root, '.codex', 'agents', `${env.logical_role}.toml`));
+        } catch (error) {
+          push('E-ROLE', label, `cannot read role profile ${env.logical_role}.toml: ${error.message}`);
+        }
+        if (raw) {
+          const rawHex = sha256Hex(raw);
+          if (rawHex !== env.role_profile_sha256) {
+            push('E-ROLE', label, `role_profile_sha256 mismatch: recomputed ${rawHex} != ${env.role_profile_sha256}`);
+          }
+          let decodedHex = null;
+          try {
+            const parsed = parseFlatAgentToml(raw.toString('utf8'), `${env.logical_role}.toml`);
+            if (typeof parsed.developer_instructions === 'string') {
+              decodedHex = sha256Hex(Buffer.from(parsed.developer_instructions, 'utf8'));
+            } else {
+              push('E-DEVBIND', label, 'profile developer_instructions is not a decodable string');
+            }
+          } catch (error) {
+            push('E-DEVBIND', label, `cannot decode developer_instructions: ${error.message}`);
+          }
+          if (decodedHex !== null && decodedHex !== env.developer_instructions_sha256) {
+            push('E-DEVBIND', label, `developer_instructions_sha256 mismatch: recomputed ${decodedHex} != ${env.developer_instructions_sha256}`);
+          }
+        }
+      }
+    }
+
+    for (const dimension of ['model', 'effort', 'sandbox']) {
+      if (env[`requested_${dimension}`] !== env[`effective_${dimension}`]) {
+        push('E-TUPLE', label, `requested_${dimension} !== effective_${dimension}`);
+      }
+    }
+
+    if (env.verdict === 'PASS' && !(env.timed_out === false && env.exit_code === 0)) {
+      push('E-TIMEOUT', label, 'PASS verdict requires timed_out===false and exit_code===0');
+    }
+
+    if (!(typeof env.max_observed_worker_overlap === 'number' && env.max_observed_worker_overlap <= 3)) {
+      push('E-OVERLAP', label, 'max_observed_worker_overlap must be a number <= 3');
+    }
+
+    if (!(env.collaboration_tool_calls === 0 && env.nested_thread_count === 0)) {
+      push('E-RECURSION', label, 'collaboration_tool_calls and nested_thread_count must both be 0');
+    }
+
+    const before = env.git_before && typeof env.git_before === 'object' ? env.git_before.snapshot_sha256 : undefined;
+    const after = env.git_after && typeof env.git_after === 'object' ? env.git_after.snapshot_sha256 : undefined;
+    if (!(typeof before === 'string' && before === after && Array.isArray(env.changed_paths) && env.changed_paths.length === 0)) {
+      push('E-GITDRIFT', label, 'git_before/git_after snapshot must match with zero changed_paths');
+    }
+  }
+
+  const codes = [...new Set(errors.map((error) => error.code))].sort();
+  return {
+    ok: errors.length === 0,
+    errors,
+    codes,
+    summary: {
+      envelopes: envelopes.length,
+      roles: Array.isArray(evidence.roles) ? evidence.roles.length : 0,
+      probe: evidence.non_recursion_probe ? 1 : 0,
+    },
+  };
+}
+
+if (require.main === module) {
+  const result = validateCodexAgents();
+  const evidencePath = path.join(repoRoot, 'docs', 'release-evidence', 'v1.38.0', 'orchestration', 'g0b-smoke.json');
+  let envelopes;
+  try {
+    envelopes = validateEnvelopes(JSON.parse(fs.readFileSync(evidencePath, 'utf8')));
+  } catch (error) {
+    envelopes = {
+      ok: false,
+      errors: [{ code: 'E-ENVKEY', envelope: '(root)', message: `cannot read g0b-smoke.json: ${error.message}` }],
+      codes: ['E-ENVKEY'],
+      summary: { envelopes: 0, roles: 0, probe: 0 },
+    };
+  }
+  const combined = { ok: result.ok && envelopes.ok, errors: result.errors, summary: result.summary, envelopes };
+  console.log(JSON.stringify(combined, null, 2));
+  process.exitCode = combined.ok ? 0 : 1;
+}
+
+module.exports = { expectedRoles, parseFlatAgentToml, parseProjectConfig, validateCodexAgents, validateEnvelopes };
