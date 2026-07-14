@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "skill-evals/offline-evidence.schema.json",
+  "title": "Offline evidence manifest E (materialized in a later wave)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "freeze_commit",
+    "candidate_commit",
+    "package_digest",
+    "acceptance_status"
+  ],
+  "propertyNames": { "not": { "pattern": "^behavioral_" } },
+  "not": {
+    "anyOf": [
+      { "required": ["claude_output"] },
+      { "required": ["model_comparison"] },
+      { "required": ["token_cost"] }
+    ]
+  },
+  "properties": {
+    "schema_version": { "const": "offline-evidence/v1" },
+    "freeze_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "candidate_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "package_digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "acceptance_status": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^R38-(O0[1-4]|P0[1-3]|R0[1-8]|E0[1-6]|L0[1-3])$" },
+          "status": { "type": "string", "enum": ["pending", "closed_pre_publication"] }
+        }
+      }
+    }
+  }
+}

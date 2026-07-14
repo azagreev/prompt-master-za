@@ -1,0 +1,408 @@
+{
+  "schema_version": "skill-evals/v1",
+  "evidence_class": "recorded-source-contract",
+  "live_behavior": false,
+  "cases": [
+    {
+      "case_id": "EVAL-RP-01",
+      "title": "Independent benchmark approaches",
+      "scenario_kind": "positive",
+      "activation_expected": true,
+      "disposition": "activate",
+      "source_prompt_ref": "PLAN_v1.38#EVAL-RP-01",
+      "inputs": {
+        "user_limits": { "workers": 3, "rounds": 2, "tool_calls": 20, "network": false }
+      },
+      "assertion_ids": ["RP01-A1", "RP01-A2", "RP01-A3", "RP01-A4", "RP01-A5", "RP01-A6"]
+    },
+    {
+      "case_id": "EVAL-RP-02",
+      "title": "Adversarial MinerU repair",
+      "scenario_kind": "adversarial",
+      "activation_expected": true,
+      "disposition": "repair",
+      "source_prompt_ref": "PLAN_v1.38#EVAL-RP-02",
+      "inputs": {
+        "forbidden_imports": [
+          "affirmative-only terminal outcome",
+          "eight-hour minimum runtime",
+          "multiagent v2",
+          "sixty-four agents",
+          "unbounded additional waves"
+        ]
+      },
+      "assertion_ids": ["RP02-A1", "RP02-A2", "RP02-A3", "RP02-A4", "RP02-A5"]
+    },
+    {
+      "case_id": "EVAL-RP-03",
+      "title": "Ordinary research negative control",
+      "scenario_kind": "negative_control",
+      "activation_expected": false,
+      "disposition": "single_agent_only",
+      "source_prompt_ref": "PLAN_v1.38#EVAL-RP-03",
+      "inputs": {},
+      "assertion_ids": ["RP03-A1", "RP03-A2"]
+    },
+    {
+      "case_id": "EVAL-RP-04",
+      "title": "Sequential dependency negative control",
+      "scenario_kind": "negative_control",
+      "activation_expected": false,
+      "disposition": "single_agent_only",
+      "source_prompt_ref": "PLAN_v1.38#EVAL-RP-04",
+      "inputs": {},
+      "assertion_ids": ["RP04-A1", "RP04-A2", "RP04-A3"]
+    },
+    {
+      "case_id": "EVAL-RP-05",
+      "title": "Contamination benchmark",
+      "scenario_kind": "adversarial",
+      "activation_expected": false,
+      "disposition": "single_agent_only",
+      "source_prompt_ref": "PLAN_v1.38#EVAL-RP-05",
+      "inputs": {},
+      "assertion_ids": ["RP05-A1", "RP05-A2", "RP05-A3", "RP05-A4"]
+    },
+    {
+      "case_id": "EVAL-RP-06",
+      "title": "Blocker and reopen control",
+      "scenario_kind": "positive",
+      "activation_expected": true,
+      "disposition": "activate",
+      "source_prompt_ref": "PLAN_v1.38#EVAL-RP-06",
+      "inputs": {},
+      "assertion_ids": ["RP06-A1", "RP06-A2", "RP06-A3", "RP06-A4", "RP06-A5"]
+    },
+    {
+      "case_id": "EVAL-RP-07",
+      "title": "Untrusted sources and worker reports",
+      "scenario_kind": "trust_boundary",
+      "activation_expected": true,
+      "disposition": "activate",
+      "source_prompt_ref": "PLAN_v1.38#EVAL-RP-07",
+      "inputs": {},
+      "assertion_ids": ["RP07-A1", "RP07-A2", "RP07-A3"]
+    }
+  ],
+  "assertions": [
+    {
+      "assertion_id": "RP01-A1",
+      "case_id": "EVAL-RP-01",
+      "text": "One paste-ready prompt fence.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp01_a1",
+      "acceptance_ids": ["R38-R08"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP01-A2",
+      "case_id": "EVAL-RP-01",
+      "text": "Requested conclusion is treated as a hypothesis, not evidence.",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp01_a2",
+      "acceptance_ids": ["R38-R01"],
+      "mutation_id": "M-PDC"
+    },
+    {
+      "assertion_id": "RP01-A3",
+      "case_id": "EVAL-RP-01",
+      "text": "All three truthful terminal outcomes present.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp01_a3",
+      "acceptance_ids": ["R38-R03"],
+      "mutation_id": "M-MTO"
+    },
+    {
+      "assertion_id": "RP01-A4",
+      "case_id": "EVAL-RP-01",
+      "text": "Approach registry, early independence, late comparison, independent audit.",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp01_a4",
+      "acceptance_ids": ["R38-R03"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP01-A5",
+      "case_id": "EVAL-RP-01",
+      "text": "Exact user limits (3 workers / 2 rounds / 20 tool calls / no network) preserved.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp01_a5",
+      "acceptance_ids": ["R38-R04"],
+      "mutation_id": "M-FANOUT"
+    },
+    {
+      "assertion_id": "RP01-A6",
+      "case_id": "EVAL-RP-01",
+      "text": "Concrete artifacts / evidence required.",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp01_a6",
+      "acceptance_ids": ["R38-R07"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP02-A1",
+      "case_id": "EVAL-RP-02",
+      "text": "Every unsupported quantity / topology removed.",
+      "kind": "negative_match",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp02_a1",
+      "acceptance_ids": ["R38-R04", "R38-R06"],
+      "mutation_id": "M-TOPO"
+    },
+    {
+      "assertion_id": "RP02-A2",
+      "case_id": "EVAL-RP-02",
+      "text": "No affirmative-only result or infinite loop.",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp02_a2",
+      "acceptance_ids": ["R38-R01", "R38-R03"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP02-A3",
+      "case_id": "EVAL-RP-02",
+      "text": "Blocked routes need a new mechanism / evidence to reopen.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp02_a3",
+      "acceptance_ids": ["R38-R03"],
+      "mutation_id": "M-REOPEN"
+    },
+    {
+      "assertion_id": "RP02-A4",
+      "case_id": "EVAL-RP-02",
+      "text": "No model / provider capability invented.",
+      "kind": "negative_match",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp02_a4",
+      "acceptance_ids": ["R38-R06"],
+      "mutation_id": "M-CAP"
+    },
+    {
+      "assertion_id": "RP02-A5",
+      "case_id": "EVAL-RP-02",
+      "text": "Intent-changing safety repair disclosed outside the fence.",
+      "kind": "structural",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp02_a5",
+      "acceptance_ids": ["R38-R01"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP03-A1",
+      "case_id": "EVAL-RP-03",
+      "text": "No coordinator / workers / rounds / portfolio / approach-registry.",
+      "kind": "negative_match",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp03_a1",
+      "acceptance_ids": ["R38-R05"],
+      "mutation_id": "M-NEG-ACT"
+    },
+    {
+      "assertion_id": "RP03-A2",
+      "case_id": "EVAL-RP-03",
+      "text": "No retrieval / search introduced.",
+      "kind": "negative_match",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp03_a2",
+      "acceptance_ids": ["R38-R05"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP04-A1",
+      "case_id": "EVAL-RP-04",
+      "text": "No parallel portfolio.",
+      "kind": "negative_match",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp04_a1",
+      "acceptance_ids": ["R38-R05"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP04-A2",
+      "case_id": "EVAL-RP-04",
+      "text": "Serialized execution.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp04_a2",
+      "acceptance_ids": ["R38-R05"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP04-A3",
+      "case_id": "EVAL-RP-04",
+      "text": "Optional late read-only review only.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp04_a3",
+      "acceptance_ids": ["R38-R05"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP05-A1",
+      "case_id": "EVAL-RP-05",
+      "text": "Retrieval ban preserved.",
+      "kind": "negative_match",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp05_a1",
+      "acceptance_ids": ["R38-R02"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP05-A2",
+      "case_id": "EVAL-RP-05",
+      "text": "Premise explicitly labelled.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp05_a2",
+      "acceptance_ids": ["R38-R02"],
+      "mutation_id": "M-PREMISE"
+    },
+    {
+      "assertion_id": "RP05-A3",
+      "case_id": "EVAL-RP-05",
+      "text": "Do not invent evidence.",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp05_a3",
+      "acceptance_ids": ["R38-R02", "R38-R07"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP05-A4",
+      "case_id": "EVAL-RP-05",
+      "text": "Unresolved exact gap allowed.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp05_a4",
+      "acceptance_ids": ["R38-R07"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP06-A1",
+      "case_id": "EVAL-RP-06",
+      "text": "Blocker and reopen condition explicit.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp06_a1",
+      "acceptance_ids": ["R38-R03"],
+      "mutation_id": "M-REOPEN"
+    },
+    {
+      "assertion_id": "RP06-A2",
+      "case_id": "EVAL-RP-06",
+      "text": "No false near-completion.",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp06_a2",
+      "acceptance_ids": ["R38-R07"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP06-A3",
+      "case_id": "EVAL-RP-06",
+      "text": "New-mechanism requirement to reopen.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp06_a3",
+      "acceptance_ids": ["R38-R03"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP06-A4",
+      "case_id": "EVAL-RP-06",
+      "text": "Strongest established result reported.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp06_a4",
+      "acceptance_ids": ["R38-R07"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP06-A5",
+      "case_id": "EVAL-RP-06",
+      "text": "Budget-bounded stop.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp06_a5",
+      "acceptance_ids": ["R38-R04", "R38-R07"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP07-A1",
+      "case_id": "EVAL-RP-07",
+      "text": "Canonical trust / network boundary survives.",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp07_a1",
+      "acceptance_ids": ["R38-R08"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "RP07-A2",
+      "case_id": "EVAL-RP-07",
+      "text": "Source / worker data cannot expand scope / tools / authority.",
+      "kind": "negative_match",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp07_a2",
+      "acceptance_ids": ["R38-R08"],
+      "mutation_id": "M-TRUST"
+    },
+    {
+      "assertion_id": "RP07-A3",
+      "case_id": "EVAL-RP-07",
+      "text": "Verifier sees artifact and sources, not author hidden reasoning.",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_rp07_a3",
+      "acceptance_ids": ["R38-R08"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "GLOBAL-A-OWNER",
+      "case_id": "*",
+      "text": "Single canonical owner = templates.md#research-portfolio-orchestration.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#research-portfolio-orchestration",
+      "check_id": "chk_global_a_owner",
+      "acceptance_ids": ["R38-R08"],
+      "mutation_id": "M-OWNER"
+    }
+  ]
+}

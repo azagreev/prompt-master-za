@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "skill-evals/acceptance-map.schema.json",
+  "title": "Closed-world acceptance-ID map for v1.38",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "closed_world", "acceptance"],
+  "properties": {
+    "schema_version": { "const": "acceptance-map/v1" },
+    "closed_world": { "const": true },
+    "acceptance": {
+      "type": "array",
+      "minItems": 24,
+      "items": { "$ref": "#/definitions/entry" }
+    }
+  },
+  "definitions": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "owner",
+        "closure_phase",
+        "test_ids",
+        "evidence_kind",
+        "evidence_paths",
+        "required_hashes",
+        "assertion_ids"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^R38-(O0[1-4]|P0[1-3]|R0[1-8]|E0[1-6]|L0[1-3])$" },
+        "owner": {
+          "type": "string",
+          "enum": [
+            "root",
+            "repo_explorer",
+            "eval_architect",
+            "runtime_author",
+            "test_author",
+            "adversarial_reviewer",
+            "test_runner",
+            "package_checker",
+            "docs_reviewer"
+          ]
+        },
+        "closure_phase": {
+          "type": "string",
+          "enum": ["G0", "G0B", "G1", "G2A", "G2B", "G3", "G3I", "G4", "G5", "G5F", "G6", "G7", "G8"]
+        },
+        "test_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "evidence_kind": {
+          "type": "string",
+          "enum": [
+            "schema_test",
+            "mutation_test",
+            "integration_test",
+            "e2e_scenario",
+            "envelope_attestation",
+            "provenance_hash",
+            "package_digest",
+            "review_record"
+          ]
+        },
+        "evidence_paths": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "required_hashes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "assertion_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^RP0[1-7]-A[1-9]$|^GLOBAL-A-[A-Z]+$" }
+        }
+      }
+    }
+  }
+}

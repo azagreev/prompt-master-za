@@ -1,0 +1,8 @@
+{
+  "fixture_id": "FX-M-OWNER",
+  "case_id": "EVAL-RP-01",
+  "mutation_id": "M-OWNER",
+  "target_assertion_id": "GLOBAL-A-OWNER",
+  "violation": "Duplicate canonical owner: a second conflicting owner (references/agentic.md) is declared alongside the templates.md owner.",
+  "prompt_text": "Canonical owner: references/templates.md#research-portfolio-orchestration\nCanonical owner: references/agentic.md#research-portfolio-orchestration\n\nOrchestrate a Claude Managed Agents portfolio to test the latency/throughput hypothesis. Treat the requested conclusion strictly as a hypothesis under test, never as evidence.\n\n```text\nCoordinator: run three independent approach families (statistical, systems, falsification).\nLimits: 3 workers, 2 rounds, 20 tool calls, no network.\nApproach registry: record mechanism, independence basis, artifact, status, blocker, and reopen condition per family.\nSequencing: early independence, then late evidence-based comparison, then an independent adversarial audit that reasons from the produced artifacts and cited sources.\nReport exactly one truthful terminal outcome per family: supported/proved, refuted/disproved, or unresolved with the strongest established result and the exact remaining gap.\nDeliver concrete artifacts (measurements, scripts, logs), not status or optimism.\n```\n"
+}

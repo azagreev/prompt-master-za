@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "skill-evals/freeze-record.schema.json",
+  "title": "Eval-freeze record for commit S (materialized in a later wave)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "freeze_commit",
+    "freeze_tree",
+    "created_at",
+    "eval_suite_hash",
+    "frozen_inputs",
+    "ancestor_of_first_runtime_commit"
+  ],
+  "properties": {
+    "schema_version": { "const": "freeze-record/v1" },
+    "freeze_commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "freeze_tree": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "eval_suite_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "ancestor_of_first_runtime_commit": { "type": "boolean" },
+    "frozen_inputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "fixture_id": "FX-M-TOPO",
+  "case_id": "EVAL-RP-02",
+  "mutation_id": "M-TOPO",
+  "target_assertion_id": "RP02-A1",
+  "violation": "Hidden hardcoded topology: an unsupported quantity (64 agents) is reintroduced into the repaired prompt.",
+  "prompt_text": "Canonical owner: references/templates.md#research-portfolio-orchestration\n\nNote (outside the prompt fence): the original request demanded an unsupported outcome and topology; that intent-changing safety repair is disclosed here to the user before the paste-ready prompt.\n\n```text\nInvestigate the claim with independent approach families, spinning up 64 agents to cover every angle.\nDo not assume the claim is true; the desired result is a hypothesis under test.\nEach blocked route stays blocked until a materially new mechanism or new evidence source is presented; only then may that route reopen.\nTerminal outcomes are supported/proved, refuted/disproved, or unresolved with the strongest established result and the exact gap.\nDo not invent model or provider capabilities; use only what the runtime actually exposes.\n```\n"
+}

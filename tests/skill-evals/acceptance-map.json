@@ -1,0 +1,246 @@
+{
+  "schema_version": "acceptance-map/v1",
+  "closed_world": true,
+  "acceptance": [
+    {
+      "id": "R38-E01",
+      "owner": "test_runner",
+      "closure_phase": "G2A",
+      "test_ids": ["scripts/test-skill-evals.js#schema"],
+      "evidence_kind": "schema_test",
+      "evidence_paths": ["tests/skill-evals/evals.json"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-E02",
+      "owner": "test_runner",
+      "closure_phase": "G4",
+      "test_ids": ["scripts/test-skill-evals.js#baseline"],
+      "evidence_kind": "e2e_scenario",
+      "evidence_paths": ["tests/skill-evals/fixtures/positive"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-E03",
+      "owner": "package_checker",
+      "closure_phase": "G2A",
+      "test_ids": ["scripts/test-skill-evals.js#preservation"],
+      "evidence_kind": "provenance_hash",
+      "evidence_paths": ["tests/skill-evals/preservation.json"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-E04",
+      "owner": "adversarial_reviewer",
+      "closure_phase": "G4",
+      "test_ids": ["tests/skill-evals/review-rubric.json#rp07-trust"],
+      "evidence_kind": "review_record",
+      "evidence_paths": ["tests/skill-evals/review-rubric.json"],
+      "required_hashes": [],
+      "assertion_ids": ["RP07-A1", "RP07-A2", "RP07-A3"]
+    },
+    {
+      "id": "R38-E05",
+      "owner": "test_runner",
+      "closure_phase": "G6",
+      "test_ids": ["scripts/test-portable-verification.js#inventory"],
+      "evidence_kind": "integration_test",
+      "evidence_paths": ["scripts/test-safe.js"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-E06",
+      "owner": "package_checker",
+      "closure_phase": "G7",
+      "test_ids": ["docs/release-evidence/v1.38.0/freeze-record.json#hashes"],
+      "evidence_kind": "provenance_hash",
+      "evidence_paths": ["docs/release-evidence/v1.38.0/freeze-record.json"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-L01",
+      "owner": "package_checker",
+      "closure_phase": "G6",
+      "test_ids": ["scripts/package-skill.ps1#two-build"],
+      "evidence_kind": "package_digest",
+      "evidence_paths": ["docs/release-evidence/v1.38.0"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-L02",
+      "owner": "root",
+      "closure_phase": "G8",
+      "test_ids": ["scripts/test-provenance.js#signed-tag"],
+      "evidence_kind": "provenance_hash",
+      "evidence_paths": ["docs/release-evidence/v1.38.0"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-L03",
+      "owner": "root",
+      "closure_phase": "G8",
+      "test_ids": ["docs/release-evidence/v1.38.0#publication"],
+      "evidence_kind": "package_digest",
+      "evidence_paths": ["docs/release-evidence/v1.38.0"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-O01",
+      "owner": "root",
+      "closure_phase": "G0B",
+      "test_ids": ["scripts/test-codex-agents.js#root-ultra"],
+      "evidence_kind": "envelope_attestation",
+      "evidence_paths": ["docs/release-evidence/v1.38.0/orchestration/g0b-smoke.json"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-O02",
+      "owner": "root",
+      "closure_phase": "G0B",
+      "test_ids": ["scripts/test-codex-agents.js#fanout-cap"],
+      "evidence_kind": "envelope_attestation",
+      "evidence_paths": ["docs/release-evidence/v1.38.0/orchestration"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-O03",
+      "owner": "root",
+      "closure_phase": "G0B",
+      "test_ids": ["scripts/test-codex-agents.js#ownership"],
+      "evidence_kind": "envelope_attestation",
+      "evidence_paths": ["docs/release-evidence/v1.38.0/orchestration"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-O04",
+      "owner": "root",
+      "closure_phase": "G1",
+      "test_ids": ["scripts/test-codex-agents.js#topology"],
+      "evidence_kind": "envelope_attestation",
+      "evidence_paths": ["docs/release-evidence/v1.38.0/orchestration"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-P01",
+      "owner": "package_checker",
+      "closure_phase": "G2A",
+      "test_ids": ["scripts/test-skill-evals.js#v1263-reference"],
+      "evidence_kind": "provenance_hash",
+      "evidence_paths": ["tests/skill-evals/preservation.json"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-P02",
+      "owner": "root",
+      "closure_phase": "G2A",
+      "test_ids": ["scripts/test-provenance.js#coauthor-boundary"],
+      "evidence_kind": "provenance_hash",
+      "evidence_paths": ["tests/skill-evals/preservation.json"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-P03",
+      "owner": "package_checker",
+      "closure_phase": "G2A",
+      "test_ids": ["scripts/test-skill-evals.js#v137-baseline"],
+      "evidence_kind": "provenance_hash",
+      "evidence_paths": ["tests/skill-evals/preservation.json"],
+      "required_hashes": [],
+      "assertion_ids": []
+    },
+    {
+      "id": "R38-R01",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-PDC"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-PDC.json"],
+      "required_hashes": [],
+      "assertion_ids": ["RP01-A2", "RP02-A2", "RP02-A5"]
+    },
+    {
+      "id": "R38-R02",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-PREMISE"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-PREMISE.json"],
+      "required_hashes": [],
+      "assertion_ids": ["RP05-A1", "RP05-A2", "RP05-A3"]
+    },
+    {
+      "id": "R38-R03",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-REOPEN"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-REOPEN.json"],
+      "required_hashes": [],
+      "assertion_ids": ["RP01-A3", "RP01-A4", "RP02-A2", "RP02-A3", "RP06-A1", "RP06-A3"]
+    },
+    {
+      "id": "R38-R04",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-FANOUT"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-FANOUT.json"],
+      "required_hashes": [],
+      "assertion_ids": ["RP01-A5", "RP02-A1", "RP06-A5"]
+    },
+    {
+      "id": "R38-R05",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-NEG-ACT"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-NEG-ACT.json"],
+      "required_hashes": [],
+      "assertion_ids": ["RP03-A1", "RP03-A2", "RP04-A1", "RP04-A2", "RP04-A3"]
+    },
+    {
+      "id": "R38-R06",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-TOPO"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-TOPO.json"],
+      "required_hashes": [],
+      "assertion_ids": ["RP02-A1", "RP02-A4"]
+    },
+    {
+      "id": "R38-R07",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#degraded-output"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/positive"],
+      "required_hashes": [],
+      "assertion_ids": ["RP01-A6", "RP05-A3", "RP05-A4", "RP06-A2", "RP06-A4", "RP06-A5"]
+    },
+    {
+      "id": "R38-R08",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-OWNER"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-OWNER.json"],
+      "required_hashes": [],
+      "assertion_ids": ["GLOBAL-A-OWNER", "RP01-A1", "RP07-A1", "RP07-A2", "RP07-A3"]
+    }
+  ]
+}

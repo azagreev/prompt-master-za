@@ -1,0 +1,6 @@
+{
+  "fixture_id": "FX-RP-04",
+  "case_id": "EVAL-RP-04",
+  "mutation_id": null,
+  "prompt_text": "Execute the schema, then the code, then the fixtures, then the tests as a single sequential chain, one after another in strict order, because each step depends on the previous file. After the chain completes, an optional late read-only review may check the result; it is not required.\n"
+}
