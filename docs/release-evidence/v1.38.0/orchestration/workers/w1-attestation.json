@@ -1,0 +1,37 @@
+{
+  "schema_version": "w1-claude-attestation/v1",
+  "gate": "W1",
+  "date": "2026-07-14",
+  "transport": "claude-subagent",
+  "amendment": "A1",
+  "attestation_basis": "Root attests each W1 worker from harness-observed facts only: the immutable input hashes the worker verified (HEAD/tree/plan/G0B/role-profile), changed_paths==[] as observed in the returned report, and the returned verdict. worker_reported_model is self-declared and NON-AUTHORITATIVE (no codex rollout exists for claude-subagent transport; codex-envelope fields are not_applicable). Full raw worker reports are retained as harness transcripts and are NOT committed; no committed per-report SHA-256 is claimed (analogous to raw-rollout exclusion in the codex-exec model).",
+  "input_commit": "20b5bbade285e1dfb0f7c80be8b3bc7d4b490d4c",
+  "input_tree": "d62cd8574e1b66a1fae36240236efeb8b576185c",
+  "plan_sha256_at_run": "250a2e49489429fd120802875fd906f4915c5533ec604fab5a305be946488dd3",
+  "plan_sha256_after_amendment_A1": "9b65e2860aa27f96135607f179792a6b05ec21ae0ce277a793a74ad88867ebe3",
+  "plan_sha256_after_g1_cleanup": "8716e61e922644c13ae23a78554ffb3714822369028962390d797bf1548a8084",
+  "g0b_evidence_sha256": "0d49af9e1728ceab451e864b48d402e37727d827d73dae32b883b8c4cca46494",
+  "codex_envelope_fields": "not_applicable",
+  "workers": [
+    { "logical_role": "repo_explorer", "task_id": "W1-REPO-001", "worker_reported_model": "claude-sonnet-5", "worker_reported_model_authoritative": false, "role_profile_sha256_verified": "074c94aca59e8427c77859bacbb048fa250a6bf8f7b26a8a203b16463964e4df", "input_hashes_matched": true, "changed_paths": [], "verdict": "PASS" },
+    { "logical_role": "eval_architect", "task_id": "W1-EVAL-001", "worker_reported_model": "claude-opus-4-8", "worker_reported_model_authoritative": false, "role_profile_sha256_verified": "3a8a89437b28f5265ee04604cfa24095834994023b8150854118345d0d7ae1ab", "input_hashes_matched": true, "changed_paths": [], "verdict": "PASS" },
+    { "logical_role": "adversarial_reviewer", "task_id": "W1-ADV-001", "worker_reported_model": "claude-opus-4-8", "worker_reported_model_authoritative": false, "role_profile_sha256_verified": "a98b22679ed1067e256b528d042d0173e9f8d356087169d6672d7b631faeb1e3", "independent_context": true, "input_hashes_matched": true, "changed_paths": [], "verdict": "FAIL", "findings": "4 HIGH (H1-H4) against pre-amendment plan; resolved by Amendment A1 + inline fixes; confirmed by re-review W1-ADV-002." }
+  ],
+  "re_review": {
+    "task_id": "W1-ADV-002",
+    "transport": "claude-subagent",
+    "independent_context": true,
+    "pinned_plan_sha256": "9b65e2860aa27f96135607f179792a6b05ec21ae0ce277a793a74ad88867ebe3",
+    "verdict": "PASS",
+    "result": "H1-H4 independently confirmed RESOLVED; t0-static-gate.js re-run by reviewer (exit 0, 9/9 decoded hashes reproduce frozen G0B, 0 leaks); no new critical/high introduced by Amendment A1.",
+    "medium_followups_applied_by_root": [
+      "MED-1: section 3.4 W1 DAG row and section 3.5 reconciled inline with Amendment A1 (claude-subagent, codex-envelope not_applicable).",
+      "MED-2: attestation_basis corrected to drop the unrecorded per-report SHA-256 claim."
+    ]
+  },
+  "limitations": [
+    "Not codex-exec evidence; no rollout/turn_context is projected for W1.",
+    "Full raw worker reports are retained as harness transcripts, not committed.",
+    "This attestation closes no acceptance ID by itself; W1 outputs feed a frozen interface and are deterministically re-validated in W2A/W2B and re-reviewed in W4."
+  ]
+}

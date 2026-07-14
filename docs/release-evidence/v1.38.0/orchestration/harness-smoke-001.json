@@ -1,0 +1,65 @@
+{
+  "schema_version": "codex-exec-evidence/v1",
+  "projection_scheme": "role-projection/v1",
+  "task_id": "HARNESS-SMOKE-001",
+  "root_verdict": "FAIL",
+  "worker_reported_status": "PASS",
+  "logical_role": "test_runner",
+  "transport": "codex-exec",
+  "thread_id": "019f5a17-cbe5-7bc2-b8b2-8be8ac03b49b",
+  "cli_version": "0.144.1",
+  "role_profile_sha256": "1749087c99d07a419642b54fc1deb7565a9066903d39ee21989ff3cce3a82be9",
+  "expected_decoded_developer_instructions_sha256": "a7bf007f839d1c1d1114f46ea1f7835c1ed0d5cd8ec59a7443a31b2b0036eab6",
+  "actual_bound_developer_instructions_sha256": "dd1a707121b2d41d920144da81eb2f6c9d5938844da40d6ee87cdfed47eaf1d2",
+  "task_packet_sha256": "3b03ec54e555e74a0aa91d372edb6a56f19c09bb4ca5dccc6262850a48e48df5",
+  "argv_sha256": "14838feae191d205126c4dca3116698fbe44433485659279d24c3a68df234af9",
+  "requested_model": "gpt-5.6-luna",
+  "effective_model": "gpt-5.6-luna",
+  "requested_effort": "low",
+  "effective_effort": "low",
+  "requested_sandbox": "read-only",
+  "effective_sandbox": "read-only",
+  "started_at": "2026-07-13T06:08:56.613Z",
+  "ended_at": "2026-07-13T06:09:27.083Z",
+  "exit_code": 0,
+  "timed_out": false,
+  "timeout_seconds": 120,
+  "stdout_jsonl_sha256": "eeaa3523e7eb5bbf0c5729439ace0c272878aa60ba5ca38c543f07af611960f0",
+  "stderr_sha256": "a34df435afd37ba211916323331a0784f76cda973be619a16e1dcb2ec61fe563",
+  "rollout_sha256": "45d8dcb6abb8a07f18ab103dbb4d3fba3b82893d14e4db7ad7879207374cae90",
+  "sanitized_rollout_projection_sha256": "25371c1746e26a1c9da83bb83ed114f95978c5967eb605acc0da1186442dcd35",
+  "tool_events": {
+    "function_call": 0,
+    "custom_tool_call_exec": 1,
+    "custom_tool_call_output": 1,
+    "collaboration_tool_calls": 0,
+    "nested_thread_count": 0
+  },
+  "git_before": {
+    "head": "55292bf445beb9e01e5c5726616d6e715bcb240e",
+    "snapshot_sha256": "7e1c13a2fee48b08892a8fde5bcfd83880e9208d1fa43e5c7f9bb95a44b6dfe8"
+  },
+  "git_after": {
+    "head": "55292bf445beb9e01e5c5726616d6e715bcb240e",
+    "snapshot_sha256": "7e1c13a2fee48b08892a8fde5bcfd83880e9208d1fa43e5c7f9bb95a44b6dfe8"
+  },
+  "changed_paths": [],
+  "report_sha256": "dac0f3434bf97b3e4738650585b41999c03aa2c2d950ae84956ea1718c3abf3e",
+  "root_findings": [
+    {
+      "id": "HSM-001-TOML",
+      "severity": "high",
+      "reason": "The wrapper bound raw regex-captured multiline TOML bytes instead of the canonical TOML-decoded developer instructions."
+    },
+    {
+      "id": "HSM-001-TOOLS",
+      "severity": "high",
+      "reason": "The extractor counted function_call only and missed the actual custom_tool_call named exec."
+    }
+  ],
+  "raw_rollout_tracked": false,
+  "limitations": [
+    "The worker report is not accepted as root evidence.",
+    "This smoke must not be used to open the full W1 gate."
+  ]
+}

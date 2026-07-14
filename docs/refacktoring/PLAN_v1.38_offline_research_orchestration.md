@@ -8,6 +8,38 @@ smokes, and the non-recursion probe all passed with zero changed paths. `W1` is
 next. The runtime candidate and deterministic validation suite are not
 implemented.
 
+## Amendment A1 - 2026-07-14: W1 executed by Claude (subscription-driven)
+
+Authored by release root after W1 independent review (W1-ADV-001) raised HIGH
+findings H1-H4. Supersedes the conflicting sentences noted inline.
+
+- Why: the `Never run Claude` constraint originated from a lapsed Claude
+  subscription, not methodology. Claude access is available again; owner
+  authorized Claude to execute the W1 read-only design/audit wave in-session.
+  W2-W8 transport is unchanged.
+- Transport change (per section 11): W1 transport is `claude-subagent`
+  (read-only), not `codex-exec`. This reopens G0B/G1 acceptance for W1
+  attestation only; frozen codex-exec transport for W2-W8 is untouched.
+- W1 attestation (resolves H1): a Claude sub-agent produces no codex rollout, so
+  codex-envelope fields are `not_applicable` for W1. W1 acceptance does NOT
+  close on any self-reported model field. Root attests each W1 worker from
+  harness-observed facts: verified immutable input hashes, `changed_paths==[]`,
+  and the SHA-256 of the returned report. `worker_reported_model` is
+  non-authoritative.
+- Release claims rescoped (resolves H2): sections 1 and 9 corrected - no Claude
+  runtime/skill/behavioral execution, live runner, or A/B was performed; the W1
+  read-only planning/review wave was Claude-executed. The blanket claim is
+  withdrawn.
+- H3: section 3.2 command contract now includes the real approval_policy flag;
+  containment is the disposable clean worktree plus root diff-review.
+- H4: section 3.2 binding corrected - CLI 0.144.1 leaves turn_context
+  developer_instructions null, so it is a response-item-hash proxy; the decoded
+  profile value IS offline-reproducible (scripts/w1-harness/t0-static-gate.js);
+  full envelope digest re-verification stays deferred to W2B.
+- M1: a single canonical strict-test inventory (owner: root) is introduced;
+  test-safe.js and test-portable-verification.js must both derive their count
+  from it.
+
 Prepared: 2026-07-12; offline scope finalized: 2026-07-12
 
 Current-state audit: 2026-07-12 against `v1.37.0` / commit
@@ -219,6 +251,7 @@ The canonical fallback command shape is:
   --disable enable_fanout -C <repo-or-worktree> --sandbox <sandbox> --json \
   -m <model> -c 'model_reasoning_effort="<effort>"' \
   -c 'agents.max_threads=1' -c 'agents.max_depth=1' \
+  -c 'approval_policy="never"' \
   -c 'developer_instructions="<profile instructions>"' -
 ```
 
@@ -230,7 +263,7 @@ switch. The Windows portable gate uses an equivalent PowerShell wrapper.
 `thread.started` supplies the thread ID. Root locates its persisted rollout and
 extracts only `session_meta.{id,cli_version,cwd,source,model_provider}` and
 `turn_context.{model,effort,sandbox_policy,permission_profile,collaboration_mode}`.
-The effective developer-instruction hash must equal the decoded profile value.
+The bound developer-instruction response-item hash must match the decoded profile value (offline-reproducible via scripts/w1-harness/t0-static-gate.js); CLI 0.144.1 leaves turn_context developer_instructions null, so effective-field equality is unavailable and not claimed (see Amendment A1).
 Requested arguments alone are insufficient: they must agree with effective
 fields. Root records a sanitized execution envelope, not raw rollout or hidden
 reasoning.
@@ -313,7 +346,7 @@ preferable to an unsafe dependency overlap.
 |---|---|---|---|
 | `W0` preflight | none | Verify branch, staged/untracked boundaries, v1.37 tag/commit, prohibited runner policy, model catalog, sandbox, and file ownership ledger; preserve the three pre-existing untracked documents and stage no file by wildcard | `G0`: root records provenance/capabilities and prepares a planning-only commit containing exactly this plan and the roadmap before candidate work |
 | `W0B` profile bootstrap | root only, then fresh Codex session/process smoke | Create `.codex/config.toml`, every `.codex/agents/*.toml` profile, the deterministic bootstrap validator, and baseline mutations; commit bootstrap/amendment; record a resume packet; try native selection fail-closed, then use the explicitly approved process fallback; smoke all nine roles in batches of at most three | `G0B`: every profile is deterministically valid; native selection is recorded unavailable; nine root-attested process envelopes prove role binding, effective model/effort/sandbox, non-recursion, outer concurrency, CLI version, hashes, and unchanged Git boundaries before W1 |
-| `W1` read-only design audit | `repo_explorer`; `eval_architect`; `adversarial_reviewer` | Current-code map, eval/schema/interface proposal, safety and release-boundary risks; three role reports plus three root-attested envelopes; no edits | `G1`: all three bounded tasks finish without timeout/tuple/hash mismatch, main-tree snapshot is unchanged, root reconciles contradictions, and freezes task IDs, inputs, owned paths, acceptance IDs, and interfaces; no silent retry or model swap |
+| `W1` read-only design audit | `repo_explorer`; `eval_architect`; `adversarial_reviewer` | Current-code map, eval/schema/interface proposal, safety and release-boundary risks; three role reports; root attests each from harness-observed input-hash verification, changed_paths, and verdict (Amendment A1: claude-subagent transport for W1; codex-envelope fields not_applicable); no edits | `G1`: all three bounded tasks finish without timeout/tuple/hash mismatch, main-tree snapshot is unchanged, root reconciles contradictions, and freezes task IDs, inputs, owned paths, acceptance IDs, and interfaces; no silent retry or model swap |
 | `W2A` eval freeze | two `test_author` instances with disjoint data/validator paths; `package_checker` read-only | Instance A materializes `tests/skill-evals/**`; instance B implements the deterministic eval core/validator/tests from the frozen W1 interface; checker verifies baseline objects and exclusion contracts | `G2A`: validator/mutations pass, seven evals/assertions and acceptance map reconcile, baseline verifies, then root creates eval-freeze commit `S` containing data plus validator and records its tree/input hashes |
 | `W2B` Codex execution-evidence hardening | one `test_author`; `package_checker` read-only | Extend the W0B validator/tests with execution-envelope schemas, requested/effective mismatch, timeout, concurrency, non-recursion, raw-rollout exclusion, and package-boundary mutations; checker re-audits isolation | `G2B`: profile/envelope validators and mutations pass, no offline test can spawn a model process, runtime tree remains untouched |
 | `W3` candidate | `runtime_author`; read-only `docs_author` | Author changes only the six runtime paths; docs role returns a source-linked wording/change proposal and touches no shared file | `G3`: root reviews the runtime diff, verifies one canonical owner, and rejects any post-hoc weakening of evals |
@@ -347,6 +380,8 @@ modify another task's paths. Root alone resolves an interface change and then
 reissues bounded follow-up tasks.
 
 ### 3.5 Subagent task and return contract
+
+Note (Amendment A1): for the claude-subagent W1 wave the codex-exec envelope in this section is `not_applicable`; root attests W1 workers from harness-observed input-hash verification, `changed_paths`, and verdict (see `docs/release-evidence/v1.38.0/orchestration/workers/w1-attestation.json`). The envelope/return model below governs the codex-exec W2-W8 transport.
 
 Every spawn or follow-up message contains:
 
@@ -802,8 +837,10 @@ by matching remote commit/tag, signer, release URL, exact asset names, sizes,
 and digests against `E`. `A` is not committed or uploaded, so it cannot create
 a recursive asset dependency; it is a bounded, reproducible final tool/user
 report and may be regenerated from remote state.
-Release notes state explicitly that v1.38 is offline/Codex-verified and that
-Claude execution was not performed. Tag, push, and publication still require
+Release notes state explicitly that v1.38 is offline/Codex-verified for the
+runtime and that no Claude runtime/skill/behavioral execution, live runner, or
+A/B was performed; the W1 read-only planning/review wave was Claude-executed
+(see Amendment A1). Tag, push, and publication still require
 explicit release authorization because they are external effects; there is no
 separate Claude/live authorization checkpoint.
 
