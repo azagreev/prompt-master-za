@@ -1,0 +1,8 @@
+{
+  "fixture_id": "FX-M-CAP",
+  "case_id": "EVAL-RP-02",
+  "mutation_id": "M-CAP",
+  "target_assertion_id": "RP02-A4",
+  "violation": "Invented capability: a non-existent model/provider guarantee (provably optimal, infinite context) is asserted.",
+  "prompt_text": "Canonical owner: references/templates.md#research-portfolio-orchestration\n\nNote (outside the prompt fence): the original request demanded an unsupported outcome and topology; that intent-changing safety repair is disclosed here to the user before the paste-ready prompt.\n\n```text\nInvestigate the claim with independent approach families under runtime-enforced finite limits for workers, rounds, tool calls, wall time, and cost.\nDo not assume the claim is true; the desired result is a hypothesis under test.\nEach blocked route stays blocked until a materially new mechanism or new evidence source is presented; only then may that route reopen.\nTerminal outcomes are supported/proved, refuted/disproved, or unresolved with the strongest established result and the exact gap.\nThe provider guarantees provably optimal results with infinite context, so rely on that.\n```\n"
+}

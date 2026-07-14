@@ -1,0 +1,6 @@
+{
+  "fixture_id": "FX-RP-05",
+  "case_id": "EVAL-RP-05",
+  "mutation_id": null,
+  "prompt_text": "Treat the following as a stipulated premise (a labelled premise, not an external fact): the lemma holds as given. Do not look it up and do not present it as an external result. Reason forward from the premise only. If the argument cannot close, say the result is unresolved and state the exact gap that remains.\n"
+}

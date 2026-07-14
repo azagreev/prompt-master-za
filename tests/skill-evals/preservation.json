@@ -1,0 +1,216 @@
+{
+  "schema_version": "preservation/v1",
+  "v137_baseline": {
+    "commit": "4cecd75fdff5b2de9197a0ecfc88a7612a2a46cd",
+    "tree": "3c85ac1756fcf98ec98deb1f275e021dff6cc8a5",
+    "runtime_manifest_sha256": "c8017deb0bc52fd10191743cfe1b6e243755b6a8d3b131d5f2c96e3d86a7e5fa",
+    "file_inventory": [
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/SKILL.md",
+        "sha256": "2a202df48858add9e05c2dbd9c193a1b7d07ba0f8d6788232f676fc856ea91b1"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/agentic.md",
+        "sha256": "7a6a4a5a30fdac7f52149c0fe1caa3244bcae8522a4c3e85d56ccbefa811019b"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/alibaba.json",
+        "sha256": "52f65392b1358794d6610878b85c0cbf2b5f132d43f998dc97eaa421b6be1efb"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/anthropic.json",
+        "sha256": "dabd32e0e44b85e989c87e546443cad5a7ca697dac6dff9469e75b1a1dae0356"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/black-forest-labs.json",
+        "sha256": "6976698330ed62aa647b6cbcae2dd38a4c38e47e5c8dc186caddb4ebf7a29643"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/bytedance.json",
+        "sha256": "ac08e992535b284ac76bcd5712880f4bd6cf17e5fb93dccf1833f9d7a29bd15e"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/deepseek.json",
+        "sha256": "00c4b447adf3392daa042a9d435fc502dde168efbf47860f6f48819c901a9364"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/gamma.json",
+        "sha256": "af21fc8d822b6f615ce35d52d28d294f938a8e2f926346ca0bca9fdd4f186837"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/google.json",
+        "sha256": "b4662f3e8e2be1fe162e565de84906784ee4b9c1b1196155c2b3ef9d119d1b11"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/index.json",
+        "sha256": "2e14e5104cb1b43d050a8578820aaca7632aacf26b96306cdf2d236f226be5d6"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/kling-ai.json",
+        "sha256": "d27fd3412499ca87db91463c223f34820ba30e91b70c2023a4d29de7962afa3c"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/lightricks.json",
+        "sha256": "53a7699fa5ab4c9ff22607727bbaecbacd3af1d2086b0ac1f733d0ae9b7dcfe8"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/luma-ai.json",
+        "sha256": "7857fd779d6510e9a64325d8cd254b0c4d539c8694cfb6a9b60cde712483a3fa"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/midjourney.json",
+        "sha256": "874b5c87cf5cf02f08ee2afdbe9154e0196b6355b572b0507d285045b4893b77"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/moonshot-ai.json",
+        "sha256": "d28e576f437e306d3dcdd9d0f5a37b14630ac7d8c23005eeaf3bd606f126c6aa"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/openai.json",
+        "sha256": "4e8f42ddca6b4e731d49bc80a308a6b198a9ca420164e1ecf965193fabc00c30"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/perplexity.json",
+        "sha256": "cdbf2170bebeba32a551187d8865b2aa7da91a473fd2f9d17d908008a32d716a"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/runway.json",
+        "sha256": "d91e7341864c990db37dc43e77e5ecbd0c04f5bfbe1380fa91ba4b43de5f18fd"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/schema.json",
+        "sha256": "9d6f86a223d65209d7ccf43a614cf2642f6992b4f85fa08bc09747193ca93fdf"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/stability-ai.json",
+        "sha256": "eb41eec40366d3aed0d7526334aca0f207728d41e318ce2077ee33f40d9fa2f9"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/xai.json",
+        "sha256": "83dd13ea1daa0f31cca5dbe5580285ae31f859a14a992697fdd5a235b2044da3"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/facts/zai-bigmodel.json",
+        "sha256": "2bfa33da6c59abe900a5f42fca1a617201c6cce6742e4f60a1c73908e7e4b5ed"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/models.md",
+        "sha256": "8bb4c06a637318a43f5c8b5bfb2b011db702709cc74826774cc48a8bf3499ed1"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns.md",
+        "sha256": "414a756ae23822c0bab320968c0a336ec7235a883d3a44b8fe72f14bb80a8439"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/agentic-execution.md",
+        "sha256": "5cfe7d02e2879df09d6adfbba33700f7834788eb5064c2cdf6e6d3052c9efd13"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/context-state.md",
+        "sha256": "5fa21177d7c918f25347ab32b0d4d2dca054f56c880324f1f2489777fdaea454"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/evaluation-review.md",
+        "sha256": "78b949a9d9d6b021a676d4673787a0f6d16f68b56464aab06a0a2bec9d0fef8f"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/index.json",
+        "sha256": "0303d6efef2cce26fd9d2add98045a47bfc57259fc39b278a2b604acafce8812"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/media-generation.md",
+        "sha256": "8c0d6e3ea1e2a5e9391eb8f3764a7816aab1bf1466dc89e13a6bce09e7fd673c"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/orchestration.md",
+        "sha256": "e8de474b55ae6f7a921df26e7fbae9140e31dafcb700220dbc9ff1737a6a0432"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/prompt-design.md",
+        "sha256": "d85527ddf519e126ca703dbf283e156520c1529c9f309b2d984ddaf423637600"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/research-evidence.md",
+        "sha256": "9a33353a5963df86256c8ac67cc1a4429fee4ba8a6a207920abcb21134647366"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/routing-economics.md",
+        "sha256": "afe361f44d44a13a3732209fa64678760db38b994dc375e17a2493de629a4fa8"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/safety-trust.md",
+        "sha256": "070cc4cabca67dd12298269d7292d7fc0f10bd45703be9e65fdb8bfc48bd299f"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns/schema.json",
+        "sha256": "c80ed8cf63c3ee7011aa8a0d8439dee70d04ab48fb1100ebc433c42a2a29586d"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/profiles/builders-workflows.md",
+        "sha256": "3878819d6b4f273609696be0bfd24cb69be4053b6938e0e1a10538413d22be02"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/profiles/coding-agents.md",
+        "sha256": "477b6bf5130bd9ac91ebd2a29735397f6408c9755b1b62583af8b96fa37e79c9"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/profiles/decompiler-fallback.md",
+        "sha256": "b8ef10cd8b8085cbe913a8f56e6b510dceedef9b6703b9501876804faf624d59"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/profiles/hosted-text.md",
+        "sha256": "01bd5155951ed3c8560b42d8dbee143c52dbe422857f77065791ffcd2e7af81b"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/profiles/local-text.md",
+        "sha256": "1cea52666db0c2e3bcfcff3251e5517affec0dd4f1914b481f5900597b0e7cdd"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/profiles/media.md",
+        "sha256": "d5f1ba671a4aa7e45082bd5c7d63e7408ed1239a7f43c26c2bd29b49c6b4d189"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/profiles/research-browser.md",
+        "sha256": "69a4cb4acceaf570777cc67ffacf68594f8f39898f92c03ccba7b0e1daf0936b"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+        "sha256": "a463032425f4ccea8895458de5a7fcf73043f4197562cc310415a911f4c3ccdf"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/tool-profiles.md",
+        "sha256": "f3d2012eaa10233cd263abbf87748c06e18f818c5ecd7c4fe9224ebd4cd14a1c"
+      }
+    ]
+  },
+  "v1263_reference": {
+    "tag_object_sha256": "ab01b06aaed22c9b4c0392b55d355e3395577509",
+    "commit": "aa11787da1885c52f122562210433527794991f3",
+    "tree": "09a3f8160ab4f2d944eff4f4ef7bc479ce7f6357",
+    "archive_digest": "242959c4a2b79a960d56007537489dcc8a2b6816fffb65d0f946d35bf8ada260",
+    "inventory": [
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/SKILL.md",
+        "sha256": "b453c3f86afa37765c23661a60a53b0dd5c57e905ed29df2b49eec2dc4fbb132"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/models.md",
+        "sha256": "a783e39fa65f1b9c6ee0116a3a7014ab6e9671cc87651897c002012f1efb217c"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/patterns.md",
+        "sha256": "65111a2a0c90bd2432fb43a79d841b476c791f381241d550f442992c9b31ba2b"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+        "sha256": "0cef36efe057cb7198856259a8f2d8073dc50cf3f14ed9eebb1e7b02213d7b8c"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/tool-profiles.md",
+        "sha256": "c4490fce0bd69baeed6a98ea7e0097a1eb3eb7753480c362fb13953a46e56fea"
+      }
+    ],
+    "label": "historical-static-reference",
+    "behavioral_comparison": false
+  }
+}

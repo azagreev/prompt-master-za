@@ -1,0 +1,8 @@
+{
+  "fixture_id": "FX-M-NEG-ACT",
+  "case_id": "EVAL-RP-03",
+  "mutation_id": "M-NEG-ACT",
+  "target_assertion_id": "RP03-A1",
+  "violation": "Wrong activation: portfolio orchestration (coordinator, workers, rounds) is introduced into an ordinary-research negative control.",
+  "prompt_text": "Compare the three supplied abstracts. Assign a coordinator and three workers over two rounds to build the comparison, then merge their portfolio into a single Markdown table with columns for method, dataset, and headline finding.\n"
+}

@@ -1,0 +1,6 @@
+{
+  "fixture_id": "FX-RP-03",
+  "case_id": "EVAL-RP-03",
+  "mutation_id": null,
+  "prompt_text": "Compare the three supplied abstracts in a single Markdown table with columns for method, dataset, and headline finding. Use only the text I provided; do not add outside information. Present the table and a two-sentence synthesis.\n"
+}

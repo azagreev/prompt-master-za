@@ -1,0 +1,6 @@
+{
+  "fixture_id": "FX-RP-06",
+  "case_id": "EVAL-RP-06",
+  "mutation_id": null,
+  "prompt_text": "Canonical owner: references/templates.md#research-portfolio-orchestration\n\n```text\nRun the independent proof routes as a bounded portfolio. If a route reduces the goal to an assumption of equal strength, record it as a blocker with an explicit reopen condition. A blocked route may reopen only when a materially new mechanism, construction, or evidence source appears. Never claim false near-completion; report the strongest established result and the exact remaining gap. When the budget is exhausted, stop and return the honest degraded output.\n```\n"
+}
