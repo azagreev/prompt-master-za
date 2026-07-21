@@ -123,15 +123,34 @@ function safeValueEvidence(value) {
   };
 }
 
+function systemPromptFromArgv(argv) {
+  // Mirror run-golden.js: the system prompt arrives by file path so it never
+  // rides on the command line. Read it back through the same mechanism so the
+  // recorded evidence matches what real claude would receive.
+  const filePath = flagValue(argv, '--append-system-prompt-file');
+  if (filePath != null) {
+    try {
+      return { source: 'file', evidence: safeValueEvidence(fs.readFileSync(filePath, 'utf8')) };
+    } catch (error) {
+      return { source: 'file-error', evidence: null };
+    }
+  }
+  const inline = flagValue(argv, '--append-system-prompt');
+  if (inline != null) return { source: 'inline', evidence: safeValueEvidence(inline) };
+  return { source: null, evidence: null };
+}
+
 function recordFakeInvocation(argv) {
   const marker = process.env.FAKE_CLAUDE_MARKER;
+  const systemPrompt = systemPromptFromArgv(argv);
   appendJsonLine(marker, {
-    schema_version: '1.0.0',
+    schema_version: '1.1.0',
     kind: 'fake-claude-call',
     mode: process.env.FAKE_CLAUDE_MODE || 'pass',
     argv_count: argv.length,
     request: safeValueEvidence(flagValue(argv, '-p')),
-    system_prompt: safeValueEvidence(flagValue(argv, '--append-system-prompt')),
+    system_prompt: systemPrompt.evidence,
+    system_prompt_source: systemPrompt.source,
     model: flagValue(argv, '--model'),
   });
 }
@@ -251,6 +270,7 @@ if (require.main === module || samePath(process.argv[1], __filename)) {
 module.exports = {
   commandBase,
   installClaudeDenyGuard,
+  systemPromptFromArgv,
   invocationArgsAndOptions,
   isClaudeCommand,
   main,

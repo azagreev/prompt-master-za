@@ -9,6 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const crypto = require('crypto');
 const {
   createClaudeDenyGuard,
   deleteEnvCaseInsensitive,
@@ -19,6 +20,7 @@ const {
 const repoRoot = path.join(__dirname, '..');
 const runner = path.join(repoRoot, 'scripts/run-golden.js');
 const fakeClaudeScript = path.join(repoRoot, 'scripts/fake-claude.js');
+const skillMdPath = path.join(repoRoot, 'plugins/prompt-master/skills/prompt-master/SKILL.md');
 const isolatedEnvKeys = [
   'NO_LIVE_MODEL_CALLS',
   'PROMPT_MASTER_ALLOW_CLAUDE_RUNNER',
@@ -171,6 +173,20 @@ const cases = [
     assert(call.model === 'sonnet', 'fake marker must record the selected model');
     assert(/^[a-f0-9]{64}$/.test(call.request?.sha256 || ''), 'request must be recorded only by SHA-256');
     assert(/^[a-f0-9]{64}$/.test(call.system_prompt?.sha256 || ''), 'system prompt must be recorded only by SHA-256');
+    // Prevention regression: the large SKILL.md system prompt must reach claude
+    // by file path, never inlined on the command line (Windows ENAMETOOLONG).
+    assert(
+      call.system_prompt_source === 'file',
+      'system prompt must reach claude via --append-system-prompt-file, never inlined on the command line'
+    );
+    const expectedSkillSha256 = crypto
+      .createHash('sha256')
+      .update(fs.readFileSync(skillMdPath, 'utf8'), 'utf8')
+      .digest('hex');
+    assert(
+      call.system_prompt?.sha256 === expectedSkillSha256,
+      'file-mode system prompt must deliver the exact SKILL.md content to the fake'
+    );
     assert(!Object.hasOwn(call, 'argv'), 'fake marker must not store raw argv');
   },
 

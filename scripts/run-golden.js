@@ -19,6 +19,7 @@
 
 const { spawnSync } = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { evaluateScenario } = require('./golden-assertions');
 
@@ -65,6 +66,36 @@ function resolveClaudeInvocation(env = process.env) {
     label: `${process.execPath} ${testScript}`,
     testAdapter: true,
   };
+}
+
+// Windows caps a process command line at 32767 chars (CreateProcess), and other
+// OSes have their own limits. Keep a conservative margin so neither a single
+// argument nor the whole argv can approach it. SKILL.md is handed to claude by
+// file path (--append-system-prompt-file), so this guard must never fire in
+// normal operation; if it does, a caller reverted to inlining a large value and
+// would otherwise crash with a cryptic ENAMETOOLONG.
+const SAFE_ARG_BYTES = 30000;
+
+function assertArgvWithinArgLimit(argv) {
+  let total = 0;
+  for (const arg of argv) {
+    const bytes = Buffer.byteLength(String(arg), 'utf8');
+    total += bytes + 1;
+    if (bytes > SAFE_ARG_BYTES) {
+      throw new Error(
+        `A single command-line argument is ${bytes} bytes, over the safe limit of ${SAFE_ARG_BYTES}. ` +
+        'Large content (for example SKILL.md) must be passed by file path via --append-system-prompt-file, ' +
+        'never inlined on the command line, or the OS rejects the spawn with ENAMETOOLONG ' +
+        '(Windows CreateProcess caps the command line at 32767 chars).'
+      );
+    }
+  }
+  if (total > SAFE_ARG_BYTES) {
+    throw new Error(
+      `The assembled command line is ${total} bytes, over the safe limit of ${SAFE_ARG_BYTES}. ` +
+      'Pass large inputs by file path instead of inlining them.'
+    );
+  }
 }
 
 const only = argValue('--only');
@@ -145,6 +176,21 @@ let executed = 0;
 let passed = 0;
 let failed = 0;
 const suiteStarted = Date.now();
+
+// Stage SKILL.md as a file so its full content never lands on the command line
+// (see assertArgvWithinArgLimit / the Windows 32767-char cap). claude reads it
+// via --append-system-prompt-file, preserving the same append semantics as the
+// previous inline --append-system-prompt while removing the OS arg-length risk.
+const skillBytes = Buffer.byteLength(skill, 'utf8');
+const promptDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prompt-master-skill-'));
+const skillPromptFile = path.join(promptDir, 'append-system-prompt.md');
+fs.writeFileSync(skillPromptFile, skill, 'utf8');
+// Clean up on every exit path, including the deny-guard throw in safe tests.
+process.on('exit', () => {
+  try { fs.rmSync(promptDir, { recursive: true, force: true }); } catch { /* best effort */ }
+});
+console.log(`System prompt: ${skillBytes} B staged to a temp file, passed via --append-system-prompt-file (arg-limit safe).`);
+
 for (const s of toRun) {
   if (Date.now() - suiteStarted > suiteTimeoutMs) {
     console.log(`SUITE_TIMEOUT after ${Date.now() - suiteStarted}ms; remaining=${toRun.length - executed}`);
@@ -153,9 +199,11 @@ for (const s of toRun) {
   executed++;
   const started = Date.now();
   process.stdout.write(`— ${s.id} (${model}) … `);
+  const args = [...claudeInvocation.prefixArgs, '-p', s.request, '--append-system-prompt-file', skillPromptFile, '--model', model];
+  assertArgvWithinArgLimit(args);
   const res = spawnSync(
     claudeInvocation.command,
-    [...claudeInvocation.prefixArgs, '-p', s.request, '--append-system-prompt', skill, '--model', model],
+    args,
     { encoding: 'utf8', timeout: perScenarioTimeoutMs, maxBuffer: 10 * 1024 * 1024 }
   );
   const elapsed = Date.now() - started;

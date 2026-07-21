@@ -3,8 +3,8 @@
   "live_behavior": false,
   "notice": "These assertions validate recorded source wording and package structure; they are not live model behavior or behavioral attestation.",
   "registry_counts": {
-    "entries": 61,
-    "active": 60,
+    "entries": 62,
+    "active": 61,
     "tombstones": 1
   },
   "load_budgets": {
