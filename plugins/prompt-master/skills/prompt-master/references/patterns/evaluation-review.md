@@ -23,10 +23,10 @@ self-check, or a bounded review contract.
 
 <a id="pm-052-no-runnable-self-check"></a>
 ## PM-052 — No runnable self-check
-**Applies when:** an agent can execute or inspect a check that meaningfully tests its change.
+**Applies when:** an agent can execute a runnable check or inspect an observable artifact (screenshot, rendered output, simulator/browser state) that meaningfully tests its change.
 **Failure:** looks done or the agent's assertion becomes the completion signal and the user inherits the verification loop.
-**Repair:** require a runnable pass/fail check and evidence, with exactly three total attempt slots; after the third failure stop and report all attempt evidence.
-**Do not apply when:** the task is brainstorming or draft-only, or no authorized runnable check exists; then require the strongest available non-execution evidence.
+**Repair:** require pass/fail evidence from a runnable check (exit code, test suite, linter) or an observable feedback loop (screenshot diff, rendered output, simulator/browser state) — both are equal-standing evidence — with exactly three total attempt slots; after the third failure stop and report all attempt evidence.
+**Do not apply when:** the task is brainstorming or draft-only, or neither an authorized runnable check nor an inspectable observable artifact exists; then require the strongest available non-execution evidence.
 **Canonical owner:** [SKILL.md](../../SKILL.md).
 **Related:** PM-003, PM-022, PM-032, PM-042, PM-055.
 

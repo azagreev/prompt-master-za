@@ -256,6 +256,8 @@ Done When:
 
 *Use for Claude Code, Devin, AutoGPT, and any AI that takes autonomous actions. Runaway loops and scope explosion are the biggest credit killers in agentic workflows — stop conditions are not optional.*
 
+**Objective phrasing — imperative → verifiable goal:** phrase the Objective as a goal the agent can test itself against, not a bare instruction, so the Verification loop below has something to run against. "Add validation" → "Write tests for invalid inputs, then make them pass." "Fix the bug" → "Write a test that reproduces it, then make it pass."
+
 ```
 Objective:
 [Single, unambiguous goal in one sentence]
@@ -300,10 +302,14 @@ Pause and ask for human review when:
 - Authority, cost, risk, policy/security exposure, or external impact would expand
 
 Verification:
-Run [test suite / build / linter / screenshot-vs-design diff] after each milestone.
-For a failing sub-task use 3 total attempt slots: Attempt 1 = initial execution,
-Attempt 2 = Retry 1, Attempt 3 = Retry 2. After the third failure, stop/escalate;
-never start Retry 3. Report evidence, not assertions; never suppress an error.
+Pass/fail evidence may be a runnable check (test suite / build / linter / exit
+code) or an equally valid observable artifact (screenshot, rendered output,
+simulator/browser state) — the Done contract can rest on either. Run or
+inspect [test suite / build / linter / screenshot-vs-design diff / simulator
+state] after each milestone. For a failing sub-task use 3 total attempt slots:
+Attempt 1 = initial execution, Attempt 2 = Retry 1, Attempt 3 = Retry 2. After
+the third failure, stop/escalate; never start Retry 3. Report evidence, not
+assertions; never suppress an error.
 
 Deviations:
 If an edge case forces you off the plan, pick the CONSERVATIVE option, log it under
