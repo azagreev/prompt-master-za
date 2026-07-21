@@ -201,6 +201,25 @@
         { "url": "https://code.claude.com/docs/en/memory", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.builtin_tools", "claims.app_modes", "claims.preview_reverify_required"] },
         { "url": "https://code.claude.com/docs/en/best-practices", "kind": "official_docs", "supports": ["claims.builtin_tools", "claims.app_modes"] }
       ]
+    },
+    {
+      "id": "anthropic.claude-code-model-effort.claude-code",
+      "vendor": "anthropic",
+      "model_id": "claude-code-model-effort",
+      "surface": "claude-code",
+      "channel": "production",
+      "availability": { "status": "public", "scope": ["claude-code"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["agentic", "coding"],
+      "routing_default_for": [],
+      "prompting_constraints": ["surface_specific", "preview_reverify"],
+      "claims": [
+        { "key": "builtin_tools", "value": { "model_lever": "capability/knowledge tier - what the agent knows", "effort_lever": "reasoning-effort/work-depth control - how hard the agent works", "tier_and_effort_resolution": "resolve tier names and the effort ladder only from the selected Claude Code route model record in facts/index.json; do not hardcode", "default_effort": "not documented as of 2026-07-21 - do not assert a default" } },
+        { "key": "preview_reverify_required", "value": true }
+      ],
+      "last_verified": "2026-07-21",
+      "source": [
+        { "url": "https://code.claude.com/docs/en/best-practices", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.builtin_tools", "claims.preview_reverify_required"] }
+      ]
     }
   ]
 }

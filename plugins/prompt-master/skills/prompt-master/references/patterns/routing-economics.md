@@ -68,3 +68,12 @@ composition, adjustable settings, lifecycle eligibility, and resource fit.
 **Do not apply when:** the tool is external, undiscoverable in the current environment, or unstable enough that inline usage documentation is the only reliable source.
 **Canonical owner:** [coding-agent profiles](../profiles/coding-agents.md).
 **Related:** PM-025, PM-053, PM-006.
+
+<a id="pm-063-over-scripted-tool-order"></a>
+## PM-063 — Over-scripted tool order
+**Applies when:** a prompt for a capable agent scripts the tool-call order ("use Read, then Edit, then Bash…") instead of stating the goal and its boundaries.
+**Failure:** the fixed sequence wastes context, blocks a better path the agent would choose, and drifts from the objective when a step no longer fits.
+**Repair:** state the goal, the scope and boundaries, and the "done" evidence, then let the agent sequence its own tools; keep compound idioms ("commit, push, PR") as goals interpreted without step-by-step narration.
+**Do not apply when:** the order is a real dependency or safety gate, or the item is a file/scope/authority boundary rather than a call sequence — anchoring every instruction to named files, functions, and scope stays mandatory, and a boundary is not a step.
+**Canonical owner:** [coding-agent profiles](../profiles/coding-agents.md).
+**Related:** PM-006, PM-020, PM-061.

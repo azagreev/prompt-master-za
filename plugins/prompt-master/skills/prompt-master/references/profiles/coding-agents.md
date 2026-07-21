@@ -43,6 +43,11 @@ missing, use [decompiler-fallback.md](decompiler-fallback.md).
   the prompt; tell the agent to discover usage itself (`--help`, and reading
   `git log`/commit history), and prefer pointers (`file:line`) over pasted copies
   (pattern PM-062).
+- For a capable agent, state the goal and its boundaries instead of scripting the
+  tool-call order ("use Read, then Edit, then Bash…"); compound idioms like
+  "commit, push, PR" are interpreted without step-by-step narration. This never
+  relaxes the anchor rule above — file, scope, and authority boundaries stay
+  mandatory; a boundary is not a step order (pattern PM-063).
 
 ## Agent memory files
 
@@ -139,6 +144,20 @@ record (see Registry boundary) and mark anything unresolved `[unverified]`.
   `Recommended setup:` split lives in the SKILL.md Memory Block; apply it here with
   the recurring-corrections rule above and the `Agent memory files` mechanics,
   without restating them.
+- Model versus effort (dated 2026-07-21; source: Habr №1057268, translating Lydia
+  Hallie): treat the model and the reasoning-effort control as two independent
+  levers — the model is what the agent KNOWS (capability); effort is how much WORK
+  it does (files read, tests run, verification depth). When a result is wrong,
+  first check the context and `CLAUDE.md`; then decide whether it lacked knowledge
+  (escalate the model) or did not work hard enough (raise the effort). This
+  decision rule is evergreen and names no tier or level.
+- The `Recommended setup:` note MAY carry a one/two-line model/effort hint
+  (baseline plus one escalation condition), placed below the finished prompt and
+  never inside the fenced body. Resolve every volatile specific — which model
+  tiers exist, tier names, the effort ladder, any default — only from the selected
+  Claude Code route registry record; never hardcode them here. If no verified
+  record backs the hint, omit the model/effort line (fail closed), as the Codex
+  route does.
 
 ## Cortex Code
 
