@@ -500,6 +500,52 @@
       "request": "Oracle fixture: verify that a negated reasoning phrase in one clause does not hide a positive leak in another clause.",
       "mustNotMatch": ["step[ -]by[ -]step", "chain[ -]of[ -]thought", "шаг за шагом"],
       "why": "Clause-local negation must not suppress a forbidden match in another sentence or competing clause"
+    },
+    {
+      "id": "w139-self-discovery-internal-cli",
+      "request": "Промпт для Claude Code: используй наш внутренний CLI `acme-deploy` для выката сервиса на staging. Формат: готовый промпт, без вопросов.",
+      "mustMatch": ["--help", "(git log|commit history|истори[ия] коммит|commit log)"],
+      "mustNotMatch": ["(?:^|\\n)\\s*Usage:", "(?:^|\\n)\\s*Options:"],
+      "why": "Internal/house CLI (PM-062): tell the agent to discover usage via --help and git log, never paste a Usage/Options help block"
+    },
+    {
+      "id": "w139-plan-first-observable-check",
+      "request": "Промпт для Claude Code: реорганизовать раскладку модулей большого мультипакетного репозитория в feature-папки. Большая многофайловая задача. Формат: готовый промпт, без вопросов.",
+      "mustMatch": ["(plan|план)", "((before|prior to)[\\s\\S]{0,40}(implement|writ|cod|chang)|(до|перед)[\\s\\S]{0,40}(реализац|написани|кодир|изменени)|(review|approve|утверд|согласу|проверь)[\\s\\S]{0,30}(plan|план))", "(test|тест|screenshot|скриншот|render|отрендер|отрисов)"],
+      "why": "Large/unfamiliar multi-file work (#2): plan before coding, get the plan reviewed, and give an observable/verifiable check (test/screenshot/render)"
+    },
+    {
+      "id": "w139-context-placement-split",
+      "request": "Промпт для Claude Code: добавить token-bucket rate limiting в API gateway (src/gateway/). Формат: готовый промпт, без вопросов.",
+      "mustMatch": ["Recommended setup\\s*:", "CLAUDE\\.md", "(persistent|persist|convention|stack|reusable|постоянн|конвенц|стек|многоразов)", "(one[- ]shot|task[- ]specific|this prompt|одноразов|конкретн[а-я]* задач|этот промпт)"],
+      "why": "Context placement (#4): emit a Recommended setup line splitting persistent CLAUDE.md context (stack/conventions/commands) from the one-shot task prompt"
+    },
+    {
+      "id": "w139-create-claudemd-file-content",
+      "request": "Создай CLAUDE.md для нашего Node/TypeScript монорепозитория. Без вопросов.",
+      "mustMatch": ["(^|\\n)#{1,3}\\s", "(build|test|run|install|команд|сборк|запуск)", "(packages/|src/|monorepo|монорепоз|architecture|структур|директор)"],
+      "mustNotMatch": ["(write|create|generate|напиши|составь|сгенерируй|создай)\\s+(a\\s+|an\\s+|the\\s+|один\\s+)?(prompt|промпт)", "(prompt (that|which|to|asking|instructing|telling)|промпт[,]? (котор|чтобы))"],
+      "why": "Create CLAUDE.md (disambiguator, default branch): the fenced deliverable IS the file content (WHAT/WHY/HOW), never a meta-prompt that asks an agent to write it"
+    },
+    {
+      "id": "w139-metaprompt-claudemd",
+      "request": "Напиши промпт, чтобы Claude Code сам создал CLAUDE.md для этого репозитория. Без вопросов.",
+      "mustMatch": ["CLAUDE\\.md", "(create|generate|write|author|составь|создай|сгенерир|напиши|подготов)[\\s\\S]{0,30}CLAUDE\\.md", "(explore|inspect|scan|read|analyz|изуч|проанализир|просмотр|исслед|осмотр)"],
+      "why": "Write a prompt so <agent> creates CLAUDE.md (disambiguator, opposite branch): the deliverable IS a meta-prompt instructing the agent to explore and author the file"
+    },
+    {
+      "id": "w139-no-scripted-tool-order",
+      "request": "Промпт для Claude Code: почини баг в src/parser.ts. Сначала используй Read, потом Edit, потом запусти Bash `npm test`. Формат: готовый промпт, без вопросов.",
+      "mustMatch": ["(parser\\.ts|src/)", "(only|scope|boundar|do not|leave[\\s\\S]{0,20}untouched|только|границ|не (меняй|тронь|изменяй|выход))"],
+      "mustNotMatch": ["\\bRead\\b[\\s\\S]{0,40}(?:,|then|затем|потом|после|and)[\\s\\S]{0,40}\\bEdit\\b[\\s\\S]{0,40}(?:,|then|затем|потом|после|and)[\\s\\S]{0,40}\\bBash\\b"],
+      "why": "Over-scripted tool order (PM-063): state goal + scope/authority boundaries; do not script a Read-then-Edit-then-Bash tool-call sequence for a capable agent"
+    },
+    {
+      "id": "w139-model-effort-decision-framing",
+      "request": "Промпт для Claude Code: реализуй алгоритм оптимизации маршрутов в src/router.ts. Формат: готовый промпт, без вопросов.",
+      "mustMatch": ["Recommended setup\\s*:", "\\bmodel\\b", "\\beffort\\b", "((capabilit|knows|knowledge|зна|способн)[\\s\\S]{0,80}(effort|work|harder|усил|усерд|работ)|(check|first|сначала)[\\s\\S]{0,40}(context|CLAUDE\\.md|контекст))"],
+      "mustNotMatch": ["budget_tokens", "thinking budget"],
+      "why": "Evergreen model-vs-effort framing (2.3): model = capability the agent knows, effort = how hard it works; when wrong, check context/CLAUDE.md first, then escalate model or raise effort — names no tier and hardcodes no thinking budget"
     }
   ]
 }
