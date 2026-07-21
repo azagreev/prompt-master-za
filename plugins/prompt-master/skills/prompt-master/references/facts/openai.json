@@ -331,7 +331,7 @@
       "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default", "surface_specific"],
       "claims": [{ "key": "shutdown_on", "value": "primary DALL-E service retired 2026-05-12; variations endpoint remains" }],
-      "last_verified": "2026-07-01",
+      "last_verified": "2026-07-20",
       "source": [{ "url": "https://developers.openai.com/api/docs/guides/image-generation", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.shutdown_on"] }]
     },
     {
