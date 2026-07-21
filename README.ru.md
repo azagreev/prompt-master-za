@@ -405,7 +405,7 @@ Prompt Master использует только техники с надёжны
 
 ## ℹ️ История версий
 
-Полная история — [CHANGELOG.md](CHANGELOG.md). Текущий релиз: **v1.37.0** (portable fake-Claude safety, одинаковые strict-gates Windows/Ubuntu и машинно проверяемый historical provenance).
+Полная история — [CHANGELOG.md](CHANGELOG.md). Текущий релиз: **v1.39.0** (инсайты промптинга Boris Cherny — паттерны self-discovery и over-scripted-tool-order, маршрут авторинга CLAUDE.md и observable self-check — вместе с offline-харнессом и замороженным eval-набором v1.38).
 
 ## 📄 Лицензия
 

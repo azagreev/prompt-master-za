@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.39.0] - 2026-07-21
+
+First release since 1.37.0. Bundles the v1.38 offline-orchestration / evaluation-freeze line and the v1.39 Boris-Cherny prompting-insights line (a dedicated 1.38.0 was never cut; that work is included here).
+
+### Added
+- **Prompting-insights patterns:** PM-062 (self-discovery — for an internal CLI, have the agent discover via `--help` / `git log` instead of pasting help text) and PM-063 (over-scripted tool order — state the goal and boundaries, do not script the tool-call sequence).
+- **Agent memory/context-file authoring route:** `CLAUDE.md`, `AGENTS.md`, `CURSOR.md`, `.cursor/rules`, `.claude/rules/*` are now treated as prompt artifacts, with a file-content-vs-meta-prompt disambiguator and an "Agent memory files" profile section (level hierarchy, ~200-line norm, progressive disclosure, `/init` as optional recon).
+- **Context-placement guidance:** the Memory Block emits a `Recommended setup:` line splitting persistent `CLAUDE.md` context from the one-shot prompt.
+- **Claude Code model/effort hint** in `Recommended setup:` — evergreen decision rule in prose, all volatile tier/effort specifics registry-only and fail-closed, kept out of the prompt body (symmetric with the Codex/GPT-5.6 precedent).
+- **Offline golden fixtures** for the new behaviors (`tests/golden/`, +7 scenarios / +10 fixtures) plus a Boris Cherny quote in the README key-insight section.
+- **Offline multi-agent harness (v1.38 W1)** and a **frozen research-portfolio evaluation suite (W2A)** with a pure offline validator; **release-traceability guards** (tag inventory, mandatory-tag process guard, CI codex-agents gate, tag-push trigger, packaging dry-run).
+
+### Changed
+- **Observable self-check (PM-052 / Template H):** an observable feedback loop (screenshot / rendered output / simulator state) is now equal-standing evidence alongside a runnable pass/fail check; adds an "imperative -> verifiable goal" phrasing rule. The three-attempt-then-stop contract is unchanged.
+- **Registry freshness + source substantiation:** re-verified stale records against their sources; corrected the Veo 3.1 `video_operations` claim to `["extend"]`; migrated the Veo `source.url` values to canonical spec pages; added a REFRESH_CHECKLIST rule requiring a cited `source.url` to directly substantiate every field of its `supports`.
+- **run-golden harness:** the skill system prompt is now passed to Claude via `--append-system-prompt-file` (a temp file) rather than a command-line argument, so `SKILL.md` can grow past the Windows command-line length limit; added a length guard plus a safety-test assertion locking file mode.
+- **Envelope hardening (v1.38 W2B):** codex-envelope hardening and eval-test wiring into the offline safe gate.
+- Pattern registry is now 63 stable IDs (62 active + 1 tombstone).
 ## [1.37.0] - 2026-07-12
 
 Portable Verification and Historical Provenance release: Windows and Ubuntu
@@ -778,6 +796,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.39.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.39.0
 [1.37.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.37.0
 [1.36.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.36.0
 [1.35.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.35.0
