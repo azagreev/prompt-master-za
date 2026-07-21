@@ -59,3 +59,12 @@ composition, adjustable settings, lifecycle eligibility, and resource fit.
 **Do not apply when:** the user explicitly requests an eligible non-default lifecycle channel and accepts its constraints.
 **Canonical owner:** [facts registry](../facts/index.json).
 **Related:** PM-038, PM-048.
+
+<a id="pm-062-pasted-tool-docs-instead-of-self-discovery"></a>
+## PM-062 — Pasted tool docs instead of self-discovery
+**Applies when:** a prompt for an internal CLI, script, or repository tool copies its help text, flag list, or usage docs into the prompt body.
+**Failure:** the copied documentation consumes context, drifts from the tool's current behavior, and substitutes for capability the target can obtain directly.
+**Repair:** direct the agent to self-discover the tool through its own `--help`/`-h` output and `git log`/commit history; reference source by pointer (`file:line`) instead of pasting its content.
+**Do not apply when:** the tool is external, undiscoverable in the current environment, or unstable enough that inline usage documentation is the only reliable source.
+**Canonical owner:** [coding-agent profiles](../profiles/coding-agents.md).
+**Related:** PM-025, PM-053, PM-006.

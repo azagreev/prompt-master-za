@@ -1,6 +1,6 @@
 # Prompt Patterns Catalog
 
-Compatibility router for 61 stable pattern IDs: 60 active patterns and the merged
+Compatibility router for 62 stable pattern IDs: 61 active patterns and the merged
 `PM-036` tombstone. Legacy `pattern #N` references resolve to `PM-NNN` through
 [the machine index](patterns/index.json).
 
@@ -21,7 +21,7 @@ Compatibility router for 61 stable pattern IDs: 60 active patterns and the merge
 | [Orchestration](patterns/orchestration.md) | fan-out, worker contracts, advisor gates, granularity | PM-058–061 |
 | [Evaluation and review](patterns/evaluation-review.md) | success criteria, validation, runnable checks, review | PM-003, PM-042, PM-052, PM-055 |
 | [Safety and trust](patterns/safety-trust.md) | authority, filesystem, approval, prompt injection | PM-004, PM-034–035, PM-040 |
-| [Routing and economics](patterns/routing-economics.md) | tool/surface fit, model constraints, knobs, cost | PM-024, PM-027, PM-038, PM-046, PM-048, PM-051 |
+| [Routing and economics](patterns/routing-economics.md) | tool/surface fit, model constraints, knobs, cost | PM-024, PM-027, PM-038, PM-046, PM-048, PM-051, PM-062 |
 | [Media generation](patterns/media-generation.md) | media syntax, references, decks, delta edits | PM-018–019, PM-047, PM-049–050 |
 
 ## Compatibility

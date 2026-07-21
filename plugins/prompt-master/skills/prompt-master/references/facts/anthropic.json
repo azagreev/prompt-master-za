@@ -180,6 +180,27 @@
         { "url": "https://platform.claude.com/docs/en/managed-agents/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.platforms_supported"] },
         { "url": "https://platform.claude.com/docs/en/managed-agents/multi-agent", "kind": "official_docs", "supports": ["claims.tool_type", "claims.agent_tools"] }
       ]
+    },
+    {
+      "id": "anthropic.claude-code-memory.claude-code",
+      "vendor": "anthropic",
+      "model_id": "claude-code-memory",
+      "surface": "claude-code",
+      "channel": "production",
+      "availability": { "status": "public", "scope": ["claude-code"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["agentic", "coding"],
+      "routing_default_for": [],
+      "prompting_constraints": ["surface_specific", "preview_reverify"],
+      "claims": [
+        { "key": "builtin_tools", "value": { "init_command": "documented; optional recon step then mandatory manual curation (two-beat) - interactive-flow presence not asserted", "hash_quick_memory_shortcut": "not listed in current memory docs as of 2026-07-21" } },
+        { "key": "app_modes", "value": { "claude_local_md": "documented project-local git-ignored override scope; deprecation/currency volatile - reverify against source" } },
+        { "key": "preview_reverify_required", "value": true }
+      ],
+      "last_verified": "2026-07-21",
+      "source": [
+        { "url": "https://code.claude.com/docs/en/memory", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.builtin_tools", "claims.app_modes", "claims.preview_reverify_required"] },
+        { "url": "https://code.claude.com/docs/en/best-practices", "kind": "official_docs", "supports": ["claims.builtin_tools", "claims.app_modes"] }
+      ]
     }
   ]
 }
