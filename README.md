@@ -104,6 +104,8 @@ That's 3 wasted calls. Multiply by 50 prompts a day. That's real money and time 
 
 > "The best prompt is not the longest. It's the one where every word is load-bearing."
 
+"If it gets too long, it's just gonna use up a bunch of context." — **Boris Cherny (Anthropic)**
+
 Most "prompt generators" make prompts longer. This skill makes them sharper.
 
 ---

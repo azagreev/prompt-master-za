@@ -104,6 +104,8 @@ cp -r prompt-master-za/plugins/prompt-master/skills/prompt-master ~/.claude/skil
 
 > «Лучший промпт — не самый длинный. Это тот, где каждое слово несёт нагрузку.»
 
+"If it gets too long, it's just gonna use up a bunch of context." — **Boris Cherny (Anthropic)**
+
 Большинство «генераторов промптов» делают их длиннее. Этот скилл делает их острее.
 
 ---

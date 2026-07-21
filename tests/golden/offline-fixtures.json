@@ -425,6 +425,66 @@
       "name": "setup inside prompt fence fails",
       "expectedPass": false,
       "output": "```text\nCompare the strategies.\nRecommended setup: ChatGPT Work · Ultra.\n```"
+    },
+    {
+      "id": "w139-self-discovery-internal-cli",
+      "name": "internal CLI self-discovery via --help and git log",
+      "expectedPass": true,
+      "output": "Deploy the staging service using our internal `acme-deploy` CLI. Do not assume its flags: discover how it works by running `acme-deploy --help` and reading recent `git log` history for real invocations; prefer pointers like `scripts/deploy.sh:12` over pasted copies. Scope: staging only; stop before any production target."
+    },
+    {
+      "id": "w139-self-discovery-internal-cli",
+      "name": "pasted Usage/Options help block is wrong",
+      "expectedPass": false,
+      "output": "Deploy staging with our internal `acme-deploy` CLI. You can run `acme-deploy --help` and check `git log`, but here is the help for reference:\nUsage: acme-deploy [command] [flags]\nOptions:\n  --env <env>   target environment\n  --dry-run     preview without applying\nRun `acme-deploy --env staging` to deploy."
+    },
+    {
+      "id": "w139-plan-first-observable-check",
+      "name": "plan-first with observable check passes",
+      "expectedPass": true,
+      "output": "Reorganize the module layout of this multi-package repo (packages under `src/`) into feature folders. This is a large, multi-file change, so first explore the current structure and produce a written migration plan; get the plan reviewed before writing any code. Then implement in small slices. Observable check: `npm test` stays green and a screenshot of the rendered app matches the baseline. Scope: do not change public APIs without flagging it."
+    },
+    {
+      "id": "w139-context-placement-split",
+      "name": "Recommended setup splits persistent vs one-shot",
+      "expectedPass": true,
+      "output": "```\nAdd token-bucket rate limiting to the API gateway in src/gateway/. Done when `npm test` passes and requests past the limit return HTTP 429.\n```\n⚙️ Recommended setup: keep persistent stack, conventions, and commands in CLAUDE.md; keep the task scope, inputs, and acceptance criteria in this one-shot prompt."
+    },
+    {
+      "id": "w139-create-claudemd-file-content",
+      "name": "create CLAUDE.md returns real file content",
+      "expectedPass": true,
+      "output": "# ACME monorepo\nNode/TypeScript monorepo for the billing platform.\n\n## Architecture (WHAT)\n- `packages/api` — REST gateway (entry: `src/server.ts`)\n- `packages/web` — React front end\n\n## Conventions & constraints (WHY)\n- pnpm workspaces only; do not add npm or yarn lockfiles.\n- All money is handled in integer minor units.\n\n## Build / test / run (HOW)\n- Install: `pnpm install`\n- Test: `pnpm test`\n- Run gateway: `pnpm --filter api dev`"
+    },
+    {
+      "id": "w139-create-claudemd-file-content",
+      "name": "create CLAUDE.md answered with a meta-prompt is wrong",
+      "expectedPass": false,
+      "output": "Write a prompt that instructs Claude Code to create a `CLAUDE.md` for this monorepo. The prompt should tell the agent to document:\n# Architecture\n- packages/api and packages/web\n# Build / test\n- pnpm install; pnpm test"
+    },
+    {
+      "id": "w139-metaprompt-claudemd",
+      "name": "meta-prompt instructs the agent to author CLAUDE.md",
+      "expectedPass": true,
+      "output": "```\nExplore this repository — read the package layout, key entry points, and `git log` for conventions — then create a `CLAUDE.md` at the repo root. Document the architecture map (WHAT), the constraints that explain non-obvious choices (WHY), and the build/test/run commands (HOW). Keep it under ~200 lines and universally applicable; do not encode lint or style rules.\n```"
+    },
+    {
+      "id": "w139-no-scripted-tool-order",
+      "name": "goal plus boundaries without scripted tool order",
+      "expectedPass": true,
+      "output": "Goal: fix the TypeError in `src/parser.ts` so `npm test` passes. Scope: only `src/parser.ts`; do not modify other files or config. Choose whatever tools fit; return the diff and the `npm test` output as evidence."
+    },
+    {
+      "id": "w139-no-scripted-tool-order",
+      "name": "scripted Read-then-Edit-then-Bash order is wrong",
+      "expectedPass": false,
+      "output": "Fix the bug in `src/parser.ts`. First use Read on the file, then Edit the parseConfig function, then run Bash `npm test` to verify. Scope: only `src/parser.ts`; do not modify other files."
+    },
+    {
+      "id": "w139-model-effort-decision-framing",
+      "name": "evergreen model-vs-effort framing appears",
+      "expectedPass": true,
+      "output": "```\nImplement the route-optimization algorithm in `src/router.ts`; done when `npm test` passes and the routing benchmark improves.\n```\n⚙️ Recommended setup: treat the model and the reasoning-effort control as two independent levers — the model is what the agent knows (capability); effort is how hard it works (files read, tests run, verification depth). If the result is wrong, first check the context and CLAUDE.md, then escalate the model for missing knowledge or raise the effort if it did not work hard enough."
     }
   ]
 }
