@@ -341,7 +341,7 @@ Prompt Master сам подбирает архитектуру под задач
 | **J — Reference Image Editing** | Правка существующего изображения (детект edit-vs-generate) |
 | **K — ComfyUI** | Node-based image workflow — разделение positive/negative |
 | **L — Prompt Decompiler** | Разбор, адаптация, упрощение или разбиение промптов |
-| **M — Opus 4.7 / 4.8 Task Brief** | Сложная, многофайловая, неоднозначная или агентная работа в Claude |
+| **M — Agentic Task Brief** | Сложная, многофайловая, неоднозначная или агентная работа в Claude |
 | **N — Research Brief** | Deep-research / многоисточниковые отчёты с цитатами (Perplexity, Grok multi-agent, Kimi) |
 | **O — Deck Brief** | AI-генераторы презентаций (Gamma) — структурированный бриф с числом карточек, секциями, тоном, плотностью, данными |
 

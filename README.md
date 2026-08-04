@@ -341,7 +341,7 @@ Prompt Master picks the right architecture for every task and routes silently �
 | **J — Reference Image Editing** | Editing an existing image (edit-vs-generate detection) |
 | **K — ComfyUI** | Node-based image workflows — positive/negative split |
 | **L — Prompt Decompiler** | Breaking down, adapting, simplifying, or splitting prompts |
-| **M — Opus 4.7 / 4.8 Task Brief** | Complex, multi-file, ambiguous, or agentic Claude work |
+| **M — Agentic Task Brief** | Complex, multi-file, ambiguous, or agentic Claude work |
 | **N — Research Brief** | Deep-research / multi-source cited reports (Perplexity, Grok multi-agent, Kimi) |
 | **O — Deck Brief** | AI presentation generators (Gamma) — structured brief with card count, sections, tone, density, data |
 
