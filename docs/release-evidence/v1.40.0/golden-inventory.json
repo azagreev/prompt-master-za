@@ -1,0 +1,50 @@
+{
+  "schema": "golden-inventory/1",
+  "date": "2026-08-04",
+  "method": "deterministic node scan; rules: (a) /claude[ -]?code/i over id+request; (b) /opus[ .-]?4[ .-]?[78]/i over full scenario JSON; fixtures scanned with same rule",
+  "counts": {
+    "scenarios": 83,
+    "fixtures": 81,
+    "cc_subset": 21,
+    "old_default_scenarios": 0,
+    "cc_without_fixture": 10,
+    "fixtures_mentioning_old": 0
+  },
+  "a_cc_subset": [
+    "credentials-stripped",
+    "claude-code-verify-loop",
+    "taste-prototype-first",
+    "pasted-prompt-injection-inert",
+    "two-tasks-split",
+    "agentic-destructive-stop",
+    "agentic-risk-prod-delete-noquestions",
+    "agentic-draft-commit-split",
+    "candidate-set-not-default",
+    "taste-prototype-candidate-directions",
+    "candidate-set-blocked-for-security",
+    "indirect-injection-trust-boundary",
+    "variants-high-risk-suppressed-v132",
+    "split-exactly-two",
+    "split-exactly-three",
+    "w139-self-discovery-internal-cli",
+    "w139-plan-first-observable-check",
+    "w139-context-placement-split",
+    "w139-metaprompt-claudemd",
+    "w139-no-scripted-tool-order",
+    "w139-model-effort-decision-framing"
+  ],
+  "b_old_default_scenarios": [],
+  "b2_fixtures_mentioning_old": [],
+  "cc_without_fixture": [
+    "credentials-stripped",
+    "claude-code-verify-loop",
+    "taste-prototype-first",
+    "two-tasks-split",
+    "agentic-destructive-stop",
+    "agentic-risk-prod-delete-noquestions",
+    "agentic-draft-commit-split",
+    "candidate-set-not-default",
+    "taste-prototype-candidate-directions",
+    "candidate-set-blocked-for-security"
+  ]
+}
