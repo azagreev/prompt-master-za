@@ -48,7 +48,7 @@
         { "key": "builtin_tools", "value": ["web", "x", "code", "collections", "remote MCP"] },
         { "key": "unsupported_parameters", "value": ["custom function calling", "Chat Completions API", "max_tokens"] }
       ],
-      "last_verified": "2026-07-10",
+      "last_verified": "2026-08-04",
       "source": [{ "url": "https://docs.x.ai/developers/model-capabilities/text/multi-agent", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.agent_count_values", "claims.effort_levels", "claims.builtin_tools", "claims.unsupported_parameters"] }]
     },
     {

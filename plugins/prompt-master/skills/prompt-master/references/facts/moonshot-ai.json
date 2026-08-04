@@ -147,7 +147,7 @@
         { "key": "agent_swarm_limits", "value": { "kimi-k2.5": { "subagents": 100, "steps": 1500 } } },
         { "key": "subscription_gated", "value": true }
       ],
-      "last_verified": "2026-07-10",
+      "last_verified": "2026-08-04",
       "source": [{ "url": "https://www.kimi.com/blog/agent-swarm", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.agent_swarm_limits", "claims.subscription_gated"] }]
     },
     {
