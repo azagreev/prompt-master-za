@@ -109,6 +109,8 @@ function secondRecord(overrides = {}) {
 
 const mutations = {
   invalidChannel(f) { editJson(f.shard, (v) => { v.records[0].channel = 'nightly'; }); },
+  staleRoutingDefault(f) { editJson(f.shard, (v) => { v.records[0].last_verified = '2026-01-01'; }); },
+  legacyRoutingDefault(f) { editJson(f.shard, (v) => { v.records[0].channel = 'legacy'; }); },
   invalidAvailability(f) { editJson(f.shard, (v) => { v.records[0].availability.status = 'secret'; }); },
   invalidTag(f) { editJson(f.shard, (v) => { v.records[0].prompting_constraints = ['invented']; }); },
   missingSource(f) { editJson(f.shard, (v) => { delete v.records[0].source; }); },
@@ -329,6 +331,33 @@ try {
 } catch (error) {
   failed++;
   console.error(`FAIL gpt-5.6-production-routing: ${error.message}`);
+}
+
+try {
+  const routesAnthropic = new Map(actualIndex.routing.map((route) => [route.alias, route]));
+  const opus5Api = 'anthropic.claude-opus-5.api';
+  const opus5App = 'anthropic.claude-opus-5.app';
+  assert(actualRecords.has(opus5Api), `missing Claude Opus 5 record ${opus5Api}`);
+  assert(actualRecords.has(opus5App), `missing Claude Opus 5 record ${opus5App}`);
+  assert(actualRecords.get(opus5Api).channel === 'production', 'Claude Opus 5 API record must be production');
+  assert(actualRecords.get(opus5App).surface === 'app', 'Claude Opus 5 app record must stay on app surface');
+  for (const alias of ['claude', 'anthropic', 'claude code', 'claude-code', 'opus', 'opus 5', 'claude opus 5', 'claude-opus-5']) {
+    const route = routesAnthropic.get(alias);
+    assert(route?.default_record_id === opus5Api, `${alias} must default to Claude Opus 5 API`);
+    assert(route.candidate_record_ids.includes(opus5Api), `${alias} must list Claude Opus 5 API as a candidate`);
+  }
+  for (const alias of ['fable', 'mythos', 'claude-frontier']) {
+    const route = routesAnthropic.get(alias);
+    assert(route && !route.default_record_id, `${alias} must not carry an implicit default`);
+  }
+  for (const id of ['anthropic.claude-opus-4-8.api', 'anthropic.claude-opus-4-7.api']) {
+    assert(actualRecords.get(id)?.channel === 'legacy', `${id} must be channel legacy after Claude Opus 5`);
+    assert(!actualIndex.routing.some((route) => route.default_record_id === id), `${id} must not remain a default`);
+  }
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL anthropic-opus5-routing: ${error.message}`);
 }
 
 if (failed) {
