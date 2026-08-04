@@ -204,14 +204,13 @@
       "prompting_constraints": ["surface_specific", "preview_reverify"],
       "claims": [
         { "key": "beta_header", "value": "responses_multi_agent=v1" },
-        { "key": "tool_type", "value": "multi_agent" },
         { "key": "agent_tools", "value": { "collaboration": ["spawn_agent", "send_message", "followup_task", "wait_agent", "interrupt_agent", "list_agents"], "output_items": ["multi_agent_call", "multi_agent_call_output", "agent_message"] } },
         { "key": "knobs", "value": ["multi_agent.enabled", "multi_agent.max_concurrent_subagents"] },
         { "key": "endpoint", "value": "/v1/responses" },
         { "key": "platforms_supported", "value": ["Responses API beta"] }
       ],
-      "last_verified": "2026-07-11",
-      "source": [{ "url": "https://developers.openai.com/api/docs/guides/responses-multi-agent", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.beta_header", "claims.tool_type", "claims.agent_tools", "claims.knobs", "claims.endpoint", "claims.platforms_supported"] }]
+      "last_verified": "2026-08-04",
+      "source": [{ "url": "https://developers.openai.com/api/docs/guides/responses-multi-agent", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.beta_header", "claims.agent_tools", "claims.knobs", "claims.endpoint", "claims.platforms_supported"] }]
     },
     {
       "id": "openai.gpt-5-5.api",
@@ -325,13 +324,13 @@
       "vendor": "openai",
       "model_id": "dall-e-2",
       "surface": "variations-api",
-      "channel": "legacy",
-      "availability": { "status": "limited", "scope": ["variations-api"], "regions": ["global"], "sunset_on": null },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["variations-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["legacy_compatibility"],
       "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default", "surface_specific"],
-      "claims": [{ "key": "shutdown_on", "value": "primary DALL-E service retired 2026-05-12; variations endpoint remains" }],
-      "last_verified": "2026-07-20",
+      "claims": [{ "key": "shutdown_on", "value": "primary DALL-E service retired 2026-05-12; variations endpoint no longer documented in the image-generation guide as of 2026-08-04" }],
+      "last_verified": "2026-08-04",
       "source": [{ "url": "https://developers.openai.com/api/docs/guides/image-generation", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.shutdown_on"] }]
     },
     {
