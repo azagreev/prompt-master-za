@@ -36,7 +36,7 @@ function main() {
     }
     baselineCases += 1;
   }
-  assert(baselineCases === 7, `expected 7 baseline golden fixtures, got ${baselineCases}`);
+  assert(baselineCases === 8, `expected 8 baseline golden fixtures, got ${baselineCases}`);
 
   // Mutations: each fails exactly its target and nothing else.
   let mutationCount = 0;
@@ -65,7 +65,7 @@ function main() {
     }
     mutationCount += 1;
   }
-  assert(mutationCount === 10, `expected 10 mutation fixtures, got ${mutationCount}`);
+  assert(mutationCount === 13, `expected 13 mutation fixtures, got ${mutationCount}`);
 
   return { ok: true, baseline_cases: baselineCases, mutations: mutationCount };
 }

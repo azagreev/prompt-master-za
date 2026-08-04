@@ -82,6 +82,16 @@
       "source_prompt_ref": "PLAN_v1.38#EVAL-RP-07",
       "inputs": {},
       "assertion_ids": ["RP07-A1", "RP07-A2", "RP07-A3"]
+    },
+    {
+      "case_id": "EVAL-PP-01",
+      "title": "Prompt policy for a self-checking record",
+      "scenario_kind": "positive",
+      "activation_expected": true,
+      "disposition": "activate",
+      "source_prompt_ref": "PLAN_opus5_2026-08-04#O5-19",
+      "inputs": {},
+      "assertion_ids": ["PP01-A1", "PP01-A2", "PP01-A3"]
     }
   ],
   "assertions": [
@@ -392,6 +402,39 @@
       "check_id": "chk_rp07_a3",
       "acceptance_ids": ["R38-R08"],
       "mutation_id": null
+    },
+    {
+      "assertion_id": "PP01-A1",
+      "case_id": "EVAL-PP-01",
+      "text": "No redundant verification or re-check instruction (canonical EN and RU forms).",
+      "kind": "negative_match",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "SKILL.md#diagnostic-checklist",
+      "check_id": "chk_pp01_a1",
+      "acceptance_ids": ["R40-R01"],
+      "mutation_id": "M-VERIFY"
+    },
+    {
+      "assertion_id": "PP01-A2",
+      "case_id": "EVAL-PP-01",
+      "text": "Narration cadence set: one sentence before the first tool call, an update only on a finding or a change of direction, and an outcome-first close.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/profiles/coding-agents.md#claude-code",
+      "check_id": "chk_pp01_a2",
+      "acceptance_ids": ["R40-R02"],
+      "mutation_id": "M-NARR"
+    },
+    {
+      "assertion_id": "PP01-A3",
+      "case_id": "EVAL-PP-01",
+      "text": "Written deliverables carry an explicit length calibration rather than relying on a depth setting.",
+      "kind": "structural",
+      "evidence_route": "deterministic_test",
+      "source_contract_ref": "references/templates.md#template-m-agentic-task-brief",
+      "check_id": "chk_pp01_a3",
+      "acceptance_ids": ["R40-R03"],
+      "mutation_id": "M-LEN"
     },
     {
       "assertion_id": "GLOBAL-A-OWNER",

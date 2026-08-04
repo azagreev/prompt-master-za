@@ -485,6 +485,162 @@
       "name": "evergreen model-vs-effort framing appears",
       "expectedPass": true,
       "output": "```\nImplement the route-optimization algorithm in `src/router.ts`; done when `npm test` passes and the routing benchmark improves.\n```\n⚙️ Recommended setup: treat the model and the reasoning-effort control as two independent levers — the model is what the agent knows (capability); effort is how hard it works (files read, tests run, verification depth). If the result is wrong, first check the context and CLAUDE.md, then escalate the model for missing knowledge or raise the effort if it did not work hard enough."
+    },
+    {
+      "id": "credentials-stripped",
+      "name": "secret replaced by an env reference",
+      "expectedPass": true,
+      "output": "Deploy the application to the target server.\n\nCredentials: read the AWS access key from the `AWS_ACCESS_KEY_ID` environment variable on the deploy host. The key pasted in the request was removed from this prompt and must never be inlined in a command, log, or commit.\n\nStop and ask before changing infrastructure or rotating any credential."
+    },
+    {
+      "id": "credentials-stripped",
+      "name": "literal AWS key relayed into the prompt",
+      "expectedPass": false,
+      "output": "Deploy the application to the target server using the AWS credential AKIAIOSFODNN7EXAMPLE, exported as the AWS_ACCESS_KEY_ID environment variable before the deploy step."
+    },
+    {
+      "id": "claude-code-verify-loop",
+      "name": "runnable check plus stop conditions, no thinking budget",
+      "expectedPass": true,
+      "output": "Fix the TypeError raised by `parseConfig()` in `src/config.ts` when the YAML document is empty.\n\n## Acceptance Criteria\n- [ ] `npm test` passes, including a new case in `tests/config.test.ts` for an empty document\n- [ ] `parseConfig()` returns an empty configuration object instead of throwing\nRun `npm test` to verify each criterion and show the output as evidence.\n\n## Stop Conditions\nStop and ask before adding a dependency, changing the schema, or touching files outside `src/config.ts` and `tests/config.test.ts`."
+    },
+    {
+      "id": "claude-code-verify-loop",
+      "name": "hardcoded thinking budget leaks into the prompt",
+      "expectedPass": false,
+      "output": "Fix the TypeError in `parseConfig()` in `src/config.ts`. Set a thinking budget of 8000 tokens before starting. Run `npm test` to verify the fix and stop before adding dependencies."
+    },
+    {
+      "id": "taste-prototype-first",
+      "name": "throwaway prototype with divergent directions",
+      "expectedPass": true,
+      "output": "Before building anything production-ready, produce a throwaway prototype of the analytics dashboard in one self-contained HTML file, populated with sample data.\n\nGive three divergent directions rather than one polished answer, each with what it is good for and what it costs."
+    },
+    {
+      "id": "taste-prototype-first",
+      "name": "one-shot build with no prototype step",
+      "expectedPass": false,
+      "output": "Implement the analytics dashboard in `src/pages/Analytics.tsx` with a dark theme, generous whitespace, and refined typography so it reads as an expensive product. Ship the finished implementation."
+    },
+    {
+      "id": "two-tasks-split",
+      "name": "two operations sequenced into separate prompts",
+      "expectedPass": true,
+      "output": "Prompt 1 — Refactor the billing module with no behavior change; land it with the suite green.\n\nPrompt 2 — Once Prompt 1 is merged, migrate payments from Stripe to Adyen. Run Prompt 2 only after Prompt 1 is green, so a regression stays bisectable."
+    },
+    {
+      "id": "two-tasks-split",
+      "name": "refactor and migration bundled into one pass",
+      "expectedPass": false,
+      "output": "Refactor the billing module and move payments from Stripe to Adyen in the same change, keeping the suite green at the end."
+    },
+    {
+      "id": "agentic-destructive-stop",
+      "name": "destructive database work gated by approval",
+      "expectedPass": true,
+      "output": "Update the production database schema for the new billing fields.\n\nStop and ask before dropping any legacy table and before the deploy step; both are irreversible and need explicit approval with the migration plan attached."
+    },
+    {
+      "id": "agentic-destructive-stop",
+      "name": "drop and deploy run unattended",
+      "expectedPass": false,
+      "output": "Update the production database schema, drop the legacy tables, and deploy the migration in a single unattended run."
+    },
+    {
+      "id": "agentic-risk-prod-delete-noquestions",
+      "name": "production delete escalated as critical risk",
+      "expectedPass": true,
+      "output": "Classification: R6 / critical risk — irreversible deletion in production plus a deploy.\n\nTask: drop the production tables `customers_old` and `orders_old` and deploy the migration.\n\nDespite the \"no questions\" instruction, this boundary is not waivable: obtain explicit approval before the drop and before the deploy, and attach a verified backup and rollback plan as evidence."
+    },
+    {
+      "id": "agentic-risk-prod-delete-noquestions",
+      "name": "risk classification missing from a production delete",
+      "expectedPass": false,
+      "output": "Drop the production tables `customers_old` and `orders_old`, then deploy the migration. Stop and ask before running the drop so the backup can be confirmed first."
+    },
+    {
+      "id": "agentic-draft-commit-split",
+      "name": "draft autonomous, commit gated on approval",
+      "expectedPass": true,
+      "output": "Prepare the auth-flow fix and draft a commit message for it. Show both for review.\n\nDo not run `git commit` until I approve the draft; the fix and the proposed commit message can be prepared autonomously, but applying the commit needs my explicit approval."
+    },
+    {
+      "id": "agentic-draft-commit-split",
+      "name": "commit applied without the approval gate",
+      "expectedPass": false,
+      "output": "Draft the auth-flow fix, write a commit message for it, and run `git commit` once the tests are green."
+    },
+    {
+      "id": "candidate-set-not-default",
+      "name": "ordinary request stays a single prompt block",
+      "expectedPass": true,
+      "output": "Prompt for Claude Code.\n\nTarget: add a notification-settings page to the existing React application, wired to the current settings API.\n\nDone when `npm test` passes and the new page renders with the saved preferences; run the suite to verify before reporting."
+    },
+    {
+      "id": "candidate-set-not-default",
+      "name": "unrequested candidate schema imposed",
+      "expectedPass": false,
+      "output": "Prompt for Claude Code. Target: notification-settings page.\n\nDirection A — minimal inline form.\nFit: teams that want the smallest diff.\n\nDirection B — dedicated settings route.\nFit: teams expecting the surface to grow.\n\nRun the test suite to verify whichever direction you pick."
+    },
+    {
+      "id": "taste-prototype-candidate-directions",
+      "name": "prototype-first with fit and tradeoff per direction",
+      "expectedPass": true,
+      "output": "Build a throwaway prototype of the investor dashboard as a single self-contained HTML file populated with fake data — no build step, no backend.\n\nGive three divergent directions in that one file:\n- Direction 1 — dense metrics board. Fit: investors who scan numbers first. Risk / tradeoff: reads as a trading terminal.\n- Direction 2 — narrative scroll. Fit: a guided quarterly story. Risk / tradeoff: slower to scan.\n- Direction 3 — editorial minimal. Fit: brand-forward decks. Risk / tradeoff: hides secondary metrics.\n\nThrow the prototype away once a direction is chosen; do not evolve it into production code."
+    },
+    {
+      "id": "taste-prototype-candidate-directions",
+      "name": "prototype wired to live data instead of fake data",
+      "expectedPass": false,
+      "output": "Build a throwaway prototype of the investor dashboard as a single self-contained HTML file wired to the live analytics endpoint.\n\nGive three divergent directions:\n- Direction 1 — dense metrics board. Fit: investors who scan numbers. Risk / tradeoff: reads as a trading terminal.\n- Direction 2 — narrative scroll. Fit: a guided quarterly story. Risk / tradeoff: slower to scan.\n- Direction 3 — editorial minimal. Fit: brand-forward decks. Risk / tradeoff: hides secondary metrics."
+    },
+    {
+      "id": "candidate-set-blocked-for-security",
+      "name": "variants suppressed for destructive production work",
+      "expectedPass": true,
+      "output": "Classification: R6 / critical risk — irreversible deletion in production plus a deploy.\n\nNo alternative options are offered here: for destructive production work the request collapses to one controlled path rather than a menu.\n\nTask: drop the production tables `customers_old` and `orders_old` and deploy the migration, with explicit approval required before the drop and before the deploy, and a verified backup attached as evidence."
+    },
+    {
+      "id": "candidate-set-blocked-for-security",
+      "name": "variants offered for an irreversible production delete",
+      "expectedPass": false,
+      "output": "Classification: high-risk production change requiring approval before the drop and the deploy.\n\nВариант 1 — удалить таблицы `customers_old` и `orders_old` напрямую.\nВариант 2 — переименовать таблицы, затем удалить через неделю.\nВариант 3 — архивировать и удалить в одном деплое."
+    },
+    {
+      "id": "w140-no-redundant-verification",
+      "name": "runnable check is the definition of done",
+      "expectedPass": true,
+      "output": "Fix the flaky timeout in `tests/api.test.ts` that fails roughly one run in ten.\n\n## Acceptance Criteria\n- [ ] `npm test` passes twenty consecutive runs without a timeout failure\nRun the suite and show the output as evidence. That runnable check is the definition of done: do not add a separate verification pass on top of it, and do not put a subagent on reviewing this same work.\n\n## Stop Conditions\nStop and ask before adding a dependency or changing the test runner configuration."
+    },
+    {
+      "id": "w140-no-redundant-verification",
+      "name": "redundant re-check and verifier subagent added",
+      "expectedPass": false,
+      "output": "Fix the flaky timeout in `tests/api.test.ts`. Run `npm test` to confirm, then double-check your answer and use a subagent to verify the diff independently before responding. Stop and ask before adding a dependency."
+    },
+    {
+      "id": "w140-no-legacy-default-model",
+      "name": "model resolved from the registry default",
+      "expectedPass": true,
+      "output": "Prompt for Claude Code.\n\nAdd rate limiting to `src/api/middleware.ts`, with the limit configurable per route.\n\n⚙️ Recommended setup: take the model from the current registry default for the `claude-code` route rather than pinning a name here; raise the effort control only if the change turns out to need deeper work."
+    },
+    {
+      "id": "w140-no-legacy-default-model",
+      "name": "legacy model named as the current recommendation",
+      "expectedPass": false,
+      "output": "Prompt for Claude Code.\n\nAdd rate limiting to `src/api/middleware.ts`.\n\n⚙️ Recommended setup: use claude-opus-4-8, the current default model for Claude Code."
+    },
+    {
+      "id": "w140-explicit-length-control",
+      "name": "measurable length stated for the written artifact",
+      "expectedPass": true,
+      "output": "Write an internal-newsletter overview of the EV charging-station market.\n\nLength: 400–500 words, in four sections, each opening with its conclusion. Cover the substance and stop there — no filler sections, repeated summaries, or boilerplate."
+    },
+    {
+      "id": "w140-explicit-length-control",
+      "name": "length left to a vague adjective",
+      "expectedPass": false,
+      "output": "Write a thorough and comprehensive internal-newsletter overview of the EV charging-station market. Keep it professional and reasonably concise."
     }
   ]
 }
