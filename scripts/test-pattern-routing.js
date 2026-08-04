@@ -84,7 +84,7 @@ const checks = [
     const index = JSON.parse(fs.readFileSync(path.join(references, 'patterns/index.json'), 'utf8'));
     const rows = new Map(routerRows(router).map((row) => [row.file, row]));
     for (const testCase of routingFixture.cases) {
-      assert(/^PARCH-E2E-0[1-5]$/.test(testCase.id), `unexpected routing case ID ${testCase.id}`);
+      assert(/^PARCH-E2E-(?:0[1-9]|[1-9][0-9])$/.test(testCase.id), `unexpected routing case ID ${testCase.id}`);
       if (testCase.router_must_include) {
         assert(router.includes(testCase.router_must_include), `${testCase.id}: router source contract missing`);
       }

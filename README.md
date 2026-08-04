@@ -368,7 +368,7 @@ Prompt Master only uses techniques with reliable, bounded effects. Methods known
 
 ## 🚫 Pattern Library
 
-The registry preserves 63 stable IDs: 62 active patterns plus the PM-036 compatibility tombstone. Prompt Master routes a normal diagnosis to one primary family shard and fixes matching failures silently; an explicitly composite diagnosis may use one additional shard.
+The registry preserves 66 stable IDs: 65 active patterns plus the PM-036 compatibility tombstone. Prompt Master routes a normal diagnosis to one primary family shard and fixes matching failures silently; an explicitly composite diagnosis may use one additional shard.
 
 | ID | Pattern | Before → After |
 |---|---------|----------------|

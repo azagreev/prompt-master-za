@@ -3,8 +3,8 @@
   "live_behavior": false,
   "notice": "These assertions validate recorded source wording and package structure; they are not live model behavior or behavioral attestation.",
   "registry_counts": {
-    "entries": 63,
-    "active": 62,
+    "entries": 66,
+    "active": 65,
     "tombstones": 1
   },
   "load_budgets": {
@@ -52,6 +52,27 @@
       "file": "plugins/prompt-master/skills/prompt-master/references/patterns/media-generation.md",
       "pattern_id": "PM-050",
       "must_include": ["smallest direct delta", "lock everything else", "selected profile"]
+    },
+    {
+      "id": "PARCH-E2E-06-RECORDED",
+      "file": "plugins/prompt-master/skills/prompt-master/references/patterns/evaluation-review.md",
+      "pattern_id": "PM-064",
+      "must_include": ["delete the standalone re-check", "does not document self-verification in its `prompting_constraints`"],
+      "must_not_include": ["Opus", "Sonnet", "GPT-", "Gemini"]
+    },
+    {
+      "id": "PARCH-E2E-07-RECORDED",
+      "file": "plugins/prompt-master/skills/prompt-master/references/patterns/agentic-execution.md",
+      "pattern_id": "PM-065",
+      "must_include": ["set the narration cadence", "silent repair of slips that change nothing for the user", "PM-033"],
+      "must_not_include": ["Opus", "Sonnet", "GPT-", "Gemini"]
+    },
+    {
+      "id": "PARCH-E2E-08-RECORDED",
+      "file": "plugins/prompt-master/skills/prompt-master/references/patterns/prompt-design.md",
+      "pattern_id": "PM-066",
+      "must_include": ["calibrate length to that content", "no filler sections, no restated summaries, no boilerplate"],
+      "must_not_include": ["Opus", "Sonnet", "GPT-", "Gemini"]
     }
   ]
 }
