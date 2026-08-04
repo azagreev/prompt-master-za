@@ -405,7 +405,7 @@ Prompt Master использует только техники с надёжны
 
 ## ℹ️ История версий
 
-Полная история — [CHANGELOG.md](CHANGELOG.md). Текущий релиз: **v1.39.0** (инсайты промптинга Boris Cherny — паттерны self-discovery и over-scripted-tool-order, маршрут авторинга CLAUDE.md и observable self-check — вместе с offline-харнессом и замороженным eval-набором v1.38).
+Полная история — [CHANGELOG.md](CHANGELOG.md). Текущий релиз: **v1.40.0** (поддержка Claude Opus 5 — записи реестра и дефолтная маршрутизация, промпт-политика по официальному гайду, паттерны PM-064..066, adversarial-evals и пул --jobs для офлайн-гейта).
 
 ## 📄 Лицензия
 

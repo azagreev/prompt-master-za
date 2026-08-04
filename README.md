@@ -405,7 +405,7 @@ This is the single biggest fix for long sessions — most wasted re-prompts come
 
 ## ℹ️ Version History
 
-Full history — [CHANGELOG.md](CHANGELOG.md). Current release: **v1.39.0** (Boris-Cherny prompting insights — self-discovery & over-scripted-tool-order patterns, the CLAUDE.md authoring route, and observable self-check — bundled with the v1.38 offline harness and frozen evaluation suite).
+Full history — [CHANGELOG.md](CHANGELOG.md). Current release: **v1.40.0** (Claude Opus 5 support — registry records and default routing, research-sourced prompt policy, patterns PM-064..066, adversarial evals, and the test-safe --jobs pool).
 
 ## 📄 License
 
