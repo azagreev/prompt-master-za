@@ -62,6 +62,22 @@ function patternRecord(number) {
   return record;
 }
 
+function newStyleRecord(number, family) {
+  const id = `PM-${String(number).padStart(3, '0')}`;
+  return {
+    id,
+    legacy_id: null,
+    title: `New pattern ${String(number).padStart(3, '0')}`,
+    family,
+    file: `${family}.md`,
+    anchor: `${id.toLowerCase()}-new-pattern-${String(number).padStart(3, '0')}`,
+    status: 'active',
+    tags: ['test'],
+    canonical_owner: 'patterns',
+    related: [],
+  };
+}
+
 function renderSection(record) {
   const lines = [
     `<a id="${record.anchor}"></a>`,
@@ -304,6 +320,19 @@ const mutations = {
       document_type: index.document_type,
       $schema: index.$schema,
     });
+  },
+  newIdWithoutRouterCount(fixture) {
+    const record = newStyleRecord(62, 'evaluation-review');
+    editJson(fixture.index, (index) => { index.patterns.push(record); });
+    fs.appendFileSync(path.join(fixture.patternsDir, record.file), `\n${renderSection(record)}\n`);
+  },
+  newIdWithoutShardSection(fixture) {
+    const record = newStyleRecord(63, 'agentic-execution');
+    editJson(fixture.index, (index) => { index.patterns.push(record); });
+  },
+  newIdSectionWithoutIndexEntry(fixture) {
+    const record = newStyleRecord(64, 'prompt-design');
+    fs.appendFileSync(path.join(fixture.patternsDir, record.file), `\n${renderSection(record)}\n`);
   },
 };
 

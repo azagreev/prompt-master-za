@@ -28,7 +28,7 @@ self-check, or a bounded review contract.
 **Repair:** require pass/fail evidence from a runnable check (exit code, test suite, linter) or an observable feedback loop (screenshot diff, rendered output, simulator/browser state) — both are equal-standing evidence — with exactly three total attempt slots; after the third failure stop and report all attempt evidence.
 **Do not apply when:** the task is brainstorming or draft-only, or neither an authorized runnable check nor an inspectable observable artifact exists; then require the strongest available non-execution evidence. Do not add a separate verification step or a verifying subagent when the selected fact record documents self-verification through `outcome_first`; the runnable or observable evidence requirement above still stands.
 **Canonical owner:** [SKILL.md](../../SKILL.md).
-**Related:** PM-003, PM-022, PM-032, PM-042, PM-055.
+**Related:** PM-003, PM-022, PM-032, PM-042, PM-055, PM-064.
 
 <a id="pm-055-unbounded-review-request"></a>
 ## PM-055 — Unbounded review request
@@ -37,4 +37,13 @@ self-check, or a bounded review contract.
 **Repair:** bound scope and convergence, require the reviewer to report every finding it observes, then filter that full report in a separate pass against a stated materiality threshold; require artifact evidence for behavior claims and narrow re-review to unresolved material findings. Do not cap the review with instructions such as report only high-severity issues or be conservative: they are executed literally and suppress findings the filtering pass would have kept.
 **Do not apply when:** exhaustive compliance review is explicitly required and its authority, corpus, and budget are defined.
 **Canonical owner:** patterns.
-**Related:** PM-015, PM-041, PM-043, PM-052, PM-060.
+**Related:** PM-015, PM-041, PM-043, PM-052, PM-060, PM-064.
+
+<a id="pm-064-redundant-verification-or-re-check-instruction"></a>
+## PM-064 — Redundant verification or re-check instruction
+**Applies when:** a prompt or an inherited harness scaffold adds a standalone re-check — double-check the answer, re-verify before responding, a final verification step, or a subagent that reviews the same work.
+**Failure:** the instruction compounds with the self-checking the target already performs, so the run pays extra tokens and latency for a pass that repeats work already done.
+**Repair:** delete the standalone re-check and keep one evidence requirement — the runnable or observable check that already governs acceptance — stated as the observation that must hold.
+**Do not apply when:** the selected fact record does not document self-verification in its `prompting_constraints`, or an independent check at that boundary is required by policy rather than by habit.
+**Canonical owner:** patterns.
+**Related:** PM-041, PM-052, PM-055, PM-061.

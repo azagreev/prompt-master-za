@@ -65,7 +65,7 @@ profiles and facts.
 **Repair:** set a measurable bound appropriate to the artifact, such as sections, items, words, or duration.
 **Do not apply when:** the format has a fixed natural size or truncation would harm correctness.
 **Canonical owner:** patterns.
-**Related:** PM-014, PM-039, PM-055.
+**Related:** PM-014, PM-039, PM-055, PM-066.
 
 <a id="pm-016-unconditional-role-assignment"></a>
 ## PM-016 — Unconditional role assignment
@@ -130,7 +130,7 @@ profiles and facts.
 **Repair:** keep only task-required constraints and surface useful out-of-scope observations after the prompt.
 **Do not apply when:** the added constraint enforces a real safety, compatibility, or acceptance requirement.
 **Canonical owner:** [SKILL.md](../../SKILL.md).
-**Related:** PM-006, PM-020, PM-055.
+**Related:** PM-006, PM-020, PM-055, PM-064.
 
 <a id="pm-056-undrainable-taste-or-domain-unknown"></a>
 ## PM-056 — Undrainable taste or domain unknown
@@ -140,3 +140,12 @@ profiles and facts.
 **Do not apply when:** the user can state a decisive known fork or the task is already fully specified.
 **Canonical owner:** [SKILL.md](../../SKILL.md).
 **Related:** PM-017, PM-039, PM-041.
+
+<a id="pm-066-uncalibrated-written-deliverable-length"></a>
+## PM-066 — Uncalibrated written-deliverable length
+**Applies when:** the task produces a written artifact — report, summary, specification, review, or documentation — and its length is left to the target's discretion.
+**Failure:** the artifact covers the substance and then pads it with filler sections, redundant summaries, and boilerplate, so volume grows without adding information.
+**Repair:** name what the document must cover and calibrate length to that content — no filler sections, no restated summaries, no boilerplate — and add a measurable bound wherever one is reviewable.
+**Do not apply when:** a mandated template or policy fixes the sections, or a measurable length bound already governs the artifact.
+**Canonical owner:** patterns.
+**Related:** PM-015, PM-065.

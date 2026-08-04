@@ -10,7 +10,7 @@ continue asynchronously. Runtime authority remains canonical in `agentic.md`.
 **Repair:** define completion and stop triggers; report progress at meaningful milestones rather than after every trivial step.
 **Do not apply when:** the target performs one atomic, non-agentic response with no external effects.
 **Canonical owner:** [agentic.md](../agentic.md).
-**Related:** PM-032, PM-033, PM-035, PM-052, PM-057.
+**Related:** PM-032, PM-033, PM-035, PM-052, PM-057, PM-065.
 
 <a id="pm-023-no-file-path-for-ide-ai"></a>
 ## PM-023 — No file path for IDE AI
@@ -46,7 +46,7 @@ continue asynchronously. Runtime authority remains canonical in `agentic.md`.
 **Repair:** send concise updates at meaningful milestones and immediately surface blockers or approval needs; avoid after-every-step chatter.
 **Do not apply when:** the task completes quickly in one response or the surface cannot send progress safely.
 **Canonical owner:** [agentic.md](../agentic.md).
-**Related:** PM-022, PM-052, PM-057.
+**Related:** PM-022, PM-052, PM-057, PM-065.
 
 <a id="pm-057-plan-deviation-unhandled"></a>
 ## PM-057 — Plan deviation unhandled
@@ -56,3 +56,12 @@ continue asynchronously. Runtime authority remains canonical in `agentic.md`.
 **Do not apply when:** the deviation is irreversible or expands authority, scope, cost, risk, policy/security exposure, or external impact and therefore needs approval.
 **Canonical owner:** [agentic.md](../agentic.md).
 **Related:** PM-022, PM-035, PM-052.
+
+<a id="pm-065-unbounded-agent-narration-and-correction-commentary"></a>
+## PM-065 — Unbounded agent narration and correction commentary
+**Applies when:** an agentic run produces many intermediate steps, or the target may restate and explain its own earlier slips while working.
+**Failure:** per-step commentary and self-correction narration inflate the transcript, bury the outcome, and add cost without changing what the reader does next.
+**Repair:** set the narration cadence — one sentence before the first action, an update only on a material finding or a change of direction, the outcome first at the end — and require silent repair of slips that change nothing for the user; state a correction only when the earlier claim would change the user's code, conclusions, or decisions.
+**Do not apply when:** the run is one short response, or a step-by-step audit trail is an explicit deliverable.
+**Canonical owner:** [agentic.md](../agentic.md).
+**Related:** PM-022, PM-033, PM-066.

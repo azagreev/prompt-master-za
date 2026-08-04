@@ -588,7 +588,7 @@ const cases = [
     assert(semanticContracts.live_behavior === false, 'semantic contracts must not claim live behavior');
     assert(/not live model behavior or behavioral attestation/i.test(semanticContracts.notice), 'semantic contracts must disclose the behavioral boundary');
     for (const contract of semanticContracts.contracts) {
-      assert(/^PARCH-E2E-0[2-5]-RECORDED$/.test(contract.id), `invalid recorded semantic contract ID ${contract.id}`);
+      assert(/^PARCH-E2E-(?:0[2-9]|[1-9][0-9])-RECORDED$/.test(contract.id), `invalid recorded semantic contract ID ${contract.id}`);
       const body = patternSection(read(contract.file), contract.pattern_id);
       for (const fragment of contract.must_include || []) {
         assert(body.includes(fragment), `${contract.id}: missing recorded source fragment '${fragment}'`);
