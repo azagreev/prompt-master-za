@@ -82,3 +82,19 @@
 (тул из перечня settings-as-knobs). Линт сверяет: каждый knob-тул из hard rule → профиль
 с трейтом `knobs`; каждая модель из канонического no-CoT списка → покрыта профилем с
 трейтом `reasoning-native`. Добавляя тул/модель — добавь и трейт.
+
+## Горячие точки перепроверки — Opus 5 (внесено 2026-08-04)
+
+- **anthropic.claude-opus-5.api / .app** — production-записи: окно свежести 60 дней
+  (следующая проверка не позже 2026-10-03). Источники в записях; каждый URL при
+  ре-верификации открывать заново, supports должен подтверждаться именно той страницей.
+- **Beta-заголовки в claims Opus 5** — правило «preview/beta старше 14 дней = stale
+  for routing» относится к каналу записи, но сами beta-фичи волатильны — при каждом
+  refresh перепроверять статус: `task-budgets-2026-03-13`,
+  `mid-conversation-tool-changes-2026-07-01`, `server-side-fallback-2026-07-01`,
+  `output-300k-2026-03-24`. GA/переименование заголовка = правка claim с новым источником.
+- **claude-opus-4-8 / 4-7 (legacy)** — при появлении дат retirement у Anthropic
+  проставить availability.sunset_on с источником.
+- **Живой golden-раннер** — путь CLI версионирован
+  (`%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\claude-code\<ver>\claude.exe`);
+  после обновления Claude Desktop перерезолвить и обновить A2 в loop-state/evidence.
