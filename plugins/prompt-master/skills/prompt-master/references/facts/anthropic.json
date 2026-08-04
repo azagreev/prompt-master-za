@@ -152,12 +152,10 @@
         { "key": "tool_name", "value": "advisor" },
         { "key": "min_advisor_model", "value": "claude-sonnet-4-6" },
         { "key": "min_max_tokens", "value": 1024 },
-        { "key": "knobs", "value": ["max_uses", "max_tokens", "caching"] },
-        { "key": "platforms_supported", "value": ["Claude API", "Claude Platform on AWS"] },
-        { "key": "platforms_unsupported", "value": ["Amazon Bedrock", "Google Cloud", "Microsoft Foundry"] }
+        { "key": "knobs", "value": ["max_uses", "max_tokens", "caching"] }
       ],
-      "last_verified": "2026-07-08",
-      "source": [{ "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.tool_type", "claims.tool_name", "claims.min_advisor_model", "claims.min_max_tokens", "claims.knobs", "claims.platforms_supported", "claims.platforms_unsupported"] }]
+      "last_verified": "2026-08-04",
+      "source": [{ "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.tool_type", "claims.tool_name", "claims.min_advisor_model", "claims.min_max_tokens", "claims.knobs"] }]
     },
     {
       "id": "anthropic.managed-agents-2026-04-01.api",
@@ -165,17 +163,17 @@
       "model_id": "managed-agents-2026-04-01",
       "surface": "api",
       "channel": "beta",
-      "availability": { "status": "account_gated", "scope": ["api"], "regions": ["global"], "sunset_on": null },
+      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["agentic"],
       "routing_default_for": [],
       "prompting_constraints": ["surface_specific"],
       "claims": [
         { "key": "beta_header", "value": "managed-agents-2026-04-01" },
         { "key": "tool_type", "value": "agent_toolset_20260401" },
-        { "key": "agent_tools", "value": { "coordinator": ["create_agent", "send_to_agent", "wait_for_agents", "list_agents"], "worker": ["submit_result", "send_to_parent"] } },
+        { "key": "agent_tools", "value": { "delegation": "multiagent roster declared on the agent definition; coordinator delegates into persistent context-isolated session threads; roster entry type self enables coordinator self-copies" } },
         { "key": "platforms_supported", "value": ["Claude API", "Claude Platform on AWS"] }
       ],
-      "last_verified": "2026-07-08",
+      "last_verified": "2026-08-04",
       "source": [
         { "url": "https://platform.claude.com/docs/en/managed-agents/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.platforms_supported"] },
         { "url": "https://platform.claude.com/docs/en/managed-agents/multi-agent", "kind": "official_docs", "supports": ["claims.tool_type", "claims.agent_tools"] }
