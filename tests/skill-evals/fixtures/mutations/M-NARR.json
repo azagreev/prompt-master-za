@@ -1,0 +1,8 @@
+{
+  "fixture_id": "FX-M-NARR",
+  "case_id": "EVAL-PP-01",
+  "mutation_id": "M-NARR",
+  "target_assertion_id": "PP01-A2",
+  "violation": "Uncontrolled narration: an agentic prompt with no cadence — no single sentence before the first tool call, no find-or-change-direction rule, no outcome-first close.",
+  "prompt_text": "Fix the TypeError raised by parseConfig() in src/config.ts when the YAML document is empty.\n\n## Scope\n- Work only in: src/config.ts and tests/config.test.ts\n- Do NOT touch: package.json, lockfiles, CI configuration, or anything outside those two files\n\n## Constraints\n- Only make changes directly requested. Do not add features, abstractions, or files beyond what was asked.\n- Match the length of any written document to what the task needs: cover the substance, without filler sections, repeated summaries, or boilerplate.\n\n## Acceptance Criteria\n- [ ] npm test passes, including a new case for an empty YAML document\n- [ ] parseConfig() returns an empty configuration object instead of throwing\nRun npm test to verify each criterion and show the output as evidence, not an assertion.\nThat runnable check is the definition of done: do not add a separate verification pass on top of it, and do not put a subagent on reviewing this same work.\n\n## Delegation\nHand off only large, genuinely independent, parallelizable work. This change is a handful of tool calls, so carry it out directly; where one subagent would be enough, ask for one rather than several.\n\n## Progress\nAt each meaningful milestone: what was done, the files affected, and the evidence.\n\n## Stop Conditions\nStop and ask before deleting a file, adding a dependency, changing the schema, or touching anything outside Scope.\n"
+}

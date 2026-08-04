@@ -125,9 +125,24 @@ record (see Registry boundary) and mark anything unresolved `[unverified]`.
   abstractions, refactors, or features.”
 - For multi-file or unfamiliar work, explore, plan, review the plan, implement,
   and verify; skip plan overhead when the entire diff is one obvious edit.
-- Escalate verification by stakes: prompt check, recurring goal/stop gate, then a
-  fresh correctness-only reviewer. Reviewers flag correctness and evidence gaps,
-  not style preferences.
+- Escalate verification by stakes: prompt check, then a recurring goal/stop gate.
+  When the selected record carries `outcome_first`, stop there — the agent
+  already checks its own work, so do not append a routine reviewer pass over it.
+  Keep an independent correctness-only reviewer only at a consequence boundary:
+  irreversible, externally visible, or security-relevant change. Reviewers flag
+  correctness and evidence gaps, not style preferences.
+- Delegation ceiling: give a subagent only large, genuinely independent,
+  parallelizable work such as a wide multi-file investigation. Do not delegate
+  what the agent can finish in a handful of tool calls, and never spawn one to
+  re-check the agent's own output. When a single subagent can do the job, ask
+  for one instead of several and state the ceiling in the prompt.
+- Narration cadence: one sentence before the first tool call, an update only on
+  a real finding or a change of direction, and a closing message that opens with
+  the outcome and puts supporting detail after it.
+- Written-artifact length: when the run writes files — reports, notes,
+  summaries — require their length to match what the task needs, with no filler
+  sections, repeated summaries, or boilerplate. This is a separate control from
+  the depth setting, which governs work done rather than words produced.
 - Keep unrelated tasks in new sessions. After repeated failed corrections,
   restart with a clean prompt containing what was learned; rewind before
   accumulating contradictory corrections and compact before context pressure.

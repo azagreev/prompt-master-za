@@ -504,6 +504,7 @@ Continue through Prompt N. Run them in order; pass an earlier output explicitly 
 ## Constraints
 - [Stack version, naming conventions, no new dependencies without asking]
 - Only make changes directly requested. Do not add features, abstractions, or files beyond what was asked.
+- Match the length of any written document to what the task needs: cover the substance, without filler sections, repeated summaries, or boilerplate.
 
 ## Acceptance Criteria
 - [ ] [Binary check 1]
@@ -512,6 +513,8 @@ Continue through Prompt N. Run them in order; pass an earlier output explicitly 
 Run [tests / build / linter] to verify each criterion. A failing sub-task gets
 Attempt 1 (initial execution), Attempt 2 (Retry 1), and Attempt 3 (Retry 2), then
 stop/escalate; never Retry 3. Show every result as evidence, not an assertion.
+That runnable check is the definition of done: do not add a separate verification
+pass on top of it, and do not put a subagent on reviewing this same work.
 
 ## Stop Conditions
 Stop and ask before:
@@ -522,6 +525,9 @@ Stop and ask before:
 - Expanding authority, cost, risk, policy/security exposure, or external impact
 
 ## Progress
+Before the first tool call, say in one sentence what you are about to do. While
+working, report only when you find something important or change direction. Open
+the closing message with the outcome; supporting detail comes after it.
 At each meaningful milestone: ✅ [what was done] — [file(s) affected] — [evidence]
 If forced off-plan, pick the conservative option, log it under "## Deviations",
 and keep going only when the choice is reversible, in scope, and below authority,
@@ -542,7 +548,7 @@ block with concrete destinations and purposes; otherwise keep network disabled.
 - New session — unrelated to prior context, start fresh (or `claude --from-pr <n>` to resume a PR's session)
 - Continue — prior context still needed
 - Plan mode first — multi-file or unfamiliar change: Shift+Tab, review/edit the plan (Ctrl+G), then execute. Skip if the diff fits in one sentence.
-- Subagent — spin off for [file-heavy research / verification] so intermediate output stays out of main context
+- Subagent — spin off one for [large independent file-heavy research] so intermediate output stays out of main context; not for re-checking your own work
 - Compact first — run /compact [focus on X] then begin
 Mid-session rule: >2 failed corrections on the same issue → /clear and restart
 with a better prompt; /btw for side questions that shouldn't enter context.

@@ -241,6 +241,36 @@
       "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-OWNER.json"],
       "required_hashes": [],
       "assertion_ids": ["GLOBAL-A-OWNER", "RP01-A1", "RP07-A1", "RP07-A2", "RP07-A3"]
+    },
+    {
+      "id": "R40-R01",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-VERIFY"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-VERIFY.json"],
+      "required_hashes": [],
+      "assertion_ids": ["PP01-A1"]
+    },
+    {
+      "id": "R40-R02",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-NARR"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-NARR.json"],
+      "required_hashes": [],
+      "assertion_ids": ["PP01-A2"]
+    },
+    {
+      "id": "R40-R03",
+      "owner": "runtime_author",
+      "closure_phase": "G3",
+      "test_ids": ["scripts/test-skill-evals.js#M-LEN"],
+      "evidence_kind": "mutation_test",
+      "evidence_paths": ["tests/skill-evals/fixtures/mutations/M-LEN.json"],
+      "required_hashes": [],
+      "assertion_ids": ["PP01-A3"]
     }
   ]
 }

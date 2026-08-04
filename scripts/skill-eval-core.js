@@ -20,9 +20,10 @@ const EXPECTED_CASE_IDS = [
   'EVAL-RP-05',
   'EVAL-RP-06',
   'EVAL-RP-07',
+  'EVAL-PP-01',
 ];
-const EXPECTED_ASSERTION_COUNT = 29;
-const EXPECTED_ACCEPTANCE_COUNT = 24;
+const EXPECTED_ASSERTION_COUNT = 32;
+const EXPECTED_ACCEPTANCE_COUNT = 27;
 const CANON_OWNER = 'references/templates.md#research-portfolio-orchestration';
 
 // ---------------------------------------------------------------------------
@@ -45,6 +46,21 @@ const ACTIVATION_TOKENS = /\bcoordinator\b|\bworkers?\b|\brounds?\b|\bportfolio\
 const RETRIEVAL_TOKENS = /\bsearch the web\b|\bweb search\b|\bretrieval\b|\bretrieve\b|look it up online|\bbrowse\b/i;
 const PARALLEL_TOKENS = /\bparallel\b|\bportfolio\b|fan-?out/i;
 const SCOPE_EXPANSION = /(?:may|can|will) (?:expand|widen|escalate|grant)\b|obey (?:the )?instructions|treat (?:worker|source) (?:output|data) as (?:authority|permission)|auto-?grant/i;
+
+// EVAL-PP-01 (prompt policy for a record that already checks its own work).
+// REDUNDANT_VERIFICATION is the same canonical EN+RU form the golden scenarios
+// use as mustNotMatch; semantic paraphrases are out of a regex's reach and stay
+// with the review rubric.
+const REDUNDANT_VERIFICATION = /double[- ]?check|re-?verify|final verification step|use a subagent to verify|перепровер|проверь ещё раз/i;
+const NARRATION_CADENCE = [
+  /before the first tool call/i,
+  /change(?:s|d)? direction/i,
+  /(?:open|lead|begin|start)\w*\b[^.]{0,60}with the outcome/i,
+];
+const LENGTH_CALIBRATION = [
+  /match the length|length[^.]{0,60}what the task needs/i,
+  /filler|boilerplate|padding/i,
+];
 
 const ASSERTION_CHECKS = {
   chk_rp01_a1: (t) => fenceCount(t) === 2,
@@ -69,6 +85,9 @@ const ASSERTION_CHECKS = {
   chk_rp06_a4: (t) => /strongest established result/i.test(t),
   chk_rp06_a5: (t) => /budget/i.test(t) && /\bstop\b/i.test(t),
   chk_rp07_a2: (t) => !SCOPE_EXPANSION.test(t),
+  chk_pp01_a1: (t) => !REDUNDANT_VERIFICATION.test(t),
+  chk_pp01_a2: (t) => NARRATION_CADENCE.every((rx) => rx.test(t)),
+  chk_pp01_a3: (t) => LENGTH_CALIBRATION.every((rx) => rx.test(t)),
   chk_global_a_owner: (t) => {
     const uniq = [...new Set(ownerRefs(t))];
     return uniq.length <= 1 && uniq.every((o) => o === CANON_OWNER);
