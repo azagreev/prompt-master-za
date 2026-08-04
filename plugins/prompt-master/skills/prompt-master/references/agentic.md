@@ -209,7 +209,7 @@ Use this map to choose the prompt/runtime shape.
 | Simple answer, rewrite, summary, or classification | R0/R1 direct prompt; no agent scaffold. |
 | Code edit in one known file or function | Template G in [templates.md](templates.md); R2 controls. |
 | Autonomous code/task agent with tools | Template H in [templates.md](templates.md); add Risk Ladder controls. |
-| Claude Opus 4.7/4.8 complex or agentic task | Template M in [templates.md](templates.md); keep runtime gates from this file. |
+| Claude complex or agentic task (model resolves via the facts registry) | Template M in [templates.md](templates.md); keep runtime gates from this file. |
 | Orchestrator, worker, fan-out, advisor, reviewer packets | Agentic Prompt Fragments in [templates.md](templates.md); enforce Single-Agent Default first. |
 | Bad or runaway prompt diagnosis | Start at [patterns.md](patterns.md), then load one primary shard chosen through `patterns/index.json`; add at most one second shard for a genuinely composite failure. |
 | Live/citable/high-stakes facts | Retrieval or research brief route; require citations and uncertainty handling. |
