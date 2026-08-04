@@ -26,7 +26,7 @@ self-check, or a bounded review contract.
 **Applies when:** an agent can execute a runnable check or inspect an observable artifact (screenshot, rendered output, simulator/browser state) that meaningfully tests its change.
 **Failure:** looks done or the agent's assertion becomes the completion signal and the user inherits the verification loop.
 **Repair:** require pass/fail evidence from a runnable check (exit code, test suite, linter) or an observable feedback loop (screenshot diff, rendered output, simulator/browser state) — both are equal-standing evidence — with exactly three total attempt slots; after the third failure stop and report all attempt evidence.
-**Do not apply when:** the task is brainstorming or draft-only, or neither an authorized runnable check nor an inspectable observable artifact exists; then require the strongest available non-execution evidence.
+**Do not apply when:** the task is brainstorming or draft-only, or neither an authorized runnable check nor an inspectable observable artifact exists; then require the strongest available non-execution evidence. Do not add a separate verification step or a verifying subagent when the selected fact record documents self-verification through `outcome_first`; the runnable or observable evidence requirement above still stands.
 **Canonical owner:** [SKILL.md](../../SKILL.md).
 **Related:** PM-003, PM-022, PM-032, PM-042, PM-055.
 
@@ -34,7 +34,7 @@ self-check, or a bounded review contract.
 ## PM-055 — Unbounded review request
 **Applies when:** a reviewer is asked to find all issues without severity, evidence, scope, or convergence rules.
 **Failure:** review expands indefinitely, rewards speculative nits, and triggers costly re-review loops.
-**Repair:** bound scope and finding count, define material severity, require artifact evidence for behavior claims, and narrow re-review to unresolved material findings.
+**Repair:** bound scope and convergence, require the reviewer to report every finding it observes, then filter that full report in a separate pass against a stated materiality threshold; require artifact evidence for behavior claims and narrow re-review to unresolved material findings. Do not cap the review with instructions such as report only high-severity issues or be conservative: they are executed literally and suppress findings the filtering pass would have kept.
 **Do not apply when:** exhaustive compliance review is explicitly required and its authority, corpus, and budget are defined.
 **Canonical owner:** patterns.
 **Related:** PM-015, PM-041, PM-043, PM-052, PM-060.
