@@ -67,28 +67,45 @@ function runWith(results, options = {}) {
 
 // Injected asynchronous child factory for the --jobs pool. It reproduces only the parts
 // of a ChildProcess that the pool consumes, so these tests still start no real process.
-// A spec may declare `hang: 'dies-on-kill'` (a wedged child that exits when killed) or
-// `hang: 'ignores-kill'` (a child whose pipes stay open after the kill, which the pool's
-// grace belt must settle anyway).
+//
+// Every child appends a start/close/kill marker to one ordered ledger. The pool cases
+// below assert over that ledger's ordering rather than over wall-clock samples such as
+// "how many checks were live at time T". That distinction matters: this suite is itself
+// one of the gate's 19 checks, so it runs *inside* an outer --jobs pool, where CPU
+// contention stretches every timer unpredictably (defect D-007).
+//
+// A spec finishes in exactly one of three ways:
+//   settleImmediately - closes on the process.nextTick drain. Node drains that queue
+//                       before the loop can reach any timers phase, so such a child is
+//                       ordered before every kill no matter how loaded the host is.
+//   delayMs           - closes on a timer. Only for cases with no per-check budget.
+//   hang              - never closes on its own. 'dies-on-kill' exits when killed;
+//                       'ignores-kill' keeps its pipes open, so the pool's grace belt
+//                       has to settle it.
 function fakeSpawner(specs, telemetry) {
-  telemetry.running = 0;
   telemetry.maxConcurrent = 0;
-  telemetry.kills = [];
-  const startedAt = Date.now();
+  telemetry.events = [];
+  let running = 0;
   let index = 0;
+  const mark = (type, id) => telemetry.events.push({ type, id });
 
   return function fakeSpawn() {
     const spec = specs[index++];
     const child = new EventEmitter();
     child.stdout = new PassThrough();
     child.stderr = new PassThrough();
-    telemetry.running++;
-    telemetry.maxConcurrent = Math.max(telemetry.maxConcurrent, telemetry.running);
+    running++;
+    telemetry.maxConcurrent = Math.max(telemetry.maxConcurrent, running);
+    mark('start', spec.id);
 
     const close = (status, signal) => {
-      telemetry.running--;
+      running--;
       let ended = 0;
-      const done = () => { if (++ended === 2) child.emit('close', status, signal); };
+      const done = () => {
+        if (++ended < 2) return;
+        mark('close', spec.id);
+        child.emit('close', status, signal);
+      };
       child.stdout.on('end', done);
       child.stderr.on('end', done);
       child.stdout.end(spec.stdout || '');
@@ -96,15 +113,29 @@ function fakeSpawner(specs, telemetry) {
     };
 
     child.kill = () => {
-      // `live` is how many children were still running when this kill fired. It is the
-      // load-independent evidence that per-check budgets are armed concurrently.
-      telemetry.kills.push({ id: spec.id, at: Date.now() - startedAt, live: telemetry.running });
+      mark('kill', spec.id);
       if (spec.hang === 'dies-on-kill') close(null, 'SIGKILL');
       return true;
     };
 
-    if (!spec.hang) setTimeout(() => close(spec.status ?? 0, null), spec.delayMs ?? 0);
+    if (spec.settleImmediately) process.nextTick(() => close(spec.status ?? 0, null));
+    else if (!spec.hang) setTimeout(() => close(spec.status ?? 0, null), spec.delayMs ?? 0);
     return child;
+  };
+}
+
+// Ledger readers. Each returns the position of an event, or -1 when it never happened,
+// so assertions can be written as "A is ordered before B" instead of "A happened at T".
+function ledger(telemetry) {
+  const events = telemetry.events;
+  const at = (type, id) => events.findIndex((event) => event.type === type && event.id === id);
+  return {
+    events,
+    started: (id) => at('start', id),
+    closed: (id) => at('close', id),
+    killed: (id) => at('kill', id),
+    firstKill: events.findIndex((event) => event.type === 'kill'),
+    startCount: events.filter((event) => event.type === 'start').length,
   };
 }
 
@@ -359,7 +390,9 @@ const cases = [
       env: safeEnv({}),
       jobs: 4,
     });
-    assert(telemetry.maxConcurrent === 4, `--jobs 4 must run four checks at once, saw ${telemetry.maxConcurrent}`);
+    const log = ledger(telemetry);
+    assert(telemetry.maxConcurrent === 4, `--jobs 4 must occupy four slots at once, saw ${telemetry.maxConcurrent}`);
+    assert(log.startCount === specs.length, `every check must start, saw ${log.startCount}`);
     assert(!isPassingSummary(summary), 'one failing check under --jobs 4 must fail the gate');
     assert(exitCodeFor(summary) !== 0, 'one failing check under --jobs 4 must return non-zero');
     assert(
@@ -377,15 +410,22 @@ const cases = [
   // W2/O5-21 acceptance 4: a hung check is killed by its own per-check budget while the
   // rest of the pool still finishes. The second hung check ignores the kill, proving the
   // grace belt settles a child whose pipes outlive it instead of hanging the gate.
+  //
+  // Every assertion is an ordering invariant over the spawner's event ledger, so the case
+  // holds while it is itself running inside an outer --jobs pool (defect D-007). The
+  // surviving checks settle on the nextTick drain, which Node orders ahead of any timer,
+  // so no amount of host load can turn one of them into a timeout.
   async function parallelTimeoutIsKilledWhileOthersFinish() {
     const telemetry = {};
     const timeoutMs = 60;
+    const hungIds = [1, 3];
+    const survivingIds = [0, 2, 4];
     const specs = [
-      { id: 0, status: 0, delayMs: 0, stdout: 'fast-0\n' },
+      { id: 0, settleImmediately: true, status: 0, stdout: 'fast-0\n' },
       { id: 1, hang: 'dies-on-kill', stdout: 'hung-1\n' },
-      { id: 2, status: 0, delayMs: 0, stdout: 'fast-2\n' },
+      { id: 2, settleImmediately: true, status: 0, stdout: 'fast-2\n' },
       { id: 3, hang: 'ignores-kill' },
-      { id: 4, status: 0, delayMs: 0, stdout: 'fast-4\n' },
+      { id: 4, settleImmediately: true, status: 0, stdout: 'fast-4\n' },
     ];
     const stdout = recorder();
     const stderr = recorder();
@@ -398,16 +438,28 @@ const cases = [
       timeoutMs,
       killGraceMs: 40,
     });
-    assert(telemetry.maxConcurrent === 4, `--jobs 4 must run four checks at once, saw ${telemetry.maxConcurrent}`);
-    assert(telemetry.kills.length === 2, `both hung checks must be killed, saw ${telemetry.kills.length}`);
-    // Both hung checks were still running when the first budget expired: proof that a
-    // check carries its own timer instead of waiting for a shared one. Wall-clock deltas
-    // are deliberately not asserted, because on a loaded host a 60 ms timer can drift by
-    // hundreds of milliseconds without anything being wrong.
-    assert(
-      telemetry.kills[0].live === 2,
-      `per-check budgets must be armed concurrently, first kill saw ${telemetry.kills[0].live} live check(s) at ${telemetry.kills[0].at}ms`
-    );
+    const log = ledger(telemetry);
+    // (a) Every pool slot was occupied simultaneously, and no check was skipped.
+    assert(telemetry.maxConcurrent === 4, `--jobs 4 must occupy four slots at once, saw ${telemetry.maxConcurrent}`);
+    assert(log.startCount === specs.length, `every check must start, saw ${log.startCount}`);
+    // (b) Each hung check was killed by its own budget, and both were already running
+    // before the first kill was issued. A shared or serialised budget could not have
+    // started the second hung check before killing the first, so this ordering is what
+    // proves the budgets are per check.
+    assert(log.firstKill !== -1, 'a hung check must be killed by its own budget');
+    for (const id of hungIds) {
+      assert(log.killed(id) !== -1, `hung check ${id} must be killed by its own budget`);
+      assert(log.started(id) < log.firstKill, `hung check ${id} must already be running when the first kill is issued`);
+      assert(log.closed(id) === -1 || log.closed(id) > log.killed(id), `hung check ${id} must never finish on its own`);
+    }
+    // (c) The surviving checks all finished, none of them was killed, and each closed
+    // before the pool began killing.
+    for (const id of survivingIds) {
+      assert(log.killed(id) === -1, `surviving check ${id} must never be killed`);
+      assert(log.closed(id) !== -1, `surviving check ${id} must finish`);
+      assert(log.closed(id) < log.firstKill, `surviving check ${id} must finish before the pool starts killing`);
+    }
+    // (d) Fail-closed, with exact accounting.
     assert(!isPassingSummary(summary), 'a timed-out check under --jobs 4 must fail the gate');
     assert(exitCodeFor(summary) !== 0, 'a timed-out check under --jobs 4 must return non-zero');
     assert(
