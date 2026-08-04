@@ -153,6 +153,8 @@ Use [references/patterns.md](references/patterns.md) as the compatibility router
 **Model-fit failures**
 - Selected record carries `outcome_first` → strip inherited process scaffolds and use goal + success criteria + constraints + stop rules
 - Selected record carries `fixed_thinking_budget_forbidden` → remove fixed thinking budgets and use only a registry-supported depth control
+- Selected record carries `outcome_first` and the prompt adds a separate verification step or a reviewer subagent over the same work → remove both; the runnable acceptance check stays as the definition of done
+- Selected record documents explicit length control → set a measurable length for the visible answer and for written artifacts; a depth/effort setting does not shorten them
 - Prompt conflicts with any selected record constraint → the registry constraint wins; remove the incompatible wording
 
 **Agentic failures**
