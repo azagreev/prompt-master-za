@@ -22,10 +22,13 @@ docs/release-evidence/v1.40.0/traceability.md.
 - **Anthropic routing assertions** in test-registry.js (defaults, candidates,
   fable/mythos stay defaultless, 4.8/4.7 legacy and never a default) plus two
   adversarial registry mutations (stale-routing-default, legacy-routing-default).
-- **Opus 5 prompt policy** (research-sourced): outcome_first records drop
-  standalone verification steps and verifying subagents; explicit length
-  calibration for written deliverables; narration cadence; delegation ceiling
-  (SKILL.md Model-fit, Template M, coding-agents and hosted-text profiles).
+- **Opus 5 prompt policy** (research-sourced): records tagged `self_verifying`
+  drop standalone verification steps and verifying subagents; records tagged
+  `explicit_length_required` get a measurable length instead of relying on a
+  depth setting; narration cadence; delegation ceiling (SKILL.md Model-fit,
+  Template M, coding-agents and hosted-text profiles). Both tags are new
+  schema enum values (O5-04 activated) and are carried only by the Claude
+  Opus 5 records; `outcome_first` keeps its original output-shape meaning.
 - **Patterns PM-064..066** (redundant re-check instruction; unbounded agent
   narration; uncalibrated deliverable length) - registry now 66 stable IDs
   (65 active + 1 tombstone); PM-033 and PM-065 cross-linked.

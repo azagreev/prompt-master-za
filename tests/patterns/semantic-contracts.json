@@ -73,7 +73,7 @@
       "pattern_id": "PM-064",
       "must_include": [
         "delete the standalone re-check",
-        "does not carry `outcome_first`"
+        "does not carry `self_verifying`"
       ],
       "must_not_include": [
         "Opus",

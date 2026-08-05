@@ -126,7 +126,7 @@ record (see Registry boundary) and mark anything unresolved `[unverified]`.
 - For multi-file or unfamiliar work, explore, plan, review the plan, implement,
   and verify; skip plan overhead when the entire diff is one obvious edit.
 - Escalate verification by stakes: prompt check, then a recurring goal/stop gate.
-  When the selected record carries `outcome_first`, stop there — the agent
+  When the selected record carries `self_verifying`, stop there — the agent
   already checks its own work, so do not append a routine reviewer pass over it.
   Keep an independent correctness-only reviewer only at a consequence boundary:
   irreversible, externally visible, or security-relevant change. Reviewers flag
