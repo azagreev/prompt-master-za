@@ -1,16 +1,91 @@
-# Установка — Prompt Master
+# Installing Prompt Master
 
-Prompt Master изначально написан как Claude-скилл. Начиная с v1.34, тот же канонический runtime доступен через отдельные host-specific entry points: Claude Code/Cowork plugin, Claude.ai ZIP, Codex repository skill и Codex plugin. Файлы `SKILL.md` и `references/` при этом не копируются в отдельную Codex-реализацию.
+**English** · [Русский](installation.ru.md) · [← back to README](../README.md)
+
+Prompt Master was written as a Claude skill. Since v1.34 the same canonical runtime is reachable through separate host-specific entry points: the Claude Code / Cowork plugin, a claude.ai ZIP upload, a Codex repository skill, and a Codex plugin. `SKILL.md` and `references/` are never copied into a separate Codex implementation — every entry point resolves to the same files under `plugins/prompt-master/skills/prompt-master/`.
+
+## Contents
+
+- [Requirements](#requirements)
+- [Claude Code and Cowork — plugin marketplace](#claude-code-and-cowork--plugin-marketplace)
+- [claude.ai — ZIP upload](#claudeai--zip-upload)
+- [Claude Code — manual skills directory](#claude-code--manual-skills-directory)
+- [Codex — pick exactly one mode](#codex--pick-exactly-one-mode)
+- [Keeping it up to date](#keeping-it-up-to-date)
+- [When a version looks stuck](#when-a-version-looks-stuck)
+- [Building the bundle yourself](#building-the-bundle-yourself)
 
 ---
 
-## Codex: выбери ровно один режим
+## Requirements
 
-Codex не объединяет одноимённые скиллы. Если одновременно активны repository entry и установленный плагин, в selector появятся две отдельные записи `prompt-master`. Выбери один из двух режимов ниже.
+Using the skill needs nothing beyond your host: Claude Code, Cowork, claude.ai, or Codex.
 
-### Режим A: discovery из репозитория
+Extra tooling is only needed if you build or test the repository yourself:
 
-Этот режим предназначен для работы внутри клона:
+| You want to | You need |
+|---|---|
+| Build the ZIP bundle from a clone | PowerShell 7 (`pwsh`) — cross-platform, not preinstalled on macOS or Linux |
+| Attach that bundle to a GitHub release | GitHub CLI (`gh`), authenticated |
+| Run the validation and test scripts | Node.js |
+
+Codex commands below were verified against `codex-cli 0.144.1`.
+
+---
+
+## Claude Code and Cowork — plugin marketplace
+
+This is the shortest path and the one to prefer.
+
+In the Claude Code terminal:
+
+```bash
+# Add the marketplace from GitHub
+/plugin marketplace add azagreev/prompt-master-za
+
+# Install the plugin
+/plugin install prompt-master@prompt-master
+```
+
+In Cowork, the same thing through the interface: **Customize → Browse plugins → Personal → + → Add marketplace from GitHub →** `azagreev/prompt-master-za`, then install **prompt-master**.
+
+Claude Code CLI and the desktop app are separate installations with separate plugin stores. Installing in one does not install in the other.
+
+---
+
+## claude.ai — ZIP upload
+
+1. Take the ready bundle `prompt-master-<version>.zip` from the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest), or [build it yourself](#building-the-bundle-yourself) from a clone.
+2. Go to **claude.ai → Customize → Skills → Upload a Skill** and upload the ZIP.
+
+Each release also carries a `prompt-master-<version>.zip.sha256` checksum next to the bundle. Verify it before uploading if you care where the file came from:
+
+```bash
+sha256sum -c prompt-master-<version>.zip.sha256
+```
+
+This upload path is also a way around marketplace caching: the ZIP is built directly from the tagged runtime tree, so it never depends on a stale marketplace clone.
+
+---
+
+## Claude Code — manual skills directory
+
+```bash
+git clone https://github.com/azagreev/prompt-master-za.git
+cp -r prompt-master-za/plugins/prompt-master/skills/prompt-master ~/.claude/skills/prompt-master
+```
+
+The skill directory must contain `SKILL.md` and `references/` at its root — copying the path above gives you exactly that.
+
+---
+
+## Codex — pick exactly one mode
+
+Codex does not merge skills that share a name. If a repository entry and an installed plugin are both active, the selector shows two separate `prompt-master` entries. Choose one of the two modes below.
+
+### Mode A — repository discovery
+
+For working inside a clone:
 
 ```bash
 git clone https://github.com/azagreev/prompt-master-za.git
@@ -18,39 +93,39 @@ cd prompt-master-za
 codex
 ```
 
-Codex сканирует `.agents/skills/` от рабочей директории к корню репозитория. Entry `.agents/skills/prompt-master` указывает на канонический runtime в `plugins/prompt-master/skills/prompt-master`.
+Codex scans `.agents/skills/` from the working directory up to the repository root. The entry at `.agents/skills/prompt-master` points to the canonical runtime in `plugins/prompt-master/skills/prompt-master`.
 
-- Явная активация в Codex: `$prompt-master`.
-- Неявная активация: попроси естественным языком написать, исправить или адаптировать промпт; Codex сопоставляет запрос с `description` скилла.
-- Изменения файлов скилла обнаруживаются автоматически. Если скилл не появился в selector, перезапусти Codex.
-- Этот режим обнаруживает скилл, но не требует доверия plugin hook и не зависит от него.
+- Explicit invocation: `$prompt-master`.
+- Implicit invocation: ask in natural language to write, fix or adapt a prompt; Codex matches the request against the skill's `description`.
+- Skill file changes are detected automatically. If the skill does not appear in the selector, restart Codex.
+- This mode discovers the skill without requiring you to trust a plugin hook.
 
-### Режим B: установленный Codex plugin
+### Mode B — installed Codex plugin
 
-В приложении Codex открой экран **Plugins**, добавь GitHub-маркетплейс `azagreev/prompt-master-za` и установи **prompt-master**. Эквивалентный CLI flow:
+In the Codex app, open the **Plugins** screen, add the GitHub marketplace `azagreev/prompt-master-za` and install **prompt-master**. The equivalent CLI flow:
 
 ```bash
-# Добавить Git marketplace snapshot
+# Add the Git marketplace snapshot
 codex plugin marketplace add azagreev/prompt-master-za
 
-# Установить <plugin>@<marketplace>
+# Install <plugin>@<marketplace>
 codex plugin add prompt-master@prompt-master
 
-# Проверить установленное состояние
+# Check what is installed
 codex plugin list
 ```
 
-Команды и формы selectors проверены через `--help` установленного `codex-cli 0.144.1`. Плагин использует `.codex-plugin/plugin.json`; существующий `.claude-plugin/marketplace.json` служит совместимым каталогом. **ZIP из Claude.ai Releases не является способом установки в Codex.**
+The plugin uses `.codex-plugin/plugin.json`; the existing `.claude-plugin/marketplace.json` serves as a compatible catalogue. **A ZIP from Releases is not a Codex installation path.**
 
-### Как убрать дубликат
+### Removing the duplicate
 
-Чтобы оставить repository mode, удали установленный плагин:
+To keep repository mode, remove the installed plugin:
 
 ```bash
 codex plugin remove prompt-master@prompt-master
 ```
 
-Чтобы оставить installed-plugin mode при работе в клоне, отключи repository skill через документированный skill config в `~/.codex/config.toml` (замени путь на абсолютный):
+To keep installed-plugin mode while working inside a clone, disable the repository skill in `~/.codex/config.toml` (use an absolute path):
 
 ```toml
 [[skills.config]]
@@ -58,156 +133,87 @@ path = "/absolute/path/to/prompt-master-za/.agents/skills/prompt-master/SKILL.md
 enabled = false
 ```
 
-После изменения конфигурации открой новую сессию Codex и убедись, что selector `prompt-master` один.
+Open a new Codex session afterwards and confirm there is exactly one `prompt-master` selector.
 
-### Hook trust в Codex
+### Hook trust in Codex
 
-В составе установленного плагина есть `UserPromptSubmit` hook. Для non-managed hook Codex показывает его команду и запрашивает trust до исполнения. Это видимая и необязательная возможность:
+The installed plugin ships a `UserPromptSubmit` hook. Codex shows the command of a non-managed hook and asks you to trust it before it runs. This is visible and entirely optional:
 
-- hook только добавляет advisory `additionalContext`, когда запрос одновременно просит создать/изменить промпт и нацелен на мультиагентный runtime;
-- hook всегда остаётся no-op для остальных запросов и не должен блокировать prompt submission;
-- если не доверять hook или пропустить его, основной `$prompt-master` продолжает работать — core behavior находится в `SKILL.md` и references.
-
-Подробнее: [Codex skills](https://developers.openai.com/codex/skills), [Codex plugins](https://developers.openai.com/codex/plugins/build), [Codex hooks](https://developers.openai.com/codex/hooks).
-
-### Обновление Codex
-
-Repository mode обновляется обычным `git pull`; изменения скилла обнаруживаются автоматически. Если обновлённый скилл не виден, перезапусти Codex.
-
-Для installed-plugin mode сначала обнови marketplace snapshot, затем переустанови кешированный plugin snapshot:
-
-```bash
-codex plugin marketplace upgrade prompt-master
-codex plugin remove prompt-master@prompt-master
-codex plugin add prompt-master@prompt-master
-codex plugin list
-```
-
-`marketplace upgrade` обновляет marketplace snapshot, но само по себе не доказывает замену уже установленного plugin snapshot. Автоматическое обновление Codex app/CLI в этой инструкции не обещается: для release-клиента `0.144.1` проверен CLI flow выше, а более широкое auto-update поведение не подтверждено.
+- the hook only adds advisory `additionalContext` when a request both asks for a prompt and targets a multi-agent runtime;
+- it stays a no-op for every other request and should not block prompt submission;
+- declining or skipping it leaves `$prompt-master` fully working — the core behaviour lives in `SKILL.md` and `references/`.
 
 ---
 
-## Claude Code / Cowork: плагин-маркетплейс
+## Keeping it up to date
 
-### Cowork (GUI, без файлов)
+### Claude Code and Cowork
 
-1. Открой **Customize** (слева внизу).
-2. **Browse plugins → Personal → +**.
-3. **Add marketplace from GitHub**.
-4. Введи: `azagreev/prompt-master-za`.
-5. Установи плагин **prompt-master** — навык подключится автоматически.
+Official Anthropic marketplaces have auto-update enabled by default. Third-party marketplaces — including this one — have it **disabled** by default.
 
-### Claude Code (CLI)
+- **Turn auto-update on once (recommended):** `/plugin` → **Marketplaces** → `prompt-master` → enable **auto-update**, or the equivalent toggle on the marketplace page in Cowork.
+- **Update manually:** `/plugin marketplace update prompt-master`, then `/reload-plugins` (or restart the session).
+- Update the CLI and the desktop app separately. They keep separate stores.
 
-```bash
-# 1. Добавить маркетплейс из GitHub
-/plugin marketplace add azagreev/prompt-master-za
+### Codex
 
-# 2. Установить плагин (формат: <плагин>@<маркетплейс>)
-/plugin install prompt-master@prompt-master
-```
+- **Repository mode:** `git pull`. Codex detects skill changes automatically; restart only if the skill does not reappear.
+- **Installed plugin:** `codex plugin marketplace upgrade prompt-master` refreshes the configured Git marketplace snapshot. The installed plugin is itself a cached snapshot, so reinstall it to pick up changed plugin files:
 
-После установки навык активируется автоматически по запросам вроде «напиши промпт для …», «исправь этот промпт», «адаптируй промпт под Midjourney». Явный вызов: `/prompt-master:prompt-master`.
+  ```bash
+  codex plugin remove prompt-master@prompt-master
+  codex plugin add prompt-master@prompt-master
+  ```
 
-### Локальная проверка перед публикацией (из клона)
+- No automatic-update behaviour is claimed here for Codex app/CLI `0.144.1`. Check the installed state with `codex plugin list`.
 
-Маркетплейс можно добавить из локальной папки — удобно, пока изменения не запушены на GitHub:
+---
+
+## When a version looks stuck
+
+After a new release the **Update** button can look active and do nothing, because it compares a stale local clone against itself.
+
+Escalate in this order:
+
+1. `/plugin marketplace update prompt-master` → `/reload-plugins`.
+2. Reinstall the plugin. In our own runs, enabling auto-update refreshed the marketplace clone but not always the installed plugin cache, so a reinstall was still needed to pick up new files. This is not documented Claude Code behaviour — treat it as a workaround, not a rule.
+3. Full refresh: `/plugin marketplace remove prompt-master` → `/plugin marketplace add azagreev/prompt-master-za` → `/plugin install prompt-master@prompt-master` → `/reload-plugins` → restart the session.
+4. Bypass the marketplace entirely with the [ZIP upload](#claudeai--zip-upload).
+
+Slash commands such as `/plugin` are a Claude Code terminal feature. In the Cowork chat, use the plugin interface described above instead.
+
+### Verifying what is actually running
+
+Compare four sources. If they disagree, the plugin cache is the usual culprit:
+
+| Source | What it tells you |
+|---|---|
+| The `/plugin` interface | What the host thinks is installed |
+| `~/.claude/plugins/installed_plugins.json` | The recorded `version` and the `installPath` of the cache directory |
+| The directory at that `installPath` | The files actually being loaded |
+| The marketplace clone's git HEAD vs the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest) | Whether the clone is behind |
+
+---
+
+## Building the bundle yourself
 
 ```bash
 git clone https://github.com/azagreev/prompt-master-za.git
 cd prompt-master-za
-/plugin marketplace add ./           # путь до папки с .claude-plugin/marketplace.json
-/plugin install prompt-master@prompt-master
+pwsh ./scripts/package-skill.ps1
 ```
 
-> Относительные пути `source` в манифесте резолвятся от корня репозитория, поэтому локальное добавление работает так же, как из GitHub.
-
----
-
-## Claude.ai: ZIP-скилл
-
-Навык self-contained, поэтому загружается в Claude.ai как обычный скилл. Этот путь **минует кэш стороннего маркетплейса** (Claude Code / Cowork / claude.ai не авто-обновляют сторонние маркетплейсы) — если веб/десктоп завис на старой версии, ставь бандлом.
-
-1. Возьми готовый бандл `prompt-master-<version>.zip` — он приложен к каждому релизу: [GitHub Releases (latest)](https://github.com/azagreev/prompt-master-za/releases/latest).
-   Или собери из клона: `./scripts/package-skill.ps1` → `dist/prompt-master-<version>.zip` (в **корне** архива — `SKILL.md` и `references/`).
-2. Claude → **Настройки → Возможности** → включи «Code execution and file creation».
-3. **Настроить → Скиллы → +** → загрузи ZIP.
-4. В любом чате попроси «напиши промпт для …» — навык активируется.
-
----
-
-## Claude Code: ручная установка в skills dir
-
-Скопируй self-contained папку навыка в каталог персональных скиллов Claude Code — на всех ОС это `~/.claude/skills/`:
-
-```bash
-cp -r plugins/prompt-master/skills/prompt-master \
-      ~/.claude/skills/prompt-master
-```
-
-(Windows без WSL: `%USERPROFILE%\.claude\skills\prompt-master`.)
-
-Перезапусти Claude Code. Пути вида `~/.config/Claude/skills/` относятся к другим продуктам — Claude Code их не сканирует.
-
----
-
-## Проверка
-
-Попроси в чате:
-
-```
-Напиши промпт для Claude Code, чтобы собрать REST API на Express — спроси, что нужно знать
-```
-
-Навык должен активироваться, уточнить недостающие детали (макс. 3 вопроса) и выдать один готовый к вставке блок.
-
-Для явной проверки используй host-specific syntax:
+The script reads the version from `plugins/prompt-master/.claude-plugin/plugin.json`, archives the canonical skill directory `plugins/prompt-master/skills/prompt-master` so that `SKILL.md` and `references/` sit at the **root** of the archive — the layout claude.ai "Upload a Skill" and manual installation expect — and writes:
 
 ```text
-# Codex
-$prompt-master Напиши промпт для Claude Code, чтобы собрать REST API на Express
-
-# Claude Code
-/prompt-master:prompt-master
-Напиши промпт для Claude Code, чтобы собрать REST API на Express
+dist/prompt-master-<version>.zip
+dist/prompt-master-<version>.zip.sha256
 ```
 
-### Если навык не активируется
+`dist/` is gitignored and never committed. Only the literal paths listed in the tracked `plugins/prompt-master/runtime-manifest.json` go into the archive; wildcards are rejected.
 
-1. **Codex, repository mode:** работай внутри клона, проверь `.agents/skills/prompt-master`, затем попробуй `$prompt-master`; если selector отсутствует, перезапусти Codex.
-2. **Codex, installed-plugin mode:** выполни `codex plugin list`; если открыт клон с repository entry, устрани дубликат одним из способов выше.
-3. **Claude Code:** `/plugin` → проверь, что `prompt-master` установлен и включён; при необходимости `/reload-plugins`.
-4. Убедись, что версия Claude-плагина в `/plugin` → Marketplaces соответствует свежему релизу — сторонние маркетплейсы не авто-обновляются (см. README → «🔄 Обновление плагина»).
-5. Для явной активации используй `$prompt-master` в Codex или `/prompt-master:prompt-master` в Claude Code; не переноси slash-команду Claude в Codex.
-
----
-
-## Удаление
-
-```bash
-# Codex plugin
-codex plugin remove prompt-master@prompt-master
-codex plugin marketplace remove prompt-master
-
-# Claude Code
-/plugin uninstall prompt-master@prompt-master
-/plugin marketplace remove prompt-master
-
-# Ручная установка
-rm -rf ~/.claude/skills/prompt-master
-```
-
----
-
-## Дальше
-
-- `plugins/prompt-master/skills/prompt-master/SKILL.md` — полная логика навыка
-- `plugins/prompt-master/skills/prompt-master/references/tool-profiles.md` — компактный routing index
-- `plugins/prompt-master/skills/prompt-master/references/profiles/` — семь workflow-профилей
-- `plugins/prompt-master/skills/prompt-master/references/facts/` — канонический реестр provider/model facts
-- `plugins/prompt-master/skills/prompt-master/references/templates.md` — шаблоны промптов
-- `plugins/prompt-master/skills/prompt-master/references/patterns.md` — compatibility-router для 66 стабильных ID (65 active + PM-036 tombstone)
-- `plugins/prompt-master/skills/prompt-master/references/patterns/index.json` и `schema.json` — машинный registry/contract паттернов
-- `plugins/prompt-master/skills/prompt-master/references/patterns/*.md` — девять тематических shard-файлов; runtime загружает один primary, для explicit composite максимум два
-- `plugins/prompt-master/runtime-manifest.json` — точный tracked inventory файлов release ZIP
-- [CHANGELOG.md](../CHANGELOG.md) — история версий
+| Flag | Effect |
+|---|---|
+| `-DryRun` | Show what would happen, write nothing |
+| `-AllowDirty` | Allow building an uncommitted runtime tree for local checks. Not compatible with `-Upload` |
+| `-Upload` | Attach the artifact to the existing GitHub release `vX.Y.Z` via `gh release upload`. Always requires a clean tree |

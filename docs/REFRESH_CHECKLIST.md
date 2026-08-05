@@ -20,9 +20,14 @@
 6. **`references/patterns/index.json` и соответствующие shards** — PM-038/048/049/051
    остаются provider-neutral и ссылаются на facts/profiles; model IDs, даты,
    lifecycle-статусы и значения параметров не копируются в normative repairs.
-7. **`README.md` + `README.ru.md`** — заявленный список туллов/фич и точные
-   stable/active/tombstone counts pattern registry.
-8. **`docs/installation.md`** — router/index/shard layout и runtime inventory.
+7. **`docs/reference.md` + `docs/reference.ru.md`** — заявленный список туллов/фич и точные
+   stable/active/tombstone counts pattern registry. Линт проверяет обе языковые версии и
+   требует, чтобы `PM-036` был назван в обеих. `README.md` / `README.ru.md` счётчиков
+   намеренно НЕ содержат: версия там приходит релизным бейджем, а не строкой в тексте —
+   захардкоженную строку версии линт теперь считает ошибкой.
+8. **`docs/installation.md` + `docs/installation.ru.md`** — router/index/shard layout и
+   runtime inventory. Английская версия — `installation.md`, русская — `installation.ru.md`;
+   правь обе, линт читает обе.
 9. **`docs/sources.md`** — добавь источник факта; research-файлы кладём в `docs/` и коммитим.
 10. **`plugin.json` / `marketplace.json`** — descriptions остаются count-free и
     не дублируют volatile model facts.

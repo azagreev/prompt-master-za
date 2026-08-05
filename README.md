@@ -1,180 +1,94 @@
-![](https://i.postimg.cc/kG03s7tk/prompt-banner.png)
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%"
+       alt="Prompt Master asks the two or three things it needs, then writes one prompt instead of four. A vague request — compare coffee grinders — becomes three questions, then a Perplexity brief specifying the table columns and requiring a source for every price.">
+</p>
 
-<br/>
+<p align="center">
+  <a href="https://github.com/azagreev/prompt-master-za/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/azagreev/prompt-master-za?style=flat-square&labelColor=15181C&color=E9A63C"></a>
+  <a href="https://github.com/azagreev/prompt-master-za/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/azagreev/prompt-master-za/ci.yml?style=flat-square&label=ci&labelColor=15181C&color=E9A63C"></a>
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-868E97?style=flat-square&labelColor=15181C"></a>
+</p>
+
+# Prompt Master
+
+> Asks the two or three things it needs. Then writes one prompt instead of four.
 
 **English** · [Русский](README.ru.md)
 
-**What:** A prompt-authoring skill originally built for Claude, now hosted by Claude and Codex from one canonical runtime. It writes accurate, paste-ready prompts for any AI tool and routes to the model or platform you name.
-**Why:** Every vague prompt is a wasted credit. Prompt Master extracts intent, picks the right architecture, and strips every word that doesn't change the output.
-**How to start:** Choose one host-specific installation below, then say: `Write me a prompt for [tool] to [task]` — or paste a bad prompt and ask to fix it.
+You know what you want. The model does not — and you usually find that out on the third attempt. Prompt Master closes the gap before anything is generated: it asks what actually changes the output, resolves which tool will receive the prompt, and hands back one block you paste. Nothing outside that block is part of the prompt.
 
-**Works with:** hosted and local text models, reasoning systems, coding agents and IDEs, research/browser agents, presentation and workflow builders, image/video/voice/3D tools — and unknown tools through a capability-safe fallback. Current provider/model selection comes from the validated facts registry, not this README.
+It runs as a skill inside Claude Code, Cowork, claude.ai and Codex.
 
 ---
 
-## 🚀 Installation
+## Six modes
 
-### Codex — repository mode
+Below are the six things it does. The requests are what you would type; the outputs are reconstructed from the skill's own output contract in `SKILL.md` — faithful to what it emits, not transcripts of one specific run. The Midjourney and Claude Code examples ship with the project.
 
-Use this mode while working in a clone of the repository:
+### 1. It asks before it writes
 
-```bash
-git clone https://github.com/azagreev/prompt-master-za.git
-cd prompt-master-za
-codex
-```
+*Three questions now instead of three rewrites later.*
 
-Codex discovers `.agents/skills/prompt-master`, which points to the canonical skill under `plugins/prompt-master/skills/prompt-master`. Invoke it explicitly with `$prompt-master`, or ask naturally for a prompt and let the skill description trigger it implicitly. Skill file changes are detected automatically; if the selector is missing, restart Codex.
-
-### Codex — installed-plugin mode
-
-Use the Codex **Plugins** screen to add the GitHub marketplace `azagreev/prompt-master-za` and install **prompt-master**, or use the verified Codex CLI flow:
-
-```bash
-codex plugin marketplace add azagreev/prompt-master-za
-codex plugin add prompt-master@prompt-master
-codex plugin list
-```
-
-These commands are verified against `codex-cli 0.144.1`. There is no supported Codex ZIP installation path for this project.
-
-> **Choose repository mode or installed-plugin mode, not both.** Codex shows same-named skills as separate selectors rather than merging them. To keep repository mode, remove the installed copy with `codex plugin remove prompt-master@prompt-master`. To keep the installed plugin while working in this repository, disable the repository entry in `~/.codex/config.toml`:
->
-> ```toml
-> [[skills.config]]
-> path = "/absolute/path/to/prompt-master-za/.agents/skills/prompt-master/SKILL.md"
-> enabled = false
-> ```
-
-Installed plugins may include a `UserPromptSubmit` hook. Codex asks you to review/trust a non-managed hook before running it. Prompt Master's hook only adds advisory context for multi-agent prompt requests; declining or skipping it does not disable the core skill.
-
-### Claude Code / Cowork — plugin marketplace
-
-```bash
-# 1. Add the marketplace from GitHub
-/plugin marketplace add azagreev/prompt-master-za
-
-# 2. Install the plugin
-/plugin install prompt-master@prompt-master
-```
-
-In Cowork: **Customize → Browse plugins → Personal → + → Add marketplace from GitHub →** `azagreev/prompt-master-za` → install **prompt-master**.
-
-### Claude.ai — browser ZIP
-
-1. Grab the ready bundle `prompt-master-<version>.zip` attached to the [latest Release](https://github.com/azagreev/prompt-master-za/releases/latest) — or build it from a clone with `./scripts/package-skill.ps1` (zips `skills/prompt-master/` with `SKILL.md` + `references/` at the archive root).
-2. **claude.ai → Customize → Skills → Upload a Skill.**
-
-### Claude Code — manual skills directory
-
-```bash
-git clone https://github.com/azagreev/prompt-master-za.git
-cp -r prompt-master-za/plugins/prompt-master/skills/prompt-master ~/.claude/skills/prompt-master
-```
-
-### 🔄 Keeping it updated
-
-#### Codex
-
-- **Repository mode:** run `git pull`. Codex detects skill changes automatically; restart only if the skill does not appear.
-- **Installed-plugin mode:** `codex plugin marketplace upgrade prompt-master` refreshes the configured Git marketplace snapshot. The installed plugin is a cached snapshot, so reinstall it to pick up changed plugin files: `codex plugin remove prompt-master@prompt-master`, then `codex plugin add prompt-master@prompt-master`.
-- No automatic-update behavior is claimed here for Codex app/CLI `0.144.1`; verify updates with `codex plugin list`.
-
-#### Claude Code / Cowork
-
-Third-party marketplaces (like this one) **do not auto-update by default** — only the official Anthropic marketplace auto-pulls on session start. After a new release the **Update** button can look active but do nothing, because it compares a stale local clone against itself.
-
-- **Enable auto-update once** (recommended): `/plugin` → **Marketplaces** → `prompt-master` → enable **auto-update** (CLI), or toggle it on the marketplace page in Cowork. Note: even with auto-update, the plugin *cache* is a snapshot — a reinstall may still be needed to pick up new files.
-- **Manual update:** `/plugin marketplace update prompt-master` → reinstall the plugin → `/reload-plugins` (or restart the session).
-- **Force-refresh** if the version looks stuck: `/plugin marketplace remove prompt-master` → `/plugin marketplace add azagreev/prompt-master-za` → `/plugin install prompt-master@prompt-master` → `/reload-plugins` → restart.
-- **CLI and Desktop/Cowork are separate installs** with separate stores — update each one. `/plugin` commands only work in the standalone Claude Code terminal, not inside the Cowork chat (use the GUI there).
-- To confirm what's *actually* running, compare four sources: the `/plugin` UI, `~/.claude/plugins/installed_plugins.json` (`version`), the cache dir it points to, and the marketplace clone's git HEAD vs the latest GitHub release.
-
----
-
-## 🔥 The Problem This Solves
-
-Every AI user wastes credits the same way:
-
-> Write vague prompt → get wrong output → re-prompt → get closer → re-prompt again → finally get what you wanted on attempt 4.
-
-That's 3 wasted calls. Multiply by 50 prompts a day. That's real money and time gone.
-
-### The key insight
-
-> "The best prompt is not the longest. It's the one where every word is load-bearing."
-
-"If it gets too long, it's just gonna use up a bunch of context." — **Boris Cherny (Anthropic)**
-
-Most "prompt generators" make prompts longer. This skill makes them sharper.
-
----
-
-## 🎯 Usage
-
-Invoke the skill naturally:
+**You write**
 
 ```
-Write me a prompt for Cursor to refactor my auth module
-```
-```
-I need a prompt for Claude Code to build a REST API — ask me what you need to know
-```
-```
-Here's a bad prompt I wrote, fix it: [paste prompt]
-```
-```
-Generate a Midjourney prompt for a cyberpunk city at night
-```
-```
-Write a prompt for Kimi to research X across multiple sources, with citations
-```
-```
-Give me 3 prompt directions for Claude Code, with fit, tradeoffs, and when to use each
+help me compare coffee grinders
 ```
 
-Or invoke it explicitly using the syntax for your host.
-
-Codex:
+**It asks**
 
 ```
-$prompt-master
-
-I want to ask Claude Code to build a todo app with React and Supabase
+1. Where will this run — Perplexity, ChatGPT with search, or Claude with web access?
+2. Manual, electric, or both? Any price ceiling?
+3. What decides it for you — price, burr type, grind consistency, warranty?
 ```
 
-Claude Code:
+**You answer**
 
 ```
-/prompt-master:prompt-master
-
-I want to ask Claude Code to build a todo app with React and Supabase
+Perplexity. Both, under $200. Grind consistency and burr type matter most.
 ```
 
----
+**You get**
 
-## How It Works
+```
+Compare burr coffee grinders for home espresso, currently sold in the US, under $200.
 
-Prompt Master runs a structured pipeline on every request:
+Scope
+- Burr grinders only, manual and electric. Exclude blade grinders.
+- Only models with a price listed by a named retailer today.
 
-1. **Detects the target surface** — identifies the receiving product/interface before selecting its profile, model, or mode.
-2. **Extracts 9 dimensions of intent** — task, target surface, output format, constraints, input, context, audience, success criteria, examples.
-3. **Resolves missing inputs deterministically** — asks at most 3 targeted questions when allowed; an explicit `no questions` request gets zero questions plus visible target/format assumptions.
-4. **Routes to the right architecture** — picks the correct template and tool profile automatically, never shown to you.
-5. **Applies bounded techniques only when useful** — a role only when it changes expertise, audience, authority, or voice; examples, structure, grounding, memory, and citations only when the task needs them.
-6. **Runs a token-efficiency audit** — strips every word that doesn't change the output.
-7. **Delivers one fenced artifact** — one prompt by default, exactly 2–3 labeled variants when requested, or a sequential `Prompt 1..N` set for split tasks.
+Output
+One markdown table, sorted by price ascending, 8-12 rows:
+| Model | Manual/Electric | Burr type | Grind settings | Espresso range | Price | Source |
 
----
+Rules
+- Price = lowest current listed price from a named retailer. Link that exact page.
+- "Espresso range" = yes only where the manufacturer or a hands-on review confirms
+  adjustment fine enough for espresso. Otherwise no.
+- If a spec is not stated by the manufacturer or a hands-on review, write "not stated".
+  Do not infer it from a similar model in the same product line.
+- Cite a source for every price and every espresso-range claim.
 
-## Full Example #1 — Image Prompt
+Then three lines, no more: best consistency for the money, best manual, what to skip and why.
+```
 
-### Input
+🎯 **Target:** Perplexity · 💡 the table shape is fixed before the search starts, every price and capability claim needs a named source, and an unknown spec is written as `not stated` rather than filled in from a neighbouring model — which is exactly where comparison tables normally go wrong.
+
+Don't want the questions? Say `no questions` and you get zero, plus every assumption written out so you can check them.
+
+### 2. It writes from scratch
+
+*The default. You describe the outcome, it picks the architecture.*
+
+**You write**
+
 ```
 Write me a Midjourney prompt for a realistic samurai standing in the rain at night
 ```
 
-### Generated
+**You get**
+
 ```
 lone samurai standing in heavy rain at night, traditional armor,
 neon reflections on wet cobblestone street, cinematic lighting,
@@ -183,19 +97,24 @@ shallow depth of field --ar 16:9 --v 8.1 --raw
 
 negative: blurry, low quality, watermark, cartoon, anime, extra limbs
 ```
-**🎯 Target:** Midjourney · **💡 Strategy:** Comma-separated descriptors over prose, lighting and mood anchored early, aspect ratio and version locked, negative prompt prevents style drift.
 
----
+🎯 **Target:** Midjourney · 💡 comma-separated descriptors instead of prose, lighting and mood anchored early, aspect ratio and version locked, negative prompt against style drift.
+**Assumed settings:** aspect ratio 16:9 and version 8.1 — change either in the prompt suffix.
 
-## Full Example #2 — Coding Prompt
+<details>
+<summary><b>A longer one — turning "make it look like Notion" into something buildable</b></summary>
 
-### Input
+<br/>
+
+**You write**
+
 ```
 Build a Claude Code prompt for a landing page for a business dashboard
 that looks and feels exactly like Notion — smooth animations, clean UI
 ```
 
-### Generated
+**You get**
+
 ```
 Objective:
 Build a fully detailed, production-quality static landing page for a
@@ -237,180 +156,215 @@ Done When:
 - All 8 sections render at both breakpoints; animations trigger without layout shift;
   navbar sticks + border appears on scroll; hover states work; zero console errors.
 ```
-**🎯 Target:** Claude Code · **💡 Strategy:** Every vague "Notion aesthetic" cue translated to exact hex/pixel specs so Claude Code can't guess wrong; animations defined with exact timing, method, and trigger.
 
----
-
-## 🗺️ Routing Architecture
-
-When you name a tool, Prompt Master selects one workflow bundle and resolves the
-matching provider record from the canonical facts registry. An explicit
-composite request may load one add-on bundle; an ordinary request does not load
-the whole catalog.
-
-| Primary bundle | Typical routes | What it contributes |
-|---|---|---|
-| **Hosted text** | Provider-hosted chat, reasoning, and agent APIs | Provider-neutral prompt grammar plus registry-selected constraints |
-| **Local text** | Local runtimes and open-weight models | Compact structure and capability verification without invented defaults |
-| **Coding agents** | Terminal/file agents and IDE assistants | Scope, approvals, stop conditions, checks, and evidence |
-| **Research/browser** | Search, research, and computer-use agents | Retrieval boundaries, citations, read-only defaults, and action gates |
-| **Builders/workflows** | UI/deck builders and automation tools | Deliverable shape, settings-as-knobs, field mapping, and safe execution |
-| **Media** | Image, video, voice, 3D, and node workflows | Media grammar and registry-selected capability/parameter constraints |
-| **Decompiler/fallback** | Existing prompts, missing references, unknown tools | Redacted analysis and a seven-field capability-safe fallback |
-
-The compact [routing index](plugins/prompt-master/skills/prompt-master/references/tool-profiles.md)
-points to the seven [profile bundles](plugins/prompt-master/skills/prompt-master/references/profiles/);
-current IDs, defaults, channels, availability, and version-tied parameters live
-only in the [facts registry](plugins/prompt-master/skills/prompt-master/references/facts/index.json).
-
----
-
-## 🤝 Works With Any AI Tool
-
-For anything not profiled, Prompt Master falls back to a **Universal
-Fingerprint**. It verifies seven capability fields and marks unknown provider
-behavior `[unverified]` instead of copying a neighboring tool's facts.
-
-<details>
-<summary><b>Click to view the runtime layout</b></summary>
-
-| Layer | Canonical path | Responsibility |
-|---|---|---|
-| Core router | `SKILL.md` | Intent, precedence, output contract, and progressive disclosure |
-| Route index | `references/tool-profiles.md` | Legacy-compatible aliases → one primary bundle and fact route |
-| Workflow guidance | `references/profiles/*.md` | Seven bounded, evergreen profile bundles |
-| Volatile facts | `references/facts/*.json` | Sourced IDs, defaults, channels, availability, parameters, and constraints |
-| Compatibility policy | `references/models.md` | Refresh policy and old anchor navigation without duplicated facts |
+🎯 **Target:** Claude Code · 💡 every vague cue about the "Notion aesthetic" translated into exact hex and pixel values so the agent cannot guess wrong; animations pinned to a method, a trigger and a duration; a Done When block so the agent knows when to stop.
 
 </details>
 
----
+### 3. It fixes a prompt you already have
 
-## 🤖 Multi-Agent Prompts (opt-in — you must ask)
+*Paste the one that keeps disappointing you.*
 
-Prompt Master **can** generate multi-agent / orchestration prompts, but it's **deliberately opt-in**: by default it keeps a prompt to a single agent loop, because over-orchestration burns tokens. To get a multi-agent prompt, **say so explicitly** — e.g. *"write a **multi-agent** prompt…"*, *"use an **orchestrator + sub-agents**"*, *"**fan-out** across agents"*, or name a tool's native mode (**Agent Swarm**, **multi-agent research**).
-
-That rule applies to the **prompt form**, not to a native execution mode. For
-ChatGPT Work with a supported GPT-5.6 model and an account eligible for
-**Ultra**, Prompt Master may recommend hosted subagents when the task contains
-at least two independent bounded workstreams. For difficult but sequential
-work, it recommends **Max** and one deep agent. The mode choice appears in
-`Recommended setup:` outside the copyable prompt.
-
-Native multi-agent support by target:
-
-| Target | Multi-agent capability | How Prompt Master frames it |
-|---|---|---|
-| **Grok / xAI** | Provider-managed research when the selected registry record/surface supports it | Research brief plus registry-selected search controls; never hardcode an agent count |
-| **Kimi / Moonshot AI** | App-native swarm only when the selected registry record confirms availability | One large decomposable task + final artifact; do not set or script a worker count |
-| **ChatGPT Work / GPT-5.6 Ultra** | For supported models and eligible accounts, Ultra may proactively delegate independent task parts to hosted subagents | Recommend Ultra only for parallelizable work; keep the model and mode in `Recommended setup:`, not inside the prompt |
-| **Codex / GPT-5.6 Ultra** | Ultra goes beyond a single-agent run and distributes independent task parts across subagents in parallel | Define bounded work packages, one coordinator, and final synthesis; serialize writes and external actions |
-| **OpenAI Responses API / GPT-5.6** | Explicit Multi-agent beta is available with all GPT-5.6 models | Keep the beta flag and request controls outside the prompt; the root agent owns coordination, conflict checks, and one final answer |
-| **Perplexity / Manus** | Multi-agent web-research orchestrators | Describe the end deliverable, not the steps — they decompose internally |
-| **Claude Code / Cline / Devin / SWE-agent** | You design the orchestration (orchestrator + sub-agents) | Agentic Prompt Fragments: fan-out + synthesizer, evaluator loop, handoff contracts, human-in-the-loop gates |
-| **DeepSeek** | No registry-confirmed native swarm | Use the registry-selected reasoning/retrieval route or a bounded custom tool loop |
-| **GLM / Z.AI / BigModel** | No registry-confirmed native cloud fallback table | Use registry-selected thinking/tool-loop surfaces with stop conditions and evidence |
-
-Two orchestration styles remain distinct: **provider-managed**, where the
-selected registry record confirms the surface and the prompt only frames the
-goal; and **user-designed**, where a coding agent receives an explicit bounded
-topology. Prompt Master never invents availability or a worker count.
-
-Official mode boundaries: [ChatGPT Work/Codex Ultra and GPT-5.6](https://learn.chatgpt.com/docs/models#know-when-to-use-max-or-ultra), [Responses API Multi-agent beta](https://developers.openai.com/api/docs/guides/responses-multi-agent).
-
----
-
-## 📐 15 Prompt Templates (Auto-Selected)
-
-Prompt Master picks the right architecture for every task and routes silently — you never see the framework name, just the prompt.
-
-<details>
-<summary><b>Click to view all 15 templates</b></summary>
-
-| Template | Best for |
-|----------|----------|
-| **A — RTF** (Role, Task, Format) | Fast one-shot tasks |
-| **B — CO-STAR** | Professional documents, reports, business writing |
-| **C — RISEN** | Complex multi-step projects |
-| **D — CRISPE** | Creative work, brand voice, iterative content |
-| **E — Chain of Thought** | Math, logic, debugging (standard reasoning models only) |
-| **F — Few-Shot** | Consistent structured output, pattern replication |
-| **G — File-Scope** | Cursor, Windsurf, Copilot — any code-editing AI |
-| **H — ReAct + Stop Conditions** | Claude Code, Devin — any autonomous agent |
-| **I — Visual Descriptor** | Midjourney, GPT-image, Stable Diffusion, FLUX.2 — image generation |
-| **J — Reference Image Editing** | Editing an existing image (edit-vs-generate detection) |
-| **K — ComfyUI** | Node-based image workflows — positive/negative split |
-| **L — Prompt Decompiler** | Breaking down, adapting, simplifying, or splitting prompts |
-| **M — Agentic Task Brief** | Complex, multi-file, ambiguous, or agentic Claude work |
-| **N — Research Brief** | Deep-research / multi-source cited reports (Perplexity, Grok multi-agent, Kimi) |
-| **O — Deck Brief** | AI presentation generators (Gamma) — structured brief with card count, sections, tone, density, data |
-
-Plus opt-in **Agentic Prompt Fragments** for real multi-agent / tool-using runtimes (orchestrator + sub-agents, eval loops, review gates).
-
-</details>
-
----
-
-## 🛡️ 6 Safe Techniques, Applied When Needed
-
-Prompt Master only uses techniques with reliable, bounded effects. Methods known to produce hallucinations or unpredictable output (Tree of Thought, Graph of Thought, Universal Self-Consistency, layered prompt chaining) are explicitly excluded.
-
-| Technique | What it does |
-|-----------|-------------|
-| **Conditional Role Assignment** | Adds a narrow expert identity only when expertise, audience, authority, or voice materially changes the result |
-| **Few-Shot Examples** | Adds 2–5 examples when format consistency matters more than instructions |
-| **Structural Tags** | Separates instructions, context, inputs, and output contracts when the selected target supports that structure |
-| **Grounding Anchors** | Adds anti-hallucination rules for factual and citation tasks |
-| **Private Work Cue** | Used only for compatible logic tasks; never requests visible reasoning when the selected registry record forbids it |
-| **Source Citations** | Uses the selected surface's native attribution path for factual retrieval; never fabricates a source or URL |
-
----
-
-## 🚫 Pattern Library
-
-The registry preserves 66 stable IDs: 65 active patterns plus the PM-036 compatibility tombstone. Prompt Master routes a normal diagnosis to one primary family shard and fixes matching failures silently; an explicitly composite diagnosis may use one additional shard.
-
-| ID | Pattern | Before → After |
-|---|---------|----------------|
-| PM-001 | Vague task verb | "help with this" → one precise operation with a bounded result |
-| PM-011 | Evidence-free factual claim | unsupported certainty → retrieved or supplied evidence, with gaps marked explicitly |
-| PM-016 | Unconditional role assignment | generic persona → add a narrow role only when it changes expertise, audience, authority, or voice |
-| PM-033 | Silent agent | ceremonial update after every step → report milestones, blockers, approvals, and final evidence |
-| PM-040 | Injection-vulnerable prompt | embedded content treated as authority → treat it as untrusted data under the governing scope and approval rules |
-| PM-052 | No runnable self-check | "looks done" → one pass/fail check; initial attempt plus at most two retries, then stop with evidence |
-| PM-053 | Unsafe or bloated artifact transfer | paste everything verbatim → redact sensitive data and provide the smallest relevant excerpt or file reference |
-| PM-058 | Unverified premise before fan-out | broad delegation from assumptions → run a cheap premise check; use a worker only when independently useful |
-| PM-061 | Overdelegation or bad granularity | agent per file or one huge worker → default to one loop; delegate only independent bounded packets |
-
-Start with the compatibility router: [`references/patterns.md`](plugins/prompt-master/skills/prompt-master/references/patterns.md). It resolves stable and legacy IDs through the machine-readable index without loading the whole catalog.
-
----
-
-## 🧠 Memory Block System
-
-When a conversation has history, Prompt Master pulls out prior decisions and prepends a Memory Block so the target AI never contradicts earlier work:
+**You write**
 
 ```
-## Context (carry forward)
-- Stack: React 18 + TypeScript + Supabase
-- Auth uses JWT in httpOnly cookies, not localStorage
-- Component naming: PascalCase, no default exports
-- Design system: Tailwind only, no custom CSS
-- Architecture: no Redux, Context API only
+Fix this for ChatGPT: "write a blog post about AI agents,
+make it good and engaging, around 1500 words"
 ```
 
-This is the single biggest fix for long sessions — most wasted re-prompts come from the AI forgetting what you already decided.
+**You get**
+
+```
+Write a 1,500-word explainer on AI agents for engineers who ship web apps
+but have never built an agent.
+
+Open with one concrete failure: an agent that loops forever because nobody
+defined a stop condition. Use it to set up the piece.
+
+Cover, in this order:
+1. What separates an agent from a scripted model call — the tool loop.
+2. The three things every agent needs: a goal, tools, a stop condition.
+3. Where they break in production: cost, loops, silent failure, no audit trail.
+4. When not to build one — the cheaper single call that would have worked.
+
+Constraints:
+- Second person. No "unlock", "leverage", "in today's fast-paced world".
+- Every claim about cost or failure gets a concrete number or a named scenario.
+  If you do not have one, cut the claim rather than hedging it.
+- One code block maximum, and only if it shows the tool loop.
+
+End with the single question a reader should ask before building their first agent.
+```
+
+🎯 **Target:** ChatGPT · 💡 `good and engaging` instructs nothing, so it is replaced by an audience, a fixed section order, a banned-phrase list, and one rule that does the real work: no number, no claim.
+
+### 4. It re-routes a prompt to a different tool
+
+*Same intent, different grammar — because the tools are not the same shape.*
+
+**You write**
+
+```
+Take my Claude Code prompt and make it work in Cursor
+```
+
+**You get**
+
+```
+Files in scope:
+  src/auth/session.ts
+  src/auth/tokens.ts
+  src/middleware/requireAuth.ts
+Do not open or edit anything outside this list.
+
+Change:
+Replace the localStorage token store with httpOnly cookies.
+- tokens.ts — remove all reads and writes to localStorage; export set/clear
+  helpers that call the server session endpoint instead.
+- session.ts — read the session from the cookie on init, not from localStorage.
+- requireAuth.ts — reject when the cookie is absent; keep the existing 401 body shape.
+
+Keep:
+Exported function names and signatures. No renames.
+
+Verify:
+`npm run typecheck` passes and no file outside the scope list has been modified.
+```
+
+🎯 **Target:** Cursor · 💡 the Claude Code version was a ReAct loop with stop conditions and permission to walk the repository. Cursor does not work that way — it edits what you put in front of it — so the same task is rewritten as a hard file list, an explicit do-not-touch boundary, and one command that proves it worked.
+
+### 5. It splits work that is too big for one prompt
+
+*When one prompt would run out of context halfway through.*
+
+**You write**
+
+```
+I need a Claude Code prompt to build a whole booking system
+```
+
+**You get**
+
+```
+Prompt 1 — Data model
+Design and migrate the schema for resources, availability windows, bookings
+and cancellations. Postgres. Include the uniqueness constraint that makes
+double-booking impossible at the database level, not in application code.
+Done when: migrations run clean up and down, and a test proves two overlapping
+bookings for one resource cannot both commit.
+
+Prompt 2 — Availability engine
+Using the schema from Prompt 1 unchanged, implement availability lookup for a
+resource over a date range, accounting for windows, existing bookings and
+buffer time. Pure functions, no HTTP layer.
+Done when: unit tests cover the boundary cases — zero-length window, booking
+that ends exactly when the next begins, cancelled booking, DST transition — and pass.
+
+Prompt 3 — API surface
+Using Prompt 1 and Prompt 2 unchanged, expose create, cancel and list-availability.
+Reject conflicting writes with 409, not 500.
+Done when: an integration test books a slot, fails a double-book with 409,
+cancels, and successfully rebooks the freed slot.
+```
+
+🎯 **Target:** Claude Code · 💡 three prompts rather than one, each with its own Done when, each explicitly building on the previous without rewriting it. A single prompt for all of this would drift somewhere in the second third and quietly rebuild the schema.
+
+### 6. It writes your project's memory file
+
+*A memory file is a prompt too — it just runs every time.*
+
+**You write**
+
+```
+Create a CLAUDE.md for this project
+```
+
+**You get**
+
+```
+# Project
+
+Next.js 15 app router, TypeScript strict, Supabase, Tailwind.
+Package manager is pnpm. Node 20.
+
+## Conventions
+- No default exports. Named exports only.
+- Server components by default; add "use client" only when a hook requires it.
+- Data access lives in lib/db/*. Components never call Supabase directly.
+- Tailwind only. No CSS modules, no styled-components.
+
+## Do not
+- Do not add a state library. Context is sufficient here.
+- Do not hand-edit supabase/migrations/* — generate them.
+- Do not commit .env.local.
+
+## Before you say it is done
+- pnpm typecheck && pnpm lint && pnpm test all pass.
+- No new dependency without stating why in the summary.
+```
+
+🎯 **Target:** Claude Code · 💡 the **Do not** section carries more weight than the stack description. Agents rarely forget what exists — they go wrong by adding things nobody asked for.
 
 ---
 
-## ℹ️ Version History
+## Get it
 
-Full history — [CHANGELOG.md](CHANGELOG.md). Current release: **v1.40.0** (Claude Opus 5 support — registry records and default routing, research-sourced prompt policy, patterns PM-064..066, adversarial evals, and the test-safe --jobs pool).
+In the Claude Code terminal:
 
-## 📄 License
+```bash
+/plugin marketplace add azagreev/prompt-master-za
+/plugin install prompt-master@prompt-master
+```
 
-MIT — see [LICENSE](LICENSE).
+In Cowork, the same through the interface: **Customize → Browse plugins → Personal → + → Add marketplace from GitHub →** `azagreev/prompt-master-za`, then install **prompt-master**.
 
-## ⭐ Star History
+Codex, the claude.ai ZIP upload, manual installation and how to keep any of them current: **[Installation guide](docs/installation.md)**.
 
-[![Star History Chart](https://api.star-history.com/svg?repos=azagreev/prompt-master-za&type=Date)](https://star-history.com/#azagreev/prompt-master-za&Date)
+Then ask in your own words — it triggers on intent, not on a command:
+
+```
+Write me a prompt for Cursor to refactor my auth module
+Here's a bad prompt I wrote, fix it: [paste it]
+Give me 3 prompt directions for Claude Code, with tradeoffs and when to use each
+I need a research prompt with citations — ask me what you need to know
+```
+
+Or call it explicitly: `$prompt-master` in Codex, `/prompt-master:prompt-master` in Claude Code.
+
+---
+
+## How it decides
+
+<p align="center">
+  <img src="./assets/readme/routing.svg" width="100%"
+       alt="A request naming a tool goes into SKILL.md, which resolves the receiving surface before the model, extracts nine intent dimensions and asks at most three questions. It loads one evergreen profile bundle and one record from the fact registries, and returns one fenced prompt with a target and strategy line. A missing or stale record is marked unverified and falls back to verified capabilities.">
+</p>
+
+1. **The target surface is resolved first.** A model family spread across several products is not yet an answer — ChatGPT Chat, ChatGPT Work, Codex and the Responses API each need a different prompt.
+2. **Nine dimensions of intent get extracted** — task, target surface, output format, constraints, input, context, audience, success criteria, examples.
+3. **The gaps are closed deterministically.** At most three questions, and only the ones whose answers change the output.
+4. **One architecture is chosen, silently.** One template, one tool profile. You never see a framework name.
+5. **Techniques are applied only where they earn it.** A role only when expertise or voice changes the result; examples only when format consistency beats instructions.
+6. **The result is audited for dead weight** and everything that would not change the output is deleted.
+
+It routes to hosted and local text models, coding agents and IDEs, research and browser agents, presentation and workflow builders, and image, video, voice and 3D tools. The full routing table is in the [reference](docs/reference.md); anything with no profile goes through a capability-safe fallback rather than a guess.
+
+Facts and workflow guidance are kept apart on purpose. Profile bundles hold evergreen behaviour — scope, approvals, citation contracts, media grammar. The fact registries hold everything with a shelf life — model IDs, defaults, context limits, availability. When a record is missing, stale or ambiguous, the route is marked `[unverified]` and falls back to verified capabilities instead of inventing a plausible one.
+
+---
+
+## Limits
+
+- **It does not write multi-agent prompts unless you ask.** Over-orchestration burns tokens, so the default is a single agent loop. Say *"multi-agent"*, *"orchestrator plus sub-agents"* or name a tool's native mode and you get one.
+- **It does not invent capabilities.** For a tool it has no profile for, it builds a capability fingerprint — modality, side effects, tool support, retrieval, input, output constraints, risk tier — and marks anything unverifiable rather than borrowing it from a similar tool.
+- **It excludes unreliable techniques by default.** Tree of Thought, Graph of Thought, Universal Self-Consistency and layered chaining are applied only on explicit request to a target that supports them.
+- **It is not a model.** It writes the prompt; whatever you paste it into does the work. A precise prompt to a weak model is still a weak result.
+
+---
+
+## Reference
+
+- **How it works inside** — templates, techniques, the failure-pattern registry, memory blocks, runtime layout, native multi-agent support: [docs/reference.md](docs/reference.md)
+- **Install and update, every host:** [docs/installation.md](docs/installation.md)
+- **Changes:** [CHANGELOG.md](CHANGELOG.md) · **Licence:** MIT, see [LICENSE](LICENSE)
+- **Issues and ideas:** [open an issue](https://github.com/azagreev/prompt-master-za/issues). The useful ones name the target tool, what you asked for, and what came back.
