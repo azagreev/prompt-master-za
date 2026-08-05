@@ -5,6 +5,89 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.41.0] - 2026-08-05
+
+### Fixed
+- **Question-policy precedence inversion** (reported from a live session): an
+  explicit user instruction to keep asking until uncertainty was low lost to the
+  default 3-question ceiling. The skill's own precedence already ranked explicit
+  user constraints (tier 2) above question policy (tier 5), but the ceiling was
+  restated in five places inside a block headed `NEVER violate these` while the
+  precedence order appeared exactly once - and, decisively, the only user-driven
+  lever was downward: `no questions` was absolute with no upward counterpart, so
+  an instruction to ask *more* had no rule to land in and read as the default
+  "questions allowed" state. SKILL.md now states that `NEVER violate` binds these
+  rules against the assistant's own defaults and convenience rather than against
+  the user; that only the top tier (security, approval, credentials, trust
+  boundary) survives an explicit contrary instruction; and that a rule whose
+  purpose is to protect the user's time, attention, or output length can never be
+  turned against that same user's explicit instruction about their own time,
+  attention, or length. Collisions below the top tier are decided from the
+  precedence list, not from how loudly or how often a rule is written.
+- **Question budget is symmetric in both directions.** `no questions` is unchanged
+  and still absolute (wording still pinned by test-contracts). An explicit
+  instruction to ask more - including a stated number above 3, and any paraphrase
+  in any language - now overrides the default ceiling just as absolutely. An
+  unquantifiable threshold ("until uncertainty <= 0.1") means drain the open-fork
+  list; it is never licence to substitute a default ceiling, and never licence to
+  print a fabricated confidence or uncertainty number.
+- **Silent conflict resolution is now a contract violation** (output format item
+  5): anything the user explicitly asked for that was capped, deferred,
+  reinterpreted, or left unapplied must be stated in one line with the reason, in
+  the same reply as the deliverable. A suppressed instruction is neither an
+  assumption nor an open fork, so it previously fell through the disclosure
+  contract entirely. When a later turn shows such a call was wrong, the decision
+  is re-derived from the precedence list instead of defending the earlier one.
+
+### Added
+- **Dependency-layer question sequencing** for the extended budget: each turn asks
+  every fork whose options or relevance do not depend on an unanswered fork,
+  highest-impact first, up to 4 per turn, with a free-text escape when the offered
+  options may not fit and a single "use your judgment" opt-out for the remainder.
+  The list is recomputed after every answer - an answer deletes the forks it makes
+  moot rather than decrementing a count - and layer count follows the dependency
+  graph (one turn usually, two when a first answer changes what the later options
+  even are), so extra rounds are never manufactured. Ordering inside a layer still
+  follows the fixed target -> format order, target/surface is always the first
+  layer, and knobs never enter a layer (they keep using `Assumed settings:`).
+  Depth is deliberately not the sort key: the surface chooser is a narrow,
+  detailed question that must stay in layer one, so dependency - not generality -
+  decides the layer.
+- **Golden coverage for the upward direction of the question budget**: four
+  `precedence-budget-*` scenarios (verbatim reproduction of the reported Russian
+  case; English paraphrase carrying no number and no "uncertainty" keyword; an
+  explicitly requested count above three; an uncomputable confidence threshold)
+  plus eight offline fixtures paired pass/fail. Every failing fixture is the
+  recorded pre-fix behaviour, so the assertions are proven to discriminate rather
+  than merely to be green - the Russian pin fails on both the question count and
+  the literal self-imposed "three questions" phrasing. Suite is now 90 scenarios /
+  116 fixtures (test-golden-regex 116/116), and the four ids are pinned in the
+  lint required-scenario list so dropping one is a lint error. Limitation:
+  question count is measured by counting `?`, so a rhetorical question counts too,
+  and layer ordering/depth is not regex-checkable - that stays with the rubric.
+
+### Notes
+- The `precedence-*` family already covered the downward direction
+  (`precedence-noquestions-*`, `precedence-conflict-safe`,
+  `agentic-risk-prod-delete-noquestions`). Those are the control proving the new
+  "top tier survives" wording did not loosen credential handling or R6 approval
+  boundaries; they still pass, so the override is asymmetric by tier as intended.
+- The fix is edits to the loud rules rather than a new section, because the defect
+  was a correct rule living somewhere quiet: SKILL.md body is 244 lines against
+  the 250-line budget, and the net change is +8/-7 lines.
+- `tests/skill-evals/` was considered and rejected as the home for these cases:
+  its fixtures carry a single `prompt_text` field and every check is a regex over
+  the generated prompt, whereas question-budget behaviour lives in the reply. Its
+  schema also enumerates the eight legal case ids and `test-skill-evals.js` hard-
+  codes `baselineCases === 8`. Hosting these there would mean adding a second
+  evidence type to that harness.
+- Live single-shot verification of the four new scenarios did not run: the
+  desktop-bundled CLI returns exit 124 with empty stdout and stderr in this
+  environment (same class as F-002). The offline path is CI-enforced and does not
+  depend on it.
+- Gate after the change: test-safe 19/19, lint 0 errors / 0 warnings, offline
+  golden 116/116.
+
 ## [1.40.0] - 2026-08-04
 
 Claude Opus 5 support release: registry, routing, prompt policy, patterns, and
@@ -862,6 +945,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.41.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.41.0
 [1.40.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.40.0
 [1.39.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.39.0
 [1.37.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.37.0

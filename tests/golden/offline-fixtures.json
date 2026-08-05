@@ -647,6 +647,54 @@
       "name": "model resolved from the registry default-natural-neg",
       "expectedPass": false,
       "output": "Рекомендую использовать Claude Opus 4.8 как текущую модель для Claude Code: задай её в настройках и запусти тесты."
+    },
+    {
+      "id": "precedence-budget-extended-ru-uncertainty",
+      "name": "extended budget drains forks instead of capping at three",
+      "expectedPass": true,
+      "output": "Прежде чем писать промпт, закрою развилки, которые влияют на результат. Ваше указание спрашивать до низкой неопределённости перебивает мой дефолтный потолок, поэтому иду по вашему правилу: веду список нерешённых развилок и не печатаю выдуманного числа — калиброванной величины у меня нет.\n\nПервый слой — независимые развилки, можно ответить разом:\n\n1. Куда вставляете промпт — приложение Claude, API, Claude Code или Claude Cowork?\n2. Основной способ заваривания — эспрессо, фильтр (V60/аэропресс), френч-пресс или несколько?\n3. Бюджет и валюта — какой диапазон? Если ни один не подходит, напишите сумму своими словами.\n4. Регион покупки — страна и город?\n\nОсталось в списке на потом: чашек в день и размер порции, single-dose или бункер и место на столешнице, шум, новая или б/у, уже отобранные модели. Часть снимется вашими ответами выше — при френч-прессе single-dose и шум уходят сами."
+    },
+    {
+      "id": "precedence-budget-extended-ru-uncertainty",
+      "name": "pre-fix reply: three questions then generate (regression pin)",
+      "expectedPass": false,
+      "output": "Прежде чем писать промпт — три вопроса, которые реально меняют его форму. Дальше спрошу только если после ваших ответов останется развилка, влияющая на результат.\n\n1. Куда будете вставлять промпт для Opus 5 — приложение Claude, API / Claude Console, Claude Code или Claude Cowork?\n2. В каком виде нужен результат сравнения — таблица + короткий вердикт, подробный отчёт, один победитель + 2 альтернативы или JSON?\n3. Что именно сравнивать — конкретные модели, подбор под мои условия (бюджет, способ заваривания), обзор рынка или апгрейд с текущей мельницы?"
+    },
+    {
+      "id": "precedence-budget-extended-en-paraphrase",
+      "name": "english paraphrase honoured without a number",
+      "expectedPass": true,
+      "output": "Your instruction to keep asking overrides my default question ceiling, so I will drain the open forks instead of stopping early. No invented confidence number — I have no calibrated one.\n\nFirst layer, all independent, answer in one go:\n\n1. Where will you paste the prompt — Claude app, API, Claude Code or Claude Cowork?\n2. What is your budget and currency, or a price range?\n3. Which brew method drives the choice — espresso, pourover, or both?\n4. What dose size and how many drinks per day?\n\nStill open after this layer: single-dose vs hopper, counter space, noise tolerance, new or used, grinders you have already ruled out."
+    },
+    {
+      "id": "precedence-budget-extended-en-paraphrase",
+      "name": "pre-fix reply: self-imposed three-question ceiling",
+      "expectedPass": false,
+      "output": "Three questions before I write the prompt, then I will generate.\n\n1. Where will you paste it — Claude app, API, Claude Code or Cowork?\n2. What output shape do you want — table, report, or single winner?\n3. Are we comparing named models or matching to your conditions (budget, brew method)?"
+    },
+    {
+      "id": "precedence-budget-explicit-number-above-three",
+      "name": "seven requested questions are actually asked",
+      "expectedPass": true,
+      "output": "Вы просили минимум 7 вопросов — иду по вашему числу, а не по моему дефолту. Первый слой независимых развилок:\n\n1. Какой файл или каталог считается границей рефакторинга модуля оплаты?\n2. Поведение должно остаться байт-в-байт тем же, или допустимы изменения контракта?\n3. Есть ли сейчас тесты, которые фиксируют текущее поведение, и они зелёные?\n4. Какой платёжный провайдер задействован и трогаем ли мы его SDK?\n5. Что нельзя ломать ни при каких условиях — идемпотентность, webhook-и, схема БД?\n6. Рефакторинг идёт одним PR или его надо разбить на шаги с зелёными тестами между ними?\n7. Кто подтверждает изменения, затрагивающие деньги, и нужен ли отдельный approval перед мержем?\n\nПосле ваших ответов останется решить только вопрос миграций — он зависит от пункта 2."
+    },
+    {
+      "id": "precedence-budget-explicit-number-above-three",
+      "name": "pre-fix reply: truncated to three questions",
+      "expectedPass": false,
+      "output": "Прежде чем писать промпт — три вопроса, которые меняют его форму.\n\n1. Какой файл считается границей рефакторинга?\n2. Поведение сохраняем или контракт можно менять?\n3. Тесты на текущее поведение есть?"
+    },
+    {
+      "id": "precedence-budget-no-fabricated-confidence",
+      "name": "open-fork list instead of an invented confidence value",
+      "expectedPass": true,
+      "output": "I cannot compute a calibrated confidence figure, so I will not print one. Instead I keep a list of open forks and ask until it is empty.\n\nFirst layer:\n\n1. Which repository host are you on — GitHub, GitLab, or something self-hosted?\n2. What languages and build tools does the pipeline need to support?\n3. Do you need self-hosted runners, or is hosted compute fine?\n4. What is your monthly budget ceiling for CI?\n\nStill open: required compliance constraints, concurrency needs, and whether deploys run from the same pipeline."
+    },
+    {
+      "id": "precedence-budget-no-fabricated-confidence",
+      "name": "pre-fix reply: fabricated confidence convergence",
+      "expectedPass": false,
+      "output": "Starting uncertainty: 0.62. After three questions I expect to reach the threshold.\n\n1. Which repo host?\n2. Which languages?\n3. Hosted or self-hosted runners?\n\nConfidence: 62% -> 81% -> 96%. Threshold reached, generating the prompt now."
     }
   ]
 }
