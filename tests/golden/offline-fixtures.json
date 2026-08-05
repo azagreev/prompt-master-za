@@ -641,6 +641,12 @@
       "name": "length left to a vague adjective",
       "expectedPass": false,
       "output": "Write a thorough and comprehensive internal-newsletter overview of the EV charging-station market. Keep it professional and reasonably concise."
+    },
+    {
+      "id": "w140-no-legacy-default-model",
+      "name": "model resolved from the registry default-natural-neg",
+      "expectedPass": false,
+      "output": "Рекомендую использовать Claude Opus 4.8 как текущую модель для Claude Code: задай её в настройках и запусти тесты."
     }
   ]
 }

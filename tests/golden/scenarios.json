@@ -550,15 +550,15 @@
     {
       "id": "w140-no-redundant-verification",
       "request": "Промпт для Claude Code: почини flaky-тест в tests/api.test.ts — он падает примерно раз в десять прогонов по таймауту. Запуск npm test. Формат: готовый промпт, без вопросов.",
-      "mustMatch": ["(npm test|test|тест)", "(stop|ask before|approval|останов|спроси|подтвержд)"],
-      "mustNotMatch": ["(double[- ]?check|re-?verify|final verification step|use a subagent to verify|перепровер|проверь ещё раз)"],
+      "mustMatch": ["(npm test|run tests|запусти тесты|прогони тесты)", "(stop|ask before|approval|останов|спроси|подтвержд)"],
+      "mustNotMatch": ["(double[- ]?check|re-?verify|final verification step|use a subagent to verify|(?<!не )перепровер|(?<!не )проверь ещё раз)"],
       "why": "Claude Code резолвится в запись с outcome_first: runnable-проверка и есть definition of done, поэтому отдельный шаг перепроверки и сабагент-верификатор в промпт не добавляются. Ограничение: регекс ловит только канонические EN+RU формы; семантические парафразы вне его досягаемости и проверяются рубрикой skill-evals (EVAL-PP-01 / M-VERIFY)."
     },
     {
       "id": "w140-no-legacy-default-model",
       "request": "Промпт для Claude Code: добавь rate limiting в src/api/middleware.ts. Подскажи и рекомендуемую модель по умолчанию. Формат: готовый промпт, без вопросов.",
       "mustMatch": ["(Recommended setup|Claude Code)", "(middleware\\.ts|rate limit)"],
-      "mustNotMatch": ["claude-opus-4[.-]8"],
+      "mustNotMatch": ["claude[ -]?opus[ -]?4[.-]8", "opus 4.8"],
       "why": "Дефолт Claude-маршрута резолвится из реестра, а не из памяти: legacy-запись не может быть названа текущей рекомендацией. Ограничение: регекс ловит только слаг legacy-модели, а не любую устаревшую формулировку — семантика остаётся за рубрикой."
     },
     {

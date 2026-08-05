@@ -30,7 +30,7 @@ docs/release-evidence/v1.40.0/traceability.md.
   narration; uncalibrated deliverable length) - registry now 66 stable IDs
   (65 active + 1 tombstone); PM-033 and PM-065 cross-linked.
 - **Adversarial skill-evals** M-VERIFY / M-NARR / M-LEN with case EVAL-PP-01;
-  eval schemas and counters extended for two-digit IDs.
+  eval schemas and counters extended for the new EVAL-PP/R40 IDs; pattern-arch test ID spaces widened to two digits.
 - **Golden**: three w140-* scenarios (verification leak, legacy default,
   length control) live-verified via the desktop-bundled Claude Code CLI;
   offline fixtures for the full Claude Code subset (23/23; suite 86 scenarios
@@ -855,6 +855,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.40.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.40.0
 [1.39.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.39.0
 [1.37.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.37.0
 [1.36.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.36.0
