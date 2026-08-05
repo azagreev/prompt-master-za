@@ -354,6 +354,11 @@ try {
     assert(actualRecords.get(id)?.channel === 'legacy', `${id} must be channel legacy after Claude Opus 5`);
     assert(!actualIndex.routing.some((route) => route.default_record_id === id), `${id} must not remain a default`);
   }
+  for (const tag of ['self_verifying', 'explicit_length_required']) {
+    assert(actualRecords.get(opus5Api).prompting_constraints.includes(tag), `Claude Opus 5 API record must carry ${tag}`);
+    assert(actualRecords.get(opus5App).prompting_constraints.includes(tag), `Claude Opus 5 app record must carry ${tag}`);
+    assert([...actualRecords.values()].every((r) => r.id.startsWith('anthropic.claude-opus-5.') || !(r.prompting_constraints || []).includes(tag)), `${tag} must be carried only by Claude Opus 5 records`);
+  }
   passed++;
 } catch (error) {
   failed++;

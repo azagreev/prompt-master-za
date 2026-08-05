@@ -56,6 +56,10 @@ docs/release-evidence/v1.40.0/traceability.md.
 - PM-052 (self-verifying records), PM-055 (full report + separate filtering
   pass; literal-instruction warning), PM-061 (deterministic agent ceiling, no
   self-verify subagents).
+- Coding-agent verification ladder: the third rung (fresh correctness-only
+  reviewer) is scoped to consequence boundaries (irreversible, externally
+  visible, or security-relevant changes) on all coding-agent routes - a
+  threshold clarification of the prior stakes wording.
 - Template M references are version-neutral (agentic.md routing map, README /
   README.ru table rows).
 
