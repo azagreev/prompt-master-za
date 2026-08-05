@@ -343,6 +343,8 @@ const cases = [
     // the phrases are unique file-wide, so assert on the raw templates source.
     assert(sources.templates.includes('That runnable check is the definition of done'), 'Template M must pin the no-extra-verification clause');
     assert(/Open\s+the closing message with the outcome/.test(sources.templates), 'Template M must pin the narration cadence');
+    assert(sources.templates.includes('Match the length of any written document to what the task needs'), 'Template M must pin the length-calibration line');
+    assert(sources.templates.includes('not for re-checking your own work'), 'Template M must pin the no-self-recheck delegation note');
     const fragments = markdownSection(sources.templates, 'Agentic Prompt Fragments');
     requireMatch(
       fragments,
