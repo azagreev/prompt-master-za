@@ -653,6 +653,10 @@ try {
     'gpt56-noquestions-surface-fallback',
     'gpt56-recommended-setup-outside-fence',
     'oracle-clause-local-adversarial',
+    'precedence-budget-extended-ru-uncertainty',
+    'precedence-budget-extended-en-paraphrase',
+    'precedence-budget-explicit-number-above-three',
+    'precedence-budget-no-fabricated-confidence',
   ]) {
     if (!ids.includes(id)) errors.push(`Missing golden scenario: ${id}`);
   }
