@@ -35,6 +35,27 @@
       "primary_file": "media-generation.md",
       "router_terms": ["media syntax", "delta edits"],
       "pattern_ids": ["PM-050"]
+    },
+    {
+      "id": "PARCH-E2E-06",
+      "name": "redundant-verification",
+      "primary_file": "evaluation-review.md",
+      "router_terms": ["redundant verification", "runnable checks"],
+      "pattern_ids": ["PM-052", "PM-064"]
+    },
+    {
+      "id": "PARCH-E2E-07",
+      "name": "agent-narration-cadence",
+      "primary_file": "agentic-execution.md",
+      "router_terms": ["narration", "progress"],
+      "pattern_ids": ["PM-033", "PM-065"]
+    },
+    {
+      "id": "PARCH-E2E-08",
+      "name": "written-deliverable-length",
+      "primary_file": "prompt-design.md",
+      "router_terms": ["deliverable length", "format"],
+      "pattern_ids": ["PM-015", "PM-066"]
     }
   ]
 }

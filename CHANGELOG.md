@@ -5,6 +5,72 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.40.0] - 2026-08-04
+
+Claude Opus 5 support release: registry, routing, prompt policy, patterns, and
+test-harness hardening. Research: docs/RESEARCH_OPUS5_2026-08-04.md; plan and
+full traceability: docs/PLAN_opus5_2026-08-04.md,
+docs/release-evidence/v1.40.0/traceability.md.
+
+### Added
+- **Claude Opus 5 registry records** (anthropic.claude-opus-5.api/.app): 1M
+  context (default and max), 128k output, effort ladder low..max (default
+  high), thinking on by default with the disable-caps-at-high breaking change,
+  pricing snapshot, beta headers (task-budgets, mid-conversation tool changes,
+  server-side fallback, output-300k). Aliases opus / opus 5 / claude opus 5 /
+  claude-opus-5; anthropic/claude/claude code/claude-code now default to Opus 5.
+- **Anthropic routing assertions** in test-registry.js (defaults, candidates,
+  fable/mythos stay defaultless, 4.8/4.7 legacy and never a default) plus two
+  adversarial registry mutations (stale-routing-default, legacy-routing-default).
+- **Opus 5 prompt policy** (research-sourced): records tagged `self_verifying`
+  drop standalone verification steps and verifying subagents; records tagged
+  `explicit_length_required` get a measurable length instead of relying on a
+  depth setting; narration cadence; delegation ceiling (SKILL.md Model-fit,
+  Template M, coding-agents and hosted-text profiles). Both tags are new
+  schema enum values (O5-04 activated) and are carried only by the Claude
+  Opus 5 records; `outcome_first` keeps its original output-shape meaning.
+- **Patterns PM-064..066** (redundant re-check instruction; unbounded agent
+  narration; uncalibrated deliverable length) - registry now 66 stable IDs
+  (65 active + 1 tombstone); PM-033 and PM-065 cross-linked.
+- **Adversarial skill-evals** M-VERIFY / M-NARR / M-LEN with case EVAL-PP-01;
+  eval schemas and counters extended for the new EVAL-PP/R40 IDs; pattern-arch test ID spaces widened to two digits.
+- **Golden**: three w140-* scenarios (verification leak, legacy default,
+  length control) live-verified via the desktop-bundled Claude Code CLI;
+  offline fixtures for the full Claude Code subset (23/23; suite 86 scenarios
+  / 107 fixtures, test-golden-regex 107/107).
+- **test-safe --jobs N** worker pool (default 1 is byte-identical; per-check
+  timeouts armed concurrently; fail-closed and hang cases proven by
+  event-ledger self-tests). Perf criterion waived on the 2-vCPU dev host
+  (measured 1.48x ceiling); the flag is not used by release gates yet.
+
+### Changed
+- claude-opus-4-8 / claude-opus-4-7 moved to channel legacy (models-overview
+  source added for the channel field); claude-code-model-effort default_effort
+  claim now documents high for Opus 5 / Sonnet 5 on Claude API and Claude Code.
+- **W0.5 registry refresh**: 13 stale-for-routing records re-verified against
+  their sources - deepseek v4 effort values corrected to [low, high, max];
+  managed-agents availability now public with session-threads delegation;
+  advisor platform claims and openai multi-agent tool_type claim removed as no
+  longer substantiated; dall-e-2 variations retired; SD 3.0 deprecation
+  confirmed verbatim via rendered fetch.
+- PM-052 (self-verifying records), PM-055 (full report + separate filtering
+  pass; literal-instruction warning), PM-061 (deterministic agent ceiling, no
+  self-verify subagents).
+- Coding-agent verification ladder: the third rung (fresh correctness-only
+  reviewer) is scoped to consequence boundaries (irreversible, externally
+  visible, or security-relevant changes) on all coding-agent routes - a
+  threshold clarification of the prior stakes wording.
+- Template M references are version-neutral (agentic.md routing map, README /
+  README.ru table rows).
+
+### Known debt
+- 31 of 86 golden scenarios (all outside the Claude Code subset) still lack
+  offline fixtures.
+- F-001 deepseek-chat/deepseek-reasoner ids gone from the API reference
+  (records formally fresh); F-002 run-golden ENV_ERROR detection reads stderr
+  only; F-003 wall-clock-coupled suiteTimeout self-test case. Evidence:
+  docs/release-evidence/v1.40.0/.
+
 ## [1.39.0] - 2026-07-21
 
 First release since 1.37.0. Bundles the v1.38 offline-orchestration / evaluation-freeze line and the v1.39 Boris-Cherny prompting-insights line (a dedicated 1.38.0 was never cut; that work is included here).
@@ -796,6 +862,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.40.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.40.0
 [1.39.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.39.0
 [1.37.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.37.0
 [1.36.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.36.0

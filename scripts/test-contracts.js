@@ -339,6 +339,12 @@ const cases = [
     requireMatch(templateL, /Split into \[N\] sequential, self-contained prompts/i, 'Template L split cardinality is missing');
     requireMatch(templateL, /split mode, not variants/i, 'Template L does not distinguish split from variants');
 
+    // Template M's body contains fenced ## headings, which end a markdownSection slice early;
+    // the phrases are unique file-wide, so assert on the raw templates source.
+    assert(sources.templates.includes('That runnable check is the definition of done'), 'Template M must pin the no-extra-verification clause');
+    assert(/Open\s+the closing message with the outcome/.test(sources.templates), 'Template M must pin the narration cadence');
+    assert(sources.templates.includes('Match the length of any written document to what the task needs'), 'Template M must pin the length-calibration line');
+    assert(sources.templates.includes('not for re-checking your own work'), 'Template M must pin the no-self-recheck delegation note');
     const fragments = markdownSection(sources.templates, 'Agentic Prompt Fragments');
     requireMatch(
       fragments,
@@ -588,7 +594,7 @@ const cases = [
     assert(semanticContracts.live_behavior === false, 'semantic contracts must not claim live behavior');
     assert(/not live model behavior or behavioral attestation/i.test(semanticContracts.notice), 'semantic contracts must disclose the behavioral boundary');
     for (const contract of semanticContracts.contracts) {
-      assert(/^PARCH-E2E-0[2-5]-RECORDED$/.test(contract.id), `invalid recorded semantic contract ID ${contract.id}`);
+      assert(/^PARCH-E2E-(?:0[2-9]|[1-9][0-9])-RECORDED$/.test(contract.id), `invalid recorded semantic contract ID ${contract.id}`);
       const body = patternSection(read(contract.file), contract.pattern_id);
       for (const fragment of contract.must_include || []) {
         assert(body.includes(fragment), `${contract.id}: missing recorded source fragment '${fragment}'`);

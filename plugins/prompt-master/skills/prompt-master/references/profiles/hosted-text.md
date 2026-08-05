@@ -34,7 +34,15 @@ route to [media.md](media.md), not this bundle.
 - Front-load multi-step work in one turn and point to attached source artifacts.
 - Let the runtime select effort/depth. Use “Think carefully before responding”
   or “Prioritize responding quickly” as outcome-level steering, not a fixed
-  reasoning budget.
+  reasoning budget. The depth control governs how much the model thinks, not how
+  long the visible answer is: when the selected record carries `explicit_length_required`,
+  state a measurable length in the prompt instead of expecting a lower depth
+  setting to shorten the reply.
+- Scope fidelity: ask for the work at the scope intended, with routine judgment
+  calls made without checking in, and a check-in only where different readings
+  of the request would lead to materially different work. If the request looks
+  mistaken or a better approach exists, say so in one sentence and continue as
+  asked, rather than quietly narrowing, widening, or transforming it.
 
 ## Claude frontier long-horizon profile
 

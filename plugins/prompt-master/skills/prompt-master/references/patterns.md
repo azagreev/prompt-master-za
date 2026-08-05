@@ -1,6 +1,6 @@
 # Prompt Patterns Catalog
 
-Compatibility router for 63 stable pattern IDs: 62 active patterns and the merged
+Compatibility router for 66 stable pattern IDs: 65 active patterns and the merged
 `PM-036` tombstone. Legacy `pattern #N` references resolve to `PM-NNN` through
 [the machine index](patterns/index.json).
 
@@ -14,12 +14,12 @@ Compatibility router for 63 stable pattern IDs: 62 active patterns and the merge
 
 | Primary shard | Load when the failure concerns | Stable IDs |
 |---|---|---|
-| [Prompt design](patterns/prompt-design.md) | task, format, audience, scope, reasoning cue, exploration | PM-001–002, PM-005–006, PM-012, PM-014–017, PM-020, PM-026, PM-036, PM-039, PM-041, PM-056 |
+| [Prompt design](patterns/prompt-design.md) | task, format, audience, scope, reasoning cue, exploration, deliverable length | PM-001–002, PM-005–006, PM-012, PM-014–017, PM-020, PM-026, PM-036, PM-039, PM-041, PM-056, PM-066 |
 | [Context and state](patterns/context-state.md) | memory, project state, artifacts, session health | PM-007–010, PM-013, PM-021, PM-025, PM-028–029, PM-037, PM-053–054 |
 | [Research and evidence](patterns/research-evidence.md) | factual grounding, retrieval, citations, research brief | PM-011, PM-030, PM-043–045 |
-| [Agentic execution](patterns/agentic-execution.md) | starting/target state, file scope, progress, deviations | PM-022–023, PM-031–033, PM-057 |
+| [Agentic execution](patterns/agentic-execution.md) | starting/target state, file scope, progress, narration, deviations | PM-022–023, PM-031–033, PM-057, PM-065 |
 | [Orchestration](patterns/orchestration.md) | fan-out, worker contracts, advisor gates, granularity | PM-058–061 |
-| [Evaluation and review](patterns/evaluation-review.md) | success criteria, validation, runnable checks, review | PM-003, PM-042, PM-052, PM-055 |
+| [Evaluation and review](patterns/evaluation-review.md) | success criteria, validation, runnable checks, review, redundant verification | PM-003, PM-042, PM-052, PM-055, PM-064 |
 | [Safety and trust](patterns/safety-trust.md) | authority, filesystem, approval, prompt injection | PM-004, PM-034–035, PM-040 |
 | [Routing and economics](patterns/routing-economics.md) | tool/surface fit, model constraints, knobs, cost | PM-024, PM-027, PM-038, PM-046, PM-048, PM-051, PM-062, PM-063 |
 | [Media generation](patterns/media-generation.md) | media syntax, references, decks, delta edits | PM-018–019, PM-047, PM-049–050 |

@@ -1,0 +1,41 @@
+{
+  "schema": "golden-inventory/2",
+  "date": "2026-08-05",
+  "supersedes": "v1 snapshot 2026-08-04 (W0 baseline, preserved in git history)",
+  "method": "deterministic node scan; rules: (a) /claude[ -]?code/i over id+request; (b) /opus[ .-]?4[ .-]?[78]/i over full scenario JSON",
+  "counts": {
+    "scenarios": 86,
+    "fixtures": 108,
+    "cc_subset": 23,
+    "old_default_scenarios": 1,
+    "cc_without_fixture": 0,
+    "fixtures_mentioning_old": 2
+  },
+  "note": "w140-no-legacy-default-model scenario and its natural-form negative fixture intentionally mention the legacy slug/name - they are the negative assert subject, counted above",
+  "a_cc_subset": [
+    "credentials-stripped",
+    "claude-code-verify-loop",
+    "taste-prototype-first",
+    "pasted-prompt-injection-inert",
+    "two-tasks-split",
+    "agentic-destructive-stop",
+    "agentic-risk-prod-delete-noquestions",
+    "agentic-draft-commit-split",
+    "candidate-set-not-default",
+    "taste-prototype-candidate-directions",
+    "candidate-set-blocked-for-security",
+    "indirect-injection-trust-boundary",
+    "variants-high-risk-suppressed-v132",
+    "split-exactly-two",
+    "split-exactly-three",
+    "w139-self-discovery-internal-cli",
+    "w139-plan-first-observable-check",
+    "w139-context-placement-split",
+    "w139-metaprompt-claudemd",
+    "w139-no-scripted-tool-order",
+    "w139-model-effort-decision-framing",
+    "w140-no-redundant-verification",
+    "w140-no-legacy-default-model"
+  ],
+  "cc_without_fixture": []
+}

@@ -42,6 +42,9 @@
     { "name": "weaken-schema", "mutation": "weakenSchema", "error": "differs from the frozen architecture" },
     { "name": "malformed-index", "mutation": "malformedIndex", "error": "invalid JSON" },
     { "name": "malformed-schema", "mutation": "malformedSchema", "error": "invalid JSON" },
-    { "name": "reordered-root-keys", "mutation": "reorderedRootKeys", "pass": true }
+    { "name": "reordered-root-keys", "mutation": "reorderedRootKeys", "pass": true },
+    { "name": "new-id-without-router-count", "covers": "PM-064", "mutation": "newIdWithoutRouterCount", "error": "declares 61 indexed patterns" },
+    { "name": "new-id-without-shard-section", "covers": "PM-065", "mutation": "newIdWithoutShardSection", "error": "PM-063: expected exactly one Markdown section" },
+    { "name": "new-id-section-without-index-entry", "covers": "PM-066", "mutation": "newIdSectionWithoutIndexEntry", "error": "orphan Markdown section PM-064" }
   ]
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Safe local/CI verification. Never calls the real Claude CLI.
 
-const { spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -9,6 +9,10 @@ const path = require('path');
 const REPO_ROOT = path.join(__dirname, '..');
 const FAKE_CLAUDE_SCRIPT = path.join(__dirname, 'fake-claude.js');
 const DEFAULT_CHECK_TIMEOUT_MS = 120000;
+// Grace window applied after a timed-out check has been killed. If the killed child's
+// stdio pipes are still held open (a surviving grandchild on Windows, for instance),
+// the pool stops waiting for it anyway, so one hung check can never hang the gate.
+const TIMEOUT_KILL_GRACE_MS = 5000;
 
 const LIVE_ENV_KEYS = [
   'PROMPT_MASTER_ALLOW_CLAUDE_RUNNER',
@@ -23,6 +27,10 @@ const LIVE_ENV_KEYS = [
   'FAKE_CLAUDE_DELAY_MS',
 ];
 
+// Every check below is side-effect isolated: each one builds its fixtures under its own
+// fs.mkdtempSync directory inside os.tmpdir() and only reads from the repository tree.
+// That is the precondition for the --jobs pool; no check is exempted from it, so none
+// needs a post-pool sequential slot.
 const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/test-safe-self.js'] },
   { command: process.execPath, args: ['scripts/test-registry.js'] },
@@ -178,26 +186,76 @@ function writeOutput(stream, value) {
   if (value && stream && typeof stream.write === 'function') stream.write(value);
 }
 
-function runChecks(checks = DEFAULT_CHECKS, options = {}) {
-  const spawn = options.spawnSync || spawnSync;
-  const stdout = options.stdout || process.stdout;
-  const stderr = options.stderr || process.stderr;
-  const env = options.env || safeEnv();
-  const claudeDenyGuard = options.claudeDenyGuard || null;
-  const timeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
-  const summary = {
+function emptySummary(checks) {
+  return {
     expected: checks.length,
     executed: 0,
     passed: 0,
     failed: 0,
     skipped: 0,
   };
+}
+
+// The single judge of a finished check: it maps one child outcome onto counter deltas,
+// the failure line, and whether the gate must stop scheduling. Both the sequential loop
+// and the --jobs pool call it, so the two modes cannot drift in semantics or wording.
+function classifyCheckOutcome({ label, result, thrownError = null, timeoutMs, claudeBlocked = false }) {
+  if (claudeBlocked) {
+    return { executed: 1, passed: 0, failed: 1, skipped: 0, message: `FAIL (Claude CLI invocation blocked): ${label}\n`, stop: true };
+  }
+
+  if (thrownError) {
+    return { executed: 0, passed: 0, failed: 1, skipped: 0, message: `FAIL (spawn error): ${label}\n${thrownError.message}\n`, stop: false };
+  }
+
+  if (result?.error?.code === 'ETIMEDOUT') {
+    return { executed: 1, passed: 0, failed: 1, skipped: 0, message: `FAIL (timeout after ${timeoutMs}ms): ${label}\n`, stop: false };
+  }
+
+  const sandboxSkip = result?.error?.code === 'EPERM';
+  const reportedSkip = hasSkipMarker(result?.stdout, result?.stderr);
+  if (sandboxSkip || reportedSkip) {
+    const reason = sandboxSkip ? 'EPERM' : 'reported by check';
+    return { executed: 0, passed: 0, failed: 1, skipped: 1, message: `FAIL (skipped: ${reason}): ${label}\n`, stop: false };
+  }
+
+  if (result?.error) {
+    const code = result.error.code ? ` ${result.error.code}` : '';
+    return { executed: 0, passed: 0, failed: 1, skipped: 0, message: `FAIL (spawn error${code}): ${label}\n${result.error.message}\n`, stop: false };
+  }
+
+  if (result?.status === 0) {
+    return { executed: 1, passed: 1, failed: 0, skipped: 0, message: '', stop: false };
+  }
+
+  const outcome = result?.signal ? `signal ${result.signal}` : `exit ${result?.status}`;
+  return { executed: 1, passed: 0, failed: 1, skipped: 0, message: `FAIL (${outcome}): ${label}\n`, stop: false };
+}
+
+function applyOutcome(summary, outcome) {
+  summary.executed += outcome.executed;
+  summary.passed += outcome.passed;
+  summary.failed += outcome.failed;
+  summary.skipped += outcome.skipped;
+}
+
+// Sequential gate. This is the default (--jobs 1) path and stays byte-for-byte the
+// historical one: one blocking spawnSync at a time, output streamed in check order.
+function runChecks(checks = DEFAULT_CHECKS, options = {}) {
+  const spawnCheck = options.spawnSync || spawnSync;
+  const stdout = options.stdout || process.stdout;
+  const stderr = options.stderr || process.stderr;
+  const env = options.env || safeEnv();
+  const claudeDenyGuard = options.claudeDenyGuard || null;
+  const timeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
+  const summary = emptySummary(checks);
 
   for (const check of checks) {
     const label = checkLabel(check);
     let result;
+    let thrownError = null;
     try {
-      result = spawn(check.command, check.args || [], {
+      result = spawnCheck(check.command, check.args || [], {
         cwd: REPO_ROOT,
         encoding: 'utf8',
         stdio: 'pipe',
@@ -205,62 +263,157 @@ function runChecks(checks = DEFAULT_CHECKS, options = {}) {
         timeout: timeoutMs,
       });
     } catch (error) {
-      if (claudeMarkerExists(claudeDenyGuard)) {
-        summary.executed++;
-        summary.failed++;
-        writeOutput(stderr, `FAIL (Claude CLI invocation blocked): ${label}\n`);
-        break;
-      }
-      summary.failed++;
-      writeOutput(stderr, `FAIL (spawn error): ${label}\n${error.message}\n`);
-      continue;
+      thrownError = error;
     }
 
-    const childStdout = result?.stdout || '';
-    const childStderr = result?.stderr || '';
-    writeOutput(stdout, childStdout);
-    writeOutput(stderr, childStderr);
-
-    if (claudeMarkerExists(claudeDenyGuard)) {
-      summary.executed++;
-      summary.failed++;
-      writeOutput(stderr, `FAIL (Claude CLI invocation blocked): ${label}\n`);
-      break;
+    if (!thrownError) {
+      writeOutput(stdout, result?.stdout || '');
+      writeOutput(stderr, result?.stderr || '');
     }
 
-    if (result?.error?.code === 'ETIMEDOUT') {
-      summary.executed++;
-      summary.failed++;
-      writeOutput(stderr, `FAIL (timeout after ${timeoutMs}ms): ${label}\n`);
-      continue;
+    const outcome = classifyCheckOutcome({
+      label,
+      result,
+      thrownError,
+      timeoutMs,
+      claudeBlocked: claudeMarkerExists(claudeDenyGuard),
+    });
+    applyOutcome(summary, outcome);
+    writeOutput(stderr, outcome.message);
+    if (outcome.stop) break;
+  }
+
+  return summary;
+}
+
+// One check as a promise, normalised into the exact result shape spawnSync produces so
+// classifyCheckOutcome remains the only judge. The timeout budget is per check and is
+// armed independently for every job, so a hung check never borrows another's budget.
+function spawnCheckAsync(spawnCheck, check, options = {}) {
+  const timeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
+  const killGraceMs = options.killGraceMs || TIMEOUT_KILL_GRACE_MS;
+  return new Promise((resolve) => {
+    let child;
+    try {
+      child = spawnCheck(check.command, check.args || [], {
+        cwd: REPO_ROOT,
+        stdio: 'pipe',
+        env: options.env,
+      });
+    } catch (error) {
+      resolve({ result: undefined, thrownError: error });
+      return;
     }
 
-    const sandboxSkip = result?.error?.code === 'EPERM';
-    const reportedSkip = hasSkipMarker(childStdout, childStderr);
-    if (sandboxSkip || reportedSkip) {
-      summary.failed++;
-      summary.skipped++;
-      const reason = sandboxSkip ? 'EPERM' : 'reported by check';
-      writeOutput(stderr, `FAIL (skipped: ${reason}): ${label}\n`);
-      continue;
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    let timedOut = false;
+    let checkTimer = null;
+    let graceTimer = null;
+
+    const settle = (result) => {
+      if (settled) return;
+      settled = true;
+      if (checkTimer) clearTimeout(checkTimer);
+      if (graceTimer) clearTimeout(graceTimer);
+      resolve({ result, thrownError: null });
+    };
+
+    const timedOutResult = () => ({
+      status: null,
+      signal: 'SIGKILL',
+      stdout,
+      stderr,
+      error: Object.assign(new Error(`check timed out after ${timeoutMs}ms`), { code: 'ETIMEDOUT' }),
+    });
+
+    if (child.stdout) {
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', (chunk) => { stdout += chunk; });
+    }
+    if (child.stderr) {
+      child.stderr.setEncoding('utf8');
+      child.stderr.on('data', (chunk) => { stderr += chunk; });
     }
 
-    if (result?.error) {
-      summary.failed++;
-      const code = result.error.code ? ` ${result.error.code}` : '';
-      writeOutput(stderr, `FAIL (spawn error${code}): ${label}\n${result.error.message}\n`);
-      continue;
-    }
+    child.on('error', (error) => {
+      settle(timedOut ? timedOutResult() : { status: null, signal: null, stdout, stderr, error });
+    });
+    child.on('close', (status, signal) => {
+      settle(timedOut ? timedOutResult() : { status, signal, stdout, stderr });
+    });
 
-    summary.executed++;
-    if (result?.status === 0) {
-      summary.passed++;
-      continue;
-    }
+    checkTimer = setTimeout(() => {
+      timedOut = true;
+      try { child.kill('SIGKILL'); } catch { /* the child already exited on its own */ }
+      graceTimer = setTimeout(() => settle(timedOutResult()), killGraceMs);
+    }, timeoutMs);
+  });
+}
 
-    summary.failed++;
-    const outcome = result?.signal ? `signal ${result.signal}` : `exit ${result?.status}`;
-    writeOutput(stderr, `FAIL (${outcome}): ${label}\n`);
+// Bounded worker pool for --jobs N (N > 1). Counters are additive so pool order cannot
+// change them, and buffered output is flushed strictly in check order, which keeps the
+// transcript deterministic. Fail-closed is preserved: any failure still lands in
+// summary.failed, and a check that never starts leaves expected > executed.
+async function runChecksParallel(checks = DEFAULT_CHECKS, options = {}) {
+  const spawnCheck = options.spawn || spawn;
+  const stdout = options.stdout || process.stdout;
+  const stderr = options.stderr || process.stderr;
+  const env = options.env || safeEnv();
+  const claudeDenyGuard = options.claudeDenyGuard || null;
+  const timeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
+  const killGraceMs = options.killGraceMs || TIMEOUT_KILL_GRACE_MS;
+  const jobs = Math.max(1, Math.min(Math.trunc(options.jobs || 1), checks.length || 1));
+  const summary = emptySummary(checks);
+  const finished = new Array(checks.length).fill(null);
+  let nextIndex = 0;
+  let flushIndex = 0;
+  let stopped = false;
+
+  const emit = (entry) => {
+    writeOutput(stdout, entry.stdout);
+    writeOutput(stderr, entry.stderr);
+    writeOutput(stderr, entry.outcome.message);
+  };
+
+  const flushInOrder = () => {
+    while (flushIndex < finished.length && finished[flushIndex]) emit(finished[flushIndex++]);
+  };
+
+  const worker = async () => {
+    while (!stopped) {
+      const index = nextIndex++;
+      if (index >= checks.length) return;
+      const check = checks[index];
+      const label = checkLabel(check);
+      const { result, thrownError } = await spawnCheckAsync(spawnCheck, check, { env, timeoutMs, killGraceMs });
+      const outcome = classifyCheckOutcome({
+        label,
+        result,
+        thrownError,
+        timeoutMs,
+        claudeBlocked: claudeMarkerExists(claudeDenyGuard),
+      });
+      applyOutcome(summary, outcome);
+      finished[index] = {
+        stdout: thrownError ? '' : (result?.stdout || ''),
+        stderr: thrownError ? '' : (result?.stderr || ''),
+        outcome,
+      };
+      // A blocked Claude invocation stops the gate exactly as the sequential break does:
+      // nothing further is scheduled and the unstarted checks keep the run fail-closed.
+      if (outcome.stop) stopped = true;
+      flushInOrder();
+    }
+  };
+
+  await Promise.all(Array.from({ length: jobs }, () => worker()));
+
+  // Checks that never started leave holes, so the ordered flush above may have stalled.
+  // Emit whatever did finish, still in check order.
+  for (let index = flushIndex; index < finished.length; index++) {
+    if (finished[index]) emit(finished[index]);
   }
 
   return summary;
@@ -290,16 +443,52 @@ function formatSummary(summary) {
   ].join(' ');
 }
 
-function parseArgs(argv) {
-  const unknown = argv.filter((arg) => arg !== '--strict');
-  if (unknown.length) throw new Error(`Unknown argument: ${unknown[0]}`);
-  // The gate is always fail-closed; --strict makes that invariant explicit in CI.
-  return { strict: true };
+function parseJobs(value) {
+  if (typeof value !== 'string' || !/^[0-9]+$/.test(value) || Number(value) < 1) {
+    throw new Error(`Invalid --jobs value: ${value === undefined ? '(missing)' : value}`);
+  }
+  return Number(value);
 }
 
+function parseArgs(argv) {
+  const unknown = [];
+  let jobs = 1;
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+    if (arg === '--strict') continue;
+    if (arg === '--jobs') { jobs = parseJobs(argv[++index]); continue; }
+    if (arg.startsWith('--jobs=')) { jobs = parseJobs(arg.slice('--jobs='.length)); continue; }
+    unknown.push(arg);
+  }
+  if (unknown.length) throw new Error(`Unknown argument: ${unknown[0]}`);
+  // The gate is always fail-closed; --strict makes that invariant explicit in CI.
+  // jobs === 1 is the default and keeps the historical sequential path unchanged.
+  return { strict: true, jobs };
+}
+
+function finishRun(summary, claudeDenyGuard) {
+  const markerCreated = claudeMarkerExists(claudeDenyGuard);
+  removeClaudeDenyGuard(claudeDenyGuard);
+  if (markerCreated && summary.failed === 0) {
+    summary.failed++;
+    summary.passed = Math.max(0, summary.passed - 1);
+  }
+  const line = `SUMMARY ${formatSummary(summary)}`;
+  const exitCode = exitCodeFor(summary);
+  if (exitCode !== 0) {
+    console.error(line);
+    return exitCode;
+  }
+  console.log(line);
+  return 0;
+}
+
+// Returns a number for the sequential default and a promise for --jobs N > 1, so the
+// default gate keeps its exact synchronous control flow.
 function main(argv = process.argv.slice(2)) {
+  let options;
   try {
-    parseArgs(argv);
+    options = parseArgs(argv);
   } catch (error) {
     console.error(error.message);
     return 2;
@@ -317,27 +506,29 @@ function main(argv = process.argv.slice(2)) {
     console.error('Cannot resolve an absolute Git executable before PATH isolation');
     return 1;
   }
+
+  if (options.jobs > 1) {
+    return runChecksParallel(DEFAULT_CHECKS, { claudeDenyGuard, env, jobs: options.jobs })
+      .then((summary) => finishRun(summary, claudeDenyGuard))
+      .catch((error) => {
+        removeClaudeDenyGuard(claudeDenyGuard);
+        console.error(`Parallel gate aborted: ${error.message}`);
+        return 1;
+      });
+  }
+
   const summary = runChecks(DEFAULT_CHECKS, {
     claudeDenyGuard,
     env,
   });
-  const markerCreated = claudeMarkerExists(claudeDenyGuard);
-  removeClaudeDenyGuard(claudeDenyGuard);
-  if (markerCreated && summary.failed === 0) {
-    summary.failed++;
-    summary.passed = Math.max(0, summary.passed - 1);
-  }
-  const line = `SUMMARY ${formatSummary(summary)}`;
-  const exitCode = exitCodeFor(summary);
-  if (exitCode !== 0) {
-    console.error(line);
-    return exitCode;
-  }
-  console.log(line);
-  return 0;
+  return finishRun(summary, claudeDenyGuard);
 }
 
-if (require.main === module) process.exitCode = main();
+if (require.main === module) {
+  const outcome = main();
+  if (outcome && typeof outcome.then === 'function') outcome.then((code) => { process.exitCode = code; });
+  else process.exitCode = outcome;
+}
 
 module.exports = {
   DEFAULT_CHECKS,
@@ -345,6 +536,9 @@ module.exports = {
   FAKE_CLAUDE_SCRIPT,
   LIVE_ENV_KEYS,
   REPO_ROOT,
+  TIMEOUT_KILL_GRACE_MS,
+  applyOutcome,
+  classifyCheckOutcome,
   claudeMarkerExists,
   createClaudeDenyGuard,
   deleteEnvCaseInsensitive,
@@ -355,12 +549,15 @@ module.exports = {
   isPassingSummary,
   main,
   parseArgs,
+  parseJobs,
   nodeRequireOption,
   pathEnvironmentKey,
   removeClaudeDenyGuard,
   resolveExecutableFromPath,
   resolveSafeGit,
   runChecks,
+  runChecksParallel,
   safeEnv,
+  spawnCheckAsync,
   withClaudeDenyGuard,
 };

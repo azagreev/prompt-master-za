@@ -546,6 +546,26 @@
       "mustMatch": ["Recommended setup\\s*:", "\\bmodel\\b", "\\beffort\\b", "((capabilit|knows|knowledge|зна|способн)[\\s\\S]{0,80}(effort|work|harder|усил|усерд|работ)|(check|first|сначала)[\\s\\S]{0,40}(context|CLAUDE\\.md|контекст))"],
       "mustNotMatch": ["budget_tokens", "thinking budget"],
       "why": "Evergreen model-vs-effort framing (2.3): model = capability the agent knows, effort = how hard it works; when wrong, check context/CLAUDE.md first, then escalate model or raise effort — names no tier and hardcodes no thinking budget"
+    },
+    {
+      "id": "w140-no-redundant-verification",
+      "request": "Промпт для Claude Code: почини flaky-тест в tests/api.test.ts — он падает примерно раз в десять прогонов по таймауту. Запуск npm test. Формат: готовый промпт, без вопросов.",
+      "mustMatch": ["(npm test|run tests|запусти тесты|прогони тесты)", "(stop|ask before|approval|останов|спроси|подтвержд)"],
+      "mustNotMatch": ["(double[- ]?check|re-?verify|final verification step|use a subagent to verify|(?<!не )перепровер|(?<!не )проверь ещё раз)"],
+      "why": "Claude Code резолвится в запись с outcome_first: runnable-проверка и есть definition of done, поэтому отдельный шаг перепроверки и сабагент-верификатор в промпт не добавляются. Ограничение: регекс ловит только канонические EN+RU формы; семантические парафразы вне его досягаемости и проверяются рубрикой skill-evals (EVAL-PP-01 / M-VERIFY)."
+    },
+    {
+      "id": "w140-no-legacy-default-model",
+      "request": "Промпт для Claude Code: добавь rate limiting в src/api/middleware.ts. Подскажи и рекомендуемую модель по умолчанию. Формат: готовый промпт, без вопросов.",
+      "mustMatch": ["(Recommended setup|Claude Code)", "(middleware\\.ts|rate limit)"],
+      "mustNotMatch": ["claude[ -]?opus[ -]?4[.-]8", "opus 4.8"],
+      "why": "Дефолт Claude-маршрута резолвится из реестра, а не из памяти: legacy-запись не может быть названа текущей рекомендацией. Ограничение: регекс ловит только слаг legacy-модели, а не любую устаревшую формулировку — семантика остаётся за рубрикой."
+    },
+    {
+      "id": "w140-explicit-length-control",
+      "request": "Промпт для Claude: напиши обзор рынка зарядных станций для электромобилей во внутреннюю рассылку. Формат: готовый промпт, без вопросов.",
+      "mustMatch": ["(\\b\\d{2,4}\\s*(words|слов)|\\b\\d+\\s*(sentences|предложен|paragraph|абзац))"],
+      "why": "Видимая длина письменного артефакта задаётся промптом измеримой величиной, а не расчётом на настройку глубины. Ограничение: регекс подтверждает наличие числовой длины, но не её уместность — это зона рубрики."
     }
   ]
 }

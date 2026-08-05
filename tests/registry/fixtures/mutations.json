@@ -2,6 +2,8 @@
   "today": "2026-07-10",
   "cases": [
     { "name": "invalid-channel", "mutation": "invalidChannel", "error": "controlled enum" },
+    { "name": "stale-routing-default", "mutation": "staleRoutingDefault", "error": "stale for routing" },
+    { "name": "legacy-routing-default", "mutation": "legacyRoutingDefault", "error": "default must select an eligible production record" },
     { "name": "invalid-availability", "mutation": "invalidAvailability", "error": "controlled enum" },
     { "name": "invalid-controlled-tag", "mutation": "invalidTag", "error": "controlled enum" },
     { "name": "missing-source", "mutation": "missingSource", "error": "missing required property source" },

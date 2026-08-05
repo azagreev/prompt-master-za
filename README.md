@@ -341,7 +341,7 @@ Prompt Master picks the right architecture for every task and routes silently �
 | **J — Reference Image Editing** | Editing an existing image (edit-vs-generate detection) |
 | **K — ComfyUI** | Node-based image workflows — positive/negative split |
 | **L — Prompt Decompiler** | Breaking down, adapting, simplifying, or splitting prompts |
-| **M — Opus 4.7 / 4.8 Task Brief** | Complex, multi-file, ambiguous, or agentic Claude work |
+| **M — Agentic Task Brief** | Complex, multi-file, ambiguous, or agentic Claude work |
 | **N — Research Brief** | Deep-research / multi-source cited reports (Perplexity, Grok multi-agent, Kimi) |
 | **O — Deck Brief** | AI presentation generators (Gamma) — structured brief with card count, sections, tone, density, data |
 
@@ -368,7 +368,7 @@ Prompt Master only uses techniques with reliable, bounded effects. Methods known
 
 ## 🚫 Pattern Library
 
-The registry preserves 63 stable IDs: 62 active patterns plus the PM-036 compatibility tombstone. Prompt Master routes a normal diagnosis to one primary family shard and fixes matching failures silently; an explicitly composite diagnosis may use one additional shard.
+The registry preserves 66 stable IDs: 65 active patterns plus the PM-036 compatibility tombstone. Prompt Master routes a normal diagnosis to one primary family shard and fixes matching failures silently; an explicitly composite diagnosis may use one additional shard.
 
 | ID | Pattern | Before → After |
 |---|---------|----------------|
@@ -405,7 +405,7 @@ This is the single biggest fix for long sessions — most wasted re-prompts come
 
 ## ℹ️ Version History
 
-Full history — [CHANGELOG.md](CHANGELOG.md). Current release: **v1.39.0** (Boris-Cherny prompting insights — self-discovery & over-scripted-tool-order patterns, the CLAUDE.md authoring route, and observable self-check — bundled with the v1.38 offline harness and frozen evaluation suite).
+Full history — [CHANGELOG.md](CHANGELOG.md). Current release: **v1.40.0** (Claude Opus 5 support — registry records and default routing, research-sourced prompt policy, patterns PM-064..066, adversarial evals, and the test-safe --jobs pool).
 
 ## 📄 License
 
