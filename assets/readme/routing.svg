@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="490" viewBox="0 0 1200 490"
+     role="img" aria-labelledby="routing-title routing-desc">
+  <title id="routing-title">How Prompt Master routes a request</title>
+  <desc id="routing-desc">You write a rough request naming a tool. SKILL.md resolves the receiving surface before the model, extracts nine intent dimensions and asks at most three questions. It then loads exactly one evergreen profile bundle, which carries scope, approvals, citations, media grammar and fallbacks, plus exactly one record from the fact registries, which carry model IDs, defaults, limits, channels and availability. You get one fenced prompt with a target and strategy line, plus any open forks. If a record is missing, stale or ambiguous, the route is marked unverified and a capability-safe fallback is used instead of a guess.</desc>
+
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#868E97"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="490" rx="24" fill="#0B0D0F"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="488.5" rx="23.25" fill="none" stroke="#262B31" stroke-width="1.5"/>
+
+  <!-- request → router → deliverable -->
+  <g id="flow">
+    <rect x="56" y="48" width="340" height="140" rx="12" fill="#15181C" stroke="#262B31" stroke-width="1.5"/>
+    <text class="mono" x="80" y="80" font-size="18" letter-spacing="1.6" fill="#868E97">YOU WRITE</text>
+    <text class="mono" x="80" y="114" font-size="21" fill="#DAD7D1">write me a prompt for</text>
+    <text class="mono" x="80" y="142" font-size="21" fill="#DAD7D1">Cursor to refactor my</text>
+    <text class="mono" x="80" y="170" font-size="21" fill="#DAD7D1">auth module</text>
+
+    <line x1="404" y1="118" x2="424" y2="118" stroke="#868E97" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="430" y="48" width="340" height="140" rx="12" fill="#15181C" stroke="#262B31" stroke-width="1.5"/>
+    <text class="mono" x="454" y="80" font-size="18" letter-spacing="1.6" fill="#868E97">SKILL.MD RESOLVES</text>
+    <text class="mono" x="454" y="114" font-size="21" fill="#DAD7D1">surface before model</text>
+    <text class="mono" x="454" y="142" font-size="21" fill="#DAD7D1">9 intent dimensions</text>
+    <text class="mono" x="454" y="170" font-size="21" fill="#DAD7D1">max 3 questions</text>
+
+    <line x1="778" y1="118" x2="798" y2="118" stroke="#868E97" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="804" y="48" width="340" height="140" rx="12" fill="#101418" stroke="#E9A63C" stroke-width="1.5" stroke-opacity="0.4"/>
+    <rect x="828" y="66" width="4" height="18" rx="2" fill="#E9A63C"/>
+    <text class="mono" x="844" y="80" font-size="18" letter-spacing="1.6" fill="#E9A63C">YOU GET</text>
+    <text class="mono" x="828" y="114" font-size="21" fill="#F3F1EC">one fenced prompt</text>
+    <text class="mono" x="828" y="142" font-size="21" fill="#F3F1EC">+ target and strategy</text>
+    <text class="mono" x="828" y="170" font-size="21" fill="#F3F1EC">+ open forks, if any</text>
+  </g>
+
+  <!-- the two knowledge layers the router reads from -->
+  <g id="sources">
+    <path d="M390 258 V220 H600 V196" fill="none" stroke="#868E97" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M840 258 V220 H600" fill="none" stroke="#868E97" stroke-width="2"/>
+
+    <rect x="180" y="258" width="420" height="124" rx="12" fill="#15181C" stroke="#262B31" stroke-width="1.5"/>
+    <text class="mono" x="204" y="290" font-size="18" letter-spacing="1.6" fill="#868E97">PROFILE BUNDLES · EVERGREEN</text>
+    <text class="mono" x="204" y="324" font-size="20" fill="#DAD7D1">scope · approvals · citations</text>
+    <text class="mono" x="204" y="354" font-size="20" fill="#DAD7D1">media grammar · fallbacks</text>
+
+    <rect x="630" y="258" width="420" height="124" rx="12" fill="#15181C" stroke="#262B31" stroke-width="1.5"/>
+    <text class="mono" x="654" y="290" font-size="18" letter-spacing="1.6" fill="#868E97">FACT REGISTRIES · VOLATILE</text>
+    <text class="mono" x="654" y="324" font-size="20" fill="#DAD7D1">model IDs · defaults · limits</text>
+    <text class="mono" x="654" y="354" font-size="20" fill="#DAD7D1">channels · availability</text>
+  </g>
+
+  <!-- fail-closed rule -->
+  <g id="fail-closed">
+    <rect x="56" y="408" width="1088" height="56" rx="12" fill="#100E0A" stroke="#E9A63C" stroke-width="1.5" stroke-opacity="0.35"/>
+    <text class="sans" x="80" y="443" font-size="20" fill="#DAD7D1">Missing or stale record — route marked <tspan class="mono" fill="#E9A63C">[unverified]</tspan>, capability-safe fallback. Nothing invented.</text>
+  </g>
+</svg>

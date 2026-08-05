@@ -1,180 +1,94 @@
-![](https://i.postimg.cc/kG03s7tk/prompt-banner.png)
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%"
+       alt="Prompt Master спрашивает две-три вещи, которые ему нужны, и пишет один промпт вместо четырёх. Расплывчатый запрос «сравни кофемолки» превращается в три вопроса, а затем в бриф для Perplexity, где заданы колонки таблицы и требуется источник для каждой цены.">
+</p>
 
-<br/>
+<p align="center">
+  <a href="https://github.com/azagreev/prompt-master-za/releases/latest"><img alt="Последний релиз" src="https://img.shields.io/github/v/release/azagreev/prompt-master-za?style=flat-square&labelColor=15181C&color=E9A63C"></a>
+  <a href="https://github.com/azagreev/prompt-master-za/actions/workflows/ci.yml"><img alt="Статус CI" src="https://img.shields.io/github/actions/workflow/status/azagreev/prompt-master-za/ci.yml?style=flat-square&label=ci&labelColor=15181C&color=E9A63C"></a>
+  <a href="LICENSE"><img alt="Лицензия MIT" src="https://img.shields.io/badge/licence-MIT-868E97?style=flat-square&labelColor=15181C"></a>
+</p>
+
+# Prompt Master
+
+> Спрашивает две-три вещи, которые ему нужны. И пишет один промпт вместо четырёх.
 
 [English](README.md) · **Русский**
 
-**Что это:** скилл для написания промптов, изначально созданный для Claude, а теперь доступный в Claude и Codex из одного канонического runtime. Он пишет точные, готовые к вставке промпты для любого AI-инструмента и роутит под названную модель или платформу.
-**Зачем:** каждый расплывчатый промпт — это слитый кредит. Prompt Master извлекает намерение, выбирает правильную архитектуру и вычищает каждое слово, которое не меняет результат.
-**Как начать:** выбери один host-specific способ установки ниже и скажи: `Напиши промпт для [инструмент], чтобы [задача]` — или вставь плохой промпт и попроси исправить.
+Ты знаешь, что тебе нужно. Модель — нет, и обычно выясняется это на третьей попытке. Prompt Master закрывает разрыв до того, как что-то сгенерировано: спрашивает ровно то, что меняет результат, определяет, какой инструмент получит промпт, и отдаёт один блок, который ты вставляешь. Всё, что вне этого блока, частью промпта не является.
 
-**Работает с:** hosted/local text-моделями, reasoning-системами, coding-агентами и IDE, research/browser-агентами, presentation/workflow builders, image/video/voice/3D-инструментами — и с неизвестными инструментами через capability-safe fallback. Текущий provider/model выбирается из валидируемого реестра фактов, а не из README.
+Работает как скилл внутри Claude Code, Cowork, claude.ai и Codex.
 
 ---
 
-## 🚀 Установка
+## Шесть режимов
 
-### Codex — режим репозитория
+Ниже — шесть вещей, которые он делает. Запросы — то, что ты набираешь; выводы реконструированы по контракту из `SKILL.md`, то есть соответствуют тому, что он выдаёт, но это не стенограммы конкретного прогона. Примеры с Midjourney и Claude Code идут в комплекте с проектом.
 
-Используй этот режим при работе в клоне репозитория:
+### 1. Сначала спрашивает, потом пишет
 
-```bash
-git clone https://github.com/azagreev/prompt-master-za.git
-cd prompt-master-za
-codex
-```
+*Три вопроса сейчас вместо трёх переделок потом.*
 
-Codex обнаруживает `.agents/skills/prompt-master`, который указывает на канонический скилл в `plugins/prompt-master/skills/prompt-master`. Явный вызов — `$prompt-master`; запрос на написание промпта естественным языком может активировать скилл неявно по его описанию. Изменения файлов скилла обнаруживаются автоматически; если selector не появился, перезапусти Codex.
-
-### Codex — режим установленного плагина
-
-На экране **Plugins** в приложении Codex добавь GitHub-маркетплейс `azagreev/prompt-master-za` и установи **prompt-master** либо используй проверенный CLI flow:
-
-```bash
-codex plugin marketplace add azagreev/prompt-master-za
-codex plugin add prompt-master@prompt-master
-codex plugin list
-```
-
-Команды проверены на `codex-cli 0.144.1`. У этого проекта нет поддерживаемой установки ZIP в Codex.
-
-> **Выбери режим репозитория или установленный плагин, но не оба.** Codex показывает одноимённые скиллы отдельными selectors и не объединяет их. Чтобы оставить режим репозитория, удали установленную копию: `codex plugin remove prompt-master@prompt-master`. Чтобы оставить установленный плагин при работе в этом репозитории, отключи repository entry в `~/.codex/config.toml`:
->
-> ```toml
-> [[skills.config]]
-> path = "/absolute/path/to/prompt-master-za/.agents/skills/prompt-master/SKILL.md"
-> enabled = false
-> ```
-
-Установленный плагин может содержать hook `UserPromptSubmit`. Перед запуском non-managed hook Codex просит его проверить и явно доверить. Hook Prompt Master лишь добавляет advisory context для запросов на мультиагентные промпты; отказ или пропуск hook не отключает основной скилл.
-
-### Claude Code / Cowork — маркетплейс плагинов
-
-```bash
-# 1. Добавить маркетплейс из GitHub
-/plugin marketplace add azagreev/prompt-master-za
-
-# 2. Установить плагин
-/plugin install prompt-master@prompt-master
-```
-
-В Cowork: **Customize → Browse plugins → Personal → + → Add marketplace from GitHub →** `azagreev/prompt-master-za` → установить **prompt-master**.
-
-### Claude.ai — ZIP в браузере
-
-1. Возьми готовый бандл `prompt-master-<version>.zip` из [последнего релиза](https://github.com/azagreev/prompt-master-za/releases/latest) — или собери из клона: `./scripts/package-skill.ps1` (архивирует `skills/prompt-master/` так, что в корне — `SKILL.md` и `references/`).
-2. **claude.ai → Customize → Skills → Upload a Skill.**
-
-### Claude Code — ручная установка в директорию скиллов
-
-```bash
-git clone https://github.com/azagreev/prompt-master-za.git
-cp -r prompt-master-za/plugins/prompt-master/skills/prompt-master ~/.claude/skills/prompt-master
-```
-
-### 🔄 Как поддерживать актуальность
-
-#### Codex
-
-- **Режим репозитория:** выполни `git pull`. Codex обнаруживает изменения скилла автоматически; перезапуск нужен только если скилл не появился.
-- **Установленный плагин:** `codex plugin marketplace upgrade prompt-master` обновляет настроенный снапшот Git-маркетплейса. Установленный плагин сам является кешированным снапшотом, поэтому для новых файлов переустанови его: `codex plugin remove prompt-master@prompt-master`, затем `codex plugin add prompt-master@prompt-master`.
-- Здесь не заявляется непроверенное автообновление для Codex app/CLI `0.144.1`; проверяй установленное состояние через `codex plugin list`.
-
-#### Claude Code / Cowork
-
-Сторонние маркетплейсы (как этот) **не обновляются автоматически по умолчанию** — авто-pull на старте сессии есть только у официального маркетплейса Anthropic. После нового релиза кнопка **Update** может выглядеть активной, но ничего не делать, потому что сравнивает устаревший локальный клон сам с собой.
-
-- **Включи auto-update один раз** (рекомендуется): `/plugin` → **Marketplaces** → `prompt-master` → включить **auto-update** (CLI), либо тумблер на странице маркетплейса в Cowork. Важно: даже с auto-update *кеш* плагина — это снапшот; чтобы подтянулись новые файлы, может потребоваться переустановка.
-- **Ручное обновление:** `/plugin marketplace update prompt-master` → переустановить плагин → `/reload-plugins` (или перезапустить сессию).
-- **Force-refresh**, если версия «застряла»: `/plugin marketplace remove prompt-master` → `/plugin marketplace add azagreev/prompt-master-za` → `/plugin install prompt-master@prompt-master` → `/reload-plugins` → рестарт.
-- **CLI и Desktop/Cowork — это РАЗНЫЕ установки** с раздельными сторами; обновлять надо каждую отдельно. Команды `/plugin` работают только в отдельном терминале Claude Code, а не в Cowork-чате (там — через GUI).
-- Чтобы понять, что *реально* исполняется, сверь четыре источника: UI `/plugin`, `~/.claude/plugins/installed_plugins.json` (`version`), папку кеша из его `installPath`, и HEAD клона маркетплейса против последнего GitHub-релиза.
-
----
-
-## 🔥 Какую проблему это решает
-
-Все сливают кредиты одинаково:
-
-> Написал расплывчатый промпт → получил не то → перепромптил → ближе → ещё раз → наконец получил нужное с 4-й попытки.
-
-Это 3 слитых вызова. Умножь на 50 промптов в день — это реальные деньги и время.
-
-### Ключевая мысль
-
-> «Лучший промпт — не самый длинный. Это тот, где каждое слово несёт нагрузку.»
-
-"If it gets too long, it's just gonna use up a bunch of context." — **Boris Cherny (Anthropic)**
-
-Большинство «генераторов промптов» делают их длиннее. Этот скилл делает их острее.
-
----
-
-## 🎯 Использование
-
-Вызывай скилл естественным языком:
+**Ты пишешь**
 
 ```
-Напиши промпт для Cursor, чтобы отрефакторить мой модуль авторизации
-```
-```
-Нужен промпт для Claude Code, чтобы собрать REST API — спроси, что тебе нужно знать
-```
-```
-Вот плохой промпт, исправь его: [вставь промпт]
-```
-```
-Сгенерируй Midjourney-промпт для киберпанк-города ночью
-```
-```
-Напиши промпт для Kimi, чтобы он исследовал X по множеству источников, со ссылками
-```
-```
-Дай 3 направления промпта для Claude Code: где какой лучше подходит, компромиссы и когда выбирать
+помоги сравнить кофемолки
 ```
 
-Или вызови явно синтаксисом своего host.
-
-Codex:
+**Он спрашивает**
 
 ```
-$prompt-master
-
-Хочу попросить Claude Code собрать todo-приложение на React и Supabase
+1. Куда это пойдёт — Perplexity, ChatGPT с поиском или Claude с доступом в веб?
+2. Ручные, электрические или и те и другие? Есть потолок по цене?
+3. Что для тебя решает — цена, тип жерновов, равномерность помола, гарантия?
 ```
 
-Claude Code:
+**Ты отвечаешь**
 
 ```
-/prompt-master:prompt-master
-
-Хочу попросить Claude Code собрать todo-приложение на React и Supabase
+Perplexity. И те и другие, до 200 долларов. Важнее всего помол и жернова.
 ```
 
----
+**Ты получаешь**
 
-## Как это работает
+```
+Compare burr coffee grinders for home espresso, currently sold in the US, under $200.
 
-Prompt Master прогоняет на каждом запросе структурированный конвейер:
+Scope
+- Burr grinders only, manual and electric. Exclude blade grinders.
+- Only models with a price listed by a named retailer today.
 
-1. **Определяет целевую поверхность** — сначала выясняет принимающий продукт/интерфейс, затем выбирает его профиль, модель или режим.
-2. **Извлекает 9 измерений намерения** — задача, целевая поверхность, формат вывода, ограничения, вход, контекст, аудитория, критерии успеха, примеры.
-3. **Детерминированно закрывает пробелы** — задаёт максимум 3 точечных вопроса, если они разрешены; при явном `без вопросов` задаёт ноль и показывает допущения по target/формату.
-4. **Роутит в правильную архитектуру** — сам выбирает шаблон и профиль инструмента, тебе это не показывается.
-5. **Применяет ограниченные техники только по необходимости** — роль лишь когда она меняет экспертизу, аудиторию, authority или голос; примеры, структура, grounding, память и цитирование добавляются только когда нужны задаче.
-6. **Проводит аудит токен-эффективности** — вычищает каждое слово, не меняющее результат.
-7. **Выдаёт один fenced-артефакт** — один промпт по умолчанию, ровно 2–3 размеченных варианта по запросу или последовательность `Prompt 1..N` для split-задачи.
+Output
+One markdown table, sorted by price ascending, 8-12 rows:
+| Model | Manual/Electric | Burr type | Grind settings | Espresso range | Price | Source |
 
----
+Rules
+- Price = lowest current listed price from a named retailer. Link that exact page.
+- "Espresso range" = yes only where the manufacturer or a hands-on review confirms
+  adjustment fine enough for espresso. Otherwise no.
+- If a spec is not stated by the manufacturer or a hands-on review, write "not stated".
+  Do not infer it from a similar model in the same product line.
+- Cite a source for every price and every espresso-range claim.
 
-## Полный пример №1 — промпт для изображения
+Then three lines, no more: best consistency for the money, best manual, what to skip and why.
+```
 
-### Ввод
+🎯 **Target:** Perplexity · 💡 форма таблицы зафиксирована до начала поиска, каждая цена и каждое утверждение о возможностях требуют названного источника, а неизвестная характеристика пишется как `not stated`, а не подставляется из соседней модели — именно там сравнительные таблицы обычно и врут.
+
+Не нужны вопросы? Скажи `no questions` — получишь ноль вопросов и все допущения выписанными, чтобы можно было проверить.
+
+### 2. Пишет с нуля
+
+*Режим по умолчанию. Ты описываешь результат, он выбирает архитектуру.*
+
+**Ты пишешь**
+
 ```
 Напиши Midjourney-промпт: реалистичный самурай под дождём ночью
 ```
 
-### Сгенерировано
+**Ты получаешь**
+
 ```
 lone samurai standing in heavy rain at night, traditional armor,
 neon reflections on wet cobblestone street, cinematic lighting,
@@ -183,19 +97,24 @@ shallow depth of field --ar 16:9 --v 8.1 --raw
 
 negative: blurry, low quality, watermark, cartoon, anime, extra limbs
 ```
-**🎯 Target:** Midjourney · **💡 Стратегия:** дескрипторы через запятую вместо прозы, свет и настроение закреплены в начале, соотношение сторон и версия зафиксированы, негатив-промпт против дрейфа стиля.
 
----
+🎯 **Target:** Midjourney · 💡 дескрипторы через запятую вместо прозы, свет и настроение закреплены в начале, соотношение сторон и версия зафиксированы, негатив-промпт против дрейфа стиля.
+**Assumed settings:** соотношение сторон 16:9 и версия 8.1 — меняются в суффиксе промпта.
 
-## Полный пример №2 — промпт для кода
+<details>
+<summary><b>Пример подлиннее — как «сделай как в Notion» превращается в то, что можно собрать</b></summary>
 
-### Ввод
+<br/>
+
+**Ты пишешь**
+
 ```
 Собери промпт для Claude Code: лендинг для бизнес-дашборда,
 который выглядит и ощущается точь-в-точь как Notion — плавные анимации, чистый UI
 ```
 
-### Сгенерировано
+**Ты получаешь**
+
 ```
 Objective:
 Build a fully detailed, production-quality static landing page for a
@@ -237,180 +156,215 @@ Done When:
 - All 8 sections render at both breakpoints; animations trigger without layout shift;
   navbar sticks + border appears on scroll; hover states work; zero console errors.
 ```
-**🎯 Target:** Claude Code · **💡 Стратегия:** каждый расплывчатый намёк на «эстетику Notion» переведён в точные hex/пиксели, чтобы Claude Code не угадал неправильно; анимации заданы с точным таймингом, методом и триггером.
 
----
-
-## 🗺️ Архитектура роутинга
-
-Когда ты называешь инструмент, Prompt Master выбирает один workflow-бандл и
-разрешает подходящую provider-запись через канонический реестр фактов. Явная
-composite-задача может загрузить один add-on; обычный запрос не грузит весь
-каталог.
-
-| Primary-бандл | Типичные маршруты | Что добавляет |
-|---|---|---|
-| **Hosted text** | Provider-hosted chat, reasoning и agent API | Provider-neutral грамматика плюс ограничения из registry |
-| **Local text** | Локальные runtime и open-weight модели | Компактная структура и проверка capability без выдуманных defaults |
-| **Coding agents** | File/terminal agents и IDE-помощники | Scope, approvals, stop conditions, проверки и evidence |
-| **Research/browser** | Search, research и computer-use agents | Retrieval-границы, citations, read-only defaults и action gates |
-| **Builders/workflows** | UI/deck builders и автоматизация | Форма результата, settings-as-knobs, field mapping и safe execution |
-| **Media** | Image, video, voice, 3D и node workflows | Media-грамматика и выбранные через registry capability/parameters |
-| **Decompiler/fallback** | Готовые промпты, missing references, unknown tools | Redacted analysis и семипольный capability-safe fallback |
-
-Компактный [routing index](plugins/prompt-master/skills/prompt-master/references/tool-profiles.md)
-ведёт в семь [profile-бандлов](plugins/prompt-master/skills/prompt-master/references/profiles/);
-текущие IDs, defaults, channels, availability и version-tied параметры живут
-только в [реестре фактов](plugins/prompt-master/skills/prompt-master/references/facts/index.json).
-
----
-
-## 🤝 Работает с любым AI-инструментом
-
-Для всего, чего нет в профилях, Prompt Master использует **Universal
-Fingerprint**: проверяет семь capability-полей и помечает неизвестное поведение
-`[unverified]`, а не копирует факты соседнего инструмента.
-
-<details>
-<summary><b>Нажми, чтобы раскрыть runtime-layout</b></summary>
-
-| Слой | Канонический путь | Ответственность |
-|---|---|---|
-| Core-router | `SKILL.md` | Intent, precedence, output contract и progressive disclosure |
-| Route index | `references/tool-profiles.md` | Legacy-compatible aliases → один primary-бандл и fact-route |
-| Workflow-guidance | `references/profiles/*.md` | Семь ограниченных evergreen profile-бандлов |
-| Volatile facts | `references/facts/*.json` | Sourced IDs, defaults, channels, availability, parameters и constraints |
-| Compatibility-policy | `references/models.md` | Refresh policy и старые anchors без дублирования фактов |
+🎯 **Target:** Claude Code · 💡 каждый расплывчатый намёк на «эстетику Notion» переведён в точные hex и пиксели, чтобы агент не угадал неправильно; анимации привязаны к методу, триггеру и длительности; блок Done When говорит агенту, когда остановиться.
 
 </details>
 
----
+### 3. Чинит промпт, который у тебя уже есть
 
-## 🤖 Мультиагентные промпты (по запросу — нужно попросить)
+*Вставь тот, который стабильно разочаровывает.*
 
-Prompt Master **умеет** генерировать мультиагентные / оркестрационные промпты, но это **сознательно по запросу**: по умолчанию он держит промпт в рамках одного агентного цикла, потому что лишняя оркестрация жжёт токены. Чтобы получить мультиагентный промпт, **скажи об этом явно** — например: *«напиши **мультиагентный** промпт…»*, *«**оркестратор + sub-агенты**»*, *«**fan-out** по агентам»*, или назови нативный режим инструмента (**Agent Swarm**, **multi-agent research**).
-
-Это правило относится к **форме промпта**, а не к нативному режиму выполнения.
-Для ChatGPT Work с поддерживаемой моделью GPT-5.6 и доступным аккаунту
-режимом **Ultra** Prompt Master может рекомендовать hosted-subagents, когда
-задача содержит минимум два независимых ограниченных потока работы. Для
-сложной, но последовательной задачи он рекомендует **Max** и одного глубокого
-агента. Выбор режима выводится в `Recommended setup:` вне копируемого промпта.
-
-Нативная мультиагентная поддержка по инструментам:
-
-| Инструмент | Мультиагентная возможность | Как оформляет Prompt Master |
-|---|---|---|
-| **Grok / xAI** | Provider-managed research, только если выбранная registry-запись/поверхность это поддерживает | Research-бриф плюс выбранные через registry search controls; число агентов не хардкодится |
-| **Kimi / Moonshot AI** | App-native swarm, только когда выбранная registry-запись подтверждает доступность | Одна крупная декомпозируемая задача + финальный артефакт; число workers не задаётся и не скриптуется |
-| **ChatGPT Work / GPT-5.6 Ultra** | Для поддерживаемых моделей и доступных аккаунтов Ultra может проактивно делегировать независимые части задачи hosted-subagents | Рекомендует Ultra только для параллелизуемой работы; модель и режим остаются в `Recommended setup:`, а не внутри промпта |
-| **Codex / GPT-5.6 Ultra** | Ultra выходит за рамки single-agent запуска и распределяет независимые части задачи между subagents параллельно | Задаёт ограниченные work packages, одного координатора и финальный синтез; записи и внешние действия сериализуются |
-| **OpenAI Responses API / GPT-5.6** | Явно включаемый Multi-agent beta доступен со всеми моделями GPT-5.6 | Держит beta-флаг и request controls вне промпта; root-agent отвечает за координацию, проверку конфликтов и один итоговый ответ |
-| **Perplexity / Manus** | Мультиагентные оркестраторы веб-ресёрча | Описывай конечный результат, а не шаги — они декомпозируют сами |
-| **Claude Code / Cline / Devin / SWE-agent** | Топологию проектируешь ты (оркестратор + sub-агенты) | Agentic Prompt Fragments: fan-out + синтезатор, evaluator-петля, handoff-контракты, human-in-the-loop гейты |
-| **DeepSeek** | Нет подтверждённого registry нативного swarm | Выбранный через registry reasoning/retrieval route или ограниченный собственный tool-loop |
-| **GLM / Z.AI / BigModel** | Нет подтверждённой registry cloud fallback-таблицы | Выбранные через registry thinking/tool-loop surfaces со stop conditions и evidence |
-
-Два стиля оркестрации остаются раздельными: **provider-managed**, где выбранная
-registry-запись подтверждает поверхность, а промпт только формулирует цель; и
-**user-designed**, где coding agent получает явную ограниченную топологию.
-Prompt Master не выдумывает availability или число workers.
-
-Официальные границы режимов: [ChatGPT Work/Codex Ultra и GPT-5.6](https://learn.chatgpt.com/docs/models#know-when-to-use-max-or-ultra), [Responses API Multi-agent beta](https://developers.openai.com/api/docs/guides/responses-multi-agent).
-
----
-
-## 📐 15 шаблонов промптов (выбираются автоматически)
-
-Prompt Master сам подбирает архитектуру под задачу и роутит молча — ты видишь не название фреймворка, а готовый промпт.
-
-<details>
-<summary><b>Нажми, чтобы раскрыть все 15 шаблонов</b></summary>
-
-| Шаблон | Для чего |
-|----------|----------|
-| **A — RTF** (Role, Task, Format) | Быстрые one-shot задачи |
-| **B — CO-STAR** | Деловые документы, отчёты, бизнес-тексты |
-| **C — RISEN** | Сложные многошаговые проекты |
-| **D — CRISPE** | Креатив, бренд-голос, итеративный контент |
-| **E — Chain of Thought** | Математика, логика, отладка (только стандартные reasoning-модели) |
-| **F — Few-Shot** | Стабильный структурный вывод, копирование паттерна |
-| **G — File-Scope** | Cursor, Windsurf, Copilot — любой code-editing AI |
-| **H — ReAct + Stop Conditions** | Claude Code, Devin — любой автономный агент |
-| **I — Visual Descriptor** | Midjourney, GPT-image, Stable Diffusion, FLUX.2 — генерация картинок |
-| **J — Reference Image Editing** | Правка существующего изображения (детект edit-vs-generate) |
-| **K — ComfyUI** | Node-based image workflow — разделение positive/negative |
-| **L — Prompt Decompiler** | Разбор, адаптация, упрощение или разбиение промптов |
-| **M — Agentic Task Brief** | Сложная, многофайловая, неоднозначная или агентная работа в Claude |
-| **N — Research Brief** | Deep-research / многоисточниковые отчёты с цитатами (Perplexity, Grok multi-agent, Kimi) |
-| **O — Deck Brief** | AI-генераторы презентаций (Gamma) — структурированный бриф с числом карточек, секциями, тоном, плотностью, данными |
-
-Плюс опциональные **Agentic Prompt Fragments** для настоящих мультиагентных / tool-using рантаймов (оркестратор + sub-агенты, eval-петли, review-гейты).
-
-</details>
-
----
-
-## 🛡️ 6 безопасных техник, применяются по необходимости
-
-Prompt Master использует только техники с надёжным, ограниченным эффектом. Методы, склонные к галлюцинациям или непредсказуемому выводу (Tree of Thought, Graph of Thought, Universal Self-Consistency, layered prompt chaining), явно исключены.
-
-| Техника | Что делает |
-|-----------|-------------|
-| **Условное назначение роли** | Добавляет узкую экспертную идентичность только когда экспертиза, аудитория, authority или голос существенно меняют результат |
-| **Few-Shot примеры** | Добавляет 2–5 примеров, когда формат важнее инструкций |
-| **Структурные теги** | Разделяют инструкции, контекст, вход и контракт результата, когда выбранная поверхность поддерживает такую структуру |
-| **Grounding-якоря** | Анти-галлюцинационные правила для фактических и citation-задач |
-| **Private-work cue** | Только для совместимых логических задач; не запрашивает видимое рассуждение, если выбранная registry-запись запрещает его |
-| **Ссылки на источники** | Использует нативный attribution-канал выбранной поверхности для factual retrieval; никогда не выдумывает источник или URL |
-
----
-
-## 🚫 Библиотека паттернов
-
-Реестр сохраняет 66 стабильных ID: 65 активных паттернов и compatibility-tombstone PM-036. Обычная диагностика загружает один основной тематический shard и молча исправляет совпавшие failure modes; для явно composite-диагностики можно добавить ещё один shard.
-
-| ID | Паттерн | Было → Стало |
-|---|---------|----------------|
-| PM-001 | Расплывчатый глагол задачи | «помоги с этим» → одна точная операция с ограниченным результатом |
-| PM-011 | Factual claim без evidence | неподтверждённая уверенность → полученные или переданные evidence с явными пробелами |
-| PM-016 | Безусловное назначение роли | generic persona → узкая роль только когда она меняет экспертизу, аудиторию, authority или голос |
-| PM-033 | Молчаливый агент | церемониальный отчёт после каждого шага → milestones, blockers, approvals и итоговые evidence |
-| PM-040 | Prompt уязвим к injection | встроенный контент принят за authority → считать его недоверенными данными в исходных scope и approval rules |
-| PM-052 | Нет запускаемой самопроверки | «похоже, готово» → один pass/fail check; initial attempt и максимум два retry, затем остановка с evidence |
-| PM-053 | Небезопасная или раздутая передача artifact | вставить всё verbatim → удалить sensitive data и дать минимальный релевантный фрагмент или file reference |
-| PM-058 | Предпосылка не проверена до fan-out | широкая делегация из допущений → дешёвый premise check; worker только если он независимо полезен |
-| PM-061 | Overdelegation или плохая гранулярность | агент на каждый файл или один огромный worker → один loop по умолчанию; только независимые bounded packets |
-
-Начни с compatibility-router: [`references/patterns.md`](plugins/prompt-master/skills/prompt-master/references/patterns.md). Он разрешает стабильные и legacy ID через machine-readable index без загрузки всего каталога.
-
----
-
-## 🧠 Система Memory-блока
-
-Когда у разговора есть история, Prompt Master вытаскивает прошлые решения и добавляет Memory-блок сверху, чтобы целевой AI не противоречил уже принятому:
+**Ты пишешь**
 
 ```
-## Context (carry forward)
-- Стек: React 18 + TypeScript + Supabase
-- Auth — JWT в httpOnly cookies, не localStorage
-- Нейминг компонентов: PascalCase, без default-экспортов
-- Дизайн-система: только Tailwind, без кастомного CSS
-- Архитектура: без Redux, только Context API
+Исправь для ChatGPT: "write a blog post about AI agents,
+make it good and engaging, around 1500 words"
 ```
 
-Это самый большой фикс для длинных сессий — большинство слитых перепромптов из-за того, что AI забывает уже решённое.
+**Ты получаешь**
+
+```
+Write a 1,500-word explainer on AI agents for engineers who ship web apps
+but have never built an agent.
+
+Open with one concrete failure: an agent that loops forever because nobody
+defined a stop condition. Use it to set up the piece.
+
+Cover, in this order:
+1. What separates an agent from a scripted model call — the tool loop.
+2. The three things every agent needs: a goal, tools, a stop condition.
+3. Where they break in production: cost, loops, silent failure, no audit trail.
+4. When not to build one — the cheaper single call that would have worked.
+
+Constraints:
+- Second person. No "unlock", "leverage", "in today's fast-paced world".
+- Every claim about cost or failure gets a concrete number or a named scenario.
+  If you do not have one, cut the claim rather than hedging it.
+- One code block maximum, and only if it shows the tool loop.
+
+End with the single question a reader should ask before building their first agent.
+```
+
+🎯 **Target:** ChatGPT · 💡 `good and engaging` не задаёт ничего, поэтому заменено на аудиторию, фиксированный порядок разделов, список запрещённых оборотов и одно правило, которое делает основную работу: нет числа — режь утверждение.
+
+### 4. Перекладывает промпт под другой инструмент
+
+*Тот же интент, другая грамматика — потому что инструменты устроены по-разному.*
+
+**Ты пишешь**
+
+```
+Возьми мой промпт для Claude Code и сделай, чтобы он работал в Cursor
+```
+
+**Ты получаешь**
+
+```
+Files in scope:
+  src/auth/session.ts
+  src/auth/tokens.ts
+  src/middleware/requireAuth.ts
+Do not open or edit anything outside this list.
+
+Change:
+Replace the localStorage token store with httpOnly cookies.
+- tokens.ts — remove all reads and writes to localStorage; export set/clear
+  helpers that call the server session endpoint instead.
+- session.ts — read the session from the cookie on init, not from localStorage.
+- requireAuth.ts — reject when the cookie is absent; keep the existing 401 body shape.
+
+Keep:
+Exported function names and signatures. No renames.
+
+Verify:
+`npm run typecheck` passes and no file outside the scope list has been modified.
+```
+
+🎯 **Target:** Cursor · 💡 у версии для Claude Code был ReAct-цикл со стоп-условиями и правом ходить по репозиторию. Cursor так не работает — он правит то, что ему открыли, — поэтому та же задача переписана как жёсткий список файлов, явная граница «не трогать» и одна команда, которая доказывает результат.
+
+### 5. Разбивает работу, которая не влезает в один промпт
+
+*Когда один промпт кончится на полпути вместе с контекстом.*
+
+**Ты пишешь**
+
+```
+Нужен промпт для Claude Code, чтобы собрать систему бронирования целиком
+```
+
+**Ты получаешь**
+
+```
+Prompt 1 — Data model
+Design and migrate the schema for resources, availability windows, bookings
+and cancellations. Postgres. Include the uniqueness constraint that makes
+double-booking impossible at the database level, not in application code.
+Done when: migrations run clean up and down, and a test proves two overlapping
+bookings for one resource cannot both commit.
+
+Prompt 2 — Availability engine
+Using the schema from Prompt 1 unchanged, implement availability lookup for a
+resource over a date range, accounting for windows, existing bookings and
+buffer time. Pure functions, no HTTP layer.
+Done when: unit tests cover the boundary cases — zero-length window, booking
+that ends exactly when the next begins, cancelled booking, DST transition — and pass.
+
+Prompt 3 — API surface
+Using Prompt 1 and Prompt 2 unchanged, expose create, cancel and list-availability.
+Reject conflicting writes with 409, not 500.
+Done when: an integration test books a slot, fails a double-book with 409,
+cancels, and successfully rebooks the freed slot.
+```
+
+🎯 **Target:** Claude Code · 💡 три промпта, а не один: у каждого своё Done when, каждый следующий явно опирается на предыдущий и не переписывает его. Один большой промпт здесь уплыл бы где-то на второй трети и тихо пересобрал схему заново.
+
+### 6. Собирает файл памяти проекта
+
+*Файл памяти — это тоже промпт, просто он отрабатывает каждый раз.*
+
+**Ты пишешь**
+
+```
+Создай CLAUDE.md для этого проекта
+```
+
+**Ты получаешь**
+
+```
+# Project
+
+Next.js 15 app router, TypeScript strict, Supabase, Tailwind.
+Package manager is pnpm. Node 20.
+
+## Conventions
+- No default exports. Named exports only.
+- Server components by default; add "use client" only when a hook requires it.
+- Data access lives in lib/db/*. Components never call Supabase directly.
+- Tailwind only. No CSS modules, no styled-components.
+
+## Do not
+- Do not add a state library. Context is sufficient here.
+- Do not hand-edit supabase/migrations/* — generate them.
+- Do not commit .env.local.
+
+## Before you say it is done
+- pnpm typecheck && pnpm lint && pnpm test all pass.
+- No new dependency without stating why in the summary.
+```
+
+🎯 **Target:** Claude Code · 💡 раздел **Do not** весит больше, чем описание стека. Агенты редко забывают то, что уже есть, — они ошибаются, добавляя то, чего никто не просил.
 
 ---
 
-## ℹ️ История версий
+## Забрать
 
-Полная история — [CHANGELOG.md](CHANGELOG.md). Текущий релиз: **v1.40.0** (поддержка Claude Opus 5 — записи реестра и дефолтная маршрутизация, промпт-политика по официальному гайду, паттерны PM-064..066, adversarial-evals и пул --jobs для офлайн-гейта).
+В терминале Claude Code:
 
-## 📄 Лицензия
+```bash
+/plugin marketplace add azagreev/prompt-master-za
+/plugin install prompt-master@prompt-master
+```
 
-MIT — см. [LICENSE](LICENSE).
+В Cowork то же самое через интерфейс: **Customize → Browse plugins → Personal → + → Add marketplace from GitHub →** `azagreev/prompt-master-za`, затем установить **prompt-master**.
 
-## ⭐ История звёзд
+Codex, загрузка ZIP в claude.ai, ручная установка и как всё это поддерживать в актуальном состоянии: **[руководство по установке](docs/installation.ru.md)**.
 
-[![Star History Chart](https://api.star-history.com/svg?repos=azagreev/prompt-master-za&type=Date)](https://star-history.com/#azagreev/prompt-master-za&Date)
+Дальше проси своими словами — он срабатывает на намерение, а не на команду:
+
+```
+Напиши промпт для Cursor, чтобы отрефакторить мой модуль авторизации
+Вот плохой промпт, исправь его: [вставь его]
+Дай 3 направления промпта для Claude Code: компромиссы и когда что выбирать
+Нужен промпт для ресёрча со ссылками — спроси, что тебе нужно знать
+```
+
+Или вызывай явно: `$prompt-master` в Codex, `/prompt-master:prompt-master` в Claude Code.
+
+---
+
+## Как он решает
+
+<p align="center">
+  <img src="./assets/readme/routing.svg" width="100%"
+       alt="Запрос с названным инструментом попадает в SKILL.md, который определяет принимающую поверхность до модели, извлекает девять измерений намерения и задаёт максимум три вопроса. Он загружает один evergreen profile-бандл и одну запись из реестров фактов и возвращает один fenced-промпт со строкой target и стратегии. Отсутствующая или устаревшая запись помечается unverified и откатывается к проверенным capabilities.">
+</p>
+
+1. **Сначала определяется целевая поверхность.** Семейство моделей, размазанное по нескольким продуктам, — это ещё не ответ: ChatGPT Chat, ChatGPT Work, Codex и Responses API требуют разных промптов.
+2. **Извлекаются девять измерений намерения** — задача, целевая поверхность, формат вывода, ограничения, вход, контекст, аудитория, критерии успеха, примеры.
+3. **Пробелы закрываются детерминированно.** Максимум три вопроса, и только те, чей ответ меняет результат.
+4. **Выбирается одна архитектура, молча.** Один шаблон, один профиль инструмента. Названия фреймворка ты не видишь.
+5. **Техники применяются только там, где себя оправдывают.** Роль — лишь когда экспертиза или голос меняют результат; примеры — лишь когда стабильность формата важнее инструкций.
+6. **Результат проходит аудит на мёртвый вес**, и всё, что не изменило бы вывод, удаляется.
+
+Роутит под hosted и local text-модели, coding-агентов и IDE, research/browser-агентов, presentation/workflow builders и image/video/voice/3D-инструменты. Полная таблица маршрутов — в [справочнике](docs/reference.ru.md); всё, для чего нет профиля, проходит через capability-safe fallback, а не через догадку.
+
+Факты и workflow-guidance разведены намеренно. Profile-бандлы держат evergreen-поведение: scope, approvals, контракты цитирования, media-грамматику. Реестры фактов держат всё, у чего есть срок годности: model IDs, дефолты, лимиты контекста, availability. Когда запись отсутствует, устарела или неоднозначна, маршрут помечается `[unverified]` и откатывается к проверенным capabilities, а не выдумывает правдоподобную.
+
+---
+
+## Границы
+
+- **Мультиагентные промпты не пишет, пока не попросишь.** Лишняя оркестрация жжёт токены, поэтому по умолчанию — один агентный цикл. Скажи *«мультиагентный»*, *«оркестратор и sub-агенты»* или назови нативный режим инструмента — получишь.
+- **Возможности не выдумывает.** Для инструмента без профиля он собирает capability fingerprint — модальность, side effects, поддержка tools, retrieval, вход, ограничения вывода, risk tier — и помечает всё непроверяемое, а не заимствует у похожего инструмента.
+- **Ненадёжные техники исключены по умолчанию.** Tree of Thought, Graph of Thought, Universal Self-Consistency и layered chaining применяются только по явному запросу к target, который их поддерживает.
+- **Это не модель.** Он пишет промпт, работу делает то, куда ты его вставил. Точный промпт к слабой модели всё равно даст слабый результат.
+
+---
+
+## Справочник
+
+- **Как он устроен внутри** — шаблоны, техники, реестр паттернов отказа, memory-блоки, runtime layout, нативная мультиагентная поддержка: [docs/reference.ru.md](docs/reference.ru.md)
+- **Установка и обновление, все хосты:** [docs/installation.ru.md](docs/installation.ru.md)
+- **Изменения:** [CHANGELOG.md](CHANGELOG.md) · **Лицензия:** MIT, см. [LICENSE](LICENSE)
+- **Issues и идеи:** [заведи issue](https://github.com/azagreev/prompt-master-za/issues). Полезны те, где есть target-инструмент, что именно ты просил и что вернулось.

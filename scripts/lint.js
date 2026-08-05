@@ -20,6 +20,9 @@ const files = {
   readmeMd: p('README.md'),
   readmeRuMd: p('README.ru.md'),
   installMd: p('docs/installation.md'),
+  installRuMd: p('docs/installation.ru.md'),
+  referenceMd: p('docs/reference.md'),
+  referenceRuMd: p('docs/reference.ru.md'),
   agenticMd: p('plugins/prompt-master/skills/prompt-master/references/agentic.md'),
   templatesMd: p('plugins/prompt-master/skills/prompt-master/references/templates.md'),
   toolProfilesMd: p('plugins/prompt-master/skills/prompt-master/references/tool-profiles.md'),
@@ -96,6 +99,9 @@ const marketText = read(files.marketplaceJson);
 const readmeText = read(files.readmeMd);
 const readmeRuText = read(files.readmeRuMd);
 const installText = read(files.installMd);
+const installRuText = read(files.installRuMd);
+const referenceText = read(files.referenceMd);
+const referenceRuText = read(files.referenceRuMd);
 const agenticText = read(files.agenticMd);
 const tplText = read(files.templatesMd);
 const profText = read(files.toolProfilesMd);
@@ -152,14 +158,13 @@ if (pluginVersion && codexPluginVersion && pluginVersion !== codexPluginVersion)
 if (pluginVersion && changelogVersion && pluginVersion !== changelogVersion) {
   errors.push(`Version mismatch: plugin.json=${pluginVersion} vs CHANGELOG.md latest heading=${changelogVersion}`);
 }
-if (pluginVersion) {
-  for (const [name, text, pattern, label] of [
-    ['README.md', readmeText, /Current release(?: candidate)?:\s*\*\*v(\d+\.\d+\.\d+)\*\*/, 'Current release[ candidate]'],
-    ['README.ru.md', readmeRuText, /Текущий релиз(?:-кандидат)?:\s*\*\*v(\d+\.\d+\.\d+)\*\*/, 'Текущий релиз[-кандидат]'],
-  ]) {
-    const m = text.match(pattern);
-    if (!m) errors.push(`${name}: cannot parse '${label}: **vX.Y.Z**' line`);
-    else if (m[1] !== pluginVersion) errors.push(`${name}: current-release line says v${m[1]} instead of v${pluginVersion}`);
+for (const [name, text] of [['README.md', readmeText], ['README.ru.md', readmeRuText]]) {
+  if (!/img\.shields\.io\/github\/v\/release\/azagreev\/prompt-master-za/.test(text)
+      || !/releases\/latest/.test(text)) {
+    errors.push(`${name}: a release badge resolving against releases/latest is required`);
+  }
+  if (/Current release(?: candidate)?:\s*\*\*v/.test(text) || /Текущий релиз(?:-кандидат)?:\s*\*\*v/.test(text)) {
+    errors.push(`${name}: hardcoded release line drifts from plugin.json; the badge is the single source`);
   }
 }
 if (pluginVersion) console.log(`  version = ${pluginVersion}`);
@@ -217,14 +222,14 @@ if (!patCount) {
 } else {
   console.log(`  patterns = ${patCount} indexed, ${patternResult.counts.active} active, ${patternResult.counts.tombstones} tombstone(s)`);
   const activeCount = patternResult.counts.active;
-  if (!new RegExp(`preserves ${patCount} stable IDs?: ${activeCount} active patterns`, 'i').test(readmeText)) {
-    errors.push(`README.md must state the exact pattern contract: ${patCount} stable IDs and ${activeCount} active patterns`);
+  if (!new RegExp(`${patCount} stable IDs?: ${activeCount} active patterns`, 'i').test(referenceText)) {
+    errors.push(`docs/reference.md must state the exact pattern contract: ${patCount} stable IDs and ${activeCount} active patterns`);
   }
-  if (!new RegExp(`сохраняет ${patCount} стабильн[^\\s]* ID: ${activeCount} активн`, 'i').test(readmeRuText)) {
-    errors.push(`README.ru.md must state the exact pattern contract: ${patCount} stable IDs and ${activeCount} active patterns`);
+  if (!new RegExp(`${patCount} стабильн[^\\s]* ID: ${activeCount} активн`, 'i').test(referenceRuText)) {
+    errors.push(`docs/reference.ru.md must state the exact pattern contract: ${patCount} stable IDs and ${activeCount} active patterns`);
   }
-  if (!new RegExp(`${patCount} стабильн[^\\s]* ID \\(${activeCount} active \\+ PM-036 tombstone\\)`, 'i').test(installText)) {
-    errors.push(`docs/installation.md must state the exact pattern contract: ${patCount} stable IDs and ${activeCount} active patterns`);
+  if (!/PM-036/.test(referenceText) || !/PM-036/.test(referenceRuText)) {
+    errors.push('reference docs must name the PM-036 compatibility tombstone alongside the pattern counts');
   }
   for (const [name, text] of [['plugin.json', pluginText], ['marketplace.json', marketText]]) {
     if (/\b\d+\s+(?:patterns?|паттерн(?:а|ов)?)\b/i.test(text)) {
@@ -521,6 +526,9 @@ const publicDocs = [
   ['README.md', readmeText],
   ['README.ru.md', readmeRuText],
   ['docs/installation.md', installText],
+  ['docs/installation.ru.md', installRuText],
+  ['docs/reference.md', referenceText],
+  ['docs/reference.ru.md', referenceRuText],
 ];
 for (const [name, text] of publicDocs) {
   for (const rx of [/1\.6-2\.1x/i, /25\.7%/, /mode collapse/i, /Verbalized Sampling/i, /calibrated sampling/i]) {
