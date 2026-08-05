@@ -2,7 +2,7 @@
      width="1200" height="380" viewBox="0 0 1200 380"
      role="img" aria-labelledby="hero-title hero-desc">
   <title id="hero-title">Prompt Master</title>
-  <desc id="hero-desc">Prompt Master спрашивает две-три вещи, которые ему нужны, и пишет один промпт вместо четырёх. На панели справа расплывчатый запрос «сравни кофемолки», затем три вопроса, а затем готовый бриф для Perplexity: таблица с моделью, ценой и источником, где отсутствие источника означает пометку «not stated», а не догадку.</desc>
+  <desc id="hero-desc">Prompt Master спрашивает две-три вещи, которые ему нужны, и пишет один промпт вместо четырёх. На панели справа расплывчатый запрос «сравни кофемолки», затем три вопроса, а затем готовый бриф для Perplexity: таблица с моделью, ценой и источником, где отсутствие источника означает пометку «не указано», а не догадку.</desc>
 
   <style>
     .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
@@ -37,7 +37,7 @@
     <rect x="664" y="196" width="480" height="128" rx="12" fill="#101418" stroke="#E9A63C" stroke-width="1.5" stroke-opacity="0.4"/>
     <rect x="692" y="214" width="4" height="18" rx="2" fill="#E9A63C"/>
     <text class="mono" x="708" y="229" font-size="18" letter-spacing="1.2" fill="#E9A63C">TARGET: PERPLEXITY</text>
-    <text class="mono" x="692" y="266" font-size="21" fill="#F3F1EC">table: model, price, source</text>
-    <text class="mono" x="692" y="298" font-size="21" fill="#F3F1EC">no source -&gt; "not stated"</text>
+    <text class="mono" x="692" y="266" font-size="21" fill="#F3F1EC">таблица: модель, цена, источник</text>
+    <text class="mono" x="692" y="298" font-size="21" fill="#F3F1EC">нет источника -&gt; «не указано»</text>
   </g>
 </svg>
