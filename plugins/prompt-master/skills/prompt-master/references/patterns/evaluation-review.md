@@ -26,7 +26,7 @@ self-check, or a bounded review contract.
 **Applies when:** an agent can execute a runnable check or inspect an observable artifact (screenshot, rendered output, simulator/browser state) that meaningfully tests its change.
 **Failure:** looks done or the agent's assertion becomes the completion signal and the user inherits the verification loop.
 **Repair:** require pass/fail evidence from a runnable check (exit code, test suite, linter) or an observable feedback loop (screenshot diff, rendered output, simulator/browser state) — both are equal-standing evidence — with exactly three total attempt slots; after the third failure stop and report all attempt evidence.
-**Do not apply when:** the task is brainstorming or draft-only, or neither an authorized runnable check nor an inspectable observable artifact exists; then require the strongest available non-execution evidence. Do not add a separate verification step or a verifying subagent when the selected fact record documents self-verification through `outcome_first`; the runnable or observable evidence requirement above still stands.
+**Do not apply when:** the task is brainstorming or draft-only, or neither an authorized runnable check nor an inspectable observable artifact exists; then require the strongest available non-execution evidence. A redundant standalone re-check over an `outcome_first` record is PM-064 territory — apply that pattern there instead of weakening this one; the runnable or observable evidence requirement above still stands.
 **Canonical owner:** [SKILL.md](../../SKILL.md).
 **Related:** PM-003, PM-022, PM-032, PM-042, PM-055, PM-064.
 
@@ -44,6 +44,6 @@ self-check, or a bounded review contract.
 **Applies when:** a prompt or an inherited harness scaffold adds a standalone re-check — double-check the answer, re-verify before responding, a final verification step, or a subagent that reviews the same work.
 **Failure:** the instruction compounds with the self-checking the target already performs, so the run pays extra tokens and latency for a pass that repeats work already done.
 **Repair:** delete the standalone re-check and keep one evidence requirement — the runnable or observable check that already governs acceptance — stated as the observation that must hold.
-**Do not apply when:** the selected fact record does not document self-verification in its `prompting_constraints`, or an independent check at that boundary is required by policy rather than by habit.
+**Do not apply when:** the selected fact record does not carry `outcome_first`, or an independent check at that boundary is required by policy rather than by habit.
 **Canonical owner:** patterns.
 **Related:** PM-041, PM-052, PM-055, PM-061.

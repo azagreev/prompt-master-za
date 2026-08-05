@@ -276,7 +276,7 @@
       "routing_default_for": [],
       "prompting_constraints": ["surface_specific", "preview_reverify"],
       "claims": [
-        { "key": "builtin_tools", "value": { "model_lever": "capability/knowledge tier - what the agent knows", "effort_lever": "reasoning-effort/work-depth control - how hard the agent works", "tier_and_effort_resolution": "resolve tier names and the effort ladder only from the selected Claude Code route model record in facts/index.json; do not hardcode", "default_effort": "high on the Claude API and Claude Code for Opus 5 and Sonnet 5 (models-overview effort note); claude.ai default not documented" } },
+        { "key": "builtin_tools", "value": { "model_lever": "capability/knowledge tier - what the agent knows", "effort_lever": "reasoning-effort/work-depth control - how hard the agent works", "tier_and_effort_resolution": "resolve tier names and the effort ladder only from the selected Claude Code route model record in facts/index.json; do not hardcode", "default_effort": "high on the Claude API and Claude Code for Claude Opus 5 (models-overview effort note); claude.ai default not documented" } },
         { "key": "preview_reverify_required", "value": true }
       ],
       "last_verified": "2026-08-04",

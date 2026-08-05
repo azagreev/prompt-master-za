@@ -35,9 +35,9 @@ route to [media.md](media.md), not this bundle.
 - Let the runtime select effort/depth. Use “Think carefully before responding”
   or “Prioritize responding quickly” as outcome-level steering, not a fixed
   reasoning budget. The depth control governs how much the model thinks, not how
-  long the visible answer is: when the selected record documents explicit length
-  control, state a measurable length in the prompt instead of expecting a lower
-  depth setting to shorten the reply.
+  long the visible answer is: when the selected record carries `outcome_first`,
+  state a measurable length in the prompt instead of expecting a lower depth
+  setting to shorten the reply.
 - Scope fidelity: ask for the work at the scope intended, with routine judgment
   calls made without checking in, and a check-in only where different readings
   of the request would lead to materially different work. If the request looks

@@ -339,6 +339,10 @@ const cases = [
     requireMatch(templateL, /Split into \[N\] sequential, self-contained prompts/i, 'Template L split cardinality is missing');
     requireMatch(templateL, /split mode, not variants/i, 'Template L does not distinguish split from variants');
 
+    // Template M's body contains fenced ## headings, which end a markdownSection slice early;
+    // the phrases are unique file-wide, so assert on the raw templates source.
+    assert(sources.templates.includes('That runnable check is the definition of done'), 'Template M must pin the no-extra-verification clause');
+    assert(/Open\s+the closing message with the outcome/.test(sources.templates), 'Template M must pin the narration cadence');
     const fragments = markdownSection(sources.templates, 'Agentic Prompt Fragments');
     requireMatch(
       fragments,
