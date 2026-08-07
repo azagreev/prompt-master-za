@@ -13,16 +13,13 @@
   <rect x="0.75" y="0.75" width="1198.5" height="378.5" rx="23.25" fill="none" stroke="#262B31" stroke-width="1.5"/>
 
   <!-- identity -->
-  <g id="identity">
+  <g id="identity" transform="translate(0 42)">
     <text class="mono" x="56" y="76" font-size="18" letter-spacing="2" fill="#868E97">PROMPT-AUTHORING SKILL · CLAUDE CODE · CODEX</text>
 
     <text class="sans" x="56" y="152" font-size="68" font-weight="700" fill="#F3F1EC">Prompt Master</text>
 
     <text class="sans" x="56" y="204" font-size="26" fill="#DAD7D1">Asks the two or three things it needs.</text>
     <text class="sans" x="56" y="238" font-size="26" fill="#868E97">Then writes one prompt instead of four.</text>
-
-    <line x1="56" y1="282" x2="616" y2="282" stroke="#262B31" stroke-width="1.5"/>
-    <text class="mono" x="56" y="316" font-size="19" fill="#868E97">v1.40.0 · MIT</text>
   </g>
 
   <!-- the loop it removes: vague ask, three questions, one grounded brief -->
