@@ -337,12 +337,12 @@ Or call it explicitly: `$prompt-master` in Codex, `/prompt-master:prompt-master`
 
 <p align="center">
   <img src="./assets/readme/routing.svg" width="100%"
-       alt="A request naming a tool goes into SKILL.md, which resolves the receiving surface before the model, extracts nine intent dimensions and asks at most three questions. It loads one evergreen profile bundle and one record from the fact registries, and returns one fenced prompt with a target and strategy line. A missing or stale record is marked unverified and falls back to verified capabilities.">
+       alt="A request naming a tool goes into SKILL.md, which resolves the receiving surface before the model, extracts nine intent dimensions and asks three questions by default. It loads one evergreen profile bundle and one record from the fact registries, and returns one fenced prompt with a target and strategy line. A missing or stale record is marked unverified and falls back to verified capabilities.">
 </p>
 
 1. **The target surface is resolved first.** A model family spread across several products is not yet an answer — ChatGPT Chat, ChatGPT Work, Codex and the Responses API each need a different prompt.
 2. **Nine dimensions of intent get extracted** — task, target surface, output format, constraints, input, context, audience, success criteria, examples.
-3. **The gaps are closed deterministically.** At most three questions, and only the ones whose answers change the output.
+3. **The gaps are closed deterministically.** Three questions by default, and only the ones whose answers change the output. Tell it to keep asking until it is sure and it will; say `no questions` and it asks none.
 4. **One architecture is chosen, silently.** One template, one tool profile. You never see a framework name.
 5. **Techniques are applied only where they earn it.** A role only when expertise or voice changes the result; examples only when format consistency beats instructions.
 6. **The result is audited for dead weight** and everything that would not change the output is deleted.
