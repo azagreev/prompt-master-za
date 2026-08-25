@@ -12,7 +12,7 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "multimodal", "long_context", "agentic"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "temperature_fixed", "preserve_reasoning_content", "thinking_disabled_for_web_search", "system_prompt_tool_descriptions_forbidden"],
+      "prompting_constraints": ["no_cot", "temperature_fixed", "preserve_reasoning_content", "system_prompt_tool_descriptions_forbidden"],
       "claims": [
         { "key": "context_window_tokens", "value": 256000 },
         { "key": "modalities", "value": ["text", "image", "video"] },
@@ -24,17 +24,16 @@
         { "key": "default_n", "value": 1 },
         { "key": "tool_choice_values", "value": ["auto", "none"] },
         { "key": "web_search_function", "value": "$web_search" },
-        { "key": "web_search_requires_thinking_disabled", "value": true },
         { "key": "base_url", "value": "https://api.moonshot.ai/v1" },
         { "key": "response_formats", "value": ["text", "json_object", "json_schema"] },
         { "key": "stop_max", "value": 5 }
       ],
-      "last_verified": "2026-06-17",
+      "last_verified": "2026-08-25",
       "source": [
         { "url": "https://platform.kimi.ai/docs/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.modalities", "claims.thinking_mode", "claims.base_url", "claims.response_formats", "claims.stop_max"] },
         { "url": "https://platform.kimi.ai/docs/guide/benchmark-best-practice", "kind": "official_docs", "supports": ["prompting_constraints", "claims.default_temperature", "claims.default_top_p", "claims.default_max_tokens", "claims.default_n", "claims.tool_choice_values"] },
-        { "url": "https://platform.kimi.ai/docs/guide/use-kimi-k2-thinking-model", "kind": "official_docs", "supports": ["claims.preserve_thinking"] },
-        { "url": "https://platform.kimi.ai/docs/guide/use-web-search", "kind": "official_docs", "supports": ["claims.web_search_function", "claims.web_search_requires_thinking_disabled"] }
+        { "url": "https://platform.kimi.ai/docs/guide/use-thinking-models", "kind": "official_docs", "supports": ["claims.preserve_thinking", "claims.thinking_mode"] },
+        { "url": "https://platform.kimi.ai/docs/guide/use-web-search", "kind": "official_docs", "supports": ["claims.web_search_function"] }
       ]
     },
     {

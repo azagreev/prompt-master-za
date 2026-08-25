@@ -223,39 +223,47 @@
       "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot"],
       "claims": [
-        { "key": "effort_levels", "value": ["low", "medium", "high"] },
+        { "key": "effort_levels", "value": ["none", "low", "medium", "high", "xhigh"] },
+        { "key": "default_reasoning_effort", "value": "medium" },
         { "key": "knobs", "value": { "text.verbosity": ["low", "medium", "high"] } }
       ],
-      "last_verified": "2026-06-11",
-      "source": [{ "url": "https://developers.openai.com/api/docs/guides/prompt-guidance", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.effort_levels", "claims.knobs"] }]
+      "last_verified": "2026-08-25",
+      "source": [
+        { "url": "https://developers.openai.com/api/docs/models/gpt-5.5", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.effort_levels", "claims.default_reasoning_effort"] },
+        { "url": "https://developers.openai.com/api/docs/guides/latest-model", "kind": "official_docs", "supports": ["recommended_for", "prompting_constraints", "claims.knobs"] }
+      ]
     },
     {
       "id": "openai.o3.api",
       "vendor": "openai",
       "model_id": "o3",
       "surface": "api",
-      "channel": "production",
+      "channel": "deprecated",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["general"],
+      "recommended_for": ["legacy_compatibility", "general"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot"],
-      "claims": [],
-      "last_verified": "2026-06-11",
-      "source": [{ "url": "https://developers.openai.com/api/docs/models", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints"] }]
+      "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
+      "claims": [
+        { "key": "version", "value": "o3-2025-04-16" }
+      ],
+      "last_verified": "2026-08-25",
+      "source": [{ "url": "https://developers.openai.com/api/docs/models/o3", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.version"] }]
     },
     {
       "id": "openai.o4-mini.api",
       "vendor": "openai",
       "model_id": "o4-mini",
       "surface": "api",
-      "channel": "production",
+      "channel": "deprecated",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["general", "fast", "economy"],
+      "recommended_for": ["legacy_compatibility", "general", "fast", "economy"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot"],
-      "claims": [],
-      "last_verified": "2026-06-11",
-      "source": [{ "url": "https://developers.openai.com/api/docs/models", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints"] }]
+      "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
+      "claims": [
+        { "key": "version", "value": "o4-mini-2025-04-16" }
+      ],
+      "last_verified": "2026-08-25",
+      "source": [{ "url": "https://developers.openai.com/api/docs/models/o4-mini", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.version"] }]
     },
     {
       "id": "openai.gpt-image-2.images-api",
