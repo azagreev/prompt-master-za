@@ -365,6 +365,78 @@ try {
   console.error(`FAIL anthropic-opus5-routing: ${error.message}`);
 }
 
+try {
+  // v1.42.0 registry-correction sweep. Each of these encodes a defect that was
+  // actually found, so a regression re-breaks the test rather than going unnoticed.
+  const routes = new Map(actualIndex.routing.map((route) => [route.alias, route]));
+
+  // The google/gemini/antigravity default pointed at model_id "gemini-3-pro",
+  // which returns HTTP 404 and is absent from the catalogue. The record now
+  // describes the real, retired gemini-3-pro-preview.
+  const retiredPro = actualRecords.get('google.gemini-3-pro.api');
+  assert(retiredPro, 'google.gemini-3-pro.api must still exist (its id is frozen by the migration map)');
+  assert(retiredPro.model_id === 'gemini-3-pro-preview', 'google.gemini-3-pro.api must describe the real retired model, not the id that 404s');
+  assert(retiredPro.channel === 'retired', 'the shut-down Gemini Pro record must stay channel retired');
+  assert(retiredPro.availability.status === 'unavailable', 'the shut-down Gemini Pro record must stay unavailable');
+  assert(!actualIndex.routing.some((route) => route.default_record_id === 'google.gemini-3-pro.api'), 'a shut-down model must never be a routing default');
+
+  // Google must keep at least one usable TEXT model, and the three aliases must
+  // resolve to it. Before this sweep there was exactly one Google text record and
+  // it was broken.
+  const googleText = [...actualRecords.values()].filter(
+    (r) => r.vendor === 'google' && r.surface === 'api' && r.channel === 'production' && r.availability.status === 'public',
+  );
+  assert(googleText.length > 0, 'Google must expose at least one public production text record');
+  for (const alias of ['google', 'gemini', 'antigravity']) {
+    const route = routes.get(alias);
+    const selected = actualRecords.get(route.default_record_id);
+    assert(selected, `${alias} default must resolve to a real record`);
+    assert(selected.channel === 'production' && selected.availability.status === 'public', `${alias} must default to a public production record`);
+    assert(selected.surface === 'api', `${alias} must default to a text/api record, not an image or video one`);
+  }
+
+  // Moonshot: the flagship must be reachable and must be what the bare aliases pick.
+  for (const alias of ['kimi', 'moonshot']) {
+    const selected = actualRecords.get(routes.get(alias).default_record_id);
+    assert(selected?.channel === 'production' && selected.availability.status === 'public', `${alias} must default to a public production record`);
+  }
+
+  // Deprecated OpenAI reasoning models must not drift back to production.
+  for (const id of ['openai.o3.api', 'openai.o4-mini.api']) {
+    const record = actualRecords.get(id);
+    assert(record, `missing ${id}`);
+    assert(record.channel === 'deprecated', `${id} is labelled Deprecated upstream and must not be production`);
+    assert((record.prompting_constraints || []).includes('deprecated_do_not_default'), `${id} must carry deprecated_do_not_default`);
+    assert(!actualIndex.routing.some((route) => route.default_record_id === id), `${id} must not be a routing default`);
+  }
+
+  // The inverted Kimi fact: the registry asserted web search needs thinking OFF,
+  // while the web-search guide says k2.6 searches with thinking ENABLED. No record
+  // may state the disproved direction as a fact, and no record may carry the tag.
+  for (const record of actualRecords.values()) {
+    const claim = (record.claims || []).find((c) => c.key === 'web_search_requires_thinking_disabled');
+    assert(claim?.value !== true, `${record.id}: web_search_requires_thinking_disabled must not be asserted as true; the sources disagree`);
+    assert(!(record.prompting_constraints || []).includes('thinking_disabled_for_web_search'), `${record.id} must not carry thinking_disabled_for_web_search while the sources conflict`);
+  }
+
+  // deepseek preserve_thinking must not re-narrow to "only after tool calls".
+  for (const id of ['deepseek.deepseek-v4-pro.api', 'deepseek.deepseek-v4-flash.api']) {
+    const claim = (actualRecords.get(id)?.claims || []).find((c) => c.key === 'preserve_thinking');
+    assert(claim, `${id} must keep a preserve_thinking claim`);
+    assert(!/after assistant tool calls/i.test(String(claim.value)), `${id}: preserve_thinking is unconditional upstream and must not be scoped to tool calls`);
+  }
+
+  // The Perplexity catalogue must not carry wildcard pseudo-ids again.
+  const variants = (actualRecords.get('perplexity.agent-api.agent-api')?.claims || []).find((c) => c.key === 'model_variants');
+  assert(variants, 'perplexity.agent-api must keep model_variants');
+  assert(variants.value.every((id) => !/[*]|\.x$/.test(id)), 'model_variants must list callable ids, not wildcards like gpt-5.x or grok-4.20-*');
+
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL v142-registry-corrections: ${error.message}`);
+}
+
 if (failed) {
   console.error(`\n${failed}/${passed + failed} registry mutation tests failed`);
   process.exitCode = 1;
