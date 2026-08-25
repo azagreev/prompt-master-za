@@ -41,7 +41,7 @@
         { "key": "filter_limits", "value": { "search_domain_filter": 20, "search_recency_filter": ["hour", "day", "week", "month", "year"] } },
         { "key": "citation_fields", "value": ["citations", "search_results"] }
       ],
-      "last_verified": "2026-06-17",
+      "last_verified": "2026-08-25",
       "source": [
         { "url": "https://docs.perplexity.ai/docs/sonar/prompt-guide", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.search_driver", "claims.citation_fields"] },
         { "url": "https://docs.perplexity.ai/docs/sonar/filters", "kind": "official_docs", "supports": ["claims.filter_limits"] }
@@ -58,7 +58,7 @@
       "routing_default_for": [],
       "prompting_constraints": ["request_parameters_for_search", "citation_fields_client_side"],
       "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }],
-      "last_verified": "2026-06-17",
+      "last_verified": "2026-08-25",
       "source": [{ "url": "https://docs.perplexity.ai/docs/sonar/prompt-guide", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.search_driver", "claims.citation_fields"] }]
     },
     {
@@ -72,7 +72,7 @@
       "routing_default_for": [],
       "prompting_constraints": ["no_cot", "request_parameters_for_search", "citation_fields_client_side"],
       "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }],
-      "last_verified": "2026-06-17",
+      "last_verified": "2026-08-25",
       "source": [{ "url": "https://docs.perplexity.ai/docs/sonar/prompt-guide", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.search_driver", "claims.citation_fields"] }]
     },
     {
