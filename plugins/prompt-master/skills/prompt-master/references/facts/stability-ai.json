@@ -41,7 +41,7 @@
       "availability": { "status": "limited", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["legacy_compatibility"], "routing_default_for": [], "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "model_variants", "value": "deprecated 2025-04-17 and auto-routed to SD 3.5" }],
-      "last_verified": "2026-08-04", "source": [{ "url": "https://platform.stability.ai/docs/api-reference", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.model_variants"] }]
+      "last_verified": "2026-08-25", "source": [{ "url": "https://platform.stability.ai/docs/api-reference", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.model_variants"] }]
     }
   ]
 }

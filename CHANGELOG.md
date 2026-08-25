@@ -5,6 +5,134 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.0] - 2026-08-25
+
+Registry-correction release: every change is to the canonical facts registry, its
+provenance, or the tests that guard it.
+
+**Generated prompts change for seven aliases.** `google`, `gemini` and
+`antigravity` now resolve to `gemini-3.7-flash` instead of a record whose model
+404s, and `kimi`/`moonshot` to `kimi-k3` instead of `kimi-k2.6`. Because the skill
+injects the selected record's `prompting_constraints` and claims into the prompt,
+setup notes and constraint wording for those five differ from v1.41.0. Gemini
+prompts change most: the records now carry `no_cot`, so the
+skill no longer tells a model that "reasons internally before responding" to think
+step by step. `gamma` and `perplexity` change too: the Gamma app record lost four
+claims it could not source, so its setup notes now fail closed to `[unverified]`
+rather than stating unverified UI labels, and the Perplexity preset list gained its
+sixth tier.
+
+### Fixed
+
+- **Gemini routing pointed at a model that does not exist.** `google.gemini-3-pro.api`
+  claimed `model_id: "gemini-3-pro"` as production/public and was the default for the
+  `google`, `gemini` and `antigravity` aliases. It was also the only Google **text**
+  record in the registry, so every "prompt for Gemini" request resolved to an id that
+  404s. The real model behind it, `gemini-3-pro-preview`, was shut down on 2026-03-09;
+  the registry had been pointing at a dead model for five months. The record now
+  describes that retired model, and the three aliases default to the new
+  `gemini-3.7-flash` record.
+- **o3 and o4-mini were recorded as production.** Both are labelled Deprecated on their
+  own model pages and absent from the current catalogue. They are now `deprecated` with
+  `deprecated_do_not_default`, and stay selectable as legacy candidates.
+- **gpt-5.5 reasoning effort was two values short.** Now `none, low, medium, high, xhigh`
+  with the documented default of `medium`, which the registry did not express at all.
+- **deepseek preserve_thinking was under-specified.** It scoped the requirement to turns
+  with a tool call; the docs require `reasoning_content` back in *every* subsequent turn.
+  A prompt built on the narrow reading drops it on ordinary turns and breaks the context.
+- **Perplexity Agent API catalogue was stale and partly uncallable.** 18 ids including
+  the wildcards `openai/gpt-5.x` and `xai/grok-4.20-*`, replaced by the 41 documented
+  ids. Presets were renamed upstream to a tier scheme, so `deep-research` is now `medium`.
+- **Claims that cited a page which never documented them.** `response_formats` and
+  `stop_max` for `kimi-k2.6` pointed at the model-list page; the real source is the Chat
+  Completions reference. This is a defect class distinct from staleness, and
+  re-verification now checks the claim-to-source mapping, not only the values.
+- **Four cited URLs that now redirect** were canonicalised, and `platforms_supported` for
+  Managed Agents was trimmed to the one platform its pages actually evidence.
+
+### Added
+
+- **`kimi-k3`** — the Moonshot flagship was missing entirely while `kimi` and `moonshot`
+  defaulted to the older `kimi-k2.6`. 2.8T parameters, 1M context, forced thinking with
+  Preserved Thinking always on, `reasoning_effort` low/high/max defaulting to max,
+  `max_completion_tokens` 131072 settable to 1048576, and the only Kimi model that
+  accepts `tool_choice: required`. Both aliases now default to it.
+- **The current Gemini text line** — `gemini-3.7-flash` (new default), plus
+  `3.6-flash`, `3.5-flash`, `3.5-flash-lite`, `3.1-flash-lite` and `3.1-pro-preview`
+  as candidates. Unlike 3.7-flash, the other pages do not enumerate thinking levels, so
+  those records deliberately carry no `effort_levels` claim.
+- **A recorded source conflict.** Two official Moonshot pages disagree on whether
+  `$web_search` works with thinking enabled on k2.6. The binary constraint is removed and
+  the claim now describes the divergence citing both pages, so the skill surfaces a
+  caveat instead of enforcing either reading.
+- **Regression assertions** for every correction above, each proved to fail when its
+  property is violated. Registry tests 56 → 57; see the mutation count below.
+
+### Changed
+
+- Registry grows 112 → 119 records; all 28 stale records re-verified field by field
+  against their cited pages.
+- `docs/sources.md` gains a dated provenance section for the sweep, including the two
+  mistakes made and reversed during it.
+- `docs/REFRESH_CHECKLIST.md` had two stale pointers repaired — it named `models.md` as
+  the canon for volatile facts and told the reader to sync a Gotchas cheat-sheet that no
+  longer exists — and gains the lessons this sweep produced.
+
+### Fixed after independent review
+
+Two reviewers read the diff in fresh contexts with no access to the plan or this
+changelog. Their confirmed findings, each re-verified against the primary source
+before being acted on:
+
+- **Gamma `dimensions` was wrong in both directions** — it omitted the three
+  documented print formats (`a4`, `letter`, `pageless`) and invented a per-format
+  partition the spec does not state. It is one flat enum.
+- **Gamma `knobs` named `textOptions.textMode`**, a request path that does not
+  exist; `textMode` is top-level. A prompt built on it would return HTTP 400.
+- **Gamma's endpoint** is `/v1.0/generations`, not `/generations`.
+- **Four Gamma app-UI claims were re-pointed at a file that documents the API.**
+  The restoration attached them to `llms-full.txt`, which contains no "Paste in
+  text", no "Concise" and no card-break delimiter. Neither cited page evidences
+  them, so they are removed — the same rule this release applied elsewhere.
+- **`platforms_supported` on Managed Agents was restored, not removed.** The sweep
+  trimmed it to `["Claude API"]` and the first review round deleted it, both times
+  because a text extraction reported the fact as unsourced. The overview page states
+  it in a callout — "Claude Managed Agents is also available on Claude Platform on
+  AWS" — so the original value was right all along. Restored and pinned by a test.
+- **Perplexity presets listed five tiers**; the cited page documents six. Added
+  `wide-research`.
+- **Two records carried `sunset_on: null` against an announced shutdown date** —
+  `gemini-3.1-flash-lite` (2027-05-07) and `gemini-2.5-flash-image` (2026-10-02).
+  Found by cross-checking every Google record against the lifecycle table rather
+  than record by record; the second predates this release.
+- **The two flagship-default assertions passed unchanged at the pre-release
+  commit.** They checked "public production", which both the broken Gemini record
+  and the superseded Kimi record satisfied. Replaced with a generic contract —
+  every routing default must resolve to a healthy, non-deprecated, unexpired
+  record — plus exact identity pins.
+
+One reviewer finding was **rejected**: `gemini-3.1-pro-preview` is not deprecated.
+The column read as a deprecation date is the *release* date, and the row states no
+announced shutdown.
+
+### Notes
+
+- Four errors were made during this release and are recorded rather than quietly
+  corrected. A false finding against `veo-3.1-fast` (the registry was right; a truncated
+  dump was misread). The premature deletion of six Gamma claims — the two API-surface
+  ones `llms-full.txt` does document and were rightly restored, the four app-surface ones
+  it does not, which were restored in error and are now removed. The deletion of a
+  correct `platforms_supported` value on a false reading of its source. And two rounds
+  of assertions that could not fail on the defects they were named for. All four share
+  one cause — trusting a derived view (a truncated dump, a stripped-text extraction, a
+  green test) instead of the artefact — and all four are written up in `docs/sources.md`.
+- Known-weak metadata, flagged but unchanged: `availability.regions`,
+  `availability.status` and several `recommended_for` tags have no textual basis on
+  pages that carry no "Best for" row. This is a convention across all 119 records rather
+  than something this release introduced.
+- Gate: `lint` 0 errors / 1 warning (the missing `v1.42.0` tag, created at release
+  time); `test-safe --strict` 19/19; 18/18 assertion mutations caught.
+
 ## [1.41.0] - 2026-08-05
 
 ### Fixed
@@ -945,6 +1073,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.42.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.42.0
 [1.41.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.41.0
 [1.40.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.40.0
 [1.39.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.39.0

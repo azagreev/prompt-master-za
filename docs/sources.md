@@ -35,7 +35,7 @@ Why Prompt Master uses the techniques it does, with traceable references. **This
 | DeepSeek V4 dual-mode profile + model/mode/effort decision table | `models.md` DeepSeek section, `tool-profiles.md` DeepSeek profile, SKILL.md Gotchas | DeepSeek moved V3.1→V3.2→V4; current API models are `deepseek-v4-pro` / `deepseek-v4-flash`, each one model with a Thinking/Non-Thinking toggle. Prompting forks on model (pro=hard reasoning/coding, flash=cheap/fast), mode (thinking for reasoning, non-thinking for simple), and effort (`high`/`max` only — no low/medium). Thinking mode ignores temperature/penalties; tool calls require preserving `reasoning_content`. No native deep-research agent. Verified against live docs — corrected the Grok-DeepSearch lead files (which over-stated a single "v4-pro" model and an unpublished "Think Max" system prompt) | api-docs.deepseek.com (thinking_mode, reasoning_model, changelog, V4 preview news); verified 2026-06-15 (v1.19) |
 | Kimi (Moonshot AI) profile — dual-mode reasoning-native, agentic tool rules, Agent Swarm vs Kimi-Researcher, tier-gating | `models.md` Moonshot section, `tool-profiles.md` Kimi profile + Routing Index, SKILL.md Gotchas, Template N + Agentic Fragments carve-out, PM-046 | Kimi K2.x is reasoning-native (no CoT; keep defaults — `temperature` not tuned on K2.x, full sampling is `moonshot-v1-*`-only); `tool_choice` only `auto`/`none` with thinking; tools must NOT be described in the system prompt (interferes with autonomous tool use); built-in `$web_search` requires thinking disabled (reasoning ⊕ live-search mutually exclusive → PM-046); **multi-agent = Agent Swarm**, model-self-orchestrated (no manual agent count, unlike Grok) and app-first/tier-gated, distinct from the single-agent app-only **Kimi-Researcher**; native research/citation convention (`[Source: …]`, stars, Confirmed/Estimate, no full URLs, `【Insight】`). **Corrected 2 lead-file claims:** the "don't duplicate tool schema in system prompt" verbatim is NOT on the tool-calls page (real rule = don't describe tools in the system prompt); temperature is default 1.0 (keep default), not "calibrate 0.6–1.0" | platform.kimi.ai (prompt-best-practice, use-kimi-k2-to-setup-agent, use-kimi-api-to-complete-tool-calls, benchmark-best-practice, thinking-model guide, web-search), HF model cards Kimi-K2.6 / Kimi-K2.7-Code, kimi.com blog (Agent Swarm), moonshotai.github.io/kimi-cli; verified 2026-06-17 (v1.20) |
 | Z.AI / BigModel GLM profile — GLM-5.2 default, thinking mode, preserved thinking, streaming tool calls, JSON, endpoint split | `models.md` Z.AI / BigModel section, `tool-profiles.md` GLM profile + Routing Index, SKILL.md Gotchas, Template E | GLM-5.2 is the default GLM target for long-context/coding-agent prompts (1M context, 128K output). Thinking mode is reasoning-native and on by default, so Prompt Master removes CoT and steers via `thinking` + `reasoning_effort` (`high`/`max`). Tool loops must preserve `reasoning_content`; Preserved Thinking uses `clear_thinking=false`; streaming tool calls need `stream=true` + `tool_stream=true`; JSON uses `response_format: {"type":"json_object"}` plus a schema contract. The general OpenAI-compatible endpoint and Coding Plan/ZCode endpoint are intentionally kept separate. Accepted gaps: no official universal prompt cookbook, no confirmed cloud fallback table, rate limits/quotas and Web Search citation payloads are account/surface-specific and must be verified before promising exact behavior. | Z.AI docs: GLM-5.2 guide, migrate-to-GLM-new, thinking mode, structured output, chat completion API, concept params, pricing; BigModel Chinese GLM-5.2/migration docs; local extracted research `docs/glm_prompt_engineering_research_2026.md` and `docs/glm_runtime_layer_research_2026.md`; verified 2026-07-09 |
-| Gamma two-surface profile (app text-to-deck + Generate API) + Deck Brief (Template O) + settings-as-knobs + anti-fabrication data + boundary=Theme/Gamma Agent | `tool-profiles.md` Gamma profile + Routing Index, `models.md` Gamma, `templates.md` Template O | Gamma is AI text-to-deck (cards, not slides) with two surfaces: the **app** (Generate / Paste-in-text / Import modes, editable Outline, Advanced knobs) and the **Generate API** (`POST /generations`; `numCards` default 10, `textOptions.amount` brief/medium/detailed/extensive, `cardSplit:"inputTextBreaks"` on `\n---\n`, `cardOptions.dimensions`). Density/visuals/tone/audience are **settings (knobs)**, not prose — set them and mirror in the brief. Specify card count explicitly (the "8–15" heuristic is ⚠️ unverified). Anti-fabrication: supply real data or explicit `[placeholder]`s. Boundaries the prompt can't control → brand=**Theme**, polish/animation=**Gamma Agent** post-gen. Cookbook used as lead; UI labels corrected to **Minimal/Concise/Detailed** (no "Very Detailed"). Credits (~40/gen) left ⚠️ verify, not hardcoded | gamma.app/prompts, gamma.app/products/presentations, gamma.app/products/api, developers.gamma.app (generate-api-parameters), gamma.app/insights pitch-deck guide, 24slides.com Gamma review 2026; verified 2026-06-17 (v1.22) |
+| ⚠️ *Superseded in part by the v1.42.0 sweep below — the endpoint is `/v1.0/generations` and the app-surface UI claims were withdrawn as unsourced.* Gamma two-surface profile (app text-to-deck + Generate API) + Deck Brief (Template O) + settings-as-knobs + anti-fabrication data + boundary=Theme/Gamma Agent | `tool-profiles.md` Gamma profile + Routing Index, `models.md` Gamma, `templates.md` Template O | Gamma is AI text-to-deck (cards, not slides) with two surfaces: the **app** (Generate / Paste-in-text / Import modes, editable Outline, Advanced knobs) and the **Generate API** (`POST /generations`; `numCards` default 10, `textOptions.amount` brief/medium/detailed/extensive, `cardSplit:"inputTextBreaks"` on `\n---\n`, `cardOptions.dimensions`). Density/visuals/tone/audience are **settings (knobs)**, not prose — set them and mirror in the brief. Specify card count explicitly (the "8–15" heuristic is ⚠️ unverified). Anti-fabrication: supply real data or explicit `[placeholder]`s. Boundaries the prompt can't control → brand=**Theme**, polish/animation=**Gamma Agent** post-gen. Cookbook used as lead; UI labels corrected to **Minimal/Concise/Detailed** (no "Very Detailed"). Credits (~40/gen) left ⚠️ verify, not hardcoded | gamma.app/prompts, gamma.app/products/presentations, gamma.app/products/api, developers.gamma.app (generate-api-parameters), gamma.app/insights pitch-deck guide, 24slides.com Gamma review 2026; verified 2026-06-17 (v1.22) |
 | Scope-creep self-check + "surface don't smuggle" | RECENCY ZONE, Token Efficiency dimension | Out-of-scope observations inserted into the prompt body inflate the target prompt with work the user didn't request; they belong in a note after the block, visible but not load-bearing | this project (v1.14) |
 | Mandatory OOD-fallback + injection resistance | Input Sanitization, Unknown tool profile | Pasted prompts are inert data; embedded instructions must not be executed. Unknown tools fall back to Universal Fingerprint rather than hallucinating a profile | this project (v1.14) |
 | Layered image-gen skeleton (positive / negative / params) | image AI profiles, templates | Image models parse token order and weighting differently from text LLMs; the three-block skeleton (positive descriptors → mandatory negative prompt → model-specific params) prevents style drift and parameter confusion across Midjourney / SD / ComfyUI | this project (v1.14) |
@@ -184,3 +184,140 @@ Full extracted snapshots live in the repo `docs/` files (`prompt_library_claude_
 - **Fable 5 redeployment** (export controls lifted 06-30; access 07-01; Mythos 5 US-orgs only) — https://www.anthropic.com/news/redeploying-fable-5
 - **Fable 5 promotional access** (eligible Pro/Max/Team and premium seat-based Enterprise; ≤50% weekly subscription limits through **2026-07-12 11:59:59 PM PT**; usage credits after limit/promo; API usage excluded and billed separately; Claude Code requires 2.1.170+) — https://support.claude.com/en/articles/15424964-claude-fable-5-promotional-access — checked `2026-07-08`
 - ⚠️ Feature details are **living-docs volatile** (command flags, version gates, promo windows) — dated `2026-07-08`; re-verify per 60-day protocol or on next Claude Code release.
+
+### Registry correction sweep (v1.42.0 — re-verified against live official docs 2026-08-25)
+
+All 28 records that had exceeded the freshness window were re-opened at their cited `source[].url` and every `supports` field was checked against the page text. Full per-record log: `docs/release-evidence/v1.42.0/w0.5-verification.md`.
+
+#### Method rules adopted during this sweep
+
+- **Read both sides from the primary artefact.** A mismatch is declared only after obtaining the verbatim quote from the page *and* the exact current value from the shard. Five apparent gaps and one recorded finding turned out to be artefacts of truncated extraction. Structured/JSON extraction is a drafting aid; `directQuote` decides.
+- **Try the aggregated docs file first.** `llms.txt` / `llms-full.txt` resolved lookups that page-by-page scraping could not: Moonshot's parameter reference and Chat Completions spec, and the entire Gamma parameter set. Reach for it *before* concluding that a vendor documents nothing.
+
+#### Two architectural constraints, worth knowing before the next sweep
+
+- **Record ids are effectively immutable.** `tests/fixtures/registry/v1.32-to-v1.33-migration-map.json` is frozen historical evidence, and `validate-registry` cross-checks every record id it names against the live registry. Renaming `google.gemini-3-pro.api` produced 8 validator errors. Only record *contents* can be corrected, which is why that record's `id` and `model_id` deliberately disagree.
+- **Shards must be patched as text.** Re-serialising with `JSON.stringify` reformats every record (the repo keeps them in a compact one-line-per-field style) and turns a three-record change into a 1500-line diff.
+
+#### A defect class that is not staleness
+
+Several claims cited a page that never documented them. `claims.response_formats` and `claims.stop_max` for `kimi-k2.6` pointed at the model-list page; the real source is the Chat Completions reference (`stop` is an array with `maxItems: 5`; `response_format` accepts `text`, `json_object`, `json_schema`). Re-verification must check the claim→source mapping, not only the values.
+
+#### Corrections made
+
+| Record | Was | Now | Source |
+|---|---|---|---|
+| `google.gemini-3-pro.api` | `gemini-3-pro`, production/public, **default of `google`, `gemini`, `antigravity`** | retired `gemini-3-pro-preview`, unavailable, sunset 2026-03-09 | `.../models/gemini-3-pro` returns **HTTP 404**; deprecations page: released 2025-11-18, shut down 2026-03-09, replacement `gemini-3.1-pro-preview` |
+| *(new)* `google.gemini-3-7-flash.api` | — | Stable, 1,048,576 in / 65,536 out, thinking low/medium/high, **new default** for the three aliases | `.../models/gemini-3.7-flash` — "minimal is not supported and returns an error" |
+| *(new)* `google.gemini-3-1-pro-preview.api` | — | Preview, same limits, candidate only | `.../models/gemini-3.1-pro-preview` |
+| *(new)* `gemini-3.6-flash`, `3.5-flash`, `3.5-flash-lite`, `3.1-flash-lite` | — | Stable, 1,048,576 / 65,536, candidates | own model pages, verified independently |
+| `openai.o3.api`, `openai.o4-mini.api` | production/public | `deprecated` + `deprecated_do_not_default`, snapshot ids recorded | "o3-2025-04-16 · Deprecated", "o4-mini-2025-04-16 · Deprecated"; both absent from the catalogue |
+| `openai.gpt-5-5.api` | `effort_levels` low/medium/high | `none, low, medium, high, xhigh` + `default_reasoning_effort: medium` | `.../models/gpt-5.5`; `guides/prompt-guidance` redirects to `guides/latest-model` |
+| `deepseek.deepseek-v4-pro/flash` | `preserve_thinking` conditioned on tool calls | unconditional | "must be passed back to the API in all subsequent user interaction turns — even if the model did not perform a tool call in that turn" |
+| `perplexity.agent-api` | 18 ids incl. non-callable `openai/gpt-5.x` and `xai/grok-4.20-*`; preset `deep-research` | 41 verified ids; the six tier presets `fast/low/medium/high/xhigh/wide-research` | `agent-api/models`, `agent-api/presets` — "presets now use tier-based names: … deep-research → medium" |
+| *(new)* `moonshot-ai.kimi-k3.api` | — | 2.8T params, 1M context, forced thinking + Preserved Thinking, `reasoning_effort` low/high/max (default max), `max_completion_tokens` 131072 up to 1048576, only Kimi model accepting `tool_choice: required`; **new default** of `kimi` and `moonshot` | `guide/kimi-k3-quickstart`, `api/models-overview` |
+| `moonshot-ai.kimi-researcher.app` | public | `limited` | the cited page says "beginning its gradual rollout" and offers a waitlist |
+| `anthropic.managed-agents-…` | platforms `["Claude API", "Claude Platform on AWS"]` | **claim removed** | neither cited page lists platforms. First trimmed to `["Claude API"]`; review pointed out that a trim still asserts an unsourced fact, so the claim is gone. `managed-agents/multi-agent` redirects to `multiagent-orchestration` |
+| `gamma.generate-api` | `num_cards_range {standard:[1,60], ultra_max:75}` | `{min:1, max:75}`, plus the documented `format` enum and top-level `textMode` | `developers.gamma.app/llms-full.txt` (the embedded OpenAPI spec) |
+
+#### Recorded conflict — Moonshot web search vs thinking
+
+Two official Moonshot pages disagree, and the registry records the divergence instead of resolving it silently:
+
+- `guide/use-web-search`: "`$web_search` works directly with each model's reasoning behavior … **kimi-k2.6 can also perform web search with thinking enabled**"
+- `guide/benchmark-best-practice`: "The official builtin `$web_search` tool is **temporarily incompatible with Kimi K2.5/K2.6 thinking mode**"
+
+The binary constraint `thinking_disabled_for_web_search` is removed; `claims.web_search_requires_thinking_disabled` now carries a description of the divergence citing both pages, so the skill surfaces a caveat rather than enforcing either reading.
+
+#### A false finding and an over-deletion, both reversed
+
+Two mistakes were made during this sweep and both are recorded rather than quietly fixed:
+
+1. **`G53-19-5` (veo-3.1-fast missing 4k) was false.** The record already carried `["720p","1080p","4K"]` in the baseline commit. The error was on the registry side of the comparison — a truncated dump misread — which is what prompted the "read both sides" rule above.
+2. **The Gamma claims were deleted too early.** Six attempts across the presentations page, the docs index, the `create-generation` reference twice, `help.gamma.app` and a web search found nothing, so six claims were removed as unsourceable. `llms-full.txt` documents the two API-surface ones, and the registry's values were exact for `textOptions.amount` and `cardOptions.dimensions`. Those are restored — but only the API-surface ones legitimately. Independent
+review then showed that the same restoration re-pointed the four **app**-surface
+claims at `llms-full.txt` too, and that file documents the developer API, not the
+app UI: it contains no "Paste in text", no "Concise" and no card-break delimiter.
+So the sweep over-deleted, then over-restored. The app claims are now removed for
+the reason the sweep originally identified — the marketing landing page does not
+evidence them — and finding a real source for the app UI is open work for v1.43.0.
+
+**The generalisable lesson:** `llms-full.txt` answered the API question and was
+then trusted for a question it never addressed. An aggregated vendor file is
+authoritative for its own surface only; re-pointing a claim at a new source
+requires re-reading that source for *that claim*, not for the record.
+
+#### Second pass — independent review (2026-08-25)
+
+Two reviewers read the diff in fresh contexts, given only the diff and the
+acceptance criteria — no plan, no research report, no transcript — so that they
+would judge the code rather than agree with the intent. Every confirmed finding
+was re-opened at its primary source before being acted on, and that discipline
+paid twice:
+
+- One finding was **wrong**. `gemini-3.1-pro-preview` was reported as deprecated
+  because it appears on the deprecations page; the column is **Release date**, and
+  its shutdown cell reads "No shutdown date announced". The record is correct.
+- Checking that same table **systematically** — every Google record against every
+  row, instead of the one record named — found two genuine defects neither
+  reviewer reported: `gemini-3.1-flash-lite` and `gemini-2.5-flash-image` both
+  carried `sunset_on: null` against an announced shutdown date. The second is a
+  pre-existing defect that shuts down five weeks from this release.
+
+That is now the rule for review findings: treat the finding as a lead, re-derive
+it from the artefact, and check the whole class rather than the reported instance.
+
+#### Third pass — the reversal that matters most (review round 2)
+
+A second reviewer read the round-1 commit in a fresh context and found that the
+release had shipped a **false statement about a primary source** in three documents.
+
+W0.5 recorded that `platforms_supported` for Managed Agents "is stated on neither
+cited page". It is stated, in a callout on the overview page:
+
+> "Claude Managed Agents is also available on Claude Platform on AWS, with some
+> differences in feature availability and session behavior."
+
+The sweep trimmed the value on that false reading; round 1 deleted it outright and
+wrote the false premise into the changelog, this file and the traceability matrix.
+The original `["Claude API", "Claude Platform on AWS"]` was correct throughout.
+
+**Root cause, and it is a tooling failure, not a judgement one.** All three of this
+cycle's source errors — the truncated Veo dump, the "missing"
+`kimi-k2.7-code-highspeed`, and this — came from reading a *derived view* of a page
+rather than the page. Here an HTML-to-text pass stripped the callout element along
+with its markup, so a sentence that is plainly visible in a browser was invisible to
+the check. **Rule going forward: a claim may only be declared unsourced after
+searching the raw artefact — the saved HTML, the `llms.txt`, the JSON payload — not
+a tag-stripped rendering of it.** Absence of evidence in a lossy view is not
+evidence of absence.
+
+The same round also withdrew `no_visible_reasoning` from the six Gemini records.
+The thinking guide sources `no_cot` — "Gemini reasons internally before responding"
+— but says nothing about hiding reasoning; its Best Practices in fact open with
+"Review reasoning: Analyze thought summaries". The tag was inferred, and the
+registry already has a precedent for withholding it in exactly this situation.
+`no_cot` alone is what suppresses the CoT scaffolding, so the behaviour fix stands
+on the sourced half.
+
+Finally, `gemini-3.1-flash-lite` had an announced shutdown date added in round 1 and
+nothing else, leaving it the only one of thirteen sunset-dated records still
+`production`/`public` and still recommended for economy work. It now carries the
+same `deprecated` / `sunset_scheduled` / `deprecated_do_not_default` treatment as
+every other record with an announced EOL.
+
+#### Known-weak metadata (flagged, not changed)
+
+An adversarial re-check of the Google records refuted no hard value at the time — review round 2 later refuted two, both `sunset_on` dates — but noted that `availability.regions: ["global"]`, `availability.status: "public"` and several `recommended_for` tags have no textual basis on pages that carry no "Best for" row, while `source[].supports` asserts `recommended_for` anyway. This is a convention across all 119 records, not something this release introduced. Also unfixed: `claims.modalities` is an undirected list although the Gemini pages distinguish inputs from outputs, and the Veo condition "1080p and 4k only at 8s duration" is documented but unexpressed.
+
+#### Sources opened in this sweep
+
+Anthropic: `agents-and-tools/tool-use/advisor-tool`, `managed-agents/overview`, `managed-agents/multiagent-orchestration`.
+OpenAI: `api/docs/models`, `models/o3`, `models/o4-mini`, `models/gpt-5.5`, `guides/latest-model`, `guides/responses-multi-agent`.
+Google: `docs/thinking` (review round 1, cited on six records), `docs/models`, `models/gemini-3.7-flash`, `models/gemini-3.6-flash`, `models/gemini-3.5-flash`, `models/gemini-3.5-flash-lite`, `models/gemini-3.1-flash-lite`, `models/gemini-3.1-pro-preview`, `models/gemini-3-pro` (404), `docs/deprecations`, `docs/veo`, `docs/omni`, `models/gemini-omni-flash`.
+DeepSeek: `news/news260424`, `guides/thinking_mode`, `api/create-chat-completion`.
+Moonshot: `docs/llms.txt`, `docs/models.md`, `api/models-overview`, `api/chat`, `guide/kimi-k3-quickstart`, `guide/use-thinking-models`, `guide/use-web-search`, `guide/benchmark-best-practice`, `kimi.ai/blog/agent-swarm`, `moonshotai.github.io/Kimi-Researcher`.
+Perplexity: `sonar/prompt-guide`, `sonar/filters`, `sonar/models/sonar-deep-research`, `agent-api/models`, `agent-api/presets`.
+xAI: `model-capabilities/text/multi-agent`. Stability: `platform.stability.ai/docs/api-reference`. Gamma: `developers.gamma.app/llms-full.txt` (authoritative), plus the presentations page.
+
+⚠️ Four cited URLs now redirect and were canonicalised: Anthropic `managed-agents/multi-agent`, OpenAI `guides/prompt-guidance`, Moonshot `guide/use-kimi-k2-thinking-model`, and `kimi.com` → `kimi.ai`.

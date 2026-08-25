@@ -1,0 +1,239 @@
+{
+  "generated_for": "v1.42.0 W0-P4",
+  "as_of": "2026-08-25",
+  "purpose": "Cross-provider check (B3): every agentic harness must route to the coding-agents profile; vendor-managed swarms are deliberate exceptions and must NOT be \"fixed\".",
+  "counts": {
+    "routing_rows": 39,
+    "ok": 32,
+    "violations": 1,
+    "deliberate_exceptions": 6,
+    "aliases_checked": 69
+  },
+  "violations": [
+    {
+      "row": "Z.AI / BigModel GLM",
+      "match": "GLM, Z.AI, Z.ai, Zhipu, BigModel, chat.z.ai, GLM Coding Plan, ZCode",
+      "profile": "hosted-text",
+      "route": "glm",
+      "factsCell": "[route: `glm`](facts/index.json)",
+      "hits": [
+        "coding plan",
+        "zcode"
+      ],
+      "kind": "agentic harness routed to a non-agentic profile"
+    }
+  ],
+  "deliberate_exceptions": [
+    {
+      "row": "Claude Advisor Tool",
+      "match": "Claude Advisor, advisor tool, bounded Claude checkpoint",
+      "profile": "hosted-text",
+      "route": "advisor",
+      "factsCell": "[route: `advisor`](facts/index.json)",
+      "hits": [],
+      "reason": "bounded advisory checkpoint, explicitly not an executor"
+    },
+    {
+      "row": "Claude Managed Agents",
+      "match": "Claude Managed Agents, CMA, Anthropic Managed Agents, Plan Big Execute Small",
+      "profile": "hosted-text",
+      "route": "managed-agents",
+      "factsCell": "[route: `managed-agents`](facts/index.json)",
+      "hits": [],
+      "reason": "vendor-managed swarm — templates forbid scripting topology; hosted-text is correct"
+    },
+    {
+      "row": "OpenAI Responses Multi-agent",
+      "match": "Explicit Responses Multi-agent or OpenAI API multi-agent request",
+      "profile": "hosted-text",
+      "route": "responses-multi-agent",
+      "factsCell": "[route: `responses-multi-agent`](facts/index.json)",
+      "hits": [],
+      "reason": "vendor-managed swarm — same carve-out"
+    },
+    {
+      "row": "Kimi / Moonshot AI",
+      "match": "Kimi, Moonshot",
+      "profile": "hosted-text",
+      "route": "kimi",
+      "factsCell": "[route: `kimi`](facts/index.json)",
+      "hits": [],
+      "reason": "app-native swarm is a research add-on, not a coding harness"
+    },
+    {
+      "row": "Manus / multi-agent orchestrators",
+      "match": "Manus, web-research orchestrator, Comet mission",
+      "profile": "research-browser",
+      "route": null,
+      "factsCell": "`none (evergreen-only)`",
+      "hits": [],
+      "reason": "web-research orchestrator — research-browser is correct"
+    },
+    {
+      "row": "Computer-Use / Browser agents",
+      "match": "Comet, Atlas, Claude in Chrome, browser agent",
+      "profile": "research-browser",
+      "route": null,
+      "factsCell": "`none (evergreen-only)`",
+      "hits": [],
+      "reason": "browser agent, not a repository harness"
+    }
+  ],
+  "agentic_aliases": [
+    {
+      "alias": "antigravity",
+      "default_record_id": "google.gemini-3-pro.api",
+      "reachable_via_coding_agents_row": true
+    },
+    {
+      "alias": "claude code",
+      "default_record_id": "anthropic.claude-opus-5.api",
+      "reachable_via_coding_agents_row": false
+    },
+    {
+      "alias": "codex",
+      "default_record_id": "openai.gpt-5-6-sol.codex",
+      "reachable_via_coding_agents_row": true
+    },
+    {
+      "alias": "glm coding plan",
+      "default_record_id": null,
+      "reachable_via_coding_agents_row": false
+    },
+    {
+      "alias": "zcode",
+      "default_record_id": null,
+      "reachable_via_coding_agents_row": false
+    }
+  ],
+  "ok_rows": [
+    {
+      "row": "Claude / Anthropic text",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "Claude frontier / long-horizon",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "ChatGPT Chat / Work",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "OpenAI API",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "OpenAI reasoning API",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "Grok / xAI",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "Gemini / Google",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "Qwen / Alibaba",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "Ollama",
+      "profile": "local-text"
+    },
+    {
+      "row": "Llama / Mistral / open-weight",
+      "profile": "local-text"
+    },
+    {
+      "row": "DeepSeek",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "MiniMax",
+      "profile": "hosted-text"
+    },
+    {
+      "row": "Codex",
+      "profile": "coding-agents"
+    },
+    {
+      "row": "Claude Code",
+      "profile": "coding-agents"
+    },
+    {
+      "row": "Cortex Code",
+      "profile": "coding-agents"
+    },
+    {
+      "row": "Antigravity",
+      "profile": "coding-agents"
+    },
+    {
+      "row": "Cursor / Windsurf",
+      "profile": "coding-agents"
+    },
+    {
+      "row": "Cline",
+      "profile": "coding-agents"
+    },
+    {
+      "row": "GitHub Copilot",
+      "profile": "coding-agents"
+    },
+    {
+      "row": "Bolt / v0 / Lovable / Figma Make / Google Stitch",
+      "profile": "builders-workflows"
+    },
+    {
+      "row": "Gamma / AI presentations",
+      "profile": "builders-workflows"
+    },
+    {
+      "row": "Devin / SWE-agent",
+      "profile": "coding-agents"
+    },
+    {
+      "row": "Perplexity",
+      "profile": "research-browser"
+    },
+    {
+      "row": "Image AI — Generation",
+      "profile": "media"
+    },
+    {
+      "row": "Image AI — Reference Editing",
+      "profile": "media"
+    },
+    {
+      "row": "ComfyUI",
+      "profile": "media"
+    },
+    {
+      "row": "3D AI",
+      "profile": "media"
+    },
+    {
+      "row": "3D AI — In-Engine",
+      "profile": "media"
+    },
+    {
+      "row": "Video AI",
+      "profile": "media"
+    },
+    {
+      "row": "Voice AI",
+      "profile": "media"
+    },
+    {
+      "row": "Workflow AI",
+      "profile": "builders-workflows"
+    },
+    {
+      "row": "Prompt Decompiler",
+      "profile": "decompiler-fallback"
+    }
+  ]
+}

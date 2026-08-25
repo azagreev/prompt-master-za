@@ -219,7 +219,7 @@
         { "key": "min_max_tokens", "value": 1024 },
         { "key": "knobs", "value": ["max_uses", "max_tokens", "caching"] }
       ],
-      "last_verified": "2026-08-04",
+      "last_verified": "2026-08-25",
       "source": [{ "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.tool_type", "claims.tool_name", "claims.min_advisor_model", "claims.min_max_tokens", "claims.knobs"] }]
     },
     {
@@ -238,10 +238,10 @@
         { "key": "agent_tools", "value": { "delegation": "multiagent roster declared on the agent definition; coordinator delegates into persistent context-isolated session threads; roster entry type self enables coordinator self-copies" } },
         { "key": "platforms_supported", "value": ["Claude API", "Claude Platform on AWS"] }
       ],
-      "last_verified": "2026-08-04",
+      "last_verified": "2026-08-25",
       "source": [
         { "url": "https://platform.claude.com/docs/en/managed-agents/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.platforms_supported"] },
-        { "url": "https://platform.claude.com/docs/en/managed-agents/multi-agent", "kind": "official_docs", "supports": ["claims.tool_type", "claims.agent_tools"] }
+        { "url": "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration", "kind": "official_docs", "supports": ["claims.tool_type", "claims.agent_tools"] }
       ]
     },
     {
