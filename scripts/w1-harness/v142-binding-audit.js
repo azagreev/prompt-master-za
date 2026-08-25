@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+'use strict';
+
+// v1.42.0 W0-P4 — cross-provider agentic/non-agentic binding audit (blocker B3).
+//
+// Every agentic harness must route to the coding-agents profile. Vendor-managed
+// swarms are deliberate exceptions and must NOT be "fixed": the templates forbid
+// scripting topology for a swarm the vendor orchestrates, so hosted-text is the
+// correct destination for them.
+//
+// The audit was originally run inline and only its output was committed, which
+// left the traceability row claiming a re-runnable script that did not exist.
+// This is that script. Read-only: it prints a classification and, with --check,
+// fails if the classification has drifted from the committed artefact.
+//
+//   node scripts/w1-harness/v142-binding-audit.js          # print
+//   node scripts/w1-harness/v142-binding-audit.js --check   # compare to the artefact
+
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const REFS = path.join(ROOT, 'plugins', 'prompt-master', 'skills', 'prompt-master', 'references');
+const ARTEFACT = path.join(ROOT, 'docs', 'release-evidence', 'v1.42.0', 'binding-audit.json');
+
+// A row is an agentic harness when its Match column names repository work, an
+// IDE/CLI executor, or a named coding-agent product.
+const AGENTIC_MARKERS = [
+  'coding plan', 'zcode', 'codex', 'claude code', 'cortex code', 'antigravity',
+  'cursor', 'windsurf', 'cline', 'copilot', 'devin', 'swe-agent', 'agentic ide',
+  'repository work', 'code execution',
+];
+
+// Rows that sit in a non-agentic profile on purpose. The reason is part of the
+// audit: without it, a later maintainer "fixes" a vendor-managed swarm.
+const DELIBERATE_EXCEPTIONS = {
+  'Claude Advisor Tool': 'bounded advisory checkpoint, explicitly not an executor',
+  'Claude Managed Agents': 'vendor-managed swarm — templates forbid scripting topology; hosted-text is correct',
+  'OpenAI Responses Multi-agent': 'vendor-managed swarm — same carve-out',
+  'Kimi / Moonshot AI': 'swarm is an add-on to research-browser, not a repository executor',
+  'Manus / multi-agent orchestrators': 'vendor-hosted general agent, not a repository executor',
+  'Computer-Use / Browser agents': 'GUI actuation, not repository work',
+};
+
+function parseRows(markdown) {
+  const rows = [];
+  for (const line of markdown.split('\n')) {
+    const m = /^\|\s*\*\*(.+?)\*\*\s*\|(.*)$/.exec(line.trim());
+    if (!m) continue;
+    const cells = m[2].split('|').map((c) => c.trim());
+    if (cells.length < 3) continue;
+    const profileCell = cells[1] || '';
+    const profile = (/\[([a-z-]+)\]/.exec(profileCell) || [, profileCell])[1];
+    const routeCell = cells[2] || '';
+    const route = (/route:\s*`([^`]+)`/.exec(routeCell) || [, null])[1];
+    rows.push({ row: m[1], match: cells[0], profile, route, factsCell: routeCell });
+  }
+  return rows;
+}
+
+const toolProfiles = fs.readFileSync(path.join(REFS, 'tool-profiles.md'), 'utf8');
+const index = JSON.parse(fs.readFileSync(path.join(REFS, 'facts', 'index.json'), 'utf8'));
+const rows = parseRows(toolProfiles);
+
+const violations = [];
+const exceptions = [];
+const ok = [];
+
+for (const row of rows) {
+  const haystack = `${row.row} ${row.match}`.toLowerCase();
+  const hits = AGENTIC_MARKERS.filter((marker) => haystack.includes(marker));
+  const isAgentic = hits.length > 0;
+  const routesToAgents = row.profile === 'coding-agents';
+
+  if (Object.hasOwn(DELIBERATE_EXCEPTIONS, row.row)) {
+    exceptions.push({ ...row, hits, reason: DELIBERATE_EXCEPTIONS[row.row] });
+  } else if (isAgentic && !routesToAgents) {
+    violations.push({ ...row, hits, kind: 'agentic harness routed to a non-agentic profile' });
+  } else {
+    ok.push({ ...row, hits });
+  }
+}
+
+// Every alias a row points at must exist in the registry index, or the row is
+// unreachable however it is classified.
+const aliases = new Set(index.routing.map((r) => r.alias));
+const dangling = rows.filter((r) => r.route && !aliases.has(r.route)).map((r) => `${r.row} -> ${r.route}`);
+
+const result = {
+  counts: {
+    routing_rows: rows.length,
+    ok: ok.length,
+    violations: violations.length,
+    deliberate_exceptions: exceptions.length,
+    aliases_checked: aliases.size,
+  },
+  violations,
+  dangling,
+};
+
+const args = process.argv.slice(2);
+if (!args.includes('--check')) {
+  console.log(JSON.stringify(result, null, 1));
+  process.exit(0);
+}
+
+// --check: the classification must still match what the release shipped.
+let failures = 0;
+const fail = (message) => {
+  failures += 1;
+  console.error(`FAIL ${message}`);
+};
+
+if (dangling.length) fail(`routing rows point at aliases absent from index.json: ${dangling.join(', ')}`);
+
+const committed = JSON.parse(fs.readFileSync(ARTEFACT, 'utf8'));
+for (const key of ['routing_rows', 'ok', 'violations', 'deliberate_exceptions', 'aliases_checked']) {
+  if (result.counts[key] !== committed.counts[key]) {
+    fail(`binding-audit ${key}: artefact says ${committed.counts[key]}, live tree says ${result.counts[key]}`);
+  }
+}
+const liveViolations = violations.map((v) => v.row).sort().join(', ');
+const committedViolations = committed.violations.map((v) => v.row).sort().join(', ');
+if (liveViolations !== committedViolations) {
+  fail(`binding-audit violations drifted: artefact [${committedViolations}] vs live [${liveViolations}]`);
+}
+
+if (failures) {
+  console.error(`\n${failures} binding-audit check(s) failed`);
+  process.exit(1);
+}
+console.log(`OK binding audit: ${result.counts.routing_rows} rows, ${violations.length} violation(s), ${exceptions.length} deliberate exception(s), matches the committed artefact`);

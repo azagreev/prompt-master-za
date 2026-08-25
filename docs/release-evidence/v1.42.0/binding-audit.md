@@ -18,7 +18,7 @@
 
 ### `Z.AI / BigModel GLM` → `hosted-text`
 
-Строка [tool-profiles.md:39](../../repo/plugins/prompt-master/skills/prompt-master/references/tool-profiles.md). В её `Match` вместе лежат неагентная связка (GLM, Z.AI, Z.ai, Zhipu, BigModel, chat.z.ai) и агентная — **GLM Coding Plan** и **ZCode**. Всё уходит в текстовый профиль.
+Строка [tool-profiles.md:39](../../../plugins/prompt-master/skills/prompt-master/references/tool-profiles.md). В её `Match` вместе лежат неагентная связка (GLM, Z.AI, Z.ai, Zhipu, BigModel, chat.z.ai) и агентная — **GLM Coding Plan** и **ZCode**. Всё уходит в текстовый профиль.
 
 Это единственная строка в индексе, где агентный харнесс не получает `coding-agents`. Все прочие агентные харнессы разведены правильно: Codex, Claude Code, Cortex Code, Antigravity, Cursor/Windsurf, Cline, GitHub Copilot, Devin/SWE-agent.
 

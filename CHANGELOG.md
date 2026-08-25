@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.42.0] - 2026-08-25
 
-Registry-correction release. No prompting behaviour changes; every change is to
-the canonical facts registry, its provenance, or the tests that guard it.
+Registry-correction release: every change is to the canonical facts registry, its
+provenance, or the tests that guard it.
+
+**Generated prompts do change for five aliases.** `google`, `gemini` and
+`antigravity` now resolve to `gemini-3.7-flash` instead of a record whose model
+404s, and `kimi`/`moonshot` to `kimi-k3` instead of `kimi-k2.6`. Because the skill
+injects the selected record's `prompting_constraints` and claims into the prompt,
+setup notes and constraint wording for those five differ from v1.41.0. Gemini
+prompts change most: the records now carry `no_cot`/`no_visible_reasoning`, so the
+skill no longer tells a model that "reasons internally before responding" to think
+step by step.
 
 ### Fixed
 
@@ -66,6 +75,40 @@ the canonical facts registry, its provenance, or the tests that guard it.
   the canon for volatile facts and told the reader to sync a Gotchas cheat-sheet that no
   longer exists — and gains the lessons this sweep produced.
 
+### Fixed after independent review
+
+Two reviewers read the diff in fresh contexts with no access to the plan or this
+changelog. Their confirmed findings, each re-verified against the primary source
+before being acted on:
+
+- **Gamma `dimensions` was wrong in both directions** — it omitted the three
+  documented print formats (`a4`, `letter`, `pageless`) and invented a per-format
+  partition the spec does not state. It is one flat enum.
+- **Gamma `knobs` named `textOptions.textMode`**, a request path that does not
+  exist; `textMode` is top-level. A prompt built on it would return HTTP 400.
+- **Gamma's endpoint** is `/v1.0/generations`, not `/generations`.
+- **Four Gamma app-UI claims were re-pointed at a file that documents the API.**
+  The restoration attached them to `llms-full.txt`, which contains no "Paste in
+  text", no "Concise" and no card-break delimiter. Neither cited page evidences
+  them, so they are removed — the same rule this release applied elsewhere.
+- **`platforms_supported` on Managed Agents** was trimmed rather than removed
+  although neither cited page states it. Removed, for the same reason.
+- **Perplexity presets listed five tiers**; the cited page documents six. Added
+  `wide-research`.
+- **Two records carried `sunset_on: null` against an announced shutdown date** —
+  `gemini-3.1-flash-lite` (2027-05-07) and `gemini-2.5-flash-image` (2026-10-02).
+  Found by cross-checking every Google record against the lifecycle table rather
+  than record by record; the second predates this release.
+- **The two flagship-default assertions passed unchanged at the pre-release
+  commit.** They checked "public production", which both the broken Gemini record
+  and the superseded Kimi record satisfied. Replaced with a generic contract —
+  every routing default must resolve to a healthy, non-deprecated, unexpired
+  record — plus exact identity pins.
+
+One reviewer finding was **rejected**: `gemini-3.1-pro-preview` is not deprecated.
+The column read as a deprecation date is the *release* date, and the row states no
+announced shutdown.
+
 ### Notes
 
 - Two errors were made and are recorded rather than quietly corrected: a false finding
@@ -76,7 +119,8 @@ the canonical facts registry, its provenance, or the tests that guard it.
   `availability.status` and several `recommended_for` tags have no textual basis on
   pages that carry no "Best for" row. This is a convention across all 119 records rather
   than something this release introduced.
-- Gate: `lint` 0 errors / 0 warnings; `test-safe --strict` 19/19.
+- Gate: `lint` 0 errors / 1 warning (the missing `v1.42.0` tag, created at release
+  time); `test-safe --strict` 19/19; 14/14 assertion mutations caught.
 
 ## [1.41.0] - 2026-08-05
 

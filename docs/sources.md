@@ -214,11 +214,11 @@ Several claims cited a page that never documented them. `claims.response_formats
 | `openai.o3.api`, `openai.o4-mini.api` | production/public | `deprecated` + `deprecated_do_not_default`, snapshot ids recorded | "o3-2025-04-16 · Deprecated", "o4-mini-2025-04-16 · Deprecated"; both absent from the catalogue |
 | `openai.gpt-5-5.api` | `effort_levels` low/medium/high | `none, low, medium, high, xhigh` + `default_reasoning_effort: medium` | `.../models/gpt-5.5`; `guides/prompt-guidance` redirects to `guides/latest-model` |
 | `deepseek.deepseek-v4-pro/flash` | `preserve_thinking` conditioned on tool calls | unconditional | "must be passed back to the API in all subsequent user interaction turns — even if the model did not perform a tool call in that turn" |
-| `perplexity.agent-api` | 18 ids incl. non-callable `openai/gpt-5.x` and `xai/grok-4.20-*`; preset `deep-research` | 41 verified ids; tier presets `fast/low/medium/high/xhigh` | `agent-api/models`, `agent-api/presets` — "presets now use tier-based names: … deep-research → medium" |
+| `perplexity.agent-api` | 18 ids incl. non-callable `openai/gpt-5.x` and `xai/grok-4.20-*`; preset `deep-research` | 41 verified ids; the six tier presets `fast/low/medium/high/xhigh/wide-research` | `agent-api/models`, `agent-api/presets` — "presets now use tier-based names: … deep-research → medium" |
 | *(new)* `moonshot-ai.kimi-k3.api` | — | 2.8T params, 1M context, forced thinking + Preserved Thinking, `reasoning_effort` low/high/max (default max), `max_completion_tokens` 131072 up to 1048576, only Kimi model accepting `tool_choice: required`; **new default** of `kimi` and `moonshot` | `guide/kimi-k3-quickstart`, `api/models-overview` |
 | `moonshot-ai.kimi-researcher.app` | public | `limited` | the cited page says "beginning its gradual rollout" and offers a waitlist |
-| `anthropic.managed-agents-…` | platforms `["Claude API", "Claude Platform on AWS"]` | `["Claude API"]` | neither cited page lists platforms; the overview evidences only "Claude API key". `managed-agents/multi-agent` redirects to `multiagent-orchestration` |
-| `gamma.generate-api` | `num_cards_range {standard:[1,60], ultra_max:75}` | `{min:1, max:75}`, plus the documented `format` enum and `textOptions.textMode` | `developers.gamma.app/llms-full.txt` |
+| `anthropic.managed-agents-…` | platforms `["Claude API", "Claude Platform on AWS"]` | **claim removed** | neither cited page lists platforms. First trimmed to `["Claude API"]`; review pointed out that a trim still asserts an unsourced fact, so the claim is gone. `managed-agents/multi-agent` redirects to `multiagent-orchestration` |
+| `gamma.generate-api` | `num_cards_range {standard:[1,60], ultra_max:75}` | `{min:1, max:75}`, plus the documented `format` enum and top-level `textMode` | `developers.gamma.app/llms-full.txt` (the embedded OpenAPI spec) |
 
 #### Recorded conflict — Moonshot web search vs thinking
 
@@ -234,7 +234,38 @@ The binary constraint `thinking_disabled_for_web_search` is removed; `claims.web
 Two mistakes were made during this sweep and both are recorded rather than quietly fixed:
 
 1. **`G53-19-5` (veo-3.1-fast missing 4k) was false.** The record already carried `["720p","1080p","4K"]` in the baseline commit. The error was on the registry side of the comparison — a truncated dump misread — which is what prompted the "read both sides" rule above.
-2. **The Gamma claims were deleted too early.** Six attempts across the presentations page, the docs index, the `create-generation` reference twice, `help.gamma.app` and a web search found nothing, so six claims were removed as unsourceable. `llms-full.txt` documents all of them, and the registry's values were exact for `textOptions.amount`, `cardOptions.dimensions`, the app create modes and the app text-amount options. They are restored.
+2. **The Gamma claims were deleted too early.** Six attempts across the presentations page, the docs index, the `create-generation` reference twice, `help.gamma.app` and a web search found nothing, so six claims were removed as unsourceable. `llms-full.txt` documents all of them, and the registry's values were exact for `textOptions.amount`, `cardOptions.dimensions`, the app create modes and the app text-amount options. They are restored — but only the API-surface ones legitimately. Independent
+review then showed that the same restoration re-pointed the four **app**-surface
+claims at `llms-full.txt` too, and that file documents the developer API, not the
+app UI: it contains no "Paste in text", no "Concise" and no card-break delimiter.
+So the sweep over-deleted, then over-restored. The app claims are now removed for
+the reason the sweep originally identified — the marketing landing page does not
+evidence them — and finding a real source for the app UI is open work for v1.43.0.
+
+**The generalisable lesson:** `llms-full.txt` answered the API question and was
+then trusted for a question it never addressed. An aggregated vendor file is
+authoritative for its own surface only; re-pointing a claim at a new source
+requires re-reading that source for *that claim*, not for the record.
+
+#### Second pass — independent review (2026-08-25)
+
+Two reviewers read the diff in fresh contexts, given only the diff and the
+acceptance criteria — no plan, no research report, no transcript — so that they
+would judge the code rather than agree with the intent. Every confirmed finding
+was re-opened at its primary source before being acted on, and that discipline
+paid twice:
+
+- One finding was **wrong**. `gemini-3.1-pro-preview` was reported as deprecated
+  because it appears on the deprecations page; the column is **Release date**, and
+  its shutdown cell reads "No shutdown date announced". The record is correct.
+- Checking that same table **systematically** — every Google record against every
+  row, instead of the one record named — found two genuine defects neither
+  reviewer reported: `gemini-3.1-flash-lite` and `gemini-2.5-flash-image` both
+  carried `sunset_on: null` against an announced shutdown date. The second is a
+  pre-existing defect that shuts down five weeks from this release.
+
+That is now the rule for review findings: treat the finding as a lead, re-derive
+it from the artefact, and check the whole class rather than the reported instance.
 
 #### Known-weak metadata (flagged, not changed)
 
