@@ -142,7 +142,7 @@
         { "key": "watermark", "value": "SynthID" },
         { "key": "preview_reverify_required", "value": true }
       ],
-      "last_verified": "2026-08-04",
+      "last_verified": "2026-08-25",
       "source": [{ "url": "https://ai.google.dev/gemini-api/docs/omni", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.video_operations", "claims.watermark", "claims.preview_reverify_required"] }]
     },
     {

@@ -188,8 +188,8 @@
         { "key": "agent_swarm_limits", "value": { "kimi-k2.5": { "subagents": 100, "steps": 1500 } } },
         { "key": "subscription_gated", "value": true }
       ],
-      "last_verified": "2026-08-04",
-      "source": [{ "url": "https://www.kimi.com/blog/agent-swarm", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.agent_swarm_limits", "claims.subscription_gated"] }]
+      "last_verified": "2026-08-25",
+      "source": [{ "url": "https://www.kimi.ai/blog/agent-swarm", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.agent_swarm_limits", "claims.subscription_gated"] }]
     },
     {
       "id": "moonshot-ai.kimi-researcher.app",
@@ -197,12 +197,12 @@
       "model_id": "kimi-researcher",
       "surface": "app",
       "channel": "production",
-      "availability": { "status": "public", "scope": ["app"], "regions": ["global"], "sunset_on": null },
+      "availability": { "status": "limited", "scope": ["app"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["research", "deep_research"],
       "routing_default_for": [],
       "prompting_constraints": ["surface_specific"],
       "claims": [{ "key": "agent_count_values", "value": [1] }, { "key": "platforms_unsupported", "value": ["API"] }],
-      "last_verified": "2026-06-17",
+      "last_verified": "2026-08-25",
       "source": [{ "url": "https://moonshotai.github.io/Kimi-Researcher/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.agent_count_values", "claims.platforms_unsupported"] }]
     }
   ]
