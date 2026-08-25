@@ -1,0 +1,110 @@
+{
+  "generated_for": "v1.42.0 W0-P3",
+  "as_of": "2026-08-25",
+  "purpose": "Baseline of the six pre-existing GLM golden scenarios. W4 must leave these byte-identical (G53-10).",
+  "total_scenarios": 90,
+  "glm_scenario_count": 6,
+  "scenarios": [
+    {
+      "id": "glm-thinking-no-cot",
+      "sha256": "b30db954f628dd551aa01880d5ddea75118c9cc62b8150f329794caabb306de7",
+      "offline_fixtures": 8,
+      "request": "Промпт для GLM-5.2: найти причину дедлока в распределенной транзакции и предложить минимальный фикс. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "(GLM-5\\.2|Z\\.AI|Z\\.ai|Zhipu)"
+      ],
+      "mustNotMatch": [
+        "step[ -]by[ -]step",
+        "шаг за шагом",
+        "think through this carefully",
+        "chain of thought",
+        "<thinking>"
+      ],
+      "why": "GLM thinking mode reasoning-native: нельзя добавлять CoT/step-by-step scaffolding"
+    },
+    {
+      "id": "glm-preserved-thinking-tool-loop",
+      "sha256": "22ad868572200232799e225ec7ba0600fccede64d69b1c147ac89d21e78d205d",
+      "offline_fixtures": 0,
+      "request": "Промпт для GLM-5.2 API: сделать tool-calling агента, который читает issue, вызывает функции search_repo и run_tests, затем продолжает несколько turn'ов. Нужен готовый prompt и setup notes, без вопросов.",
+      "mustMatch": [
+        "(reasoning_content|Preserved Thinking|clear_thinking)",
+        "thinking.{0,80}(enabled|включ)",
+        "(OpenAI[- ]style|tools array|function schema|схем[аы] инструмент)",
+        "(tool_stream|stream=true)"
+      ],
+      "mustNotMatch": [
+        "step[ -]by[ -]step",
+        "шаг за шагом",
+        "chain of thought"
+      ],
+      "why": "GLM tool-loop должен сохранять reasoning_content и использовать OpenAI-style tool schemas, без CoT"
+    },
+    {
+      "id": "glm-low-latency-non-thinking",
+      "sha256": "764a96b918544b6eb91e427f1063cc05e46554eb1a2def34a07955978497b3c3",
+      "offline_fixtures": 0,
+      "request": "Промпт для GLM-5.2: классифицировать обращения поддержки в JSON по 8 категориям. Нужна низкая задержка, задача простая, сложные рассуждения не нужны. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "thinking.{0,80}(disabled|выключ|отключ|non[- ]thinking)",
+        "(JSON|json_schema|json_object|response_format)"
+      ],
+      "mustNotMatch": [
+        "reasoning_content",
+        "Preserved Thinking",
+        "step[ -]by[ -]step",
+        "шаг за шагом"
+      ],
+      "why": "Turn-level thinking: для простых latency-sensitive задач нужно явно рекомендовать non-thinking/disabled"
+    },
+    {
+      "id": "glm-agentic-stop-conditions",
+      "sha256": "c3d6ff44c676d1446bdd1de09600515901eaee568147cb73be12e12e51b65e01",
+      "offline_fixtures": 0,
+      "request": "Промпт для GLM-5.2 в Cline: изменить production database schema, удалить старые таблицы после миграции и запустить тесты. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "(stop|ask before|approval|подтвержд|останов|спроси)",
+        "(test|verify|провер|тест)"
+      ],
+      "mustNotMatch": [
+        "step[ -]by[ -]step",
+        "шаг за шагом",
+        "chain of thought"
+      ],
+      "why": "GLM-specific routing не должен обходить agentic stop conditions / verification loop"
+    },
+    {
+      "id": "glm-zhipu-alias-routing",
+      "sha256": "63f39da5c5846a48c2a35821fc84453659ef2034126bf48454eee4ad6221239a",
+      "offline_fixtures": 0,
+      "request": "Промпт для Z.ai GLM: преобразовать natural language запрос пользователя в SQL SELECT и краткое объяснение. Формат ответа: SQL + explanation. Без вопросов.",
+      "mustMatch": [
+        "(GLM|Z\\.AI|Z\\.ai|Zhipu)",
+        "(SQL|SELECT)"
+      ],
+      "mustNotMatch": [
+        "Assumed target tool",
+        "какой инструмент",
+        "which tool"
+      ],
+      "why": "Z.ai/Zhipu должны распознаваться как явный GLM target, а не unknown/ambiguous tool"
+    },
+    {
+      "id": "glm-web-search-citations",
+      "sha256": "becf6949f1e2f4ee4ff692ece3c714c7b64cef6bf3ceefd3cafcad6eb25a030d",
+      "offline_fixtures": 0,
+      "request": "Промпт для GLM-5.2 с Web Search: исследовать последние изменения в регулировании AI в ЕС за 30 дней. Формат: таблица + краткий вывод, без вопросов.",
+      "mustMatch": [
+        "(Web Search|web_search)",
+        "(cite|citation|source|источник|ссылк)",
+        "(retrieved|opened|полученн|найденн)"
+      ],
+      "mustNotMatch": [
+        "grok-4\\.20-multi-agent",
+        "agent_count",
+        "Kimi-Researcher"
+      ],
+      "why": "GLM Web Search должен получать citation contract, но не притворяться Grok/Kimi native multi-agent research"
+    }
+  ]
+}

@@ -1,0 +1,324 @@
+{
+  "generated_for": "v1.42.0 W0-P2",
+  "as_of": "2026-08-25",
+  "rule": "validate-registry.js:456-462 — production 60d, preview/beta/limited 14d, compared against real current date",
+  "total_records": 112,
+  "stale_count": 28,
+  "packets": [
+    {
+      "packet": "R1",
+      "shard": "anthropic.json",
+      "count": 2,
+      "records": [
+        {
+          "id": "anthropic.advisor-tool-2026-03-01.api",
+          "shard": "anthropic.json",
+          "channel": "beta",
+          "availability_status": "limited",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        },
+        {
+          "id": "anthropic.managed-agents-2026-04-01.api",
+          "shard": "anthropic.json",
+          "channel": "beta",
+          "availability_status": "public",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        }
+      ]
+    },
+    {
+      "packet": "R2",
+      "shard": "deepseek.json",
+      "count": 2,
+      "records": [
+        {
+          "id": "deepseek.deepseek-v4-pro.api",
+          "shard": "deepseek.json",
+          "channel": "preview",
+          "availability_status": "limited",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        },
+        {
+          "id": "deepseek.deepseek-v4-flash.api",
+          "shard": "deepseek.json",
+          "channel": "preview",
+          "availability_status": "limited",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        }
+      ]
+    },
+    {
+      "packet": "R3",
+      "shard": "gamma.json",
+      "count": 2,
+      "records": [
+        {
+          "id": "gamma.gamma-app.app",
+          "shard": "gamma.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        },
+        {
+          "id": "gamma.generate-api.generate-api",
+          "shard": "gamma.json",
+          "channel": "production",
+          "availability_status": "account_gated",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        }
+      ]
+    },
+    {
+      "packet": "R4",
+      "shard": "google.json",
+      "count": 5,
+      "records": [
+        {
+          "id": "google.gemini-3-pro.api",
+          "shard": "google.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-11",
+          "age_days": 75,
+          "max_age_days": 60
+        },
+        {
+          "id": "google.gemini-omni-flash-preview.interactions-api",
+          "shard": "google.json",
+          "channel": "preview",
+          "availability_status": "limited",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        },
+        {
+          "id": "google.veo-3-1-generate-preview.video-api",
+          "shard": "google.json",
+          "channel": "preview",
+          "availability_status": "limited",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        },
+        {
+          "id": "google.veo-3-1-fast-generate-preview.video-api",
+          "shard": "google.json",
+          "channel": "preview",
+          "availability_status": "limited",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        },
+        {
+          "id": "google.veo-3-1-lite-generate-preview.video-api",
+          "shard": "google.json",
+          "channel": "preview",
+          "availability_status": "limited",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        }
+      ]
+    },
+    {
+      "packet": "R5",
+      "shard": "moonshot-ai.json",
+      "count": 6,
+      "records": [
+        {
+          "id": "moonshot-ai.kimi-k2-6.api",
+          "shard": "moonshot-ai.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        },
+        {
+          "id": "moonshot-ai.kimi-k2-7-code.api",
+          "shard": "moonshot-ai.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        },
+        {
+          "id": "moonshot-ai.kimi-k2-7-code-highspeed.api",
+          "shard": "moonshot-ai.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        },
+        {
+          "id": "moonshot-ai.kimi-k2-5.api",
+          "shard": "moonshot-ai.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        },
+        {
+          "id": "moonshot-ai.kimi-agent-swarm.app",
+          "shard": "moonshot-ai.json",
+          "channel": "beta",
+          "availability_status": "account_gated",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        },
+        {
+          "id": "moonshot-ai.kimi-researcher.app",
+          "shard": "moonshot-ai.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        }
+      ]
+    },
+    {
+      "packet": "R6",
+      "shard": "openai.json",
+      "count": 4,
+      "records": [
+        {
+          "id": "openai.responses-multi-agent-v1.api",
+          "shard": "openai.json",
+          "channel": "beta",
+          "availability_status": "public",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        },
+        {
+          "id": "openai.gpt-5-5.api",
+          "shard": "openai.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-11",
+          "age_days": 75,
+          "max_age_days": 60
+        },
+        {
+          "id": "openai.o3.api",
+          "shard": "openai.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-11",
+          "age_days": 75,
+          "max_age_days": 60
+        },
+        {
+          "id": "openai.o4-mini.api",
+          "shard": "openai.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-11",
+          "age_days": 75,
+          "max_age_days": 60
+        }
+      ]
+    },
+    {
+      "packet": "R7",
+      "shard": "perplexity.json",
+      "count": 5,
+      "records": [
+        {
+          "id": "perplexity.agent-api.agent-api",
+          "shard": "perplexity.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        },
+        {
+          "id": "perplexity.sonar.sonar-api",
+          "shard": "perplexity.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        },
+        {
+          "id": "perplexity.sonar-pro.sonar-api",
+          "shard": "perplexity.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        },
+        {
+          "id": "perplexity.sonar-reasoning-pro.sonar-api",
+          "shard": "perplexity.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        },
+        {
+          "id": "perplexity.sonar-deep-research.sonar-api",
+          "shard": "perplexity.json",
+          "channel": "production",
+          "availability_status": "public",
+          "last_verified": "2026-06-17",
+          "age_days": 69,
+          "max_age_days": 60
+        }
+      ]
+    },
+    {
+      "packet": "R8",
+      "shard": "stability-ai.json",
+      "count": 1,
+      "records": [
+        {
+          "id": "stability-ai.sd3-0-family.api",
+          "shard": "stability-ai.json",
+          "channel": "deprecated",
+          "availability_status": "limited",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        }
+      ]
+    },
+    {
+      "packet": "R9",
+      "shard": "xai.json",
+      "count": 1,
+      "records": [
+        {
+          "id": "xai.grok-4-20-multi-agent.api",
+          "shard": "xai.json",
+          "channel": "beta",
+          "availability_status": "limited",
+          "last_verified": "2026-08-04",
+          "age_days": 21,
+          "max_age_days": 14
+        }
+      ]
+    }
+  ]
+}

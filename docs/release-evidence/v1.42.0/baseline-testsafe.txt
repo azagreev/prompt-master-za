@@ -1,0 +1,98 @@
+OK: 17/17 safe-gate self-tests passed
+OK: 56/56 registry validation tests passed
+OK: 50/50 pattern registry tests passed
+OK: 6/6 pattern routing tests passed
+OK: 4/4 pattern package tests passed
+OK: 9/9 runtime inventory tests passed
+OK: 41/41 provenance tests passed
+OK: 11/11 portable verification contracts passed
+OK: 10/10 source contract tests passed
+OK: 25/25 hook fixtures passed
+OK Codex layout: runtime_files=44 adversarial=9/9
+OK: 6/6 Codex hook tests passed
+{
+  "ok": true,
+  "baseline_profiles": 9,
+  "mutations": 8,
+  "envelope_baseline": 10,
+  "envelope_mutations": 9
+}
+{
+  "ok": true,
+  "errors": [],
+  "summary": {
+    "acceptance_ids_mapped": 27,
+    "assertions": 32,
+    "cases": 8,
+    "fixtures": 21,
+    "orphans": 0
+  }
+}
+{
+  "ok": true,
+  "baseline_cases": 8,
+  "mutations": 13
+}
+Checking version consistency...
+  version = 1.41.0
+Checking SKILL.md frontmatter fields...
+Checking pattern registry and count consistency...
+  patterns = 66 indexed, 65 active, 1 tombstone(s)
+Checking CRLF line endings in tracked *.md and *.ps1...
+Checking SKILL.md body line count...
+  SKILL.md body = 244 lines (budget: 250)
+Checking CHANGELOG footer link...
+Checking templates.md ToC sync...
+Checking Template / pattern cross-references...
+Checking canonical registry and routing graph...
+Checking tracked runtime inventory...
+  files=44
+Checking registry-only volatile facts...
+Checking knob-tool enumerations...
+Checking Routing Index tie-breaks...
+Checking split profile contracts...
+Checking GLM / Z.AI coverage...
+Checking agentic runtime safety...
+Checking candidate / variant set policy...
+Checking public docs claim hygiene...
+Checking live Claude runner exclusion from safe gates...
+Checking Advisor / Managed Agents registry and profiles...
+Checking golden scenario coverage...
+Checking source contract test wiring...
+
+
+Results: 28 error(s), 0 warning(s)
+Errors:
+  ERROR: registry: facts/anthropic.json.records[9]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/anthropic.json.records[10]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/deepseek.json.records[0]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/deepseek.json.records[1]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/gamma.json.records[0]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/gamma.json.records[1]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/google.json.records[0]: stale for routing (75 days; maximum 60)
+  ERROR: registry: facts/google.json.records[5]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/google.json.records[6]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/google.json.records[7]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/google.json.records[8]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/moonshot-ai.json.records[0]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/moonshot-ai.json.records[1]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/moonshot-ai.json.records[2]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/moonshot-ai.json.records[3]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/moonshot-ai.json.records[7]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/moonshot-ai.json.records[8]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/openai.json.records[9]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/openai.json.records[10]: stale for routing (75 days; maximum 60)
+  ERROR: registry: facts/openai.json.records[11]: stale for routing (75 days; maximum 60)
+  ERROR: registry: facts/openai.json.records[12]: stale for routing (75 days; maximum 60)
+  ERROR: registry: facts/perplexity.json.records[0]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/perplexity.json.records[1]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/perplexity.json.records[2]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/perplexity.json.records[3]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/perplexity.json.records[4]: stale for routing (69 days; maximum 60)
+  ERROR: registry: facts/stability-ai.json.records[4]: stale for routing (21 days; maximum 14)
+  ERROR: registry: facts/xai.json.records[1]: stale for routing (21 days; maximum 14)
+FAILED
+FAIL (exit 1): node scripts/lint.js
+OK: 116/116 offline golden fixtures passed
+OK: 17/17 run-golden safety tests passed
+SUMMARY expected=19 executed=19 passed=18 failed=1 skipped=0
