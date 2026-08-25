@@ -12,7 +12,7 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "no_visible_reasoning"],
+      "prompting_constraints": ["no_cot"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
         { "key": "max_output_tokens", "value": 65536 },
@@ -34,7 +34,7 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "no_visible_reasoning"],
+      "prompting_constraints": ["no_cot"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
         { "key": "max_output_tokens", "value": 65536 },
@@ -54,7 +54,7 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "no_visible_reasoning"],
+      "prompting_constraints": ["no_cot"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
         { "key": "max_output_tokens", "value": 65536 },
@@ -74,7 +74,7 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy", "multimodal", "structured_output"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "no_visible_reasoning"],
+      "prompting_constraints": ["no_cot"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
         { "key": "max_output_tokens", "value": 65536 },
@@ -90,11 +90,11 @@
       "vendor": "google",
       "model_id": "gemini-3.1-flash-lite",
       "surface": "api",
-      "channel": "production",
-      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": "2027-05-07" },
-      "recommended_for": ["general", "fast", "economy", "multimodal", "structured_output"],
+      "channel": "deprecated",
+      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2027-05-07" },
+      "recommended_for": ["general", "fast", "economy", "multimodal", "structured_output", "legacy_compatibility"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "no_visible_reasoning"],
+      "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
         { "key": "max_output_tokens", "value": 65536 },
@@ -117,7 +117,7 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "multimodal", "long_context", "structured_output"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "no_visible_reasoning", "preview_reverify"],
+      "prompting_constraints": ["no_cot", "preview_reverify"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
         { "key": "max_output_tokens", "value": 65536 },
@@ -209,7 +209,7 @@
       "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [],
-      "last_verified": "2026-07-01",
+      "last_verified": "2026-08-25",
       "source": [
         { "url": "https://ai.google.dev/gemini-api/docs/image-generation", "kind": "official_docs", "supports": ["model_id", "channel", "prompting_constraints"] },
         { "url": "https://ai.google.dev/gemini-api/docs/deprecations", "kind": "official_docs", "supports": ["availability"] }

@@ -10,14 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Registry-correction release: every change is to the canonical facts registry, its
 provenance, or the tests that guard it.
 
-**Generated prompts do change for five aliases.** `google`, `gemini` and
+**Generated prompts change for seven aliases.** `google`, `gemini` and
 `antigravity` now resolve to `gemini-3.7-flash` instead of a record whose model
 404s, and `kimi`/`moonshot` to `kimi-k3` instead of `kimi-k2.6`. Because the skill
 injects the selected record's `prompting_constraints` and claims into the prompt,
 setup notes and constraint wording for those five differ from v1.41.0. Gemini
-prompts change most: the records now carry `no_cot`/`no_visible_reasoning`, so the
+prompts change most: the records now carry `no_cot`, so the
 skill no longer tells a model that "reasons internally before responding" to think
-step by step.
+step by step. `gamma` and `perplexity` change too: the Gamma app record lost four
+claims it could not source, so its setup notes now fail closed to `[unverified]`
+rather than stating unverified UI labels, and the Perplexity preset list gained its
+sixth tier.
 
 ### Fixed
 
@@ -63,7 +66,7 @@ step by step.
   the claim now describes the divergence citing both pages, so the skill surfaces a
   caveat instead of enforcing either reading.
 - **Regression assertions** for every correction above, each proved to fail when its
-  property is violated (5/5 mutations caught). Registry tests 56 → 57.
+  property is violated. Registry tests 56 → 57; see the mutation count below.
 
 ### Changed
 
@@ -91,8 +94,11 @@ before being acted on:
   The restoration attached them to `llms-full.txt`, which contains no "Paste in
   text", no "Concise" and no card-break delimiter. Neither cited page evidences
   them, so they are removed — the same rule this release applied elsewhere.
-- **`platforms_supported` on Managed Agents** was trimmed rather than removed
-  although neither cited page states it. Removed, for the same reason.
+- **`platforms_supported` on Managed Agents was restored, not removed.** The sweep
+  trimmed it to `["Claude API"]` and the first review round deleted it, both times
+  because a text extraction reported the fact as unsourced. The overview page states
+  it in a callout — "Claude Managed Agents is also available on Claude Platform on
+  AWS" — so the original value was right all along. Restored and pinned by a test.
 - **Perplexity presets listed five tiers**; the cited page documents six. Added
   `wide-research`.
 - **Two records carried `sunset_on: null` against an announced shutdown date** —
@@ -111,16 +117,21 @@ announced shutdown.
 
 ### Notes
 
-- Two errors were made and are recorded rather than quietly corrected: a false finding
-  against `veo-3.1-fast` (the registry was right; a truncated dump was misread), and the
-  premature deletion of six Gamma claims that `developers.gamma.app/llms-full.txt` turned
-  out to document. Both are written up in `docs/sources.md`.
+- Four errors were made during this release and are recorded rather than quietly
+  corrected. A false finding against `veo-3.1-fast` (the registry was right; a truncated
+  dump was misread). The premature deletion of six Gamma claims — the two API-surface
+  ones `llms-full.txt` does document and were rightly restored, the four app-surface ones
+  it does not, which were restored in error and are now removed. The deletion of a
+  correct `platforms_supported` value on a false reading of its source. And two rounds
+  of assertions that could not fail on the defects they were named for. All four share
+  one cause — trusting a derived view (a truncated dump, a stripped-text extraction, a
+  green test) instead of the artefact — and all four are written up in `docs/sources.md`.
 - Known-weak metadata, flagged but unchanged: `availability.regions`,
   `availability.status` and several `recommended_for` tags have no textual basis on
   pages that carry no "Best for" row. This is a convention across all 119 records rather
   than something this release introduced.
 - Gate: `lint` 0 errors / 1 warning (the missing `v1.42.0` tag, created at release
-  time); `test-safe --strict` 19/19; 14/14 assertion mutations caught.
+  time); `test-safe --strict` 19/19; 18/18 assertion mutations caught.
 
 ## [1.41.0] - 2026-08-05
 

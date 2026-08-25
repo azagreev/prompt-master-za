@@ -398,21 +398,66 @@ try {
       !(selected.prompting_constraints || []).includes('deprecated_do_not_default'),
       `${route.alias}: default ${selected.id} carries deprecated_do_not_default`,
     );
+    // Real today, like validate-registry's staleness rule — a literal date here
+    // ages into a guard that can never fire.
+    const today = new Date().toISOString().slice(0, 10);
     const sunset = selected.availability.sunset_on;
-    assert(!sunset || sunset > '2026-08-25', `${route.alias}: default ${selected.id} has already reached its sunset date ${sunset}`);
+    assert(!sunset || sunset > today, `${route.alias}: default ${selected.id} reaches its sunset date ${sunset} on or before today`);
   }
 
   // Then the identity pins. The generic loop above still passes if a default
   // silently reverts to an older-but-healthy record, which is exactly what the
   // "flagship" rows in traceability.md claim to prevent.
-  const FLAGSHIP_DEFAULTS = {
-    google: 'google.gemini-3-7-flash.api',
-    gemini: 'google.gemini-3-7-flash.api',
-    antigravity: 'google.gemini-3-7-flash.api',
-    kimi: 'moonshot-ai.kimi-k3.api',
-    moonshot: 'moonshot-ai.kimi-k3.api',
+  // Pin EVERY default, not just the two flagships. The argument for pinning the
+  // flagships — "the generic contract still passes if a default reverts to an
+  // older-but-healthy record" — applies verbatim to the other 33. Changing a
+  // default is a deliberate act and should require editing this map.
+  const PINNED_DEFAULTS = {
+    'anthropic': 'anthropic.claude-opus-5.api',
+    'antigravity': 'google.gemini-3-7-flash.api',
+    'bigmodel': 'zai-bigmodel.glm-5-2.api',
+    'chatgpt': 'openai.gpt-5-6-sol.app',
+    'chatgpt work': 'openai.gpt-5-6-sol.app',
+    'claude': 'anthropic.claude-opus-5.api',
+    'claude code': 'anthropic.claude-opus-5.api',
+    'claude opus 5': 'anthropic.claude-opus-5.api',
+    'claude-code': 'anthropic.claude-opus-5.api',
+    'claude-opus-5': 'anthropic.claude-opus-5.api',
+    'codex': 'openai.gpt-5-6-sol.codex',
+    'gamma': 'gamma.gamma-app.app',
+    'gemini': 'google.gemini-3-7-flash.api',
+    'glm': 'zai-bigmodel.glm-5-2.api',
+    'google': 'google.gemini-3-7-flash.api',
+    'gpt-image': 'openai.gpt-image-2.images-api',
+    'grok': 'xai.grok-4-5.api',
+    'kimi': 'moonshot-ai.kimi-k3.api',
+    'lightricks': 'lightricks.ltx-2-3-22b-dev.open-weights',
+    'ltx': 'lightricks.ltx-2-3-22b-dev.open-weights',
+    'moonshot': 'moonshot-ai.kimi-k3.api',
+    'nano banana': 'google.gemini-3-1-flash-image.images-api',
+    'openai-api': 'openai.gpt-5-6-sol.api',
+    'openai-multi-agent': 'openai.gpt-5-6-sol.api',
+    'openai-reasoning': 'openai.gpt-5-6-sol.api',
+    'opus': 'anthropic.claude-opus-5.api',
+    'opus 5': 'anthropic.claude-opus-5.api',
+    'perplexity': 'perplexity.agent-api.agent-api',
+    'responses-multi-agent': 'openai.gpt-5-6-sol.api',
+    'runway': 'runway.gen4-5.video-api',
+    'sonar': 'perplexity.sonar.sonar-api',
+    'stability ai': 'stability-ai.sd3-5-large.api',
+    'stable diffusion': 'stability-ai.sd3-5-large.api',
+    'veo': 'google.veo-3-1-generate-001.video-api',
+    'xai': 'xai.grok-4-5.api',
+    'z.ai': 'zai-bigmodel.glm-5-2.api',
+    'zai': 'zai-bigmodel.glm-5-2.api',
+    'zhipu': 'zai-bigmodel.glm-5-2.api',
   };
-  for (const [alias, expected] of Object.entries(FLAGSHIP_DEFAULTS)) {
+  const liveDefaults = actualIndex.routing.filter((r) => r.default_record_id);
+  assert(
+    liveDefaults.length === Object.keys(PINNED_DEFAULTS).length,
+    `the registry has ${liveDefaults.length} routing defaults but ${Object.keys(PINNED_DEFAULTS).length} are pinned; add or remove the pin deliberately`,
+  );
+  for (const [alias, expected] of Object.entries(PINNED_DEFAULTS)) {
     assert(actualRecords.get(expected), `${expected} must exist in the registry`);
     assert(
       routes.get(alias)?.default_record_id === expected,
@@ -490,13 +535,28 @@ try {
   // Every Gamma claim must be covered by a source that documents it. The app
   // record lost its claims because neither cited page evidenced them; if claims
   // come back, they come back with a source.
-  for (const id of ['gamma.gamma-app.app', 'gamma.generate-api.generate-api']) {
-    const record = actualRecords.get(id);
+  // Every record, both directions: no claim without a supporting source, and no
+  // supports entry pointing at a claim that no longer exists. The second half is
+  // what catches a retraction that removed the claim but left the citation.
+  for (const record of actualRecords.values()) {
     const supported = new Set((record.source || []).flatMap((s) => s.supports));
-    for (const claim of record.claims || []) {
-      assert(supported.has(`claims.${claim.key}`), `${id}: claim ${claim.key} has no source that supports it`);
+    const claimKeys = new Set((record.claims || []).map((c) => c.key));
+    for (const key of claimKeys) {
+      assert(supported.has(`claims.${key}`), `${record.id}: claim ${key} has no source that supports it`);
+    }
+    for (const entry of supported) {
+      if (!entry.startsWith('claims.')) continue;
+      assert(claimKeys.has(entry.slice('claims.'.length)), `${record.id}: source supports ${entry}, but no such claim exists`);
     }
   }
+
+  // Managed Agents: the overview page states AWS support in a callout. The sweep
+  // trimmed this claim and review round 1 deleted it, both on a false reading of
+  // the page. Pin it so the third attempt is not silent.
+  const cma = actualRecords.get('anthropic.managed-agents-2026-04-01.api');
+  const platforms = (cma?.claims || []).find((c) => c.key === 'platforms_supported');
+  assert(platforms, 'managed-agents must keep platforms_supported; the overview page states it');
+  assert(platforms.value.includes('Claude Platform on AWS'), 'managed-agents runs on Claude Platform on AWS per its own overview page');
 
   // kimi-k3: the flagship was missing entirely. Pin the fields a prompt depends on.
   const k3 = actualRecords.get('moonshot-ai.kimi-k3.api');
@@ -514,7 +574,13 @@ try {
   const SUPPRESS = ['no_cot', 'adaptive_thinking', 'outcome_first', 'no_visible_reasoning'];
   for (const record of actualRecords.values()) {
     const keys = new Set((record.claims || []).map((c) => c.key));
-    if (!keys.has('effort_levels') && !keys.has('reasoning_effort_values')) continue;
+    const thinking = (record.claims || []).find((c) => c.key === 'thinking_mode');
+    // thinking_mode alone is not enough: alibaba.qwen2-5-family states
+    // "non-thinking instruct variants", and for a genuinely non-thinking model
+    // CoT scaffolding is the correct output.
+    const thinks = thinking && !/non-thinking|no thinking|not a thinking/i.test(String(thinking.value));
+    const budgetKnob = keys.has('effort_levels') || keys.has('reasoning_effort_values');
+    if (!budgetKnob && !thinks) continue;
     if (record.channel === 'retired') continue;
     assert(
       (record.prompting_constraints || []).some((tag) => SUPPRESS.includes(tag)),

@@ -8,9 +8,13 @@
 // instead of the record identity they were named for.
 //
 // Each mutation is applied to a copy of the file, the suite is run, the file is
-// restored, and the run MUST have failed with the expected message. Read-only
-// with respect to the committed tree: every file is written back verbatim in a
-// finally block, including on crash or Ctrl-C.
+// restored, and the run MUST have failed with the expected message.
+//
+// Restoration is guarded three ways, because a `finally` block alone is not
+// enough: Node does not unwind `finally` when the process is killed by a
+// default-handled signal, and a review run that hit a CI timeout mid-mutation
+// left a corrupted registry in the working tree. SIGINT/SIGTERM/SIGHUP and
+// uncaught exceptions now restore before exiting.
 //
 //   node scripts/w1-harness/v142-prove-assertions-bite.js
 
@@ -20,6 +24,30 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const FACTS = 'plugins/prompt-master/skills/prompt-master/references/facts';
+
+// Files currently holding a mutation, mapped to their original bytes.
+const dirty = new Map();
+function restoreAll() {
+  for (const [file, original] of dirty) {
+    try {
+      fs.writeFileSync(file, original);
+    } catch { /* best effort — we are already on the way out */ }
+  }
+  dirty.clear();
+}
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
+  process.on(signal, () => {
+    restoreAll();
+    console.error(`\n${signal} received — working tree restored, no mutation left behind`);
+    process.exit(130);
+  });
+}
+process.on('uncaughtException', (error) => {
+  restoreAll();
+  console.error(`\nuncaught: ${error && error.stack} — working tree restored`);
+  process.exit(1);
+});
+process.on('exit', restoreAll);
 
 const MUTATIONS = [
   // ── the original five, from the correction sweep ──────────────────────────
@@ -72,11 +100,50 @@ const MUTATIONS = [
     // the generic shut-down guard, so it would not prove the identity pin. Only
     // a public production api record isolates the pin — and that is exactly the
     // regression the reviews found the old assertion could not see.
-    name: 'gemini default silently reverts to another healthy record',
+    name: 'gemini defaults silently revert to another healthy record',
     file: `${FACTS}/index.json`,
     find: '"default_record_id": "google.gemini-3-7-flash.api"',
     replace: '"default_record_id": "google.gemini-3-5-flash.api"',
+    all: true, // all three aliases, not just whichever appears first
     expect: 'must default to google.gemini-3-7-flash.api',
+  },
+  {
+    // Not a flagship: proves the pin covers all 38 defaults, not just the two
+    // families this release happened to touch.
+    name: 'a non-flagship default reverts (glm)',
+    file: `${FACTS}/index.json`,
+    find: '"default_record_id": "zai-bigmodel.glm-5-2.api"',
+    // glm-5.1 is production/public, so the generic contract stays silent and only
+    // the identity pin can object — which is the point of the mutation.
+    replace: '"default_record_id": "zai-bigmodel.glm-5-1.api"',
+    all: true,
+    expect: 'must default to zai-bigmodel.glm-5-2.api',
+  },
+  {
+    // The claim the sweep trimmed and round 1 deleted, both times on a misreading
+    // of the page that states it.
+    name: 'managed-agents loses the AWS platform again',
+    file: `${FACTS}/anthropic.json`,
+    find: '{ "key": "platforms_supported", "value": ["Claude API", "Claude Platform on AWS"] }\n      ],',
+    replace: '{ "key": "platforms_supported", "value": ["Claude API"] }\n      ],',
+    expect: 'runs on Claude Platform on AWS',
+  },
+  {
+    // A reasoning-native record with no budget-knob claim: invisible to the
+    // generic invariant until it was widened to cover thinking_mode.
+    name: 'a thinking-mode record without a budget knob loses no_cot (kimi-k2.6)',
+    file: `${FACTS}/moonshot-ai.json`,
+    find: '"prompting_constraints": ["no_cot", "thinking_required", "temperature_fixed", "preserve_reasoning_content"],',
+    replace: '"prompting_constraints": ["thinking_required", "temperature_fixed", "preserve_reasoning_content"],',
+    expect: 'carries no CoT-suppressing tag',
+  },
+  {
+    // A retraction that removes the claim but leaves the citation behind.
+    name: 'a source keeps supporting a claim that no longer exists',
+    file: `${FACTS}/perplexity.json`,
+    find: '{ "key": "presets", "value": ["fast", "low", "medium", "high", "xhigh", "wide-research"] },',
+    replace: '',
+    expect: 'but no such claim exists',
   },
   {
     name: 'kimi default reverts to the superseded k2.6',
@@ -119,7 +186,7 @@ const MUTATIONS = [
     // is the whole reason that pin exists.
     name: 'a Gemini record with no effort_levels loses its CoT-suppressing tags',
     file: `${FACTS}/google.json`,
-    find: '"model_id": "gemini-3.6-flash",\n      "surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot", "no_visible_reasoning"],',
+    find: '"model_id": "gemini-3.6-flash",\n      "surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot"],',
     replace: '"model_id": "gemini-3.6-flash",\n      "surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": [],',
     expect: 'must suppress CoT scaffolding',
   },
@@ -146,31 +213,41 @@ for (const mutation of MUTATIONS) {
   }
 
   let output = '';
-  let failed = false;
   try {
-    fs.writeFileSync(target, original.slice(0, at) + mutation.replace + original.slice(at + mutation.find.length));
+    dirty.set(target, original);
+    const mutated = mutation.all
+      ? original.split(mutation.find).join(mutation.replace)
+      : original.slice(0, at) + mutation.replace + original.slice(at + mutation.find.length);
+    fs.writeFileSync(target, mutated);
     try {
       output = execFileSync(process.execPath, ['scripts/test-registry.js'], {
         cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
       });
     } catch (error) {
       output = `${error.stdout || ''}${error.stderr || ''}`;
-      failed = true;
     }
-    if (!failed) failed = /FAIL v142-registry-corrections/.test(output);
   } finally {
     // Restore before anything else can observe the mutated tree.
     fs.writeFileSync(target, original);
+    dirty.delete(target);
   }
 
-  const matched = output.includes(mutation.expect);
-  const verdict = failed && matched ? 'BITES' : 'DID NOT BITE';
+  // The verdict must come from the block under test, not from "something,
+  // somewhere, went red". A mutation that trips an unrelated validator is not
+  // evidence that THIS assertion works.
+  const blockFailure = output
+    .split('\n')
+    .find((line) => line.startsWith('FAIL v142-registry-corrections:'));
+  const matched = Boolean(blockFailure) && blockFailure.includes(mutation.expect);
+  const verdict = matched ? 'BITES' : 'DID NOT BITE';
   if (verdict === 'BITES') bit += 1;
   console.log(`${verdict.padEnd(13)} ${mutation.name}`);
   if (verdict !== 'BITES') {
     const fails = output.split('\n').filter((l) => /FAIL/.test(l)).join(' | ');
-    console.log(`    expected text: ${mutation.expect}`);
-    console.log(`    got: ${fails || '(no FAIL line — the suite passed with the defect in place)'}`);
+    console.log(`    expected in the v142 block: ${mutation.expect}`);
+    console.log(`    got: ${blockFailure || '(the v142 block did not fail — the defect went unnoticed)'}`);
+    const elsewhere = output.split('\n').filter((l) => /^FAIL/.test(l) && l !== blockFailure);
+    if (elsewhere.length) console.log(`    (other checks that did fire: ${elsewhere.join(' | ')})`);
   }
 }
 

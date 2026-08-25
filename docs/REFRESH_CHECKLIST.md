@@ -20,10 +20,14 @@
    настройками → добавь в него (все вхождения ловит линт). **Списка no-CoT-моделей в
    SKILL.md нет и заводить его нельзя**: ядро прямо говорит «The registry is the only
    exact no-CoT membership source» (SKILL.md:28) и «never maintain a model list here»
-   (:206). Новая reasoning-native модель → тег `no_cot` / `no_visible_reasoning` в её
-   записи реестра, с источником. Так сделан `kimi-k3` в v1.42.0.
+   (:208). Новая reasoning-native модель → тег `no_cot` в её записи реестра, **с
+   источником на каждый тег отдельно**: `no_visible_reasoning` — это отдельное
+   утверждение («не проси показывать рассуждение»), и страница, доказывающая
+   reasoning-native природу модели, его сама по себе не доказывает. Так сделаны
+   `kimi-k3` и записи Gemini в v1.42.0.
 5. **`references/templates.md`** — тело шаблона И строка в Table of Contents (ToC линтуется);
-   Template E повторяет no-CoT список — синхронизируй с каноном (линт проверяет).
+   Template E повторяет no-CoT список — синхронизируй его с реестром (п. 1), а не с
+   SKILL.md: канонического списка в ядре нет (п. 4). Линт проверяет совпадение.
 6. **`references/patterns/index.json` и соответствующие shards** — PM-038/048/049/051
    остаются provider-neutral и ссылаются на facts/profiles; model IDs, даты,
    lifecycle-статусы и значения параметров не копируются в normative repairs.

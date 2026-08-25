@@ -125,6 +125,36 @@ if (liveViolations !== committedViolations) {
   fail(`binding-audit violations drifted: artefact [${committedViolations}] vs live [${liveViolations}]`);
 }
 
+// Counts alone cannot see a row that moved between profiles, because it just
+// changes which bucket it lands in. Compare each row's destination by name.
+const committedProfiles = new Map();
+for (const entry of [...committed.ok_rows, ...committed.deliberate_exceptions, ...committed.violations]) {
+  committedProfiles.set(entry.row, entry.profile);
+}
+for (const row of rows) {
+  if (!committedProfiles.has(row.row)) {
+    fail(`routing row "${row.row}" is not in the committed audit; a row was added or renamed`);
+    continue;
+  }
+  if (committedProfiles.get(row.row) !== row.profile) {
+    fail(`row "${row.row}" moved profile: artefact ${committedProfiles.get(row.row)}, live ${row.profile}`);
+  }
+}
+for (const rowName of committedProfiles.keys()) {
+  if (!rows.some((r) => r.row === rowName)) fail(`routing row "${rowName}" from the committed audit has disappeared`);
+}
+
+// The artefact records the route alias only for violations and exceptions, so
+// those are the rows whose fact lookup can be compared. Everything else is
+// covered by the dangling-alias check above, and this script does NOT claim to
+// detect a row silently repointed at a different existing alias.
+for (const entry of [...committed.deliberate_exceptions, ...committed.violations]) {
+  const live = rows.find((r) => r.row === entry.row);
+  if (live && entry.route && live.route !== entry.route) {
+    fail(`row "${entry.row}" repointed: artefact route ${entry.route}, live ${live.route}`);
+  }
+}
+
 if (failures) {
   console.error(`\n${failures} binding-audit check(s) failed`);
   process.exit(1);
