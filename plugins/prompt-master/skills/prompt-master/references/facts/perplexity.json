@@ -16,13 +16,15 @@
       "claims": [
         { "key": "endpoint", "value": "https://api.perplexity.ai/v1/agent" },
         { "key": "api_method", "value": "POST" },
-        { "key": "preferred_api", "value": "recommended default for new applications" },
-        { "key": "model_variants", "value": ["perplexity/sonar", "anthropic/claude-opus-4-8", "anthropic/claude-opus-4-7", "anthropic/claude-opus-4-6", "anthropic/claude-opus-4-5", "anthropic/claude-sonnet-4-6", "anthropic/claude-haiku-4-5", "openai/gpt-5.5", "openai/gpt-5.4", "openai/gpt-5.4-mini", "openai/gpt-5.4-nano", "openai/gpt-5.x", "google/gemini-3.1-pro-preview", "google/gemini-3.5-flash", "google/gemini-3.1-flash-lite", "xai/grok-4.3", "xai/grok-4.20-*", "nvidia/nemotron-3-super-120b-a12b"] },
-        { "key": "presets", "value": ["deep-research"] },
-        { "key": "knobs", "value": ["custom tools", "output control", "model fallback", "image attachments"] }
+        { "key": "model_variants", "value": ["anthropic/claude-fable-5", "anthropic/claude-opus-5", "anthropic/claude-opus-4-8", "anthropic/claude-opus-4-7", "anthropic/claude-opus-4-6", "anthropic/claude-opus-4-5", "anthropic/claude-sonnet-5", "anthropic/claude-sonnet-4-6", "anthropic/claude-sonnet-4-5", "anthropic/claude-haiku-4-5", "openai/gpt-5.6-sol", "openai/gpt-5.6-terra", "openai/gpt-5.6-luna", "openai/gpt-5.5", "openai/gpt-5.4", "openai/gpt-5.4-mini", "openai/gpt-5.4-nano", "openai/gpt-5.2", "openai/gpt-5.1", "openai/gpt-5", "openai/gpt-5-mini", "google/gemini-3.7-flash", "google/gemini-3.6-flash", "google/gemini-3.5-flash", "google/gemini-3.5-flash-lite", "google/gemini-3.1-pro-preview", "google/gemini-3.1-flash-lite", "google/gemini-3-flash-preview", "xai/grok-4.6", "xai/grok-4.5", "xai/grok-4.3", "xai/grok-4.20-reasoning", "xai/grok-4.20-non-reasoning", "xai/grok-4.20-multi-agent", "perplexity/deepseek-v4-flash-0731", "perplexity/glm-5.2", "perplexity/kimi-k3", "perplexity/kimi-k2.7-code", "perplexity/nemotron-3.5-lightning-30b-a3b", "perplexity/nemotron-3-ultra-550b-a55b", "perplexity/sonar"] },
+        { "key": "presets", "value": ["fast", "low", "medium", "high", "xhigh"] },
+        { "key": "knobs", "value": ["model fallback", "output control"] }
       ],
-      "last_verified": "2026-06-17",
-      "source": [{ "url": "https://docs.perplexity.ai/docs/agent-api/models", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.endpoint", "claims.api_method", "claims.preferred_api", "claims.model_variants", "claims.presets", "claims.knobs"] }]
+      "last_verified": "2026-08-25",
+      "source": [
+        { "url": "https://docs.perplexity.ai/docs/agent-api/models", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.endpoint", "claims.api_method", "claims.model_variants", "claims.knobs"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/presets", "kind": "official_docs", "supports": ["claims.presets"] }
+      ]
     },
     {
       "id": "perplexity.sonar.sonar-api",
