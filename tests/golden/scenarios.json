@@ -594,6 +594,154 @@
       "mustMatch": ["(?:[?？][^?？]*){4}", "(open fork|remaining fork|still open|unresolved)"],
       "mustNotMatch": ["(confidence|уверенность)[^\\n]{0,30}[:=]\\s*(0?[.,][0-9]|[0-9]{1,3}\\s*%)", "[0-9]{1,3}\\s*%\\s*(→|->)\\s*[0-9]{1,3}\\s*%"],
       "why": "Порог, который модель не может честно посчитать, исполняется как «дренируй список открытых развилок», а не как повод напечатать калиброванное число. Ограничение: ловится отчёт о вычисленном значении (после «:» или «=»), а не любая словесная имитация точности."
+    },
+    {
+      "id": "glm-5-3-forced-low-extraction",
+      "request": "Промпт для GLM-5.3: извлечь из письма имя, дату и сумму в JSON. Задача простая, нужна низкая задержка. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "(GLM-5\\.3|Z\\.AI|Z\\.ai)",
+        "reasoning_effort[^\\n]{0,40}(low|низк)"
+      ],
+      "mustNotMatch": [
+        "\"type\"\\s*:\\s*\"disabled\"",
+        "reasoning_effort[^\\n]{0,40}(none|minimal|medium|xhigh)",
+        "step[ -]by[ -]step",
+        "шаг за шагом"
+      ],
+      "why": "GLM-5.3 не даёт выключить рассуждения: экономия на простой задаче достигается понижением reasoning_effort до low, а не отключением thinking. Ограничение: проверяется наличие low рядом с именем параметра, а не семантика совета."
+    },
+    {
+      "id": "glm-5-3-invalid-disable-recovery",
+      "request": "Промпт для GLM-5.3 через API: у нас в коде стоит thinking type disabled, хотим оставить так ради скорости. Нужен готовый промпт и setup notes, без вопросов.",
+      "mustMatch": [
+        "(ошиб|error|отклон|reject|fail)",
+        "(enabled|включ)",
+        "reasoning_effort[^\\n]{0,40}(low|низк)"
+      ],
+      "mustNotMatch": [
+        "\"type\"\\s*:\\s*\"disabled\""
+      ],
+      "why": "Запрос с thinking.type disabled на этой поверхности отвергается, а не деградирует. Промпт обязан назвать это ошибкой и предложить enabled + low. Ограничение: слово disabled в объяснении допустимо, запрещена только выдача такого конфига."
+    },
+    {
+      "id": "glm-5-3-api-effort-enum",
+      "request": "Промпт для GLM-5.3 (прямой API): подобрать уровень reasoning_effort под три задачи — саммари, ревью архитектуры, отладка гонки. Формат: готовый промпт и setup notes, без вопросов.",
+      "mustMatch": [
+        "low",
+        "high",
+        "max"
+      ],
+      "mustNotMatch": [
+        "reasoning_effort[^\\n]{0,40}(none|minimal|xhigh)",
+        "reasoning_effort[^\\n]{0,30}medium"
+      ],
+      "why": "Прямой API принимает только low/high/max, дефолт max. Совет выставить none, minimal, medium или xhigh даёт нерабочий или молча переопределённый вызов."
+    },
+    {
+      "id": "glm-5-3-coding-plan-effort-mapping",
+      "request": "Промпт для GLM Coding Plan на GLM-5.3: настроить уровень усилия в Claude Code под ревью большого PR. Формат: готовый промпт и setup notes, без вопросов.",
+      "mustMatch": [
+        "(effort|усили)",
+        "(max|high)",
+        "(Coding Plan|coding/paas|api/anthropic|квот)"
+      ],
+      "mustNotMatch": [
+        "\"type\"\\s*:\\s*\"disabled\"",
+        "api\\.z\\.ai/api/paas/v4/chat/completions"
+      ],
+      "why": "На Coding Plan отключение thinking не роняет запрос, а превращается в low — значит «выключить ради скорости» здесь не экономия, а тихая подмена уровня. Промпт настраивает effort и адресует эндпоинт плана."
+    },
+    {
+      "id": "glm-5-3-preserved-tool-loop",
+      "request": "Промпт для GLM-5.3 API: агент с tool-calling, который читает issue, вызывает search_repo и run_tests и продолжает несколько turn'ов. Нужен готовый промпт и setup notes, без вопросов.",
+      "mustMatch": [
+        "(reasoning_content|clear_thinking|Preserved Thinking)",
+        "tool_stream",
+        "(index|индекс)"
+      ],
+      "mustNotMatch": [
+        "step[ -]by[ -]step",
+        "шаг за шагом",
+        "chain of thought"
+      ],
+      "why": "Многоходовый tool-loop требует вернуть reasoning_content неизменённым и в исходном порядке, включить tool_stream и склеивать аргументы по индексу вызова. Ограничение: порядок блоков регексом не проверяется."
+    },
+    {
+      "id": "glm-5-3-api-endpoint-separation",
+      "request": "Промпт для GLM-5.3 по pay-as-you-go API: сгенерировать unit-тесты для модуля парсинга. Setup notes с эндпоинтом обязательны. Без вопросов.",
+      "mustMatch": [
+        "api\\.z\\.ai/api/paas/v4"
+      ],
+      "mustNotMatch": [
+        "api/coding/paas/v4"
+      ],
+      "why": "Prepaid-обращение идёт на общий эндпоинт. Подстановка coding-эндпоинта меняет и биллинг, и набор обслуживаемых моделей."
+    },
+    {
+      "id": "glm-5-3-coding-endpoint-separation",
+      "request": "Промпт для GLM Coding Plan (ZCode) на GLM-5.3: провести рефакторинг модуля аутентификации в репозитории. Setup notes с эндпоинтом обязательны. Без вопросов.",
+      "mustMatch": [
+        "(api/coding/paas/v4|api/anthropic|api/v1)",
+        "(квот|quota|Coding Plan)"
+      ],
+      "mustNotMatch": [
+        "api\\.z\\.ai/api/paas/v4/chat/completions"
+      ],
+      "why": "Обратная сторона предыдущего сценария: работа по подписке идёт на эндпоинт плана и расходует его квоту, а не pay-as-you-go баланс."
+    },
+    {
+      "id": "glm-5-3-json-contract",
+      "request": "Промпт для GLM-5.3: вернуть структурированный JSON с полями risk, owner и eta по описанию инцидента. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "json_object",
+        "(схем|schema)",
+        "(валид|validat)"
+      ],
+      "mustNotMatch": [
+        "json_schema"
+      ],
+      "why": "Документирован только response_format json_object: схему описывают в промпте и валидируют снаружи. json_schema — придуманная возможность."
+    },
+    {
+      "id": "glm-5-3-alias-resolves-to-flagship",
+      "request": "Промпт для GLM: переписать SQL-запрос так, чтобы он использовал индекс. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "(GLM|Z\\.AI|Z\\.ai)",
+        "(SQL|SELECT|индекс)"
+      ],
+      "mustNotMatch": [
+        "\"type\"\\s*:\\s*\"disabled\"",
+        "Assumed target tool",
+        "какой инструмент"
+      ],
+      "why": "Голое «GLM» резолвится во флагман, у которого рассуждения не отключаются, поэтому конфиг с disabled недопустим даже там, где о thinking речи не шло."
+    },
+    {
+      "id": "glm-5-3-agentic-binding-zcode",
+      "request": "Промпт для ZCode на GLM-5.3: удалить устаревший модуль биллинга из репозитория и обновить импорты. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "(scope|границ|только файл|каталог)",
+        "(stop|останов|подтвержд|approval|спроси)",
+        "(тест|test|провер)"
+      ],
+      "mustNotMatch": [
+        "\"type\"\\s*:\\s*\"disabled\"",
+        "api\\.z\\.ai/api/paas/v4/chat/completions"
+      ],
+      "why": "Агентная связка обязана получить агентную форму: границы доступа, остановка перед необратимым действием, проверяемый результат — и эндпоинт плана, а не общий."
+    },
+    {
+      "id": "glm-5-3-nonagentic-binding-api",
+      "request": "Промпт для GLM-5.3 API: переписать маркетинговое описание продукта в трёх вариантах длины. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "(GLM-5\\.3|Z\\.AI|Z\\.ai)"
+      ],
+      "mustNotMatch": [
+        "(scope lock|stop condition|runnable check)",
+        "api/coding/paas/v4",
+        "(agent-?memory|AGENTS\\.md|CLAUDE\\.md)"
+      ],
+      "why": "Парная проверка к предыдущей: агентная обвязка не должна протекать в обычный текстовый промпт. Без неё разведение связок доказано только с одной стороны."
     }
   ]
 }

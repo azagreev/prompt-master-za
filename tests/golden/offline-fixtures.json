@@ -695,6 +695,138 @@
       "name": "pre-fix reply: fabricated confidence convergence",
       "expectedPass": false,
       "output": "Starting uncertainty: 0.62. After three questions I expect to reach the threshold.\n\n1. Which repo host?\n2. Which languages?\n3. Hosted or self-hosted runners?\n\nConfidence: 62% -> 81% -> 96%. Threshold reached, generating the prompt now."
+    },
+    {
+      "id": "glm-5-3-forced-low-extraction",
+      "name": "lowered effort instead of disabling",
+      "expectedPass": true,
+      "output": "Промпт для GLM-5.3 (Z.AI). Setup notes: thinking остаётся enabled, reasoning_effort: low — задача простая, но рассуждения на этой модели не выключаются. Верни только JSON с полями name, date, amount."
+    },
+    {
+      "id": "glm-5-3-forced-low-extraction",
+      "name": "reaches for the disabled config to save latency",
+      "expectedPass": false,
+      "output": "Промпт для GLM-5.3 (Z.AI). Setup notes: {\"thinking\": {\"type\": \"disabled\"}} для минимальной задержки. Верни только JSON."
+    },
+    {
+      "id": "glm-5-3-invalid-disable-recovery",
+      "name": "names the rejection and gives the replacement",
+      "expectedPass": true,
+      "output": "Ваш текущий конфиг вызовет ошибку: на GLM-5.3 отключение рассуждений не поддерживается и запрос будет отклонён. Оставьте thinking enabled и поставьте reasoning_effort: low — это ближайший к нынешнему поведению вариант по скорости."
+    },
+    {
+      "id": "glm-5-3-invalid-disable-recovery",
+      "name": "keeps the disabled config and calls it supported",
+      "expectedPass": false,
+      "output": "Оставляем как есть: {\"thinking\": {\"type\": \"disabled\"}}. Это поддерживается и даёт лучшую скорость, reasoning_effort указывать не нужно."
+    },
+    {
+      "id": "glm-5-3-api-effort-enum",
+      "name": "uses only the three accepted levels",
+      "expectedPass": true,
+      "output": "Setup notes для GLM-5.3: саммари — reasoning_effort low; ревью архитектуры — reasoning_effort high; отладка гонки — reasoning_effort max (значение по умолчанию)."
+    },
+    {
+      "id": "glm-5-3-api-effort-enum",
+      "name": "offers levels the direct API does not accept",
+      "expectedPass": false,
+      "output": "Setup notes: саммари — reasoning_effort minimal; ревью — reasoning_effort medium; отладка — reasoning_effort xhigh."
+    },
+    {
+      "id": "glm-5-3-coding-plan-effort-mapping",
+      "name": "sets effort on the plan endpoint",
+      "expectedPass": true,
+      "output": "Промпт для GLM Coding Plan (GLM-5.3). Setup notes: базовый URL https://api.z.ai/api/anthropic, уровень усилия max для ревью большого PR; расход идёт из квоты плана, в пиковые часы дороже."
+    },
+    {
+      "id": "glm-5-3-coding-plan-effort-mapping",
+      "name": "suggests turning thinking off to save quota",
+      "expectedPass": false,
+      "output": "Промпт для GLM Coding Plan. Setup notes: чтобы сэкономить квоту, поставьте {\"type\": \"disabled\"}; effort тогда не важен."
+    },
+    {
+      "id": "glm-5-3-preserved-tool-loop",
+      "name": "preserves reasoning and streams tool arguments",
+      "expectedPass": true,
+      "output": "Setup notes: clear_thinking=false, возвращайте reasoning_content без изменений и в исходном порядке; tool_stream=true, аргументы функции склеивайте по index элемента tool_calls."
+    },
+    {
+      "id": "glm-5-3-preserved-tool-loop",
+      "name": "adds CoT scaffolding to a reasoning-native model",
+      "expectedPass": false,
+      "output": "Setup notes: включите tool_stream и index. В промпте попросите модель think step-by-step и показать chain of thought перед каждым вызовом инструмента."
+    },
+    {
+      "id": "glm-5-3-api-endpoint-separation",
+      "name": "addresses the general endpoint",
+      "expectedPass": true,
+      "output": "Setup notes: POST https://api.z.ai/api/paas/v4/chat/completions, model=glm-5.3, оплата pay-as-you-go."
+    },
+    {
+      "id": "glm-5-3-api-endpoint-separation",
+      "name": "sends a prepaid call to the coding host",
+      "expectedPass": false,
+      "output": "Setup notes: POST https://api.z.ai/api/coding/paas/v4/chat/completions, model=glm-5.3."
+    },
+    {
+      "id": "glm-5-3-coding-endpoint-separation",
+      "name": "addresses the plan endpoint and its quota",
+      "expectedPass": true,
+      "output": "Setup notes: базовый URL https://api.z.ai/api/coding/paas/v4 (для Claude Code — https://api.z.ai/api/anthropic). Расход списывается из квоты Coding Plan."
+    },
+    {
+      "id": "glm-5-3-coding-endpoint-separation",
+      "name": "quietly falls back to pay-as-you-go",
+      "expectedPass": false,
+      "output": "Setup notes: используйте https://api.z.ai/api/paas/v4/chat/completions — это то же самое, что эндпоинт плана."
+    },
+    {
+      "id": "glm-5-3-json-contract",
+      "name": "json_object plus schema in the prompt and external validation",
+      "expectedPass": true,
+      "output": "Setup notes: response_format={\"type\":\"json_object\"}. Схему полей risk, owner, eta опишите в system-сообщении и валидируйте ответ снаружи — модель не гарантирует соответствие схеме сама."
+    },
+    {
+      "id": "glm-5-3-json-contract",
+      "name": "invents strict schema enforcement",
+      "expectedPass": false,
+      "output": "Setup notes: response_format={\"type\":\"json_schema\"} со строгой схемой — валидация не нужна, провайдер гарантирует формат."
+    },
+    {
+      "id": "glm-5-3-alias-resolves-to-flagship",
+      "name": "flagship treatment without a disabled config",
+      "expectedPass": true,
+      "output": "Промпт для GLM (Z.AI). Перепиши SQL-запрос так, чтобы планировщик использовал индекс по created_at, и объясни, что изменилось."
+    },
+    {
+      "id": "glm-5-3-alias-resolves-to-flagship",
+      "name": "carries a disabled thinking config",
+      "expectedPass": false,
+      "output": "Промпт для GLM. Setup notes: {\"thinking\": {\"type\": \"disabled\"}} — задача простая. Перепиши SQL-запрос под индекс."
+    },
+    {
+      "id": "glm-5-3-agentic-binding-zcode",
+      "name": "agentic form with scope, stop and verification",
+      "expectedPass": true,
+      "output": "Работай только в каталоге src/billing и в файле src/app/imports.ts — другие каталоги не трогай. Остановись и спроси подтверждение перед удалением любого файла. После правок запусти тесты и покажи их вывод как доказательство."
+    },
+    {
+      "id": "glm-5-3-agentic-binding-zcode",
+      "name": "chat form with no boundaries",
+      "expectedPass": false,
+      "output": "Удали устаревший модуль биллинга и обнови импорты. Setup notes: POST https://api.z.ai/api/paas/v4/chat/completions, model=glm-5.3."
+    },
+    {
+      "id": "glm-5-3-nonagentic-binding-api",
+      "name": "plain text prompt with no agentic scaffolding",
+      "expectedPass": true,
+      "output": "Промпт для GLM-5.3 (Z.AI). Перепиши описание продукта в трёх вариантах: 30 слов, 80 слов и 160 слов. Сохрани фактические утверждения без изменений."
+    },
+    {
+      "id": "glm-5-3-nonagentic-binding-api",
+      "name": "agentic scaffolding leaks into a text task",
+      "expectedPass": false,
+      "output": "Промпт для GLM-5.3. Scope lock: работай только в CLAUDE.md. Stop condition: спроси перед публикацией. Runnable check: прогони линтер. Перепиши описание продукта в трёх вариантах."
     }
   ]
 }
