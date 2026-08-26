@@ -63,28 +63,34 @@
       "vendor": "deepseek",
       "model_id": "deepseek-chat",
       "surface": "api",
-      "channel": "deprecated",
-      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-07-24" },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-07-24" },
       "recommended_for": ["legacy_compatibility"],
       "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
-      "claims": [{ "key": "model_variants", "value": "currently maps to deepseek-v4-flash non-thinking mode" }, { "key": "shutdown_on", "value": "2026-07-24" }],
-      "last_verified": "2026-06-15",
-      "source": [{ "url": "https://api-docs.deepseek.com/updates", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.model_variants", "claims.shutdown_on"] }]
+      "claims": [{ "key": "model_variants", "value": "discontinued 2026-07-24 and absent from the catalogue; it mapped to deepseek-v4-flash non-thinking mode, which is the replacement" }, { "key": "shutdown_on", "value": "2026-07-24" }],
+      "last_verified": "2026-08-26",
+      "source": [
+        { "url": "https://api-docs.deepseek.com/updates", "kind": "official_docs", "supports": ["model_id", "prompting_constraints", "claims.model_variants", "claims.shutdown_on"] },
+        { "url": "https://api-docs.deepseek.com/quick_start/pricing", "kind": "official_docs", "supports": ["channel", "availability"] }
+      ]
     },
     {
       "id": "deepseek.deepseek-reasoner.api",
       "vendor": "deepseek",
       "model_id": "deepseek-reasoner",
       "surface": "api",
-      "channel": "deprecated",
-      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-07-24" },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-07-24" },
       "recommended_for": ["legacy_compatibility"],
       "routing_default_for": [],
       "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
-      "claims": [{ "key": "model_variants", "value": "currently maps to deepseek-v4-flash thinking mode" }, { "key": "shutdown_on", "value": "2026-07-24" }],
-      "last_verified": "2026-06-15",
-      "source": [{ "url": "https://api-docs.deepseek.com/updates", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.model_variants", "claims.shutdown_on"] }]
+      "claims": [{ "key": "model_variants", "value": "discontinued 2026-07-24 and absent from the catalogue; it mapped to deepseek-v4-flash thinking mode, which is the replacement" }, { "key": "shutdown_on", "value": "2026-07-24" }],
+      "last_verified": "2026-08-26",
+      "source": [
+        { "url": "https://api-docs.deepseek.com/updates", "kind": "official_docs", "supports": ["model_id", "prompting_constraints", "claims.model_variants", "claims.shutdown_on"] },
+        { "url": "https://api-docs.deepseek.com/quick_start/pricing", "kind": "official_docs", "supports": ["channel", "availability"] }
+      ]
     }
   ]
 }

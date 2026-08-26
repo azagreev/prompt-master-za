@@ -464,6 +464,16 @@ function validateRegistry(options = {}) {
       if (record.availability?.status === 'sunset_scheduled' && !record.availability.sunset_on) {
         errors.push(`${location}: sunset_scheduled requires sunset_on`);
       }
+      // "Scheduled" stops being true once the date passes. Three records sat in
+      // this state for a month — two DeepSeek aliases and a Runway model that had
+      // all actually been shut down — and nothing noticed, because no rule
+      // compared the date to today.
+      if (record.availability?.status === 'sunset_scheduled' && record.availability.sunset_on && today !== null) {
+        const sunset = parseIsoDate(record.availability.sunset_on);
+        if (sunset !== null && sunset <= today) {
+          errors.push(`${location}: sunset_on ${record.availability.sunset_on} has passed; move the record to retired/unavailable or re-verify the date`);
+        }
+      }
     }
   }
 

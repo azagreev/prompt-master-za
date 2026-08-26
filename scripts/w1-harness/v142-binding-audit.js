@@ -44,6 +44,10 @@ const AGENTIC_MARKERS = [
   'coding plan', 'zcode', 'codex', 'claude code', 'cortex code', 'antigravity',
   'cursor', 'windsurf', 'cline', 'copilot', 'devin', 'swe-agent', 'agentic ide',
   'repository work', 'code execution',
+  // A marker the audit cannot see is a binding it cannot police. Kimi Code was
+  // missing from this list, so the Kimi row scored zero hits and the gap stayed
+  // invisible even after the audit joined the gate.
+  'kimi code', 'kimi-for-coding', 'kimi for coding',
 ];
 
 // Rows that sit in a non-agentic profile on purpose. The reason is part of the
@@ -52,7 +56,7 @@ const DELIBERATE_EXCEPTIONS = {
   'Claude Advisor Tool': 'bounded advisory checkpoint, explicitly not an executor',
   'Claude Managed Agents': 'vendor-managed swarm — templates forbid scripting topology; hosted-text is correct',
   'OpenAI Responses Multi-agent': 'vendor-managed swarm — same carve-out',
-  'Kimi / Moonshot AI': 'swarm is an add-on to research-browser, not a repository executor',
+  'Kimi / Moonshot AI': 'chat and API use only — the swarm is a research-browser add-on, and Kimi Code has its own agentic row since v1.44.0',
   'Manus / multi-agent orchestrators': 'vendor-hosted general agent, not a repository executor',
   'Computer-Use / Browser agents': 'GUI actuation, not repository work',
 };
@@ -96,7 +100,17 @@ for (const row of rows) {
   const routesToAgents = row.profile === 'coding-agents';
 
   if (Object.hasOwn(DELIBERATE_EXCEPTIONS, row.row)) {
-    exceptions.push({ ...row, hits, reason: DELIBERATE_EXCEPTIONS[row.row] });
+    // The whitelist excuses a row's identity — "this is a swarm, not an
+    // executor" — not whatever that row may later come to claim. Every excepted
+    // row currently carries zero agentic markers, and acquiring one means the
+    // row has changed into something the exception was never written for. Left
+    // as a blanket amnesty, the whitelist would silently absorb exactly the
+    // regression the audit exists to catch.
+    if (isAgentic && !routesToAgents) {
+      violations.push({ ...row, hits, kind: 'a deliberately excepted row acquired an agentic marker its exception does not cover' });
+    } else {
+      exceptions.push({ ...row, hits, reason: DELIBERATE_EXCEPTIONS[row.row] });
+    }
   } else if (isAgentic && !routesToAgents) {
     violations.push({ ...row, hits, kind: 'agentic harness routed to a non-agentic profile' });
   } else {

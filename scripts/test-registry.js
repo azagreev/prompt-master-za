@@ -135,6 +135,27 @@ const mutations = {
     });
   },
   accountDefault(f) { editJson(f.shard, (v) => { v.records[0].availability.status = 'account_gated'; }); },
+  // A shutdown that already happened is not "scheduled". The date is compared to
+  // today, exactly like the freshness window, so this rule starts failing on its
+  // own the day a announced shutdown passes — which is the point.
+  pastSunset(f) {
+    editJson(f.shard, (v) => {
+      v.records[0].availability.status = 'sunset_scheduled';
+      v.records[0].availability.sunset_on = '2026-01-01';
+    });
+    editJson(f.index, (v) => { delete v.routing[0].default_record_id; });
+  },
+  // The counterpart: once the record is retired the same past date is correct,
+  // and must not be flagged — otherwise every shut-down model becomes an error
+  // forever.
+  retiredPastSunset(f) {
+    editJson(f.shard, (v) => {
+      v.records[0].channel = 'retired';
+      v.records[0].availability.status = 'unavailable';
+      v.records[0].availability.sunset_on = '2026-01-01';
+    });
+    editJson(f.index, (v) => { delete v.routing[0].default_record_id; });
+  },
   // The counterpart to accountDefault: gating is only disqualifying for the
   // default. As a candidate the record must stay legal, or the new rule would
   // quietly delete a whole class of reachable models.
@@ -831,6 +852,62 @@ try {
 } catch (error) {
   failed++;
   console.error(`FAIL v1431-moonshot-sunset: ${error.message}`);
+}
+
+// ── v1.44.0: Kimi Code, the second subscription-plus-harness binding ────────
+try {
+  const routes = new Map(actualIndex.routing.map((route) => [route.alias, route]));
+  const code = actualRecords.get('moonshot-ai.kimi-code.coding-plan-api');
+  assert(code, 'moonshot-ai.kimi-code.coding-plan-api must exist');
+
+  // Turning thinking off here does not lower effort — it answers with a
+  // different model. That is why the tag is on the record and why the profile
+  // branch reads it.
+  assert(code.prompting_constraints.includes('thinking_required'),
+    'kimi-code: disabling thinking substitutes K2.6, so the record must carry thinking_required');
+  const thinking = code.claims.find((c) => c.key === 'thinking_mode');
+  assert(thinking && /K2\.6/.test(thinking.value),
+    'kimi-code: the thinking_mode claim must name the model a disabled toggle silently routes to');
+
+  // The subscription default differs from the pay-as-you-go platform's. Copying
+  // the platform value across is the mistake this pins.
+  assert(code.claims.find((c) => c.key === 'default_reasoning_effort')?.value === 'high',
+    'kimi-code default reasoning effort is high on this subscription, not the platform\'s max');
+  const platform = actualRecords.get('moonshot-ai.kimi-k3.api');
+  assert(platform.claims.find((c) => c.key === 'default_reasoning_effort')?.value === 'max',
+    'the pay-as-you-go K3 record keeps its own default of max');
+
+  // Two products, two hosts, two keys.
+  const endpoint = code.claims.find((c) => c.key === 'endpoint')?.value;
+  assert(endpoint && endpoint.openai_compatible.includes('api.kimi.com/coding'),
+    'kimi-code must address the subscription host');
+  assert(!JSON.stringify(endpoint).includes('api.moonshot.ai'),
+    'kimi-code must not address the pay-as-you-go host');
+  assert(!JSON.stringify(platform.claims).includes('api.kimi.com/coding'),
+    'the pay-as-you-go record must not address the subscription host');
+
+  // All four callable ids stay recorded: naming the wrong one is a request error
+  // and the model version name is rejected outright.
+  const variants = code.claims.find((c) => c.key === 'model_variants');
+  assert(variants, 'kimi-code must keep model_variants');
+  for (const id of ['k3', 'k3-256k', 'kimi-for-coding', 'kimi-for-coding-highspeed']) {
+    assert(variants.value.some((v) => v.startsWith(`${id} `)),
+      `kimi-code model_variants must document the callable id ${id}`);
+  }
+
+  // Gated record, so no alias may default to it.
+  const route = routes.get('kimi code');
+  assert(route, 'the "kimi code" alias must exist');
+  assert(!route.default_record_id, '"kimi code" must not carry a default; the record is account-gated');
+  assert(route.candidate_record_ids.includes('moonshot-ai.kimi-code.coding-plan-api'),
+    '"kimi code" must offer the Kimi Code record');
+  assert(!routes.get('kimi').candidate_record_ids.includes('moonshot-ai.kimi-code.coding-plan-api'),
+    'the chat alias must not offer the subscription record; that is what the binding split separates');
+
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL v144-kimi-code: ${error.message}`);
 }
 
 if (failed) {
