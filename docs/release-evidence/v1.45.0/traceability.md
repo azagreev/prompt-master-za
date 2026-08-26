@@ -79,3 +79,30 @@ the working tree for the duration of its run.
   per the OpenAPI enum and have no records here.
 - Carried from v1.44: `runway.gen4-5` and `runway.aleph2` still cite a navigation
   shell; three Kimi prompting guides remain uncited; F-003.
+
+## Addendum — the delivery gap (added after the release)
+
+`dist/` is gitignored, so a build never travels with a branch. v1.43.0, v1.43.1,
+v1.44.0 and v1.45.0 were each packaged in a scratch clone and published from
+there; the owner's working copy still held nothing newer than v1.42.0. All four
+gates were green throughout.
+
+The gate had a dist check, and it was the wrong question. It ran only when
+`dist/` already existed and asked whether zips came in pairs — never whether the
+current version was present. It verified **correctness of a build**, not
+**delivery of a release**.
+
+Closed by `scripts/check-dist-delivery.js`, called from `lint.js`: a warning when
+a tagged version has no artefact in this working copy, an error when an artefact
+disagrees with its own sidecar, silent in CI and before the tag. Proven by
+`scripts/w1-harness/v145-prove-dist-delivery.js` — 8 cases, one of which
+reproduces the historical failure exactly — and wired into `test-safe`, which is
+now 21 checks. Verified end-to-end by hiding the artefact and confirming lint
+reports it.
+
+The four missing artefacts were copied into `dist/` and each verified three ways:
+recomputed hash, its `.sha256` sidecar, and the `digest` of the published GitHub
+asset. All four matched.
+
+No version bump — this changes tooling only, and the skill package is
+byte-identical to the one v1.45.0 published.

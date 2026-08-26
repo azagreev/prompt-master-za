@@ -39,6 +39,10 @@ const DEFAULT_CHECKS = [
   // the kind of drift it exists to catch. The expected count is derived from
   // this list, not hardcoded, so adding an entry is enough.
   { command: process.execPath, args: ['scripts/w1-harness/v142-binding-audit.js', '--check'] },
+  // Added in v1.45.1. dist/ is gitignored, so four consecutive releases were
+  // published without the artefact ever reaching the working copy and the gate
+  // stayed green. This proves the delivery check speaks up when that recurs.
+  { command: process.execPath, args: ['scripts/w1-harness/v145-prove-dist-delivery.js'] },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },
