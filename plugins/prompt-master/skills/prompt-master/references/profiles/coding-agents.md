@@ -223,6 +223,26 @@ record (see Registry boundary) and mark anything unresolved `[unverified]`.
   behavior; predictive completion needs ambiguity removed.
 - Keep the request local to one completion and provide nearby examples/tests.
 
+## GLM Coding Plan / ZCode
+
+- Reasoning is always on and cannot be switched off. Unlike the pay-as-you-go
+  surface, a disabled thinking toggle here is not rejected — the plan quietly
+  converts it to the lightest effort level and continues — so never present
+  disabling as a cost control, and never let a prompt assume the reasoning was
+  skipped.
+- Set the effort level from the selected record's verified values; the plan's own
+  default is its deepest level. For long-horizon work raise the effort rather
+  than splitting the task into shallower runs.
+- Address the plan's coding endpoint and its quota, never the general
+  pay-as-you-go endpoint. They are separate products, and crossing them changes
+  both billing and which models answer.
+- Preserve reasoning state across a multi-step tool loop: return the provider's
+  reasoning field unmodified and in its original order, and concatenate streamed
+  tool-call argument deltas by their index.
+- Model resolution belongs to the registry. The set of models a plan actually
+  serves changes independently of the model name a request asks for, so never
+  promise a specific version from the request string.
+
 ## Devin / SWE-agent
 
 - State the repository starting state and concrete target state.

@@ -430,6 +430,51 @@ for (const rx of [
   if (!rx.test(glmProfile)) errors.push(`hosted-text GLM profile missing guard matching ${rx}`);
 }
 if (!glmRecords.some((record) => record.prompting_constraints?.includes('no_cot'))) errors.push('GLM fact records must encode no_cot membership');
+// GLM-5.3 forces reasoning on. Both bindings must be expressible, and the tag
+// that says so must reach a profile branch — an unconsumed tag changes nothing.
+for (const surface of ['api', 'coding-plan-api']) {
+  if (!glmRecords.some((r) => r.model_id === 'glm-5.3' && r.surface === surface)) {
+    errors.push(`facts registry: missing a glm-5.3 record for surface ${surface}`);
+  }
+}
+const forcedThinking = glmRecords.filter((r) => r.prompting_constraints?.includes('thinking_required'));
+if (!forcedThinking.length) errors.push('GLM fact records must encode thinking_required membership');
+// Every GLM-5.3 record, not just one of them: reasoning is unswitchable on both
+// the pay-as-you-go surface and the Coding Plan, and a per-family check happily
+// passes while the flagship quietly loses the tag.
+for (const record of glmRecords.filter((r) => r.model_id === 'glm-5.3')) {
+  if (!record.prompting_constraints?.includes('thinking_required')) {
+    errors.push(`${record.id}: GLM-5.3 forces reasoning on, so the record must carry thinking_required`);
+  }
+}
+for (const record of forcedThinking) {
+  const values = (record.claims || []).find((c) => c.key === 'reasoning_effort_values')?.value || [];
+  const offOrUnsupported = ['none', 'minimal', 'medium', 'xhigh'].filter((v) => values.includes(v));
+  if (offOrUnsupported.length) {
+    errors.push(`${record.id}: thinking_required record must not offer reasoning_effort ${offOrUnsupported.join('/')}`);
+  }
+}
+if (forcedThinking.length && !/thinking_required[\s\S]{0,200}never disable/i.test(glmProfile)) {
+  errors.push('a GLM record carries thinking_required, so the hosted-text GLM section must branch on it and forbid disabling reasoning');
+}
+// The agentic binding must not fall back into the chat row.
+if (!/^\| \*\*GLM Coding Plan \/ ZCode\*\* \|.*coding-agents/m.test(profText)) {
+  errors.push("tool-profiles.md: Routing Index missing a 'GLM Coding Plan / ZCode' row routing to coding-agents");
+}
+const glmChatRow = (profText.match(/^\| \*\*Z\.AI \/ BigModel GLM\*\* \|([^|]*)\|/m) || [])[1] || '';
+// The row may — and should — name the exclusion, so a bare "Coding Plan" match
+// would flag the fix itself. Claiming the alias means listing ZCode, or naming
+// the Coding Plan without excluding it.
+if (/ZCode/i.test(glmChatRow)) errors.push('tool-profiles.md: the GLM chat row must not claim the ZCode alias');
+if (!/not the Coding Plan/i.test(glmChatRow)) {
+  errors.push('tool-profiles.md: the GLM chat row must state that the Coding Plan is out of its scope');
+}
+const glmAgentic = section(profileTexts['coding-agents.md'] || '', '## GLM Coding Plan / ZCode');
+if (!glmAgentic.trim()) errors.push('coding-agents.md: missing the GLM Coding Plan / ZCode section');
+if (/hosted-text/.test(glmAgentic)) errors.push('coding-agents.md: the GLM section must be self-contained, not a pointer into hosted-text');
+for (const rx of [/cannot be switched off|always on/i, /coding endpoint/i, /reasoning field unmodified/i]) {
+  if (!rx.test(glmAgentic)) errors.push(`coding-agents GLM section missing guard matching ${rx}`);
+}
 for (const constraint of ['preserve_reasoning_content', 'structured_output_requires_prompt_contract']) {
   if (!glmRecords.some((record) => record.prompting_constraints?.includes(constraint))) errors.push(`GLM fact records missing ${constraint}`);
 }

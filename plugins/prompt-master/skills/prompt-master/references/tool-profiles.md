@@ -36,7 +36,7 @@ a user-facing prompt to Codex configuration or API request syntax silently.
 | **Grok / xAI** | Grok, xAI; named models resolve in registry | [hosted-text](profiles/hosted-text.md) | [route: `grok`](facts/index.json) | [research-browser](profiles/research-browser.md), research only |
 | **Gemini / Google** | Gemini, Google AI Studio, Vertex; named models resolve in registry | [hosted-text](profiles/hosted-text.md) | [route: `gemini`](facts/index.json) | [research-browser](profiles/research-browser.md), grounded research only |
 | **Kimi / Moonshot AI** | Kimi, Moonshot | [hosted-text](profiles/hosted-text.md) | [route: `kimi`](facts/index.json) | [research-browser](profiles/research-browser.md), research/swarm only |
-| **Z.AI / BigModel GLM** | GLM, Z.AI, Z.ai, Zhipu, BigModel, chat.z.ai, GLM Coding Plan, ZCode | [hosted-text](profiles/hosted-text.md) | [route: `glm`](facts/index.json) | — |
+| **Z.AI / BigModel GLM** | GLM, Z.AI, Z.ai, Zhipu, BigModel, chat.z.ai — chat and API use, not the Coding Plan | [hosted-text](profiles/hosted-text.md) | [route: `glm`](facts/index.json) | — |
 | **Qwen / Alibaba** | Qwen, Alibaba model; named models resolve in registry | [hosted-text](profiles/hosted-text.md) | [route: `qwen`](facts/index.json) | — |
 | **Ollama** | Ollama; local Llama, Mistral, Qwen, CodeLlama | [local-text](profiles/local-text.md) | `none (evergreen-only)` | — |
 | **Llama / Mistral / open-weight** | Named Llama, Mistral, or open-weight variant | [local-text](profiles/local-text.md) | `none (evergreen-only)` | — |
@@ -44,6 +44,7 @@ a user-facing prompt to Codex configuration or API request syntax silently.
 | **MiniMax** | MiniMax; no verified model alias, require current-doc verification | [hosted-text](profiles/hosted-text.md) | `none (evergreen-only)` | — |
 | **Codex** | Explicit Codex app/CLI/IDE, repository work, code execution, or developer-tool task | [coding-agents](profiles/coding-agents.md) | [route: `codex`](facts/index.json) | — |
 | **Claude Code** | Inside Claude Code or a Claude Code prompt | [coding-agents](profiles/coding-agents.md) | [route: `claude-code`](facts/index.json) | — |
+| **GLM Coding Plan / ZCode** | GLM Coding Plan, ZCode, coding-plan endpoint, agentic repository work on GLM | [coding-agents](profiles/coding-agents.md) | [route: `zcode`](facts/index.json) | — |
 | **Cortex Code** | Cortex Code, Snowflake Cortex | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Antigravity** | Antigravity, Google agentic IDE | [coding-agents](profiles/coding-agents.md) | [route: `antigravity`](facts/index.json) | — |
 | **Cursor / Windsurf** | Cursor or Windsurf | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
@@ -64,6 +65,19 @@ a user-facing prompt to Codex configuration or API request syntax silently.
 | **Voice AI** | Voice, speech, or audio output; ElevenLabs | [media](profiles/media.md) | `none (evergreen-only)` | — |
 | **Workflow AI** | Zapier, Make, n8n automation | [builders-workflows](profiles/builders-workflows.md) | `none (evergreen-only)` | — |
 | **Prompt Decompiler** | Break down, adapt, simplify, or split an existing prompt | [decompiler-fallback](profiles/decompiler-fallback.md) | `none (evergreen-only)` | — |
+
+## Agentic-binding tie-break
+
+A harness that works a repository routes to
+[coding-agents](profiles/coding-agents.md), never to a text profile, even when the
+model behind it is the same one a chat row would select: Codex, Claude Code,
+Cortex Code, Antigravity, Cursor/Windsurf, Cline, GitHub Copilot, Devin/SWE-agent,
+and GLM Coding Plan / ZCode. A plan or subscription name is a binding, not a model.
+
+Three rows stay on a non-coding profile deliberately and must not be "corrected":
+**Claude Managed Agents** and **OpenAI Responses Multi-agent** are vendor-managed
+swarms whose internal topology the templates forbid spelling out, and the **Kimi**
+swarm is an add-on to research-browser for the same reason.
 
 ## Comet tie-break (preserved)
 
