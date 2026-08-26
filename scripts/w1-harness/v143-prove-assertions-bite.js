@@ -163,6 +163,51 @@ const MUTATIONS = [
     replace: '"surface": "api",\n      "channel": "production",\n      "availability": { "status": "account_gated", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot", "thinking_required"',
     expect: 'not public',
   },
+
+  // ── v1.43.1: the Moonshot sunset ──────────────────────────────────────────
+  {
+    name: 'the announced shutdown date is dropped from kimi-k2.5',
+    block: 'v1431-moonshot-sunset',
+    file: `${FACTS}/moonshot-ai.json`,
+    // Anchor taken from the file's own bytes. The first attempt was written from
+    // a guess at the record's shape, never matched, and scored SKIP — which
+    // reads like a rounding error inside a "19/20 caught" line (see D-007).
+    find: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "deprecated",\n      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },',
+    replace: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "deprecated",\n      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": null },',
+    expect: 'must record the announced shutdown date',
+  },
+  {
+    name: 'kimi-k2.5 is restored to a healthy production record',
+    block: 'v1431-moonshot-sunset',
+    file: `${FACTS}/moonshot-ai.json`,
+    find: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "deprecated",\n      "availability": { "status": "sunset_scheduled"',
+    replace: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "production",\n      "availability": { "status": "public"',
+    expect: 'must be sunset_scheduled',
+  },
+  {
+    name: 'a moonshot-v1 record loses its sunset date',
+    block: 'v1431-moonshot-sunset',
+    file: `${FACTS}/moonshot-ai.json`,
+    find: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "legacy",\n      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },',
+    replace: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "legacy",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },',
+    expect: 'must be sunset_scheduled',
+  },
+  {
+    name: 'the swarm limits drift from the figures the blog states',
+    block: 'v1431-moonshot-sunset',
+    file: `${FACTS}/moonshot-ai.json`,
+    find: '"kimi-k2.5": { "subagents": 100, "steps": 1500 }',
+    replace: '"kimi-k2.5": { "subagents": 100, "steps": 1000 }',
+    expect: '100 sub-agents and over 1,500 tool calls',
+  },
+  {
+    name: 'the Model List is cited again for sampling parameters it never documents',
+    block: 'v1431-moonshot-sunset',
+    file: `${FACTS}/moonshot-ai.json`,
+    find: '{ "url": "https://platform.kimi.ai/docs/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.context_window_tokens"] },\n        { "url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["prompting_constraints", "claims.full_sampling_parameters", "claims.default_temperature"] }',
+    replace: '{ "url": "https://platform.kimi.ai/docs/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.context_window_tokens", "claims.full_sampling_parameters", "claims.default_temperature"] },\n        { "url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["prompting_constraints"] }',
+    expect: 'must not be cited for them',
+  },
 ];
 
 let bit = 0;
@@ -199,13 +244,14 @@ for (const mutation of MUTATIONS) {
 
   // The verdict must come from the block under test. A mutation that only trips
   // some other validator is not evidence that THIS assertion works.
-  const blockFailure = output.split('\n').find((line) => line.startsWith('FAIL v143-glm-5-3:'));
+  const block = mutation.block || 'v143-glm-5-3';
+  const blockFailure = output.split('\n').find((line) => line.startsWith(`FAIL ${block}:`));
   const matched = Boolean(blockFailure) && blockFailure.includes(mutation.expect);
   if (matched) bit += 1;
   console.log(`${(matched ? 'BITES' : 'DID NOT BITE').padEnd(13)} ${mutation.name}`);
   if (!matched) {
-    console.log(`    expected in the v143 block: ${mutation.expect}`);
-    console.log(`    got: ${blockFailure || '(the v143 block did not fail — the defect went unnoticed)'}`);
+    console.log(`    expected in the ${block} block: ${mutation.expect}`);
+    console.log(`    got: ${blockFailure || `(the ${block} block did not fail — the defect went unnoticed)`}`);
     const elsewhere = output.split('\n').filter((l) => /^FAIL/.test(l) && l !== blockFailure);
     if (elsewhere.length) console.log(`    (other checks that did fire: ${elsewhere.join(' | ')})`);
   }

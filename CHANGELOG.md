@@ -5,6 +5,44 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.43.1] - 2026-08-26
+
+Records the Moonshot platform sunset of **2026-08-31** before it happens.
+
+### Fixed
+
+- **Four records claimed an open-ended future for models that stop working in five
+  days.** The Kimi Model List announces that `kimi-k2.5` and the three
+  `moonshot-v1` models are already closed to new registrations and reach full
+  platform sunset on 2026-08-31; all four carried `sunset_on: null`, and
+  `kimi-k2.5` read as `production`/`public`. They now carry `sunset_scheduled`
+  and the date, and `kimi-k2.5` is `deprecated` with `deprecated_do_not_default`.
+  All four stay selectable as candidates: a model that still answers should not
+  become unreachable before it actually stops.
+- **The three `moonshot-v1` records cited the Model List for sampling defaults it
+  does not document.** That page gives each model a description and a context
+  length and nothing else; `full_sampling_parameters` and `default_temperature`
+  are in the parameter reference. Re-pointed, not removed — the values are right,
+  only the citation was wrong.
+
+### Notes
+
+- **Nothing guarded these records.** The suite passed 59/59 with all four claiming
+  an open-ended future, which is exactly why the defect could sit there. A
+  `v1431-moonshot-sunset` block now pins the dates, the deprecation, the
+  continued reachability, and the claim→source mapping; five new mutations bring
+  the harness to **20/20**.
+- **Kimi K3 is unaffected** and stays the default for `kimi` and `moonshot`. The
+  Agent Swarm and Kimi K2.7 Code records were re-read against their cited pages
+  and needed no change.
+- **A product boundary was recorded, not resolved.** The Agent Swarm blog still
+  states its limits for Kimi K2.5 while the API platform retires that model id on
+  the same date. The API and the app are different products, so the swarm keeps
+  its sourced figures and the API record carries the sunset.
+- **Left open:** three records elsewhere carry `sunset_scheduled` with a date that
+  has already passed (`deepseek-chat`, `deepseek-reasoner`, `runway.gen4-aleph`).
+  Recorded in `docs/sources.md` for the next sweep.
+
 ## [1.43.0] - 2026-08-26
 
 GLM-5.3 support, and the routing repair the vendor's own documentation forced.
@@ -1175,6 +1213,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.43.1]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.43.1
 [1.43.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.43.0
 [1.42.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.42.0
 [1.41.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.41.0
