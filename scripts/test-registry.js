@@ -415,7 +415,7 @@ try {
   const PINNED_DEFAULTS = {
     'anthropic': 'anthropic.claude-opus-5.api',
     'antigravity': 'google.gemini-3-7-flash.api',
-    'bigmodel': 'zai-bigmodel.glm-5-2.api',
+    'bigmodel': 'zai-bigmodel.glm-5-3.api',
     'chatgpt': 'openai.gpt-5-6-sol.app',
     'chatgpt work': 'openai.gpt-5-6-sol.app',
     'claude': 'anthropic.claude-opus-5.api',
@@ -426,7 +426,7 @@ try {
     'codex': 'openai.gpt-5-6-sol.codex',
     'gamma': 'gamma.gamma-app.app',
     'gemini': 'google.gemini-3-7-flash.api',
-    'glm': 'zai-bigmodel.glm-5-2.api',
+    'glm': 'zai-bigmodel.glm-5-3.api',
     'google': 'google.gemini-3-7-flash.api',
     'gpt-image': 'openai.gpt-image-2.images-api',
     'grok': 'xai.grok-4-5.api',
@@ -448,9 +448,9 @@ try {
     'stable diffusion': 'stability-ai.sd3-5-large.api',
     'veo': 'google.veo-3-1-generate-001.video-api',
     'xai': 'xai.grok-4-5.api',
-    'z.ai': 'zai-bigmodel.glm-5-2.api',
-    'zai': 'zai-bigmodel.glm-5-2.api',
-    'zhipu': 'zai-bigmodel.glm-5-2.api',
+    'z.ai': 'zai-bigmodel.glm-5-3.api',
+    'zai': 'zai-bigmodel.glm-5-3.api',
+    'zhipu': 'zai-bigmodel.glm-5-3.api',
   };
   const liveDefaults = actualIndex.routing.filter((r) => r.default_record_id);
   assert(
