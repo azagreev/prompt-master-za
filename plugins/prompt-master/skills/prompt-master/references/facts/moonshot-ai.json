@@ -4,6 +4,33 @@
   "provider_family": "moonshot-ai",
   "records": [
     {
+      "id": "moonshot-ai.kimi-code.coding-plan-api",
+      "vendor": "moonshot-ai",
+      "model_id": "k3",
+      "surface": "coding-plan-api",
+      "channel": "production",
+      "availability": { "status": "account_gated", "scope": ["coding-plan-api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["coding", "agentic", "long_context"],
+      "routing_default_for": [],
+      "prompting_constraints": ["no_cot", "thinking_required", "surface_specific"],
+      "claims": [
+        { "key": "model_variants", "value": ["k3 — Kimi K3, up to 1M context on higher tiers", "k3-256k — Kimi K3 fixed at 256k, image input only, no video", "kimi-for-coding — Kimi K2.7 Code, 256k", "kimi-for-coding-highspeed — K2.7 Code HighSpeed, about 5-6x faster output at 3x quota"] },
+        { "key": "endpoint", "value": { "openai_compatible": "https://api.kimi.com/coding/v1", "anthropic_messages": "https://api.kimi.com/coding/" } },
+        { "key": "thinking_mode", "value": "thinking must stay on: disabling it does not lower effort, it routes the request to K2.6 instead of the model that was asked for" },
+        { "key": "reasoning_effort_values", "value": ["low", "high", "max"] },
+        { "key": "default_reasoning_effort", "value": "high" },
+        { "key": "eligibility", "value": "k3 and k3-256k need Moderato or above; 1M context and kimi-for-coding-highspeed need Allegretto or above; exceeding the plan returns HTTP 401" },
+        { "key": "subscription_gated", "value": true },
+        { "key": "platforms_supported", "value": ["Kimi Code CLI", "Kimi Code for VS Code", "Claude Code", "OpenCode", "Codex"] }
+      ],
+      "last_verified": "2026-08-26",
+      "source": [
+        { "url": "https://www.kimi.com/code/docs/en/kimi-code/models.html", "kind": "official_docs", "supports": ["model_id", "channel", "recommended_for", "prompting_constraints", "claims.model_variants", "claims.endpoint", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.eligibility", "claims.platforms_supported"] },
+        { "url": "https://platform.kimi.ai/docs/guide/product-plans", "kind": "official_docs", "supports": ["availability", "claims.subscription_gated"] },
+        { "url": "https://platform.kimi.ai/docs/guide/kimi-code-cli", "kind": "official_docs", "supports": ["claims.platforms_supported"] }
+      ]
+    },
+    {
       "id": "moonshot-ai.kimi-k3.api",
       "vendor": "moonshot-ai",
       "model_id": "kimi-k3",

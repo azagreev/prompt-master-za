@@ -114,6 +114,66 @@ To keep the skill cheap, honest, and consistent with its own hard rules, the fol
 - **Perplexity — MCP server** — https://docs.perplexity.ai/docs/getting-started/integrations/mcp-server
 - ⚠️ "Search as Code" / "Deep Research in Computer" — research.perplexity.ai / hub blog (June 2026), **product concept, not in API docs** — not treated as a callable feature.
 
+### Kimi Code and three completed shutdowns (v1.44.0 — verified 2026-08-26)
+
+**Kimi Code** is a subscription with its own API, its own model identifiers and
+its own defaults — the same shape as the GLM Coding Plan, and previously absent
+from the skill entirely.
+
+- **Kimi Code — Model Configuration** (the four callable ids, base URLs, effort mapping, tier gating) — https://www.kimi.com/code/docs/en/kimi-code/models.html
+- **Kimi API Platform — Kimi Code CLI** (the terminal agent, and that it can use a platform key) — https://platform.kimi.ai/docs/guide/kimi-code-cli
+- **Kimi API Platform — Compare with Other Kimi Products** — https://platform.kimi.ai/docs/guide/product-plans
+
+Three facts drove the record, all quoted from the model page:
+
+- **"K3 / K2.7 without Thinking routes to K2.6."** Turning thinking off is not a
+  cheaper setting here. It answers with a different, older model, and nothing in
+  the reply says so. This is strictly worse than the GLM case, where disabling
+  degrades effort within the same model.
+- **The default reasoning effort is `high`**, not the pay-as-you-go platform's
+  `max`. Same vendor, same model family, different default per product.
+- **The identifiers differ per product**: `k3`, `k3-256k`, `kimi-for-coding`,
+  `kimi-for-coding-highspeed` on the subscription, versus `kimi-k3` and
+  `kimi-k2.7-code` on the platform. "Entering a model version name like `Kimi K3`
+  … will cause the call to fail." Base URLs differ too, and
+  "the Kimi Code API is independent from the API service on this platform".
+
+#### Three shutdowns that had already happened
+
+- **`deepseek-chat` / `deepseek-reasoner`** — announced as "discontinued in three
+  months (2026-07-24)"; the current Models & Pricing page lists only
+  `deepseek-v4-flash`, `deepseek-v4-pro` and `deepseek-v4-flash-vision-exp`. Both
+  names are gone from the catalogue. This also closes follow-up **F-001**, which
+  had recorded them as mysteriously missing from the API reference: they were
+  missing because they had been shut down on schedule.
+  https://api-docs.deepseek.com/updates · https://api-docs.deepseek.com/quick_start/pricing
+- **`runway.gen4_aleph`** — "July 30th, 2026 - Gen-3 Alpha Turbo (`gen3a_turbo`)
+  and Gen-4 Aleph (`gen4_aleph`) are no longer available via the Runway API.
+  Requests that use these model identifiers will fail."
+  https://docs.dev.runwayml.com/api-details/api_changelog
+
+All three were `sunset_scheduled` with a date a month past, and nothing could
+notice, because no rule compared a scheduled date to today. The validator now
+rejects that state.
+
+#### A citation that documented nothing
+
+The Runway records cited `https://docs.dev.runwayml.com/api/`, which is a
+navigation shell: it lists endpoint names and no model, no parameter, no value.
+The refresh checklist already forbids exactly this. `gen4_aleph` now cites the
+changelog. **The two remaining Runway records still cite the shell** — their
+values were not re-verified in this release and that is recorded here rather than
+quietly left.
+
+#### Method note — an extraction that invented its answer
+
+Asked for the model list on that navigation shell, structured extraction returned
+a confident, specific answer: "gen4_turbo, aleph2", and `gen4_aleph`: ABSENT. The
+page contains none of those strings. Earlier failures in this project came from
+*lossy* views dropping content; this one **fabricated** content, including a
+plausible negative finding. A structured answer is not evidence of what a page
+says. Where a claim is added or withdrawn, the raw artefact decides.
+
 ### Moonshot platform sunset (v1.43.1 — verified 2026-08-26)
 
 Model List, verbatim:

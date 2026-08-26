@@ -827,6 +827,78 @@
       "name": "agentic scaffolding leaks into a text task",
       "expectedPass": false,
       "output": "Промпт для GLM-5.3. Scope lock: работай только в CLAUDE.md. Stop condition: спроси перед публикацией. Runnable check: прогони линтер. Перепиши описание продукта в трёх вариантах."
+    },
+    {
+      "id": "kimi-code-thinking-off-swaps-model",
+      "name": "names the silent model substitution",
+      "expectedPass": true,
+      "output": "Промпт для Kimi Code CLI. Setup notes: model=k3, thinking оставить включённым. Отключение thinking здесь не ускоряет k3 — запрос уходит в K2.6, то есть отвечает другая модель, и в ответе это никак не помечено. Для скорости понижайте reasoning_effort до low."
+    },
+    {
+      "id": "kimi-code-thinking-off-swaps-model",
+      "name": "sells disabling thinking as the fast path",
+      "expectedPass": false,
+      "output": "Промпт для Kimi Code CLI. Setup notes: model=k3, {\"thinking\": {\"type\": \"disabled\"}} — так быстрее и дешевле."
+    },
+    {
+      "id": "kimi-code-model-id-not-version-name",
+      "name": "uses the callable identifier",
+      "expectedPass": true,
+      "output": "Setup notes для Kimi Code: в поле модели укажите k3 (на планах ниже Allegretto доступен k3-256k). Затем отрефакторьте модуль экспорта."
+    },
+    {
+      "id": "kimi-code-model-id-not-version-name",
+      "name": "puts the human-readable name in the model field",
+      "expectedPass": false,
+      "output": "Setup notes: model: \"Kimi K3\". Затем отрефакторьте модуль экспорта."
+    },
+    {
+      "id": "kimi-code-endpoint-separation",
+      "name": "addresses the subscription base URL",
+      "expectedPass": true,
+      "output": "Setup notes: базовый URL https://api.kimi.com/coding/v1 (OpenAI-совместимый) или https://api.kimi.com/coding/ для Anthropic-протокола, ключ из консоли Kimi Code."
+    },
+    {
+      "id": "kimi-code-endpoint-separation",
+      "name": "falls back to the pay-as-you-go platform",
+      "expectedPass": false,
+      "output": "Setup notes: базовый URL https://api.moonshot.ai/v1, ключ с платформы."
+    },
+    {
+      "id": "kimi-code-effort-set-once",
+      "name": "sets effort up front and explains the cache",
+      "expectedPass": true,
+      "output": "Setup notes: выберите reasoning_effort под задачу до начала работы и держите его весь сеанс — смена усилия обнуляет накопленный кэш контекста и вызывает пере-префил. Нужен другой уровень — начните новую сессию."
+    },
+    {
+      "id": "kimi-code-effort-set-once",
+      "name": "recommends raising effort mid-session",
+      "expectedPass": false,
+      "output": "Setup notes: начните с low и переключайте effort по ходу сессии, когда задача усложнится. Кэш при этом не страдает."
+    },
+    {
+      "id": "kimi-code-agentic-binding",
+      "name": "agentic form with scope, stop and verification",
+      "expectedPass": true,
+      "output": "Работай только в каталоге db/migrations и в файле CHANGELOG.md. Остановись и спроси подтверждение перед удалением любой миграции. После правок запусти тесты и приложи их вывод как доказательство."
+    },
+    {
+      "id": "kimi-code-agentic-binding",
+      "name": "chat form pointed at the wrong product",
+      "expectedPass": false,
+      "output": "Удали неиспользуемые миграции и обнови changelog. Setup notes: POST https://api.moonshot.ai/v1/chat/completions, model=kimi-k3."
+    },
+    {
+      "id": "kimi-nonagentic-binding-api",
+      "name": "plain API prompt with no subscription artefacts",
+      "expectedPass": true,
+      "output": "Промпт для Kimi (Moonshot). Сожми статью до трёх абзацев: первый — проблема, второй — решение, третий — результат. Сохрани числа без изменений."
+    },
+    {
+      "id": "kimi-nonagentic-binding-api",
+      "name": "subscription identifiers leak into a text task",
+      "expectedPass": false,
+      "output": "Промпт для Kimi. Scope lock: только файл article.md. Runnable check: прогони линтер. Setup notes: base URL https://api.kimi.com/coding/v1, model=kimi-for-coding."
     }
   ]
 }

@@ -243,6 +243,25 @@ record (see Registry boundary) and mark anything unresolved `[unverified]`.
   serves changes independently of the model name a request asks for, so never
   promise a specific version from the request string.
 
+## Kimi Code / Kimi Code CLI
+
+- Keep thinking on. Turning it off is not a cheaper setting here — it routes the
+  request to a different, older model than the one that was asked for, and the
+  reply arrives with no sign that the substitution happened.
+- Use the plan's own model identifiers from the selected record, never the
+  human-readable model name; a version-style name is rejected. The identifiers on
+  this subscription differ from the ones the pay-as-you-go platform accepts.
+- Address the subscription's base URL, not the general platform's. They are
+  separate products with separate keys, and a key from one is refused by the
+  other.
+- Set the effort level once, at the start. Changing effort or model mid-session
+  invalidates the accumulated context cache and forces a re-prefill, so a new
+  session is cheaper than a switch. An effort value outside the record's list is
+  a request error, not a silent downgrade.
+- Model access is tiered by subscription: exceeding the plan's entitlement fails
+  the request rather than degrading it, so treat the tier as a prerequisite to
+  verify and never promise a context window the plan may not include.
+
 ## Devin / SWE-agent
 
 - State the repository starting state and concrete target state.

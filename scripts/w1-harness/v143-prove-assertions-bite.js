@@ -208,6 +208,48 @@ const MUTATIONS = [
     replace: '{ "url": "https://platform.kimi.ai/docs/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.context_window_tokens", "claims.full_sampling_parameters", "claims.default_temperature"] },\n        { "url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["prompting_constraints"] }',
     expect: 'must not be cited for them',
   },
+
+  // ── v1.44.0: Kimi Code ────────────────────────────────────────────────────
+  {
+    name: 'kimi-code loses thinking_required',
+    block: 'v144-kimi-code',
+    file: `${FACTS}/moonshot-ai.json`,
+    find: '"prompting_constraints": ["no_cot", "thinking_required", "surface_specific"],',
+    replace: '"prompting_constraints": ["no_cot", "surface_specific"],',
+    expect: 'must carry thinking_required',
+  },
+  {
+    name: 'the subscription default effort is copied from the platform',
+    block: 'v144-kimi-code',
+    file: `${FACTS}/moonshot-ai.json`,
+    find: '{ "key": "default_reasoning_effort", "value": "high" },',
+    replace: '{ "key": "default_reasoning_effort", "value": "max" },',
+    expect: 'high on this subscription',
+  },
+  {
+    name: 'kimi-code points at the pay-as-you-go host',
+    block: 'v144-kimi-code',
+    file: `${FACTS}/moonshot-ai.json`,
+    find: '{ "key": "endpoint", "value": { "openai_compatible": "https://api.kimi.com/coding/v1", "anthropic_messages": "https://api.kimi.com/coding/" } },',
+    replace: '{ "key": "endpoint", "value": { "openai_compatible": "https://api.kimi.com/coding/v1", "anthropic_messages": "https://api.moonshot.ai/v1" } },',
+    expect: 'must not address the pay-as-you-go host',
+  },
+  {
+    name: 'a callable model id is dropped from the variants',
+    block: 'v144-kimi-code',
+    file: `${FACTS}/moonshot-ai.json`,
+    find: '"kimi-for-coding-highspeed — K2.7 Code HighSpeed, about 5-6x faster output at 3x quota"',
+    replace: '"highspeed — the fast one"',
+    expect: 'must document the callable id kimi-for-coding-highspeed',
+  },
+  {
+    name: 'the chat alias absorbs the subscription record',
+    block: 'v144-kimi-code',
+    file: `${FACTS}/index.json`,
+    find: '{ "alias": "kimi", "default_record_id": "moonshot-ai.kimi-k3.api", "candidate_record_ids": ["moonshot-ai.kimi-k3.api"',
+    replace: '{ "alias": "kimi", "default_record_id": "moonshot-ai.kimi-k3.api", "candidate_record_ids": ["moonshot-ai.kimi-code.coding-plan-api", "moonshot-ai.kimi-k3.api"',
+    expect: 'chat alias must not offer the subscription record',
+  },
 ];
 
 let bit = 0;

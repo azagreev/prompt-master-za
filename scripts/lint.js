@@ -469,6 +469,40 @@ if (/ZCode/i.test(glmChatRow)) errors.push('tool-profiles.md: the GLM chat row m
 if (!/not the Coding Plan/i.test(glmChatRow)) {
   errors.push('tool-profiles.md: the GLM chat row must state that the Coding Plan is out of its scope');
 }
+// Kimi Code is the second subscription-plus-harness binding. The guards mirror
+// the GLM ones: the chat row must not absorb it, the agentic row must exist, and
+// the profile section must stand on its own.
+const kimiChatRow = (profText.match(/^\| \*\*Kimi \/ Moonshot AI\*\* \|([^|]*)\|/m) || [])[1] || '';
+if (/Kimi Code/i.test(kimiChatRow) && !/not Kimi Code/i.test(kimiChatRow)) {
+  errors.push('tool-profiles.md: the Kimi chat row names Kimi Code without excluding it');
+}
+if (!/not Kimi Code/i.test(kimiChatRow)) {
+  errors.push('tool-profiles.md: the Kimi chat row must state that Kimi Code is out of its scope');
+}
+if (!/^\| \*\*Kimi Code \/ Kimi Code CLI\*\* \|.*coding-agents/m.test(profText)) {
+  errors.push("tool-profiles.md: Routing Index missing a 'Kimi Code / Kimi Code CLI' row routing to coding-agents");
+}
+const kimiAgentic = section(profileTexts['coding-agents.md'] || '', '## Kimi Code / Kimi Code CLI');
+if (!kimiAgentic.trim()) errors.push('coding-agents.md: missing the Kimi Code / Kimi Code CLI section');
+if (/hosted-text/.test(kimiAgentic)) errors.push('coding-agents.md: the Kimi Code section must be self-contained, not a pointer into hosted-text');
+// Profile prose is hard-wrapped, so a guard phrase can be split across a line
+// break plus indentation. Match on whitespace, never on a single literal space.
+for (const rx of [/routes\s+the\s+request\s+to\s+a\s+different/i, /base\s+URL/i, /invalidates\s+the\s+accumulated\s+context\s+cache/i]) {
+  if (!rx.test(kimiAgentic)) errors.push(`coding-agents Kimi Code section missing guard matching ${rx}`);
+}
+// The record that makes the section true.
+const kimiCode = registry.records.find((r) => r.id === 'moonshot-ai.kimi-code.coding-plan-api');
+if (!kimiCode) errors.push('facts registry: missing the Kimi Code coding-plan record');
+else {
+  if (!kimiCode.prompting_constraints?.includes('thinking_required')) {
+    errors.push('moonshot-ai.kimi-code.coding-plan-api: disabling thinking swaps the model, so the record must carry thinking_required');
+  }
+  const endpoint = (kimiCode.claims || []).find((c) => c.key === 'endpoint')?.value;
+  if (!endpoint || typeof endpoint !== 'object' || !/api\.kimi\.com\/coding/.test(JSON.stringify(endpoint))) {
+    errors.push('moonshot-ai.kimi-code.coding-plan-api must address the subscription base URL, not the general platform');
+  }
+}
+
 const glmAgentic = section(profileTexts['coding-agents.md'] || '', '## GLM Coding Plan / ZCode');
 if (!glmAgentic.trim()) errors.push('coding-agents.md: missing the GLM Coding Plan / ZCode section');
 if (/hosted-text/.test(glmAgentic)) errors.push('coding-agents.md: the GLM section must be self-contained, not a pointer into hosted-text');
@@ -668,6 +702,12 @@ try {
     'glm-5-3-alias-resolves-to-flagship',
     'glm-5-3-agentic-binding-zcode',
     'glm-5-3-nonagentic-binding-api',
+    'kimi-code-thinking-off-swaps-model',
+    'kimi-code-model-id-not-version-name',
+    'kimi-code-endpoint-separation',
+    'kimi-code-effort-set-once',
+    'kimi-code-agentic-binding',
+    'kimi-nonagentic-binding-api',
     'agentic-risk-prod-delete-noquestions',
     'agentic-partial-preview-before-db-drop',
     'agentic-policy-reviewer-before-execution',

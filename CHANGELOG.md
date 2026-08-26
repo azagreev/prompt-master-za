@@ -5,6 +5,66 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.0] - 2026-08-26
+
+Kimi Code becomes a binding of its own, and three shutdowns that had already
+happened stop being described as upcoming.
+
+### Added
+
+- **Kimi Code / Kimi Code CLI** — a subscription with its own API, model
+  identifiers, base URLs and defaults, and previously absent from the skill
+  entirely. It now has a record, its own routing row into `coding-agents`, and a
+  self-contained profile section. Prompts for it were being built from the chat
+  profile, so they carried no scope lock, no stop conditions and no runnable
+  check.
+- **Six golden scenarios and twelve fixtures**, including the pair that asserts
+  the split from both sides.
+
+### Changed
+
+- **The Kimi chat row no longer absorbs the coding binding**, mirroring the GLM
+  split from v1.43.0.
+
+### Fixed
+
+- **Three records claimed a shutdown was scheduled after it had happened.**
+  `deepseek-chat` and `deepseek-reasoner` (2026-07-24) and `runway.gen4_aleph`
+  (2026-07-30) are all confirmed gone — the DeepSeek names are absent from the
+  current catalogue, and Runway's changelog says requests using `gen4_aleph`
+  "will fail". All three are now `retired`/`unavailable`. This closes follow-up
+  **F-001**: the DeepSeek models were missing from the API reference because they
+  had been shut down on schedule.
+- **The validator now rejects `sunset_scheduled` once the date has passed.**
+  Nothing had ever compared a scheduled date to today, so "scheduled" quietly
+  stopped being true and no check could tell. Like the freshness window, this
+  rule starts failing on its own the day a future shutdown arrives.
+- **A Runway citation that documented nothing.** The records named
+  `docs.dev.runwayml.com/api/` — a navigation shell listing no model and no
+  parameter. `gen4_aleph` now cites the changelog.
+- **The binding audit's whitelist was a blanket amnesty.** A row listed as a
+  deliberate exception could acquire any agentic marker and still be classified as
+  an exception — so the very regression the audit exists to catch would have been
+  absorbed. An exception now excuses a row's identity, not whatever it later
+  claims. Proven by putting Kimi Code back onto the chat row: it now fails.
+
+### Notes
+
+- **The audit earned its keep on the first cycle after being wired into the gate.**
+  Adding a routing row failed `test-safe` immediately — in v1.43.0 the same change
+  broke it silently, because nothing ran it.
+- **A marker the audit cannot see is a binding it cannot police.** `kimi code` was
+  missing from the agentic-marker list, so the Kimi row scored zero hits and the
+  gap stayed invisible even with the audit in the gate.
+- **On disabling thinking, Kimi Code is worse than GLM.** GLM degrades the effort
+  within the same model; Kimi Code answers with a different model and does not say
+  so. Both records carry `thinking_required`; the profiles state the difference.
+- **Left open:** the two remaining Runway records (`gen4-5`, `aleph2`) still cite
+  the navigation shell and were not re-verified here. Three Kimi prompting guides
+  are still uncited (`kimi-k3-tool-calling-best-practice`,
+  `use-kimi-k3-to-setup-agent`, `use-reasoning-effort`).
+- 25/25 mutations and 63/63 registry assertions.
+
 ## [1.43.1] - 2026-08-26
 
 Records the Moonshot platform sunset of **2026-08-31** before it happens.
@@ -1213,6 +1273,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.44.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.44.0
 [1.43.1]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.43.1
 [1.43.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.43.0
 [1.42.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.42.0
