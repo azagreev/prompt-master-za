@@ -21,7 +21,22 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const REFS = path.join(ROOT, 'plugins', 'prompt-master', 'skills', 'prompt-master', 'references');
-const ARTEFACT = path.join(ROOT, 'docs', 'release-evidence', 'v1.42.0', 'binding-audit.json');
+// The baseline is the NEWEST release-evidence artefact, not a frozen one.
+// Pinning it to v1.42.0 meant adding a routing row in v1.43.0 broke --check
+// against evidence that must not be rewritten. Each release pins its own
+// baseline; older artefacts stay exactly as they shipped.
+const EVIDENCE = path.join(ROOT, 'docs', 'release-evidence');
+const ARTEFACT = fs.readdirSync(EVIDENCE)
+  .filter((name) => /^v\d+\.\d+\.\d+$/.test(name))
+  .filter((name) => fs.existsSync(path.join(EVIDENCE, name, 'binding-audit.json')))
+  .sort((a, b) => {
+    const pa = a.slice(1).split('.').map(Number);
+    const pb = b.slice(1).split('.').map(Number);
+    return pa[0] - pb[0] || pa[1] - pb[1] || pa[2] - pb[2];
+  })
+  .map((name) => path.join(EVIDENCE, name, 'binding-audit.json'))
+  .pop();
+if (!ARTEFACT) throw new Error('no binding-audit.json found under docs/release-evidence/');
 
 // A row is an agentic harness when its Match column names repository work, an
 // IDE/CLI executor, or a named coding-agent product.
@@ -66,8 +81,16 @@ const violations = [];
 const exceptions = [];
 const ok = [];
 
+// A row may name a binding in order to EXCLUDE it ("… — chat and API use, not
+// the Coding Plan"). Substring matching cannot tell that from a claim, and scored
+// the v1.43.0 fix as the very violation it removed. Drop negated clauses before
+// looking for markers.
+function claimedAliases(text) {
+  return text.replace(/\bnot\s+(?:the\s+)?[^,;|]+/gi, ' ');
+}
+
 for (const row of rows) {
-  const haystack = `${row.row} ${row.match}`.toLowerCase();
+  const haystack = claimedAliases(`${row.row} ${row.match}`).toLowerCase();
   const hits = AGENTIC_MARKERS.filter((marker) => haystack.includes(marker));
   const isAgentic = hits.length > 0;
   const routesToAgents = row.profile === 'coding-agents';
@@ -94,6 +117,11 @@ const result = {
     deliberate_exceptions: exceptions.length,
     aliases_checked: aliases.size,
   },
+  // ok_rows and deliberate_exceptions are emitted because --check reads them
+  // back as its baseline. Without them the script could not produce an artefact
+  // it could itself verify — the v1.42.0 file was assembled by other means.
+  ok_rows: ok,
+  deliberate_exceptions: exceptions,
   violations,
   dangling,
 };

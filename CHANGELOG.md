@@ -5,6 +5,108 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.43.0] - 2026-08-26
+
+GLM-5.3 support, and the routing repair the vendor's own documentation forced.
+
+**Generated prompts change for every GLM request.** `glm`, `z.ai`, `zai`, `zhipu`
+and `bigmodel` now resolve to GLM-5.3 instead of GLM-5.2, and GLM-5.3 cannot have
+its reasoning switched off — so setup notes now steer `reasoning_effort` where they
+used to offer `thinking.type: "disabled"` as the cheap path. Prompts naming GLM-5.2
+explicitly are unchanged; that record is untouched and still selectable.
+
+**Prompts for the GLM Coding Plan and ZCode change shape, not just wording.** They
+were being built from the chat profile. They now get the agentic profile — scope
+lock, stop conditions before irreversible actions, and a runnable check.
+
+### Added
+
+- **GLM-5.3, as two records.** `zai-bigmodel.glm-5-3.api` (public, pay-as-you-go) and
+  `zai-bigmodel.glm-5-3.coding-plan-api` (subscription). Two records rather than one
+  because the bindings genuinely disagree: on the standard API `thinking.type:
+  "disabled"` **fails the request**, while the Coding Plan **converts it to `low`**
+  and continues. A single record would have had to misstate one of them.
+  1M context, 128K output, text only, `reasoning_effort` ∈ `low|high|max` defaulting
+  to `max`.
+- **A separate routing row for the agentic binding.** `GLM Coding Plan / ZCode` →
+  `coding-agents`, with a self-contained GLM section in that profile. GLM was the
+  only agentic harness still routed to a text profile; Codex, Claude Code,
+  Antigravity, Cursor, Cline, Copilot and Devin all go to `coding-agents`.
+- **The agentic-binding rule, written down** in `tool-profiles.md`, together with the
+  three rows that stay on a non-coding profile deliberately — the vendor-managed
+  swarms — so they are not "corrected" by someone applying the rule mechanically.
+- **Eleven golden scenarios and 22 offline fixtures**, including a pair that asserts
+  the binding split from both sides: the agentic form is required for ZCode, and
+  agentic scaffolding is forbidden in an ordinary API prompt.
+- **`scripts/w1-harness/v143-prove-assertions-bite.js`** — 15 mutations, each of which
+  must fail the new assertion block *by name*.
+
+### Changed
+
+- **The GLM default moved to GLM-5.3.** The release plan called for adding it as a
+  candidate only, because eligibility and the endpoint were unresolved. Both resolved
+  against the vendor's pages: GLM-5.3 is on the public price table and is the
+  documented default value of the `model` parameter. Leaving the default on a
+  superseded model is the defect v1.42.0 existed to remove.
+- **Routing defaults must now be `public`.** The validator excluded `limited`,
+  `unavailable` and `sunset_scheduled` but allowed account- and region-gated records.
+  A default is what the skill picks when the request names only the family, so it has
+  to be reachable by any caller; gated records remain perfectly good candidates. All
+  38 live defaults were already public, so this is a guard, not a migration — and two
+  fixtures that asserted the opposite have been inverted.
+- **The hosted-text GLM advice branches on `thinking_required`.** That tag existed in
+  the constraint enum and on two Moonshot records but was read by nothing. A lint rule
+  now fails if a record carries it while the profile does not forbid disabling
+  reasoning, so the tag cannot go inert again.
+
+### Fixed
+
+- **GLM-5.2 was recorded as available on the Coding Plan; it is not.** The plan serves
+  GLM-5.3, GLM-5-Turbo and GLM-4.7, and a GLM-5.2 request is automatically routed to
+  GLM-5.3. The record described a model the surface no longer runs, and it validated
+  cleanly the whole time — every field was well-formed and its source was live. Now
+  `retired`/`unavailable` with `deprecated_do_not_default`, still reachable as a
+  candidate, with a claim spelling out the redirect.
+- **`claims.architecture` on the GLM-5.2 API record was never sourced.** "744B total /
+  40B active" is stated on the **GLM-5** page; the GLM-5.2 page cited for it states no
+  parameter count at all. Because v1.42.0's blocker was a correct claim deleted on a
+  lossy reading, the page was re-checked as raw HTML before removal — the string "744"
+  does not occur in it. Removed rather than re-pointed.
+- **`no_visible_reasoning` withdrawn from all three GLM records.** The tag means "never
+  ask the target to show its reasoning". The Deep Thinking page recommends the
+  opposite, listing "Enhanced Interpretability: Display the thinking process" as a
+  feature. This is the Gemini withdrawal of v1.42.0 recurring at a second vendor:
+  reasoning-native does not imply hide-the-reasoning. `no_cot` — the tag that actually
+  suppresses scaffolding — is kept.
+
+### Notes
+
+- **Max output is 128000, not 131072.** The integration report this release started
+  from took the figure from the `max_tokens` parameter's `Required range: 1 <= x <=
+  131072`, which is shared by every model on the endpoint. Three pages say GLM-5.3
+  outputs at most 128K. A mutation now pins it.
+- **Assertions were proven by violating what they protect**, not by a green run. Four
+  guards were wrong on first writing: one lint rule matched the exclusion clause it was
+  meant to permit, so the fix flagged itself; one accepted the flagship losing its
+  forced-thinking tag because a sibling record still had it; one mutation was being
+  caught by a neighbouring assertion rather than the guard it was named for; and one
+  mutation anchor never matched, so it had been silently skipping. Final: 15/15
+  registry mutations and 5/5 lint mutations.
+- **A check that was in no gate had been broken since the release that added it.**
+  `scripts/w1-harness/v142-binding-audit.js --check` compared the live routing table
+  against a frozen `v1.42.0` artefact, so adding a routing row broke it with no
+  legitimate way to update — and nothing ran it. Its baseline now follows the newest
+  release-evidence artefact, it emits the fields `--check` reads back (it previously
+  could not generate an artefact it could verify), and it joined `test-safe`, which
+  goes from 19 checks to 20.
+- **Recorded gaps, asserted nowhere.** GLM-5.3's web-search behaviour and citation
+  payload are undocumented, so no scenario was written for it. Deep Thinking calls
+  GLM-4.7 forced-thinking but never says a disabled toggle is rejected there, so
+  `glm-4.7` was left untagged rather than tagged on an inference.
+- **The six GLM-5.2 golden scenarios and their fixtures are byte-identical** to
+  v1.42.0.
+- Full provenance: `docs/release-evidence/v1.43.0/source-verification.md`.
+
 ## [1.42.0] - 2026-08-25
 
 Registry-correction release: every change is to the canonical facts registry, its
@@ -1073,6 +1175,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.43.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.43.0
 [1.42.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.42.0
 [1.41.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.41.0
 [1.40.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.40.0

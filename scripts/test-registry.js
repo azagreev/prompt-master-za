@@ -135,6 +135,17 @@ const mutations = {
     });
   },
   accountDefault(f) { editJson(f.shard, (v) => { v.records[0].availability.status = 'account_gated'; }); },
+  // The counterpart to accountDefault: gating is only disqualifying for the
+  // default. As a candidate the record must stay legal, or the new rule would
+  // quietly delete a whole class of reachable models.
+  gatedCandidate(f) {
+    editJson(f.shard, (v) => {
+      const gated = secondRecord();
+      gated.availability = { ...gated.availability, status: 'account_gated' };
+      v.records.push(gated);
+    });
+    editJson(f.index, (v) => { v.routing[0].candidate_record_ids.push('openai.other-model.api'); });
+  },
   regionDefault(f) { editJson(f.shard, (v) => { v.records[0].availability.status = 'region_gated'; }); },
   latestAccount(f) {
     editJson(f.shard, (v) => { v.records[0].availability.status = 'account_gated'; });
@@ -415,7 +426,7 @@ try {
   const PINNED_DEFAULTS = {
     'anthropic': 'anthropic.claude-opus-5.api',
     'antigravity': 'google.gemini-3-7-flash.api',
-    'bigmodel': 'zai-bigmodel.glm-5-2.api',
+    'bigmodel': 'zai-bigmodel.glm-5-3.api',
     'chatgpt': 'openai.gpt-5-6-sol.app',
     'chatgpt work': 'openai.gpt-5-6-sol.app',
     'claude': 'anthropic.claude-opus-5.api',
@@ -426,7 +437,7 @@ try {
     'codex': 'openai.gpt-5-6-sol.codex',
     'gamma': 'gamma.gamma-app.app',
     'gemini': 'google.gemini-3-7-flash.api',
-    'glm': 'zai-bigmodel.glm-5-2.api',
+    'glm': 'zai-bigmodel.glm-5-3.api',
     'google': 'google.gemini-3-7-flash.api',
     'gpt-image': 'openai.gpt-image-2.images-api',
     'grok': 'xai.grok-4-5.api',
@@ -448,9 +459,9 @@ try {
     'stable diffusion': 'stability-ai.sd3-5-large.api',
     'veo': 'google.veo-3-1-generate-001.video-api',
     'xai': 'xai.grok-4-5.api',
-    'z.ai': 'zai-bigmodel.glm-5-2.api',
-    'zai': 'zai-bigmodel.glm-5-2.api',
-    'zhipu': 'zai-bigmodel.glm-5-2.api',
+    'z.ai': 'zai-bigmodel.glm-5-3.api',
+    'zai': 'zai-bigmodel.glm-5-3.api',
+    'zhipu': 'zai-bigmodel.glm-5-3.api',
   };
   const liveDefaults = actualIndex.routing.filter((r) => r.default_record_id);
   assert(
@@ -622,6 +633,115 @@ try {
 } catch (error) {
   failed++;
   console.error(`FAIL v142-registry-corrections: ${error.message}`);
+}
+
+// ── v1.43.0: GLM-5.3 ────────────────────────────────────────────────────────
+// Written against the documented contract, not against today's output. Each
+// assertion names the specific way the release could silently rot.
+try {
+  const routes = new Map(actualIndex.routing.map((route) => [route.alias, route]));
+  const glm = new Map();
+  for (const record of actualRecords.values()) {
+    if (record.vendor === 'zai-bigmodel') glm.set(record.id, record);
+  }
+  const api = glm.get('zai-bigmodel.glm-5-3.api');
+  const plan = glm.get('zai-bigmodel.glm-5-3.coding-plan-api');
+  assert(api, 'zai-bigmodel.glm-5-3.api must exist');
+  assert(plan, 'zai-bigmodel.glm-5-3.coding-plan-api must exist');
+
+  // Reasoning is unswitchable on BOTH bindings; the tag is what the profile
+  // branch reads, so losing it on either record silently restores the old
+  // "disable it for simple extraction" advice.
+  for (const record of [api, plan]) {
+    assert(record.prompting_constraints.includes('thinking_required'),
+      `${record.id}: GLM-5.3 forces reasoning on and must carry thinking_required`);
+    assert(record.prompting_constraints.includes('no_cot'),
+      `${record.id}: GLM-5.3 reasons internally and must carry no_cot`);
+    const effort = record.claims.find((c) => c.key === 'reasoning_effort_values');
+    assert(effort, `${record.id}: must state its reasoning_effort_values`);
+    for (const forbidden of ['none', 'minimal', 'medium', 'xhigh']) {
+      assert(!effort.value.includes(forbidden),
+        `${record.id}: reasoning_effort_values must not offer ${forbidden}; GLM-5.3 accepts low/high/max`);
+    }
+    assert(record.claims.find((c) => c.key === 'default_reasoning_effort')?.value === 'max',
+      `${record.id}: the documented default reasoning effort is max`);
+  }
+
+  // 128K is the model's output limit. 131072 is the max_tokens parameter range
+  // shared by every model on the endpoint — reading the range as the limit is
+  // how the integration report got this wrong.
+  assert(api.claims.find((c) => c.key === 'max_output_tokens')?.value === 128000,
+    'glm-5.3 max_output_tokens must be 128000, the documented output limit, not the 131072 parameter range');
+  assert(api.claims.find((c) => c.key === 'context_window_tokens')?.value === 1000000,
+    'glm-5.3 context window must be 1000000');
+
+  // Parameter counts are published for GLM-5, never for GLM-5.2 or GLM-5.3.
+  for (const id of ['zai-bigmodel.glm-5-3.api', 'zai-bigmodel.glm-5-3.coding-plan-api', 'zai-bigmodel.glm-5-2.api']) {
+    assert(!glm.get(id).claims.some((c) => c.key === 'architecture'),
+      `${id}: no page states this model's parameter counts; the 744B/40B figure belongs to GLM-5`);
+  }
+
+  // The two endpoints are different products. Crossing them changes billing and
+  // the served model set, so the general record must never carry the coding host.
+  const apiEndpoint = api.claims.find((c) => c.key === 'endpoint')?.value;
+  assert(typeof apiEndpoint === 'string' && apiEndpoint.includes('/api/paas/v4'),
+    'the GLM-5.3 API record must address the general endpoint');
+  assert(!apiEndpoint.includes('/api/coding/'),
+    'the GLM-5.3 API record must not address the coding-plan endpoint');
+  const planEndpoint = plan.claims.find((c) => c.key === 'endpoint')?.value;
+  assert(planEndpoint && typeof planEndpoint === 'object',
+    'the coding-plan record must enumerate its protocol endpoints');
+  assert(planEndpoint.openai_compatible.includes('/api/coding/paas/v4'),
+    'the coding-plan record must address the coding endpoint');
+
+  // GLM-5.2 on the Coding Plan is gone: the plan serves 5.3 / 5-Turbo / 4.7 and
+  // routes a 5.2 request away. A record that still claims to run 5.2 there would
+  // produce a prompt tuned for a model that never answers.
+  const oldPlan = glm.get('zai-bigmodel.glm-5-2.coding-plan-api');
+  assert(oldPlan, 'the GLM-5.2 coding-plan record must stay reachable for compatibility');
+  assert(oldPlan.channel === 'retired' && oldPlan.availability.status === 'unavailable',
+    'the GLM-5.2 coding-plan record must stay retired/unavailable; the plan no longer serves it');
+  assert(oldPlan.prompting_constraints.includes('deprecated_do_not_default'),
+    'the GLM-5.2 coding-plan record must carry deprecated_do_not_default');
+
+  // GLM-5.2 on the general API is untouched and still selectable.
+  const legacy = glm.get('zai-bigmodel.glm-5-2.api');
+  assert(legacy.channel === 'production' && legacy.availability.status === 'public',
+    'GLM-5.2 stays available on the general API and must not be retired with the coding-plan record');
+  assert(!legacy.prompting_constraints.includes('thinking_required'),
+    'GLM-5.2 allows thinking to be disabled; tagging it thinking_required would forbid a supported call');
+
+  // Routing: five family aliases resolve to the flagship, the two agentic
+  // aliases stay defaultless because their record is account-gated.
+  for (const alias of ['glm', 'bigmodel', 'z.ai', 'zai', 'zhipu']) {
+    const route = routes.get(alias);
+    assert(route?.default_record_id === 'zai-bigmodel.glm-5-3.api',
+      `${alias} must default to zai-bigmodel.glm-5-3.api`);
+    assert(route.candidate_record_ids.includes('zai-bigmodel.glm-5-2.api'),
+      `${alias} must keep GLM-5.2 reachable as a candidate`);
+  }
+  for (const alias of ['glm coding plan', 'zcode']) {
+    const route = routes.get(alias);
+    assert(route, `${alias} must remain a route`);
+    assert(!route.default_record_id,
+      `${alias} must not carry a default; its records are account-gated`);
+    assert(route.candidate_record_ids[0] === 'zai-bigmodel.glm-5-3.coding-plan-api',
+      `${alias} must offer the GLM-5.3 coding-plan record first`);
+  }
+
+  // Generic: the rule the validator now enforces, restated over live data so a
+  // gated record cannot become anyone's default.
+  for (const route of actualIndex.routing) {
+    if (!route.default_record_id) continue;
+    const selected = actualRecords.get(route.default_record_id);
+    assert(selected.availability.status === 'public',
+      `${route.alias}: default ${selected.id} is ${selected.availability.status}, not public`);
+  }
+
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL v143-glm-5-3: ${error.message}`);
 }
 
 if (failed) {

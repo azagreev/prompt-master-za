@@ -487,10 +487,12 @@ function validateRegistry(options = {}) {
       if (!(route.candidate_record_ids || []).includes(route.default_record_id)) errors.push(`${location}: default must be a candidate`);
       const selected = records.get(route.default_record_id)?.record;
       if (!selected) errors.push(`${location}: orphan default record ${route.default_record_id}`);
-      else if (
-        selected.channel !== 'production' ||
-        ['limited', 'unavailable', 'sunset_scheduled'].includes(selected.availability?.status)
-      ) {
+      else if (selected.channel !== 'production' || selected.availability?.status !== 'public') {
+        // Public, not merely "not obviously broken". A default is what the skill
+        // picks when the request names only the family, so it must be something
+        // any caller can actually reach; an account- or region-gated record
+        // belongs in the candidate list, where the model can choose it on
+        // evidence. This subsumes limited / unavailable / sunset_scheduled.
         errors.push(`${location}: default must select an eligible production record`);
       }
     }

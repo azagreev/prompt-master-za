@@ -211,10 +211,16 @@ route to [media.md](media.md), not this bundle.
 
 ## Z.AI / BigModel GLM
 
-- Preserve aliases such as GLM, Z.AI, Zhipu, BigModel, Coding Plan, and ZCode in
-  routing; model/default resolution belongs to the registry.
-- Enable the verified reasoning mode for hard coding/analysis; disable it for
-  simple extraction/formatting. Keep sampling controls at verified settings.
+- Preserve aliases such as GLM, Z.AI, Zhipu, BigModel and chat.z.ai in routing;
+  model/default resolution belongs to the registry. Coding Plan and ZCode are a
+  different binding and belong to the agentic profile, not this one.
+- Enable the verified reasoning mode for hard coding/analysis. When the selected
+  record carries `thinking_required`, never disable reasoning: on that surface a
+  disabled toggle is a rejected request, not a cheaper mode. For simple extraction
+  or formatting, drop to the record's lightest verified reasoning-effort value
+  instead. Only a record without `thinking_required` may have reasoning turned
+  off, and only where the record verifies it. Keep sampling controls at verified
+  settings.
 - Use tool schemas and buffer streaming reasoning, final content, and tool-call
   argument deltas separately. Preserve provider-required state across turns.
 - Agentic prompts still need scope, destructive-action stops, runnable checks,

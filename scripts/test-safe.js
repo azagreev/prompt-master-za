@@ -34,6 +34,11 @@ const LIVE_ENV_KEYS = [
 const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/test-safe-self.js'] },
   { command: process.execPath, args: ['scripts/test-registry.js'] },
+  // Added in v1.43.0. The check has existed since v1.42.0 but was never wired
+  // into a gate, so splitting the GLM routing row broke it silently — precisely
+  // the kind of drift it exists to catch. The expected count is derived from
+  // this list, not hardcoded, so adding an entry is enough.
+  { command: process.execPath, args: ['scripts/w1-harness/v142-binding-audit.js', '--check'] },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },

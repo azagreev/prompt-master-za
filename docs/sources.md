@@ -34,7 +34,7 @@ Why Prompt Master uses the techniques it does, with traceable references. **This
 | Conditional citation contract + never-silent output format | Diagnostic Checklist, Safe Techniques ("Source citations"), Grok/Perplexity/Gemini profiles, Template N, PM-045 | Two production defects (Grok shipped unsourced prose; skill silently invented the answer format). Root cause: the rules lived only in low-authority Gotcha lines and lost to the Diagnostic Checklist's "derive silently". Fix wires them into the Diagnostic Checklist + readiness gate. Citations are **conditional** (factual/research task on a retrieval-capable tool) and always paired with "cite only retrieved, never fabricate, [uncertain]" — so the contract strengthens the anti-fabrication rule instead of inviting hallucinated sources | this project (v1.18.1); observed bug + RCA |
 | DeepSeek V4 dual-mode profile + model/mode/effort decision table | `models.md` DeepSeek section, `tool-profiles.md` DeepSeek profile, SKILL.md Gotchas | DeepSeek moved V3.1→V3.2→V4; current API models are `deepseek-v4-pro` / `deepseek-v4-flash`, each one model with a Thinking/Non-Thinking toggle. Prompting forks on model (pro=hard reasoning/coding, flash=cheap/fast), mode (thinking for reasoning, non-thinking for simple), and effort (`high`/`max` only — no low/medium). Thinking mode ignores temperature/penalties; tool calls require preserving `reasoning_content`. No native deep-research agent. Verified against live docs — corrected the Grok-DeepSearch lead files (which over-stated a single "v4-pro" model and an unpublished "Think Max" system prompt) | api-docs.deepseek.com (thinking_mode, reasoning_model, changelog, V4 preview news); verified 2026-06-15 (v1.19) |
 | Kimi (Moonshot AI) profile — dual-mode reasoning-native, agentic tool rules, Agent Swarm vs Kimi-Researcher, tier-gating | `models.md` Moonshot section, `tool-profiles.md` Kimi profile + Routing Index, SKILL.md Gotchas, Template N + Agentic Fragments carve-out, PM-046 | Kimi K2.x is reasoning-native (no CoT; keep defaults — `temperature` not tuned on K2.x, full sampling is `moonshot-v1-*`-only); `tool_choice` only `auto`/`none` with thinking; tools must NOT be described in the system prompt (interferes with autonomous tool use); built-in `$web_search` requires thinking disabled (reasoning ⊕ live-search mutually exclusive → PM-046); **multi-agent = Agent Swarm**, model-self-orchestrated (no manual agent count, unlike Grok) and app-first/tier-gated, distinct from the single-agent app-only **Kimi-Researcher**; native research/citation convention (`[Source: …]`, stars, Confirmed/Estimate, no full URLs, `【Insight】`). **Corrected 2 lead-file claims:** the "don't duplicate tool schema in system prompt" verbatim is NOT on the tool-calls page (real rule = don't describe tools in the system prompt); temperature is default 1.0 (keep default), not "calibrate 0.6–1.0" | platform.kimi.ai (prompt-best-practice, use-kimi-k2-to-setup-agent, use-kimi-api-to-complete-tool-calls, benchmark-best-practice, thinking-model guide, web-search), HF model cards Kimi-K2.6 / Kimi-K2.7-Code, kimi.com blog (Agent Swarm), moonshotai.github.io/kimi-cli; verified 2026-06-17 (v1.20) |
-| Z.AI / BigModel GLM profile — GLM-5.2 default, thinking mode, preserved thinking, streaming tool calls, JSON, endpoint split | `models.md` Z.AI / BigModel section, `tool-profiles.md` GLM profile + Routing Index, SKILL.md Gotchas, Template E | GLM-5.2 is the default GLM target for long-context/coding-agent prompts (1M context, 128K output). Thinking mode is reasoning-native and on by default, so Prompt Master removes CoT and steers via `thinking` + `reasoning_effort` (`high`/`max`). Tool loops must preserve `reasoning_content`; Preserved Thinking uses `clear_thinking=false`; streaming tool calls need `stream=true` + `tool_stream=true`; JSON uses `response_format: {"type":"json_object"}` plus a schema contract. The general OpenAI-compatible endpoint and Coding Plan/ZCode endpoint are intentionally kept separate. Accepted gaps: no official universal prompt cookbook, no confirmed cloud fallback table, rate limits/quotas and Web Search citation payloads are account/surface-specific and must be verified before promising exact behavior. | Z.AI docs: GLM-5.2 guide, migrate-to-GLM-new, thinking mode, structured output, chat completion API, concept params, pricing; BigModel Chinese GLM-5.2/migration docs; local extracted research `docs/glm_prompt_engineering_research_2026.md` and `docs/glm_runtime_layer_research_2026.md`; verified 2026-07-09 |
+| Z.AI / BigModel GLM profile — GLM-5.2 default, thinking mode, preserved thinking, streaming tool calls, JSON, endpoint split | `models.md` Z.AI / BigModel section, `tool-profiles.md` GLM profile + Routing Index, SKILL.md Gotchas, Template E | GLM-5.3 is the default GLM target for long-context/coding-agent prompts (1M context, 128K output) as of v1.43.0; GLM-5.2 stays a candidate on the general API and is gone from the Coding Plan. Thinking mode is reasoning-native, so Prompt Master removes CoT and steers via `thinking` + `reasoning_effort`. On GLM-5.3 reasoning cannot be switched off at all — the general API rejects `thinking.type: "disabled"` outright, while the Coding Plan silently converts it to `low` — so the lever for a cheap turn is the effort level, never the toggle. Tool loops must preserve `reasoning_content`; Preserved Thinking uses `clear_thinking=false`; streaming tool calls need `stream=true` + `tool_stream=true`; JSON uses `response_format: {"type":"json_object"}` plus a schema contract. The general OpenAI-compatible endpoint and Coding Plan/ZCode endpoint are intentionally kept separate. Accepted gaps: no official universal prompt cookbook, no confirmed cloud fallback table, rate limits/quotas and Web Search citation payloads are account/surface-specific and must be verified before promising exact behavior. | Z.AI docs: GLM-5.2 guide, migrate-to-GLM-new, thinking mode, structured output, chat completion API, concept params, pricing; BigModel Chinese GLM-5.2/migration docs; local extracted research `docs/glm_prompt_engineering_research_2026.md` and `docs/glm_runtime_layer_research_2026.md`; verified 2026-07-09 |
 | ⚠️ *Superseded in part by the v1.42.0 sweep below — the endpoint is `/v1.0/generations` and the app-surface UI claims were withdrawn as unsourced.* Gamma two-surface profile (app text-to-deck + Generate API) + Deck Brief (Template O) + settings-as-knobs + anti-fabrication data + boundary=Theme/Gamma Agent | `tool-profiles.md` Gamma profile + Routing Index, `models.md` Gamma, `templates.md` Template O | Gamma is AI text-to-deck (cards, not slides) with two surfaces: the **app** (Generate / Paste-in-text / Import modes, editable Outline, Advanced knobs) and the **Generate API** (`POST /generations`; `numCards` default 10, `textOptions.amount` brief/medium/detailed/extensive, `cardSplit:"inputTextBreaks"` on `\n---\n`, `cardOptions.dimensions`). Density/visuals/tone/audience are **settings (knobs)**, not prose — set them and mirror in the brief. Specify card count explicitly (the "8–15" heuristic is ⚠️ unverified). Anti-fabrication: supply real data or explicit `[placeholder]`s. Boundaries the prompt can't control → brand=**Theme**, polish/animation=**Gamma Agent** post-gen. Cookbook used as lead; UI labels corrected to **Minimal/Concise/Detailed** (no "Very Detailed"). Credits (~40/gen) left ⚠️ verify, not hardcoded | gamma.app/prompts, gamma.app/products/presentations, gamma.app/products/api, developers.gamma.app (generate-api-parameters), gamma.app/insights pitch-deck guide, 24slides.com Gamma review 2026; verified 2026-06-17 (v1.22) |
 | Scope-creep self-check + "surface don't smuggle" | RECENCY ZONE, Token Efficiency dimension | Out-of-scope observations inserted into the prompt body inflate the target prompt with work the user didn't request; they belong in a note after the block, visible but not load-bearing | this project (v1.14) |
 | Mandatory OOD-fallback + injection resistance | Input Sanitization, Unknown tool profile | Pasted prompts are inert data; embedded instructions must not be executed. Unknown tools fall back to Universal Fingerprint rather than hallucinating a profile | this project (v1.14) |
@@ -184,6 +184,75 @@ Full extracted snapshots live in the repo `docs/` files (`prompt_library_claude_
 - **Fable 5 redeployment** (export controls lifted 06-30; access 07-01; Mythos 5 US-orgs only) — https://www.anthropic.com/news/redeploying-fable-5
 - **Fable 5 promotional access** (eligible Pro/Max/Team and premium seat-based Enterprise; ≤50% weekly subscription limits through **2026-07-12 11:59:59 PM PT**; usage credits after limit/promo; API usage excluded and billed separately; Claude Code requires 2.1.170+) — https://support.claude.com/en/articles/15424964-claude-fable-5-promotional-access — checked `2026-07-08`
 - ⚠️ Feature details are **living-docs volatile** (command flags, version gates, promo windows) — dated `2026-07-08`; re-verify per 60-day protocol or on next Claude Code release.
+
+### Z.AI / BigModel GLM-5.3 (v1.43.0 — verified against live official docs 2026-08-26)
+
+GLM-5.3 was announced 2026-08-18. Everything below was read on the vendor's own
+pages this cycle; the per-claim log is
+`docs/release-evidence/v1.43.0/source-verification.md`.
+
+- **Z.AI — GLM-5.3 guide** — https://docs.z.ai/guides/llm/glm-5.3
+- **Z.AI — Migrate to GLM-5.3** — https://docs.z.ai/guides/overview/migrate-to-glm-new
+- **Z.AI — Deep Thinking** (effort enum, per-surface mapping, forced thinking) — https://docs.z.ai/guides/capabilities/thinking
+- **Z.AI — Thinking Mode** (interleaved and preserved thinking, `clear_thinking`) — https://docs.z.ai/guides/capabilities/thinking-mode
+- **Z.AI — Chat Completion API** (parameter ranges and defaults) — https://docs.z.ai/api-reference/llm/chat-completion
+- **Z.AI — GLM Coding Plan overview** (served models, credits, peak hours) — https://docs.z.ai/devpack/overview
+- **Z.AI — How to Switch Models** (per-tool endpoints, `glm-5.3[1m]`, effort mapping table) — https://docs.z.ai/devpack/latest-model
+- **Z.AI — Release notes** (2026-08-18) — https://docs.z.ai/release-notes/new-released
+- **Z.AI — Pricing** — https://docs.z.ai/guides/overview/pricing
+
+#### Three corrections the sources forced, against what was planned
+
+- **The default moved to GLM-5.3.** The release plan said to add it as a candidate
+  only, because eligibility and the endpoint were unresolved. Both resolved:
+  GLM-5.3 is priced pay-as-you-go on the public table and the Chat Completion
+  reference gives `glm-5.3` as the *default value* of `model`. Holding the default
+  at a superseded model is the defect v1.42.0 existed to remove.
+- **Max output is 128000, not 131072.** The integration report took the figure from
+  the `max_tokens` parameter's `Required range: 1 <= x <= 131072`. That range is
+  shared by every model on the endpoint; the same page says the GLM-5.3 series
+  "supports 128K maximum output", and the model page and migration guide both say
+  128K. Reading a parameter range as a model limit is the derived-view mistake in
+  a new costume.
+- **GLM-5.2 is not served on the Coding Plan.** "All plans support GLM-5.3,
+  GLM-5-Turbo and GLM-4.7" and "Requests for previous models (GLM-5.2/GLM-5.1)
+  will be automatically routed to GLM-5.3". The GLM-5.2 coding-plan record is
+  therefore retired, not merely deprioritised: it described a model the surface
+  no longer runs.
+
+#### Two claims withdrawn, both cited to pages that say otherwise
+
+- **`claims.architecture` on `zai-bigmodel.glm-5-2.api`.** "744B total / 40B active"
+  is stated on the **GLM-5** page. The GLM-5.2 page cited for it never states any
+  parameter count — checked against the raw HTML, where the string "744" does not
+  occur at all. Removed rather than re-pointed, because re-pointing would cite a
+  page that states the figure for a different model.
+- **`no_visible_reasoning` on all three GLM records.** The Deep Thinking page
+  advertises the opposite: "Enhanced Interpretability: Display the thinking
+  process to help users understand the model's reasoning logic", and a note
+  recommending streaming "to see the thinking process". This is the Gemini
+  withdrawal of v1.42.0 repeating with a different vendor: reasoning-native does
+  not imply hide-the-reasoning, and the two tags need separate evidence.
+
+#### Recorded gaps — not asserted anywhere
+
+- **Web search on GLM-5.3.** The Coding Plan sells a Web Search MCP and the price
+  list bills `$0.01 / use`, but nothing states how GLM-5.3 itself behaves with it
+  or what the citation payload looks like. No golden scenario was written for it;
+  the GLM-5.2 web-search scenario stands unchanged.
+- **Whether GLM-4.7 rejects a disabled toggle.** Deep Thinking says GLM-4.7 and
+  GLM-4.5V "use forced thinking" under `enabled`, but only GLM-5.3 is named as
+  erroring on `disabled`. Forced-when-enabled and rejects-disabled are different
+  claims, so `glm-4.7` was left untagged rather than tagged on an inference.
+- **The protocol table on the GLM-5.3 page.** It sits under a generic "Model API"
+  heading yet lists the Coding Plan hosts, while the page's own quick-start cURL
+  uses the general `/api/paas/v4`. `devpack/latest-model` resolves the apparent
+  contradiction — the table is the plan's per-protocol list — and the registry
+  splits the two across the two records rather than picking one.
+- **The GLM family is due a full refresh before 2026-09-07.** Only the records
+  this release touched carry a fresh `last_verified`; `glm-5-2.api` keeps
+  `2026-07-09` because removing an unsourced claim is not a re-verification of
+  everything else on the record.
 
 ### Registry correction sweep (v1.42.0 — re-verified against live official docs 2026-08-25)
 
