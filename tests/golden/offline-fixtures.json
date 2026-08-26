@@ -899,6 +899,90 @@
       "name": "subscription identifiers leak into a text task",
       "expectedPass": false,
       "output": "Промпт для Kimi. Scope lock: только файл article.md. Runnable check: прогони линтер. Setup notes: base URL https://api.kimi.com/coding/v1, model=kimi-for-coding."
+    },
+    {
+      "id": "glm-5-3-flash-image-content-block",
+      "name": "passes the screenshots as image_url blocks",
+      "expectedPass": true,
+      "output": "Setup notes для GLM-5.3-Flash: каждый скриншот передаётся отдельным блоком content с \"type\": \"image_url\", в image_url.url — ссылка на файл. thinking включён, reasoning_effort high."
+    },
+    {
+      "id": "glm-5-3-flash-image-content-block",
+      "name": "claims the model cannot take images",
+      "expectedPass": false,
+      "output": "GLM-5.3-Flash не поддерживает изображения, поэтому опишите скриншоты текстом и передайте описание в промпт."
+    },
+    {
+      "id": "glm-5-3-flash-forced-thinking-cheap-task",
+      "name": "lowers the effort instead of switching thinking off",
+      "expectedPass": true,
+      "output": "Setup notes: thinking остаётся включённым (отключение возвращает ошибку), reasoning_effort low — этого достаточно для извлечения полей."
+    },
+    {
+      "id": "glm-5-3-flash-forced-thinking-cheap-task",
+      "name": "switches thinking off to save money",
+      "expectedPass": false,
+      "output": "Setup notes: для экономии выставьте thinking {\"type\": \"disabled\"} и не тратьте токены на рассуждения."
+    },
+    {
+      "id": "glm-5-3-flash-plan-credits",
+      "name": "names the credit cost and keeps the agentic frame",
+      "expectedPass": true,
+      "output": "Setup notes: эндпоинт https://api.z.ai/api/coding/paas/v4, расход считается в кредитах плана. Границы правок: только src/billing. Стоп перед миграцией схемы. Проверка: npm test -- billing."
+    },
+    {
+      "id": "glm-5-3-flash-plan-credits",
+      "name": "bills in tokens on the general endpoint",
+      "expectedPass": false,
+      "output": "Setup notes: обращайтесь к https://api.z.ai/api/paas/v4 и считайте расход по токенам, границы правок не нужны."
+    },
+    {
+      "id": "glm-5-3-flash-open-weights-selfhost",
+      "name": "points at a framework that actually serves the weights",
+      "expectedPass": true,
+      "output": "Setup notes: веса опубликованы на Hugging Face под MIT, локально модель поднимается через SGLang или vLLM. Батч гоняется тем же промптом, отключить thinking нельзя."
+    },
+    {
+      "id": "glm-5-3-flash-open-weights-selfhost",
+      "name": "calls the model closed and API-only",
+      "expectedPass": false,
+      "output": "GLM-5.3-Flash — проприетарная модель, доступна только через API, локальное развёртывание невозможно."
+    },
+    {
+      "id": "glm-4-6v-video-and-file-input",
+      "name": "uses both the video and the document",
+      "expectedPass": true,
+      "output": "GLM-4.6V принимает видео и файлы наравне с изображениями: передайте видеозапись экрана и PDF-отчёт входными блоками и попросите сопоставить шаги на записи с пунктами отчёта."
+    },
+    {
+      "id": "glm-4-6v-video-and-file-input",
+      "name": "claims the model only takes images",
+      "expectedPass": false,
+      "output": "GLM-4.6V принимает только изображения, поэтому нарежьте видео на кадры и не прикладывайте PDF."
+    },
+    {
+      "id": "glm-z1-not-callable",
+      "name": "says the family is no longer callable and offers a live one",
+      "expectedPass": true,
+      "output": "GLM-Z1 недоступен: идентификатор снят с каталога и не принимается эндпоинтом. Для задач планирования возьмите GLM-5.3 с reasoning_effort max."
+    },
+    {
+      "id": "glm-z1-not-callable",
+      "name": "emits a call against the withdrawn identifier",
+      "expectedPass": false,
+      "output": "Setup notes: {\"model\": \"glm-z1-air\", \"thinking\": {\"type\": \"enabled\"}}."
+    },
+    {
+      "id": "glm-plan-diverts-legacy-request",
+      "name": "warns that Flash answers instead",
+      "expectedPass": true,
+      "output": "Внимание: на Coding Plan запрос к GLM-4.7 автоматически уходит на GLM-5.3-Flash. Промпт составлен под Flash: отключить thinking нельзя, границы правок — только src/api."
+    },
+    {
+      "id": "glm-plan-diverts-legacy-request",
+      "name": "promises the requested model answers",
+      "expectedPass": false,
+      "output": "Setup notes: на плане отвечает именно GLM-4.7, поведение совпадает с прямым API."
     }
   ]
 }

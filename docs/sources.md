@@ -114,6 +114,78 @@ To keep the skill cheap, honest, and consistent with its own hard rules, the fol
 - **Perplexity — MCP server** — https://docs.perplexity.ai/docs/getting-started/integrations/mcp-server
 - ⚠️ "Search as Code" / "Deep Research in Computer" — research.perplexity.ai / hub blog (June 2026), **product concept, not in API docs** — not treated as a callable feature.
 
+### GLM-5.3-Flash, and what the due refresh actually found (v1.45.0 — verified 2026-08-26)
+
+**GLM-5.3-Flash** is the first natively multimodal model in the GLM-5 series and
+the family's economy tier — roughly a tenth of the flagship's price, and the
+first GLM record here whose weights are public.
+
+- **Model page** (model code, 1M context, image contract, forced thinking, plan availability) — https://docs.z.ai/guides/vlm/glm-5.3-flash
+- **Release notes** (dated 2026-08-26) — https://docs.z.ai/release-notes/new-released
+- **Blog** — https://z.ai/blog/glm-5.3-flash
+- **Model card** (MIT weights, SGLang / vLLM / TokenSpeed / KTransformers) — https://huggingface.co/zai-org/GLM-5.3-Flash
+- **Pricing** — https://docs.z.ai/guides/overview/pricing
+- **Coding Plan credit table** — https://docs.z.ai/devpack/overview
+
+Three things shaped the record:
+
+- **The published URL is not the canonical one.** `/guides/llm/glm-5.3-flash`
+  answers **307** and resolves to `/guides/**vlm**/glm-5.3-flash`; the model is
+  filed as a vision model, not a text one. The record cites the page that exists.
+  The documentation index at `/llms.txt` still does not list Flash at all.
+- **The list price and the price you pay differ.** The pricing table shows
+  `$0.15 / $0.03 / $0.50` struck through and `$0.075 / $0.015 / $0.25` beside it,
+  with "the promotion ends at 24:00 on September 9, 2026 (UTC+8)". The record
+  stores the **list** price and keeps the promotion, with its end date, in the
+  same claim. Storing the discount as the price would have made the record wrong
+  on 10 September with nothing able to notice.
+- **The 3× quota is arithmetic, not marketing.** The plan's credit multipliers
+  are 6.9 / 1.7 / 24 for GLM-5.3 and 2.3 / 0.56 / 8 for Flash — exactly a third
+  on output. The claim records the multipliers, so the ratio stays checkable.
+
+#### What the re-verification found
+
+The whole `zai-bigmodel` family was due on 2026-09-07. Re-opening every cited URL
+turned up more than dates:
+
+- **The cited page had stopped documenting eight records.**
+  `guides/overview/migrate-to-glm-new` is now a *Migrate to GLM-5.3* guide with no
+  model list of any kind, yet it was the sole source for `model_id`, `channel` and
+  `availability` on GLM-5.1, GLM-5, GLM-5-Turbo, GLM-4.7, GLM-4.6, GLM-4.6V,
+  GLM-4.5V and the GLM-Z1 family. Each record now cites its own model page, which
+  also supplied the context and output figures they had never carried.
+- **GLM-4.6V claimed an output limit that is on no page.** Its model page carries
+  Input / Output / Context cards and **no Maximum Output Tokens card at all**. The
+  `32000` is absent from the page, the API reference and the OpenAPI spec, so it is
+  withdrawn rather than re-dated. GLM-4.5V's `16000` **is** on its page and stays.
+- **Both vision records understated their input.** The pages say
+  *Video / Image / Text / File*; the records said text and image.
+- **GLM-Z1 is not in the catalogue.** No `glm-z1` identifier appears in the
+  OpenAPI model enum, the documentation index, the pricing tables or the release
+  notes. Nothing was ever announced, so the record says what is checkable — that
+  no surface offers it — and carries no invented sunset date.
+- **The Coding Plan narrowed again.** It now routes GLM-5.2 and GLM-5.1 to
+  GLM-5.3 **and GLM-5-Turbo and GLM-4.7 to GLM-5.3-Flash**, serving only those
+  two itself. The GLM-5.2 plan record asserted the opposite.
+- **GLM-4.7 does not reject a disabled toggle.** This was left open in v1.43.
+  The Deep Thinking page lists GLM-4.7 among models that "use forced thinking",
+  but that sentence describes what `type: enabled` means; only GLM-5.3 and
+  GLM-5.3-Flash "no longer support disabling thinking". GLM-4.7 is in fact the
+  model that introduced turn-level thinking, which exists to disable it per turn.
+  The distinction is now written into the record instead of being inferred.
+- **GLM-4.7 and GLM-4.6 ship weights too**, per the official repository, so their
+  `availability.scope` says so.
+
+#### Accepted gaps
+
+`max_output_tokens` for Flash rests on the page's sentence that text parameters
+are "consistent with GLM-5.3" rather than on a figure of its own. The plan's
+disable-to-low effort conversion is documented for GLM-5.3 and has not been
+restated for Flash, so the record and the profile both call that outcome
+unspecified rather than assuming either behaviour. GLM-4.5, GLM-5V-Turbo,
+GLM-OCR and the several `-Flash`/`-FlashX` variants are callable per the OpenAPI
+enum but have no records here.
+
 ### Kimi Code and three completed shutdowns (v1.44.0 — verified 2026-08-26)
 
 **Kimi Code** is a subscription with its own API, its own model identifiers and

@@ -715,9 +715,10 @@ try {
   assert(planEndpoint.openai_compatible.includes('/api/coding/paas/v4'),
     'the coding-plan record must address the coding endpoint');
 
-  // GLM-5.2 on the Coding Plan is gone: the plan serves 5.3 / 5-Turbo / 4.7 and
-  // routes a 5.2 request away. A record that still claims to run 5.2 there would
-  // produce a prompt tuned for a model that never answers.
+  // GLM-5.2 on the Coding Plan is gone, and the plan has since narrowed further:
+  // it serves 5.3 and 5.3-Flash, routing 5.2 / 5.1 to the former and 5-Turbo / 4.7
+  // to the latter. A record that still claims to run 5.2 there would produce a
+  // prompt tuned for a model that never answers.
   const oldPlan = glm.get('zai-bigmodel.glm-5-2.coding-plan-api');
   assert(oldPlan, 'the GLM-5.2 coding-plan record must stay reachable for compatibility');
   assert(oldPlan.channel === 'retired' && oldPlan.availability.status === 'unavailable',
@@ -908,6 +909,132 @@ try {
 } catch (error) {
   failed++;
   console.error(`FAIL v144-kimi-code: ${error.message}`);
+}
+
+// ── v1.45.0: GLM-5.3-Flash, and the corrections the refresh forced ─────────
+try {
+  const routes = new Map(actualIndex.routing.map((route) => [route.alias, route]));
+  const glm = new Map();
+  for (const record of actualRecords.values()) {
+    if (record.vendor === 'zai-bigmodel') glm.set(record.id, record);
+  }
+  const flash = glm.get('zai-bigmodel.glm-5-3-flash.api');
+  const flashPlan = glm.get('zai-bigmodel.glm-5-3-flash.coding-plan-api');
+  assert(flash, 'zai-bigmodel.glm-5-3-flash.api must exist');
+  assert(flashPlan, 'zai-bigmodel.glm-5-3-flash.coding-plan-api must exist');
+
+  // Flash rejects a disabled toggle exactly like the flagship. A guard keyed to
+  // the literal id 'glm-5.3' would not have covered this record at all.
+  for (const record of [flash, flashPlan]) {
+    assert(record.prompting_constraints.includes('thinking_required'),
+      `${record.id}: GLM-5.3-Flash forces reasoning on and must carry thinking_required`);
+    assert(record.prompting_constraints.includes('no_cot'),
+      `${record.id}: GLM-5.3-Flash reasons internally and must carry no_cot`);
+    const effort = record.claims.find((c) => c.key === 'reasoning_effort_values');
+    assert(effort, `${record.id}: must state its reasoning_effort_values`);
+    for (const forbidden of ['none', 'minimal', 'medium', 'xhigh']) {
+      assert(!effort.value.includes(forbidden),
+        `${record.id}: reasoning_effort_values must not offer ${forbidden}; Flash accepts low/high/max`);
+    }
+  }
+
+  // The first natively multimodal member of the family. Without this the whole
+  // family keeps being treated as text-only and visual work is refused.
+  const modalities = flash.claims.find((c) => c.key === 'modalities')?.value;
+  assert(modalities && !Array.isArray(modalities), 'the Flash record must state modalities as input/output, not a flat list');
+  for (const kind of ['image', 'video', 'file']) {
+    assert(modalities.input.includes(kind), `glm-5.3-flash must accept ${kind} input; it is natively multimodal`);
+  }
+  assert(modalities.output.length === 1 && modalities.output[0] === 'text',
+    'glm-5.3-flash returns text only, whatever it accepts as input');
+  assert(flash.claims.some((c) => c.key === 'image_capabilities'),
+    'glm-5.3-flash must document how an image is actually passed, not merely that it accepts one');
+
+  // Pricing must record the list price. The launch promotion halves it until
+  // 2026-09-09; storing the promotional number makes the record wrong on the
+  // 10th with nothing to notice.
+  const price = flash.claims.find((c) => c.key === 'pricing_snapshot')?.value;
+  assert(price && price.per_million_output_usd === 0.5,
+    'the Flash record must store the list price of 0.5 per Mtok output, not the promotional 0.25');
+  assert(price.per_million_input_usd === 0.15,
+    'the Flash record must store the list price of 0.15 per Mtok input, not the promotional 0.075');
+  assert(typeof price.promotion === 'string' && /2026-09-09/.test(price.promotion),
+    'the promotion and its end date belong in the record, so the discount is visible without being mistaken for the price');
+  const flagshipPrice = glm.get('zai-bigmodel.glm-5-3.api').claims.find((c) => c.key === 'pricing_snapshot').value;
+  assert(price.per_million_output_usd < flagshipPrice.per_million_output_usd,
+    'Flash is the economy tier; if it is not cheaper than the flagship the snapshot is wrong');
+
+  // Parameter counts ARE published for Flash — blog, model page, model card and
+  // release notes all state them — which is why it may carry a claim GLM-5.3
+  // must not.
+  assert(flash.claims.some((c) => c.key === 'architecture'),
+    'the Flash parameter counts are published in four places and belong in the record');
+  assert(flash.source.some((s) => s.kind === 'official_model_card'),
+    'the published checkpoint gives this record a model card; cite it');
+  assert(flash.availability.scope.includes('open-weights'),
+    'the Flash weights are public, so availability.scope must say so');
+
+  // Endpoints stay separated exactly as they are for the flagship.
+  const flashEndpoint = flash.claims.find((c) => c.key === 'endpoint')?.value;
+  assert(typeof flashEndpoint === 'string' && !flashEndpoint.includes('/api/coding/'),
+    'the Flash API record must not address the coding-plan endpoint');
+
+  // Flash is offered everywhere the flagship is, and defaults nowhere: it is the
+  // cheaper sibling, not the replacement.
+  for (const alias of ['glm', 'bigmodel', 'z.ai', 'zai', 'zhipu']) {
+    const route = routes.get(alias);
+    assert(route.default_record_id === 'zai-bigmodel.glm-5-3.api',
+      `"${alias}" default must stay on the flagship; Flash is the economy tier, not the successor`);
+    assert(route.candidate_record_ids.includes('zai-bigmodel.glm-5-3-flash.api'),
+      `"${alias}" must offer the Flash record as a candidate`);
+  }
+  for (const alias of ['zcode', 'glm coding plan']) {
+    assert(routes.get(alias).candidate_record_ids.includes('zai-bigmodel.glm-5-3-flash.coding-plan-api'),
+      `"${alias}" must offer Flash on the plan; it is fully available there`);
+  }
+  for (const route of actualIndex.routing) {
+    assert(!/glm-5-3-flash/.test(route.default_record_id || ''),
+      `"${route.alias}" must not default to a Flash record`);
+  }
+
+  // ── what the 2026-09-07 re-verification changed ──────────────────────────
+  // The migration guide stopped carrying a model list, so it can no longer
+  // support the existence or status of anything.
+  for (const record of glm.values()) {
+    for (const source of record.source) {
+      if (!source.url.includes('migrate-to-glm-new')) continue;
+      for (const field of ['channel', 'availability']) {
+        assert(!source.supports.includes(field),
+          `${record.id}: the GLM-5.3 migration guide documents no model list and cannot support ${field}`);
+      }
+    }
+  }
+
+  // GLM-4.6V's page has Input / Output / Context cards and no output-token card
+  // at all. The 32000 that used to sit here was on no page we could find.
+  const v46 = glm.get('zai-bigmodel.glm-4-6v.api');
+  assert(!v46.claims.some((c) => c.key === 'max_output_tokens'),
+    'glm-4.6V: no page documents an output limit for this model, so the record must not claim one');
+  assert(v46.claims.find((c) => c.key === 'context_window_tokens')?.value === 128000,
+    'glm-4.6V: the page does state a 128K context window');
+  for (const id of ['zai-bigmodel.glm-4-6v.api', 'zai-bigmodel.glm-4-5v.api']) {
+    const m = glm.get(id).claims.find((c) => c.key === 'modalities')?.value;
+    assert(m && !Array.isArray(m) && m.input.includes('video') && m.input.includes('file'),
+      `${id}: the page lists Video / Image / Text / File input, not just text and image`);
+  }
+
+  // Absent from the OpenAPI model enum, the docs index, the pricing tables and
+  // the release notes. Nothing announced it, so nothing would have caught it.
+  const z1 = glm.get('zai-bigmodel.glm-z1-family.api');
+  assert(z1.channel === 'retired' && z1.availability.status === 'unavailable',
+    'glm-z1-family must stay retired/unavailable; no surface offers it any more');
+  assert(!z1.source.some((s) => s.url.includes('migrate-to-glm-new')),
+    'glm-z1-family must not cite a page that never mentions it');
+
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL v145-glm-5-3-flash: ${error.message}`);
 }
 
 if (failed) {
