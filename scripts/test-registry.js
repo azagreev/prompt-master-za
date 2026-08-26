@@ -135,6 +135,27 @@ const mutations = {
     });
   },
   accountDefault(f) { editJson(f.shard, (v) => { v.records[0].availability.status = 'account_gated'; }); },
+  // A shutdown that already happened is not "scheduled". The date is compared to
+  // today, exactly like the freshness window, so this rule starts failing on its
+  // own the day a announced shutdown passes — which is the point.
+  pastSunset(f) {
+    editJson(f.shard, (v) => {
+      v.records[0].availability.status = 'sunset_scheduled';
+      v.records[0].availability.sunset_on = '2026-01-01';
+    });
+    editJson(f.index, (v) => { delete v.routing[0].default_record_id; });
+  },
+  // The counterpart: once the record is retired the same past date is correct,
+  // and must not be flagged — otherwise every shut-down model becomes an error
+  // forever.
+  retiredPastSunset(f) {
+    editJson(f.shard, (v) => {
+      v.records[0].channel = 'retired';
+      v.records[0].availability.status = 'unavailable';
+      v.records[0].availability.sunset_on = '2026-01-01';
+    });
+    editJson(f.index, (v) => { delete v.routing[0].default_record_id; });
+  },
   // The counterpart to accountDefault: gating is only disqualifying for the
   // default. As a candidate the record must stay legal, or the new rule would
   // quietly delete a whole class of reachable models.
