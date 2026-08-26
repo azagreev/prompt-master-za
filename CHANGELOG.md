@@ -92,6 +92,13 @@ lock, stop conditions before irreversible actions, and a runnable check.
   caught by a neighbouring assertion rather than the guard it was named for; and one
   mutation anchor never matched, so it had been silently skipping. Final: 15/15
   registry mutations and 5/5 lint mutations.
+- **A check that was in no gate had been broken since the release that added it.**
+  `scripts/w1-harness/v142-binding-audit.js --check` compared the live routing table
+  against a frozen `v1.42.0` artefact, so adding a routing row broke it with no
+  legitimate way to update — and nothing ran it. Its baseline now follows the newest
+  release-evidence artefact, it emits the fields `--check` reads back (it previously
+  could not generate an artefact it could verify), and it joined `test-safe`, which
+  goes from 19 checks to 20.
 - **Recorded gaps, asserted nowhere.** GLM-5.3's web-search behaviour and citation
   payload are undocumented, so no scenario was written for it. Deep Thinking calls
   GLM-4.7 forced-thinking but never says a disabled toggle is rejected there, so

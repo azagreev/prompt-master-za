@@ -95,7 +95,8 @@
       "last_verified": "2026-07-09",
       "source": [
         { "url": "https://docs.z.ai/guides/llm/glm-5.2", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.thinking_mode"] },
-        { "url": "https://docs.z.ai/guides/capabilities/thinking-mode", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.preserve_thinking"] },
+        { "url": "https://docs.z.ai/guides/capabilities/thinking-mode", "kind": "official_docs", "supports": ["prompting_constraints", "claims.preserve_thinking"] },
+        { "url": "https://docs.z.ai/guides/capabilities/thinking", "kind": "official_docs", "supports": ["claims.reasoning_effort_values", "claims.default_reasoning_effort"] },
         { "url": "https://docs.z.ai/api-reference/llm/chat-completion", "kind": "official_docs", "supports": ["claims.streaming_requirements", "claims.endpoint"] },
         { "url": "https://docs.z.ai/guides/capabilities/struct-output", "kind": "official_docs", "supports": ["claims.structured_output"] },
         { "url": "https://docs.z.ai/guides/overview/concept-param", "kind": "official_docs", "supports": ["claims.default_temperature", "claims.default_top_p"] },

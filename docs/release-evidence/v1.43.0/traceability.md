@@ -64,6 +64,24 @@ Both classes of v1.42.0 defect were looked for deliberately.
   so the fix flagged itself; the other accepted the flagship losing
   `thinking_required` because a sibling record still carried the tag.
 
+## Review round — the diff read cold against these criteria
+
+No fresh-context reviewer was available this cycle, so the diff was re-read
+against the acceptance criteria above without reference to the plan. Five
+findings, four of them in this release's own work.
+
+| Finding | Verdict | Resolution |
+|---|---|---|
+| `hosted-text.md` still told the reader to "preserve … Coding Plan, and ZCode in routing" after the routing row was split | CONFIRMED | the bullet now names only the chat aliases and points at the agentic profile. The split had been made in the routing table and contradicted one file away |
+| `glm-5-2.api` sources `reasoning_effort_values` and `default_reasoning_effort` to the Thinking Mode page, which documents interleaved, preserved and turn-level thinking and never mentions `reasoning_effort` | CONFIRMED | Deep Thinking added as the source. Same class as the `kimi-k2.6` mis-citations of v1.42.0, found the same way — by reading the page rather than the key list |
+| the new deliberate-exception list named three rows; the committed audit records six | CONFIRMED | corrected to six with each reason, and pointed at the machine-checkable form |
+| the binding audit still scored the **fixed** GLM chat row as a violation | CONFIRMED | `AGENTIC_MARKERS` matched "coding plan" inside "not the Coding Plan". This is D-004 recurring in a second, independent tool: neither could tell a claimed alias from an excluded one. Negated clauses are now stripped before matching, and the fix was proven by putting the alias back |
+| `--check` was pinned to `v1.42.0/binding-audit.json` and was in no gate | CONFIRMED — it broke the moment a row was added, and nothing would have said so | the baseline now follows the newest release-evidence artefact, so frozen evidence stays frozen; the check joined `test-safe` (19 → 20). Regenerating the baseline then exposed that the script never emitted the fields `--check` reads back, so it could not produce an artefact it could verify |
+
+The last two are the ones worth remembering. A check that is not in a gate is a
+check that is not running, and this one had been broken-on-first-change since the
+release that introduced it.
+
 ## Known debt carried forward
 
 - The `zai-bigmodel` family other than the 5.3 records still carries

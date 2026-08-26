@@ -157,6 +157,59 @@ weakness the harness exists to remove.
 
 ---
 
+## D-012 / D-004 — two independent tools that could not read a disclaimer
+
+**Symptom.** After the GLM chat row was corrected to read "chat and API use, not
+the Coding Plan", both the lint guard (D-004) and the binding audit (D-012)
+reported it as still claiming the agentic aliases.
+
+**Root cause.** Both searched the row's text for the marker substring. A row that
+correctly excludes a binding must *name* that binding to exclude it, so the
+marker is present in the fixed row and in the broken one alike. The tools were
+asking "does this string appear?" when the question is "does this row claim it?".
+
+**The real fix.** The lint guard reads the Match cell and requires the exclusion
+phrase while rejecting the alias itself. The audit strips negated clauses before
+matching. Both were then proven by restoring the alias and confirming they fail.
+
+**Why it is recorded as one entry.** The interesting fact is not either bug but
+that two tools written months apart made the same mistake, because both were
+written when no row had ever needed to say "not". A checker built only against
+positive examples cannot distinguish an assertion from its negation.
+
+**Rejected workaround.** Rewording the row to avoid the substring. That leaves
+both tools unable to tell the two cases apart, and the next person to write an
+exclusion hits it again.
+
+---
+
+## D-013 / D-014 — a check outside the gate, pinned to frozen evidence
+
+**Symptom.** `node scripts/w1-harness/v142-binding-audit.js --check` failed with
+`routing row "GLM Coding Plan / ZCode" is not in the committed audit`. Nothing in
+`test-safe` runs it, so the release would have shipped it broken. Regenerating
+the baseline then produced `TypeError: committed.ok_rows is not iterable`.
+
+**Root cause.** Two design faults in one tool. Its baseline was a hardcoded path
+into `docs/release-evidence/v1.42.0/` — a frozen artefact that must not be
+rewritten — so any routing change necessarily broke it with no legitimate way to
+update. And its output omitted `ok_rows` and `deliberate_exceptions`, the very
+fields `--check` reads back, so it could never generate an artefact it could
+verify; the v1.42.0 file had been produced some other way.
+
+**The real fix.** The baseline resolves to the newest `release-evidence/vX.Y.Z/
+binding-audit.json`, so each release pins its own and older evidence stays as it
+shipped. The result object emits what `--check` consumes. The check is now in
+`DEFAULT_CHECKS` (the gate went 19 → 20; `expected` is derived from that list, so
+no count needed updating).
+
+**Rejected workarounds.** Overwriting the v1.42.0 artefact — that is falsifying
+shipped evidence. Deleting the check — it found a real violation in v1.42.0 and a
+real one here. Leaving it out of the gate with a note to remember — forgetting to
+run it is exactly how it broke.
+
+---
+
 ## D-008 — a fixture that failed on Russian inflection
 
 **Symptom.** `expected pass=true, got pass=false — missing /(валидац|validat)/i`.

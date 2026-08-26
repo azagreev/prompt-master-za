@@ -74,10 +74,15 @@ model behind it is the same one a chat row would select: Codex, Claude Code,
 Cortex Code, Antigravity, Cursor/Windsurf, Cline, GitHub Copilot, Devin/SWE-agent,
 and GLM Coding Plan / ZCode. A plan or subscription name is a binding, not a model.
 
-Three rows stay on a non-coding profile deliberately and must not be "corrected":
-**Claude Managed Agents** and **OpenAI Responses Multi-agent** are vendor-managed
-swarms whose internal topology the templates forbid spelling out, and the **Kimi**
-swarm is an add-on to research-browser for the same reason.
+Six rows stay on a non-coding profile deliberately and must not be "corrected".
+**Claude Managed Agents**, **OpenAI Responses Multi-agent** and the **Kimi /
+Moonshot AI** swarm add-on are vendor-managed: the templates forbid scripting a
+topology the vendor owns. **Claude Advisor Tool** is a bounded advisory
+checkpoint, not an executor. **Manus / multi-agent orchestrators** and
+**Computer-Use / Browser agents** actuate a browser rather than a repository, so
+they belong to research-browser. The machine-checkable form of this list is
+`scripts/w1-harness/v142-binding-audit.js`, baselined against
+`docs/release-evidence/v1.43.0/binding-audit.json`.
 
 ## Comet tie-break (preserved)
 

@@ -211,8 +211,9 @@ route to [media.md](media.md), not this bundle.
 
 ## Z.AI / BigModel GLM
 
-- Preserve aliases such as GLM, Z.AI, Zhipu, BigModel, Coding Plan, and ZCode in
-  routing; model/default resolution belongs to the registry.
+- Preserve aliases such as GLM, Z.AI, Zhipu, BigModel and chat.z.ai in routing;
+  model/default resolution belongs to the registry. Coding Plan and ZCode are a
+  different binding and belong to the agentic profile, not this one.
 - Enable the verified reasoning mode for hard coding/analysis. When the selected
   record carries `thinking_required`, never disable reasoning: on that surface a
   disabled toggle is a rejected request, not a cheaper mode. For simple extraction
