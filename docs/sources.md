@@ -114,6 +114,44 @@ To keep the skill cheap, honest, and consistent with its own hard rules, the fol
 - **Perplexity — MCP server** — https://docs.perplexity.ai/docs/getting-started/integrations/mcp-server
 - ⚠️ "Search as Code" / "Deep Research in Computer" — research.perplexity.ai / hub blog (June 2026), **product concept, not in API docs** — not treated as a callable feature.
 
+### Moonshot platform sunset (v1.43.1 — verified 2026-08-26)
+
+Model List, verbatim:
+
+> "Following the Kimi K3 launch, `kimi-k2.5` and the `moonshot-v1` series are no
+> longer available to newly registered users (full platform sunset on August 31).
+> Please switch to a newer model as soon as possible."
+
+Four records carried `sunset_on: null`, and `kimi-k2.5` read as
+production/public. All four now carry `sunset_scheduled` and `2026-08-31`;
+`kimi-k2.5` is `deprecated` with `deprecated_do_not_default`. They stay
+selectable as candidates — a model that still answers should not become
+unreachable before it stops.
+
+- **Kimi — Model List** (the sunset notice, context lengths) — https://platform.kimi.ai/docs/models
+- **Kimi — Model Parameter Reference** (sampling defaults per family) — https://platform.kimi.ai/docs/api/models-overview
+
+**A mis-citation found while checking.** The three `moonshot-v1` records sourced
+`claims.full_sampling_parameters` and `claims.default_temperature` to the Model
+List, which gives these models a description and a context length and nothing
+else. The values are correct and live in the parameter reference, so the
+citation was re-pointed rather than the claims removed.
+
+**A product boundary, recorded rather than resolved.** The Agent Swarm blog still
+states its figures for Kimi K2.5 — "Deploy up to 100 sub-agents", "Execute over
+1,500 tool calls" — while the API platform is retiring `kimi-k2.5` on the same
+date. These are different products: the docs say the API Open Platform "is
+different from products such as Kimi Membership and Kimi Code". The swarm record
+keeps the sourced figures; the API record carries the sunset. Nothing was
+inferred across the boundary.
+
+**Still open after this patch.** Three records elsewhere in the registry carry
+`sunset_scheduled` with a date that has already passed — `deepseek-chat` and
+`deepseek-reasoner` (2026-07-24) and `runway.gen4-aleph` (2026-07-30). Either
+the shutdowns happened and the records should read `retired`/`unavailable`, or
+they slipped and the dates need re-verification. Out of scope here; recorded so
+the next sweep starts from a list rather than a search.
+
 ### Kimi / Moonshot AI (v1.20 — verified via live docs 2026-06-17)
 
 - **Kimi — Best Practices for Prompts** — https://platform.kimi.ai/docs/guide/prompt-best-practice

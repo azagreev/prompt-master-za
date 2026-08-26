@@ -744,6 +744,95 @@ try {
   console.error(`FAIL v143-glm-5-3: ${error.message}`);
 }
 
+// ── v1.43.1: the Moonshot platform sunset of 2026-08-31 ─────────────────────
+// The Model List announced it; the registry had all four records open-ended.
+try {
+  const routes = new Map(actualIndex.routing.map((route) => [route.alias, route]));
+  const SUNSET = '2026-08-31';
+  const RETIRING = [
+    'moonshot-ai.kimi-k2-5.api',
+    'moonshot-ai.moonshot-v1-8k.api',
+    'moonshot-ai.moonshot-v1-32k.api',
+    'moonshot-ai.moonshot-v1-128k.api',
+  ];
+
+  for (const id of RETIRING) {
+    const record = actualRecords.get(id);
+    assert(record, `${id} must stay in the registry for compatibility`);
+    assert(
+      record.availability.status === 'sunset_scheduled',
+      `${id}: the platform sunsets it on ${SUNSET}, so its availability must be sunset_scheduled, not ${record.availability.status}`,
+    );
+    assert(
+      record.availability.sunset_on === SUNSET,
+      `${id} must record the announced shutdown date ${SUNSET}`,
+    );
+    assert(
+      !actualIndex.routing.some((route) => route.default_record_id === id),
+      `${id} is being shut down and must not be any alias's default`,
+    );
+  }
+
+  // kimi-k2.5 was the one still described as a healthy production model.
+  const k25 = actualRecords.get('moonshot-ai.kimi-k2-5.api');
+  assert(k25.channel === 'deprecated', 'kimi-k2.5 is withdrawn from new registrations and must not read as production');
+  assert(
+    k25.prompting_constraints.includes('deprecated_do_not_default'),
+    'kimi-k2.5 must carry deprecated_do_not_default',
+  );
+
+  // Still selectable when named — a shutdown is not a reason to make an existing
+  // caller's model unreachable before it actually stops answering.
+  assert(
+    routes.get('kimi').candidate_record_ids.includes('moonshot-ai.kimi-k2-5.api'),
+    'kimi-k2.5 must stay a candidate while it still answers',
+  );
+  for (const id of RETIRING.slice(1)) {
+    assert(
+      routes.get('kimi').candidate_record_ids.includes(id),
+      `${id} must stay reachable as a candidate`,
+    );
+  }
+
+  // K3 is unaffected by the sunset and must stay the default.
+  for (const alias of ['kimi', 'moonshot']) {
+    assert(
+      routes.get(alias)?.default_record_id === 'moonshot-ai.kimi-k3.api',
+      `${alias} must default to moonshot-ai.kimi-k3.api`,
+    );
+  }
+
+  // The swarm's only substantive claim is keyed to a model that is being shut
+  // down on the API platform. The blog still states these figures for K2.5, and
+  // the app is a separate product from the API, so the value stands — but it is
+  // pinned so the coupling cannot be edited away silently.
+  const swarm = actualRecords.get('moonshot-ai.kimi-agent-swarm.app');
+  const limits = swarm.claims.find((c) => c.key === 'agent_swarm_limits');
+  assert(limits, 'the swarm record must keep agent_swarm_limits');
+  assert(
+    limits.value['kimi-k2.5'] && limits.value['kimi-k2.5'].subagents === 100 && limits.value['kimi-k2.5'].steps === 1500,
+    'the swarm blog states 100 sub-agents and over 1,500 tool calls for Kimi K2.5; the record must say exactly that',
+  );
+
+  // The Model List documents these models with a description and a context
+  // length only. Sampling defaults come from the parameter reference.
+  for (const id of RETIRING.slice(1)) {
+    const record = actualRecords.get(id);
+    const byUrl = Object.fromEntries(record.source.map((s) => [s.url, new Set(s.supports)]));
+    const list = byUrl['https://platform.kimi.ai/docs/models.md'];
+    assert(list && !list.has('claims.full_sampling_parameters'),
+      `${id}: the Model List does not document sampling parameters and must not be cited for them`);
+    const params = byUrl['https://platform.kimi.ai/docs/api/models-overview'];
+    assert(params && params.has('claims.full_sampling_parameters') && params.has('claims.default_temperature'),
+      `${id}: the parameter reference must be cited for the sampling claims`);
+  }
+
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL v1431-moonshot-sunset: ${error.message}`);
+}
+
 if (failed) {
   console.error(`\n${failed}/${passed + failed} registry mutation tests failed`);
   process.exitCode = 1;
