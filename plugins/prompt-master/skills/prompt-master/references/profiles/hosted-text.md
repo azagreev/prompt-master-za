@@ -227,6 +227,12 @@ route to [media.md](media.md), not this bundle.
   and evidence; use [agentic.md](../agentic.md).
 - For JSON, combine the provider's structured-output control with an explicit
   schema and external validation.
+- This family is no longer uniformly text-only: one member accepts images,
+  video and files natively while the rest do not. Read the selected record's
+  modalities before promising visual input, and pass images in the content-block
+  form that record documents rather than describing them in prose. A cheaper
+  sibling is not a substitute for a capability the selected record lacks, and a
+  capable sibling is not a reason to send visual input to a text-only record.
 - For search, apply the citation contract and verify the active surface.
   Do not mix general and coding endpoints or route visual input to a text-only
   surface.

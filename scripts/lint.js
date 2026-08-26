@@ -432,9 +432,12 @@ for (const rx of [
 if (!glmRecords.some((record) => record.prompting_constraints?.includes('no_cot'))) errors.push('GLM fact records must encode no_cot membership');
 // GLM-5.3 forces reasoning on. Both bindings must be expressible, and the tag
 // that says so must reach a profile branch — an unconsumed tag changes nothing.
-for (const surface of ['api', 'coding-plan-api']) {
-  if (!glmRecords.some((r) => r.model_id === 'glm-5.3' && r.surface === surface)) {
-    errors.push(`facts registry: missing a glm-5.3 record for surface ${surface}`);
+const GLM_FORCED_THINKING = ['glm-5.3', 'glm-5.3-flash'];
+for (const modelId of GLM_FORCED_THINKING) {
+  for (const surface of ['api', 'coding-plan-api']) {
+    if (!glmRecords.some((r) => r.model_id === modelId && r.surface === surface)) {
+      errors.push(`facts registry: missing a ${modelId} record for surface ${surface}`);
+    }
   }
 }
 const forcedThinking = glmRecords.filter((r) => r.prompting_constraints?.includes('thinking_required'));
@@ -442,9 +445,9 @@ if (!forcedThinking.length) errors.push('GLM fact records must encode thinking_r
 // Every GLM-5.3 record, not just one of them: reasoning is unswitchable on both
 // the pay-as-you-go surface and the Coding Plan, and a per-family check happily
 // passes while the flagship quietly loses the tag.
-for (const record of glmRecords.filter((r) => r.model_id === 'glm-5.3')) {
+for (const record of glmRecords.filter((r) => GLM_FORCED_THINKING.includes(r.model_id))) {
   if (!record.prompting_constraints?.includes('thinking_required')) {
-    errors.push(`${record.id}: GLM-5.3 forces reasoning on, so the record must carry thinking_required`);
+    errors.push(`${record.id}: ${record.model_id} forces reasoning on, so the record must carry thinking_required`);
   }
 }
 for (const record of forcedThinking) {
@@ -456,6 +459,30 @@ for (const record of forcedThinking) {
 }
 if (forcedThinking.length && !/thinking_required[\s\S]{0,200}never disable/i.test(glmProfile)) {
   errors.push('a GLM record carries thinking_required, so the hosted-text GLM section must branch on it and forbid disabling reasoning');
+}
+// GLM-5.3-Flash is the first natively multimodal member of this family. The
+// record has to say so, and the profile has to make the reader check per
+// record — otherwise the whole family keeps being treated as text-only.
+const glmMultimodal = glmRecords.filter((r) => {
+  const modalities = (r.claims || []).find((c) => c.key === 'modalities')?.value;
+  return modalities && !Array.isArray(modalities) && (modalities.input || []).includes('image');
+});
+if (!glmMultimodal.some((r) => r.model_id === 'glm-5.3-flash')) {
+  errors.push('facts registry: glm-5.3-flash is natively multimodal, so its record must declare image input in claims.modalities');
+}
+if (glmMultimodal.length && !/modalities[\s\S]{0,220}(?:before promising|per record)/i.test(glmProfile)) {
+  errors.push('a GLM record accepts visual input, so the hosted-text GLM section must tell the reader to check modalities on the selected record');
+}
+// The economy member exists to be chosen deliberately. If the profile does not
+// name the credit difference, the harness default silently decides it.
+if (!/credits, not tokens/i.test(section(profileTexts['coding-agents.md'] || '', '## GLM Coding Plan / ZCode'))) {
+  errors.push('coding-agents.md: the GLM section must state that the plan bills in credits and that its members differ in cost');
+}
+// The plan's disable-to-low conversion is documented for one model only. The
+// profile must not restate it as a property of the whole plan.
+const glmPlanSection = section(profileTexts['coding-agents.md'] || '', '## GLM Coding Plan / ZCode');
+if (/converts it to the lightest effort level and continues/i.test(glmPlanSection)) {
+  errors.push('coding-agents.md: the GLM section states the disable-to-low conversion unconditionally; it is documented for one model only');
 }
 // The agentic binding must not fall back into the chat row.
 if (!/^\| \*\*GLM Coding Plan \/ ZCode\*\* \|.*coding-agents/m.test(profText)) {
@@ -702,6 +729,13 @@ try {
     'glm-5-3-alias-resolves-to-flagship',
     'glm-5-3-agentic-binding-zcode',
     'glm-5-3-nonagentic-binding-api',
+    'glm-5-3-flash-image-content-block',
+    'glm-5-3-flash-forced-thinking-cheap-task',
+    'glm-5-3-flash-plan-credits',
+    'glm-5-3-flash-open-weights-selfhost',
+    'glm-4-6v-video-and-file-input',
+    'glm-z1-not-callable',
+    'glm-plan-diverts-legacy-request',
     'kimi-code-thinking-off-swaps-model',
     'kimi-code-model-id-not-version-name',
     'kimi-code-endpoint-separation',

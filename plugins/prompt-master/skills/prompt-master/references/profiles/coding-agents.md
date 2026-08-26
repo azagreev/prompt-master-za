@@ -225,11 +225,18 @@ record (see Registry boundary) and mark anything unresolved `[unverified]`.
 
 ## GLM Coding Plan / ZCode
 
-- Reasoning is always on and cannot be switched off. Unlike the pay-as-you-go
-  surface, a disabled thinking toggle here is not rejected — the plan quietly
-  converts it to the lightest effort level and continues — so never present
-  disabling as a cost control, and never let a prompt assume the reasoning was
-  skipped.
+- Reasoning is always on and cannot be switched off. On the pay-as-you-go
+  surface a disabled toggle is rejected outright; the plan documents converting
+  it to the lightest effort instead, but that mapping was published for one
+  model and has not been restated for the others, so treat the outcome of
+  disabling as unspecified rather than safe. Either way the reasoning still
+  happens: never present disabling as a cost control, and never let a prompt
+  assume the reasoning was skipped.
+- The plan bills in credits, not tokens, and its members differ several-fold in
+  credit cost for the same work. When the task does not need the most capable
+  member, name the cheaper one explicitly instead of leaving the choice to a
+  harness default, and check the off-peak rate before proposing to split a long
+  run to save quota.
 - Set the effort level from the selected record's verified values; the plan's own
   default is its deepest level. For long-horizon work raise the effort rather
   than splitting the task into shallower runs.

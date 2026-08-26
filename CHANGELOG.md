@@ -5,6 +5,70 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.45.0] - 2026-08-26
+
+GLM-5.3-Flash joins the registry, and the re-verification the family was due
+turns out to have been overdue for more than its dates.
+
+### Added
+
+- **GLM-5.3-Flash**, on both bindings. The first natively multimodal member of
+  the GLM family and its economy tier: it accepts images, video and files, costs
+  roughly a tenth of the flagship, and is fully available on the Coding Plan at
+  three times the quota. It carries no default — it is the cheaper sibling, not
+  the successor.
+- **The first GLM record with public weights.** `availability.scope` now names
+  `open-weights` for Flash, GLM-4.7 and GLM-4.6, with the frameworks that serve
+  them, so "self-host it" stops being an answer the skill cannot give.
+- **Seven golden scenarios and fourteen fixtures**, including the image-contract
+  pair and the pair that pins the Coding Plan's model substitution.
+
+### Fixed
+
+- **A cited page had stopped documenting eight records.** The GLM-5.3 migration
+  guide carries no model list at all, yet it was the only source for `model_id`,
+  `channel` and `availability` on eight GLM records. Each now cites its own model
+  page, which also supplied capability figures those records never carried.
+- **GLM-4.6V claimed an output limit that appears on no page.** Its model page has
+  no Maximum Output Tokens card, and the figure is absent from the API reference
+  and the OpenAPI spec. Withdrawn rather than re-dated. GLM-4.5V's is documented
+  and stays.
+- **Both vision records understated their input.** The pages say Video / Image /
+  Text / File; the records said text and image, which made video and document
+  work look unsupported.
+- **GLM-Z1 was still listed as public.** No `glm-z1` identifier appears in the
+  OpenAPI model enum, the documentation index, the pricing tables or the release
+  notes. It is now retired, with the catalogue absence recorded as the basis —
+  no shutdown was announced, so none is invented.
+- **The Coding Plan narrowed again and the registry said otherwise.** It now
+  routes GLM-5-Turbo and GLM-4.7 to Flash as well, and serves only GLM-5.3 and
+  GLM-5.3-Flash itself.
+- **A forced-thinking guard keyed to one literal model id.** It read
+  `model_id === 'glm-5.3'`, so GLM-5.3-Flash — which rejects a disabled toggle
+  identically — was outside every check it appeared to be inside. The guard now
+  follows a named list covering both.
+- **The profile stated the plan's disable-to-low conversion unconditionally.**
+  That mapping was published for GLM-5.3 and has not been restated for Flash,
+  whose own page says the toggle is rejected. Both are now called unspecified
+  rather than safe, and a guard fails if the unconditional wording returns.
+- **Two v1.43 mutations were silently disarmed by this release.** They anchored
+  on adjacency, so inserting Flash between the two records they named made the
+  anchor unmatchable; the harness reported SKIP and still finished. Re-anchored on
+  the element being mutated, and a skipped mutation now reports as a failure.
+
+### Notes
+
+- **GLM-4.7 does not reject a disabled thinking toggle**, closing a question left
+  open in v1.43. The Deep Thinking page groups it with the forced-thinking models,
+  but that sentence is about what `type: enabled` means; GLM-4.7 is the model
+  that introduced turn-level thinking precisely to switch it off per turn.
+- **Pricing records the list price, not the launch discount.** Flash is half price
+  until 2026-09-09; the promotion and its end date live in the same claim, so the
+  record does not quietly become wrong on the 10th.
+- **The canonical documentation URL is under `/guides/vlm/`** — the `/guides/llm/`
+  path answers 307 — and `/llms.txt` does not list Flash at all yet.
+- 31/31 mutations, 64/64 registry assertions, 164/164 golden fixtures.
+
 ## [1.44.0] - 2026-08-26
 
 Kimi Code becomes a binding of its own, and three shutdowns that had already
@@ -1273,6 +1337,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.45.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.45.0
 [1.44.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.44.0
 [1.43.1]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.43.1
 [1.43.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.43.0

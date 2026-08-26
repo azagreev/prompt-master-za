@@ -112,8 +112,8 @@ const MUTATIONS = [
   {
     name: 'GLM-5.2 is dropped from the family candidates',
     file: `${FACTS}/index.json`,
-    find: '"zai-bigmodel.glm-5-3.coding-plan-api", "zai-bigmodel.glm-5-2.api", "zai-bigmodel.glm-5-2.coding-plan-api"',
-    replace: '"zai-bigmodel.glm-5-3.coding-plan-api", "zai-bigmodel.glm-5-2.coding-plan-api"',
+    find: ', "zai-bigmodel.glm-5-2.api"',
+    replace: '',
     all: true,
     expect: 'must keep GLM-5.2 reachable as a candidate',
   },
@@ -127,8 +127,8 @@ const MUTATIONS = [
   {
     name: 'the agentic alias offers the retired 5.2 record first',
     file: `${FACTS}/index.json`,
-    find: '{ "alias": "glm coding plan", "candidate_record_ids": ["zai-bigmodel.glm-5-3.coding-plan-api", "zai-bigmodel.glm-5-2.coding-plan-api"] }',
-    replace: '{ "alias": "glm coding plan", "candidate_record_ids": ["zai-bigmodel.glm-5-2.coding-plan-api", "zai-bigmodel.glm-5-3.coding-plan-api"] }',
+    find: '{ "alias": "glm coding plan", "candidate_record_ids": ["zai-bigmodel.glm-5-3.coding-plan-api", ',
+    replace: '{ "alias": "glm coding plan", "candidate_record_ids": ["zai-bigmodel.glm-5-2.coding-plan-api", "zai-bigmodel.glm-5-3.coding-plan-api", ',
     expect: 'must offer the GLM-5.3 coding-plan record first',
   },
   {
@@ -250,6 +250,56 @@ const MUTATIONS = [
     replace: '{ "alias": "kimi", "default_record_id": "moonshot-ai.kimi-k3.api", "candidate_record_ids": ["moonshot-ai.kimi-code.coding-plan-api", "moonshot-ai.kimi-k3.api"',
     expect: 'chat alias must not offer the subscription record',
   },
+
+  // ── v1.45.0: GLM-5.3-Flash and the refresh corrections ────────────────────
+  {
+    name: 'the Flash record loses thinking_required',
+    block: 'v145-glm-5-3-flash',
+    file: `${FACTS}/zai-bigmodel.json`,
+    find: '"prompting_constraints": ["no_cot", "thinking_required", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],\n      "claims": [\n        { "key": "context_window_tokens", "value": 1000000 },\n        { "key": "max_output_tokens", "value": 128000 },\n        { "key": "modalities", "value": { "input": ["text", "image", "video", "file"], "output": ["text"] } },',
+    replace: '"prompting_constraints": ["no_cot", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],\n      "claims": [\n        { "key": "context_window_tokens", "value": 1000000 },\n        { "key": "max_output_tokens", "value": 128000 },\n        { "key": "modalities", "value": { "input": ["text", "image", "video", "file"], "output": ["text"] } },',
+    expect: 'must carry thinking_required',
+  },
+  {
+    name: 'the promotional half-price is recorded as the price',
+    block: 'v145-glm-5-3-flash',
+    file: `${FACTS}/zai-bigmodel.json`,
+    find: '"per_million_input_usd": 0.15, "per_million_cached_input_usd": 0.03, "per_million_output_usd": 0.5,',
+    replace: '"per_million_input_usd": 0.075, "per_million_cached_input_usd": 0.015, "per_million_output_usd": 0.25,',
+    expect: 'not the promotional',
+  },
+  {
+    name: 'the multimodal member is described as text-only',
+    block: 'v145-glm-5-3-flash',
+    file: `${FACTS}/zai-bigmodel.json`,
+    find: '{ "key": "modalities", "value": { "input": ["text", "image", "video", "file"], "output": ["text"] } },\n        { "key": "thinking_mode", "value": "forced; thinking.type accepts enabled only and a request sending disabled fails" },\n        { "key": "reasoning_effort_values", "value": ["low", "high", "max"] },\n        { "key": "default_reasoning_effort", "value": "max" },\n        { "key": "default_temperature", "value": 1.0 },',
+    replace: '{ "key": "modalities", "value": { "input": ["text"], "output": ["text"] } },\n        { "key": "thinking_mode", "value": "forced; thinking.type accepts enabled only and a request sending disabled fails" },\n        { "key": "reasoning_effort_values", "value": ["low", "high", "max"] },\n        { "key": "default_reasoning_effort", "value": "max" },\n        { "key": "default_temperature", "value": 1.0 },',
+    expect: 'must accept image input',
+  },
+  {
+    name: 'the cheaper sibling is promoted to the default',
+    block: 'v145-glm-5-3-flash',
+    file: `${FACTS}/index.json`,
+    find: '{ "alias": "glm", "default_record_id": "zai-bigmodel.glm-5-3.api"',
+    replace: '{ "alias": "glm", "default_record_id": "zai-bigmodel.glm-5-3-flash.api"',
+    expect: 'default must stay on the flagship',
+  },
+  {
+    name: 'the withdrawn GLM-4.6V output limit comes back',
+    block: 'v145-glm-5-3-flash',
+    file: `${FACTS}/zai-bigmodel.json`,
+    find: '"claims": [{ "key": "context_window_tokens", "value": 128000 }, { "key": "modalities", "value": { "input": ["text", "image", "video", "file"], "output": ["text"] } }],',
+    replace: '"claims": [{ "key": "max_output_tokens", "value": 32000 }, { "key": "context_window_tokens", "value": 128000 }, { "key": "modalities", "value": { "input": ["text", "image", "video", "file"], "output": ["text"] } }],',
+    expect: 'must not claim one',
+  },
+  {
+    name: 'the uncatalogued GLM-Z1 family is called public again',
+    block: 'v145-glm-5-3-flash',
+    file: `${FACTS}/zai-bigmodel.json`,
+    find: '"channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["legacy_compatibility", "general"],',
+    replace: '"channel": "legacy",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["legacy_compatibility", "general"],',
+    expect: 'must stay retired/unavailable',
+  },
 ];
 
 let bit = 0;
@@ -300,4 +350,10 @@ for (const mutation of MUTATIONS) {
 }
 
 console.log(`\n${bit}/${MUTATIONS.length} mutations were caught${skipped ? ` (${skipped} skipped)` : ''}`);
+if (skipped) {
+  // A skipped mutation is not a passing one. This run went 29/31 with two
+  // anchors quietly unmatchable after an unrelated insertion, and nothing but
+  // the count said so.
+  console.error(`${skipped} mutation(s) never applied — an unmatched anchor tests nothing`);
+}
 if (bit !== MUTATIONS.length) process.exitCode = 1;
