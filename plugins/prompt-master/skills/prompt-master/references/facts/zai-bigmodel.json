@@ -12,7 +12,7 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "no_visible_reasoning", "thinking_required", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],
+      "prompting_constraints": ["no_cot", "thinking_required", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],
       "claims": [
         { "key": "context_window_tokens", "value": 1000000 },
         { "key": "max_output_tokens", "value": 128000 },
@@ -33,6 +33,7 @@
         { "url": "https://docs.z.ai/guides/llm/glm-5.3", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.structured_output", "claims.endpoint"] },
         { "url": "https://docs.z.ai/guides/overview/migrate-to-glm-new", "kind": "official_docs", "supports": ["claims.context_window_tokens", "claims.max_output_tokens", "claims.thinking_mode", "claims.default_temperature", "claims.default_top_p", "claims.streaming_requirements"] },
         { "url": "https://docs.z.ai/guides/capabilities/thinking-mode", "kind": "official_docs", "supports": ["prompting_constraints", "claims.thinking_mode", "claims.preserve_thinking"] },
+        { "url": "https://docs.z.ai/guides/capabilities/thinking", "kind": "official_docs", "supports": ["prompting_constraints", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort"] },
         { "url": "https://docs.z.ai/api-reference/llm/chat-completion", "kind": "official_docs", "supports": ["claims.max_output_tokens", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.default_temperature", "claims.default_top_p", "claims.endpoint"] },
         { "url": "https://docs.z.ai/guides/capabilities/struct-output", "kind": "official_docs", "supports": ["claims.structured_output"] },
         { "url": "https://docs.z.ai/guides/overview/pricing", "kind": "official_docs", "supports": ["claims.pricing_snapshot"] }
@@ -47,7 +48,7 @@
       "availability": { "status": "account_gated", "scope": ["coding-plan-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["coding", "agentic", "long_context"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "no_visible_reasoning", "thinking_required", "preserve_reasoning_content", "surface_specific"],
+      "prompting_constraints": ["no_cot", "thinking_required", "preserve_reasoning_content", "surface_specific"],
       "claims": [
         { "key": "endpoint", "value": { "openai_compatible": "https://api.z.ai/api/coding/paas/v4", "anthropic_messages": "https://api.z.ai/api/anthropic", "openai_responses": "https://api.z.ai/api/v1" } },
         { "key": "thinking_mode", "value": "forced; a disabled thinking toggle is converted to low effort and the request continues instead of failing" },
@@ -63,6 +64,7 @@
         { "url": "https://docs.z.ai/devpack/latest-model", "kind": "official_docs", "supports": ["model_id", "channel", "prompting_constraints", "claims.endpoint", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.model_variants", "claims.platforms_supported"] },
         { "url": "https://docs.z.ai/devpack/overview", "kind": "official_docs", "supports": ["availability", "recommended_for", "claims.subscription_gated", "claims.platforms_supported"] },
         { "url": "https://docs.z.ai/guides/capabilities/thinking-mode", "kind": "official_docs", "supports": ["prompting_constraints", "claims.preserve_thinking"] },
+        { "url": "https://docs.z.ai/guides/capabilities/thinking", "kind": "official_docs", "supports": ["prompting_constraints", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort"] },
         { "url": "https://docs.z.ai/guides/llm/glm-5.3", "kind": "official_docs", "supports": ["claims.endpoint"] }
       ]
     },
@@ -75,7 +77,7 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "no_visible_reasoning", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],
+      "prompting_constraints": ["no_cot", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],
       "claims": [
         { "key": "context_window_tokens", "value": 1000000 },
         { "key": "max_output_tokens", "value": 128000 },

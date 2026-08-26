@@ -42,8 +42,8 @@ process.on('uncaughtException', (error) => {
 });
 process.on('exit', restoreAll);
 
-const API_CONSTRAINTS = '"prompting_constraints": ["no_cot", "no_visible_reasoning", "thinking_required", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],';
-const PLAN_CONSTRAINTS = '"prompting_constraints": ["no_cot", "no_visible_reasoning", "thinking_required", "preserve_reasoning_content", "surface_specific"],';
+const API_CONSTRAINTS = '"prompting_constraints": ["no_cot", "thinking_required", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],';
+const PLAN_CONSTRAINTS = '"prompting_constraints": ["no_cot", "thinking_required", "preserve_reasoning_content", "surface_specific"],';
 
 const MUTATIONS = [
   {
@@ -151,16 +151,16 @@ const MUTATIONS = [
     // Tagging 5.2 forced would make the profile forbid a call its own docs allow.
     name: 'GLM-5.2 is wrongly tagged as forcing reasoning',
     file: `${FACTS}/zai-bigmodel.json`,
-    find: '"prompting_constraints": ["no_cot", "no_visible_reasoning", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],',
-    replace: '"prompting_constraints": ["no_cot", "no_visible_reasoning", "thinking_required", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],',
+    find: '"prompting_constraints": ["no_cot", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],',
+    replace: '"prompting_constraints": ["no_cot", "thinking_required", "preserve_reasoning_content", "structured_output_requires_prompt_contract"],',
     expect: 'would forbid a supported call',
   },
   {
     // The generic restatement of the rule the validator now enforces.
     name: 'a routing default becomes account-gated',
     file: `${FACTS}/zai-bigmodel.json`,
-    find: '"surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot", "no_visible_reasoning", "thinking_required"',
-    replace: '"surface": "api",\n      "channel": "production",\n      "availability": { "status": "account_gated", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot", "no_visible_reasoning", "thinking_required"',
+    find: '"surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot", "thinking_required"',
+    replace: '"surface": "api",\n      "channel": "production",\n      "availability": { "status": "account_gated", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot", "thinking_required"',
     expect: 'not public',
   },
 ];
