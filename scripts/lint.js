@@ -6,6 +6,7 @@ const path = require('path');
 const { validateRegistry } = require('./validate-registry');
 const { validateRuntimeInventory } = require('./validate-runtime-inventory');
 const { validatePatterns } = require('./validate-patterns');
+const { checkDistDelivery } = require('./check-dist-delivery');
 
 const repoRoot = path.join(__dirname, '..');
 const p = (...parts) => path.join(repoRoot, ...parts);
@@ -198,6 +199,17 @@ if (pluginVersion) {
     if (!hasReleaseTag) {
       warnings.push('HEAD version ' + pluginVersion + ' has no git tag v' + pluginVersion + '; create and push it before release (bump-version.ps1 -Tag; git push origin v' + pluginVersion + ')');
     }
+    // Sibling of the warning above, and the same category: the version moved but
+    // a release step did not follow. dist/ is gitignored, so nothing about a
+    // merged branch implies the artefact ever reached this working copy.
+    const delivery = checkDistDelivery({
+      root: repoRoot,
+      version: pluginVersion,
+      hasReleaseTag,
+      inCI: Boolean(process.env.GITHUB_ACTIONS),
+    });
+    errors.push(...delivery.errors);
+    warnings.push(...delivery.warnings);
   }
 }
 
