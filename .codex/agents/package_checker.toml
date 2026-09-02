@@ -1,5 +1,5 @@
 name = "package_checker"
-description = "Read-only package, inventory, provenance, and digest checker for phase-specific v1.45.1 gates."
+description = "Read-only package, inventory, provenance, and digest checker for phase-specific v1.38 gates."
 model = "gpt-5.6-luna"
 model_reasoning_effort = "low"
 sandbox_mode = "read-only"
