@@ -143,7 +143,6 @@ Official boundaries: [ChatGPT and Codex Ultra](https://learn.chatgpt.com/docs/mo
 | Route index | `references/tool-profiles.md` | Aliases → one primary bundle and one fact route |
 | Workflow guidance | `references/profiles/*.md` | Seven bounded, evergreen profile bundles |
 | Volatile facts | `references/facts/*.json` | Sourced IDs, defaults, channels, availability, parameters, constraints |
-| Compatibility policy | `references/models.md` | Refresh policy and old anchor navigation without duplicated facts |
 
 Everything lives under [`plugins/prompt-master/skills/prompt-master/`](../plugins/prompt-master/skills/prompt-master/). The Codex entry at `.agents/skills/prompt-master` points at the same files rather than copying them.
 

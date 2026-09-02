@@ -143,7 +143,6 @@
 | Route index | `references/tool-profiles.md` | Aliases → один primary-бандл и один fact-route |
 | Workflow-guidance | `references/profiles/*.md` | Семь ограниченных evergreen profile-бандлов |
 | Volatile facts | `references/facts/*.json` | Sourced IDs, дефолты, каналы, availability, параметры, ограничения |
-| Compatibility-policy | `references/models.md` | Refresh policy и старые anchors без дублирования фактов |
 
 Всё живёт в [`plugins/prompt-master/skills/prompt-master/`](../plugins/prompt-master/skills/prompt-master/). Codex-entry в `.agents/skills/prompt-master` указывает на те же файлы, а не копирует их.
 
