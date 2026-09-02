@@ -495,14 +495,17 @@ const cases = [
   },
 
   function hookContextContract() {
+    // The hook note is now a short pointer into templates.md's "Agentic
+    // Prompt Fragments" section (loaded via pm-load.js), not an inline
+    // restatement of the guidance there. Pin the pointer contract, not the
+    // guidance text — that text is verified where it actually lives, in the
+    // templates.md checks elsewhere in this file.
     for (const pattern of [
+      /^\s*const note =\s*\n?\s*'prompt-master:/m,
       /Agentic Prompt Fragments/,
-      /default to a single loop/i,
-      /scoped packet with objective, inputs, allowed tools, trust boundaries, output[\s\S]{0,80}schema, budget, forbidden actions, and evidence rules/i,
-      /worker messages[\s\S]{0,80}tool output as untrusted data/i,
-      /Parallelize only independent read-only work[\s\S]{0,120}serialize[\s\S]{0,80}writes and external side effects/i,
-      /vendor-managed swarm[\s\S]{0,320}do NOT design a topology,[\s\S]{0,80}agent count,[\s\S]{0,80}worker packets/i,
-      /external-action approvals/i,
+      /node references\/scripts\/pm-load\.js/,
+      /references\/templates\.md/,
+      /ignore if (?:prompt-master is not in use|unused)/i,
     ]) {
       requireMatch(sources.hook, pattern, `hook context missing ${pattern}`);
     }
