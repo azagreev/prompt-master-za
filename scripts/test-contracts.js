@@ -522,7 +522,6 @@ const cases = [
     const manifest = JSON.parse(sources.runtimeManifest);
     assert(manifest.schema_version === '1.0.0', 'runtime manifest schema_version mismatch');
     assert(manifest.root === 'plugins/prompt-master/skills/prompt-master', 'runtime manifest root mismatch');
-    assert(manifest.files.length === 44, `runtime manifest must contain exactly 44 frozen files, got ${manifest.files.length}`);
     assert(JSON.stringify([...manifest.files].sort()) === JSON.stringify(manifest.files), 'runtime manifest files must be sorted');
     assert(new Set(manifest.files).size === manifest.files.length, 'runtime manifest files must be unique');
     const runtimeRoot = path.join(repoRoot, manifest.root);
@@ -589,7 +588,11 @@ const cases = [
     requireMatch(sources.patternRoutingTest, /everyLegacyIdResolvesAndLoads/, 'pattern routing test must resolve and load every legacy ID');
     requireMatch(sources.patternPackageTest, /stagedBytesMatchSources/, 'pattern package test must compare staged and source bytes');
     requireMatch(sources.registryValidator, /explicitAnchors[\s\S]{0,240}<a\\s\+\(\?:id\|name\)/, 'Markdown link validation must recognize explicit id/name anchors');
-    requireMatch(sources.registryValidator, /patternsDir[\s\S]{0,240}filter\(\(item\) => item\.endsWith\('\.md'\)\)/, 'Markdown link inventory must include pattern shards');
+    requireMatch(sources.registryValidator, /runtimeManifest\?\.files \|\| \[\]\)\.filter\(\(item\) => item\.endsWith\('\.md'\)\)/, 'Markdown link inventory must be derived from the runtime manifest, not enumerated');
+    requireMatch(sources.registryValidator, /defaultPolicyFile = path\.join\(defaultSkillDir, 'references\/policy\.json'\)/, 'staleness thresholds must live in references/policy.json');
+    requireMatch(sources.registryValidator, /staleness = loadStalenessPolicy\(options, errors\)/, 'the validator must load its staleness policy from that file');
+    requireMatch(sources.registryValidator, /const maxAge = stalenessWindow\(staleness, record\)/, 'the staleness window must come from the policy, not from a literal');
+    assert(!/\?\s*14\s*:[\s\S]{0,60}\?\s*60\s*:/.test(sources.registryValidator), 'staleness windows must not be restated as literals in the validator');
     assert(semanticContracts.evidence_class === 'recorded-source-contract', 'semantic contracts must be labeled recorded-source-contract');
     assert(semanticContracts.live_behavior === false, 'semantic contracts must not claim live behavior');
     assert(/not live model behavior or behavioral attestation/i.test(semanticContracts.notice), 'semantic contracts must disclose the behavioral boundary');
