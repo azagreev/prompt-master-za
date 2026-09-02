@@ -68,7 +68,8 @@ const MUTATIONS = [
   {
     name: 'deepseek preserve_thinking re-narrowed to tool calls',
     file: `${FACTS}/deepseek.json`,
-    find: '"value": "return reasoning_content in every subsequent turn, including turns with no tool call"',
+    // Re-anchored in v1.45.1: the claim now states both branches of the upstream rule.
+    find: '"value": "with the tools parameter: pass reasoning_content back in every subsequent request, including turns with no tool call (omitting it returns 400); without tools it is not required and is ignored"',
     replace: '"value": "return reasoning_content after assistant tool calls"',
     expect: 'must not be scoped to tool calls',
   },

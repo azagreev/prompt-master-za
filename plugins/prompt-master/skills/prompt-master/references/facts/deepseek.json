@@ -9,7 +9,7 @@
       "model_id": "deepseek-v4-pro",
       "surface": "api",
       "channel": "preview",
-      "availability": { "status": "limited", "scope": ["api"], "regions": ["global"], "sunset_on": null },
+      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "coding", "agentic", "long_context"],
       "routing_default_for": [],
       "prompting_constraints": ["no_cot", "preserve_reasoning_content", "sampling_unsupported_in_thinking", "preview_reverify"],
@@ -20,11 +20,11 @@
         { "key": "reasoning_effort_values", "value": ["low", "high", "max"] },
         { "key": "default_reasoning_effort", "value": "high" },
         { "key": "ignored_parameters", "value": ["temperature", "top_p", "presence_penalty", "frequency_penalty"] },
-        { "key": "preserve_thinking", "value": "return reasoning_content in every subsequent turn, including turns with no tool call" },
+        { "key": "preserve_thinking", "value": "with the tools parameter: pass reasoning_content back in every subsequent request, including turns with no tool call (omitting it returns 400); without tools it is not required and is ignored" },
         { "key": "base_url", "value": "https://api.deepseek.com" },
         { "key": "structured_output", "value": "response_format json_object plus explicit JSON instruction" }
       ],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-09-02",
       "source": [
         { "url": "https://api-docs.deepseek.com/news/news260424", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.model_variants", "claims.thinking_mode"] },
         { "url": "https://api-docs.deepseek.com/guides/thinking_mode", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.ignored_parameters", "claims.preserve_thinking"] },
@@ -37,8 +37,8 @@
       "model_id": "deepseek-v4-flash",
       "surface": "api",
       "channel": "preview",
-      "availability": { "status": "limited", "scope": ["api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["general", "coding", "fast", "economy", "long_context"],
+      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["general", "fast", "economy", "long_context"],
       "routing_default_for": [],
       "prompting_constraints": ["no_cot", "preserve_reasoning_content", "sampling_unsupported_in_thinking", "preview_reverify"],
       "claims": [
@@ -48,10 +48,10 @@
         { "key": "reasoning_effort_values", "value": ["low", "high", "max"] },
         { "key": "default_reasoning_effort", "value": "high" },
         { "key": "ignored_parameters", "value": ["temperature", "top_p", "presence_penalty", "frequency_penalty"] },
-        { "key": "preserve_thinking", "value": "return reasoning_content in every subsequent turn, including turns with no tool call" },
+        { "key": "preserve_thinking", "value": "with the tools parameter: pass reasoning_content back in every subsequent request, including turns with no tool call (omitting it returns 400); without tools it is not required and is ignored" },
         { "key": "base_url", "value": "https://api.deepseek.com" }
       ],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-09-02",
       "source": [
         { "url": "https://api-docs.deepseek.com/news/news260424", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.model_variants", "claims.thinking_mode"] },
         { "url": "https://api-docs.deepseek.com/guides/thinking_mode", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.ignored_parameters", "claims.preserve_thinking"] },

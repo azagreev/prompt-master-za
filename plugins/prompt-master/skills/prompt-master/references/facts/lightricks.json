@@ -5,19 +5,19 @@
   "records": [
     {
       "id": "lightricks.ltx-2-3-22b-dev.open-weights",
-      "vendor": "lightricks", "model_id": "ltx-2.3-22b-dev", "surface": "open-weights", "channel": "production",
+      "vendor": "lightricks", "model_id": "ltx-2.3-22b-dev", "surface": "open-weights", "channel": "legacy",
       "availability": { "status": "public", "scope": ["open-weights"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["video_generation", "video_editing", "audio_generation"], "routing_default_for": [], "prompting_constraints": [],
-      "claims": [{ "key": "resolutions", "value": ["up to 4K"] }, { "key": "max_fps", "value": 50 }, { "key": "audio_support", "value": "synchronized audio up to 10 seconds" }, { "key": "guidance_range", "value": [3, 3.5] }, { "key": "steps_range", "value": [20, 40] }, { "key": "video_operations", "value": ["text-to-video", "image-to-video", "video-to-video", "extend", "interpolate"] }],
-      "last_verified": "2026-07-01", "source": [{ "url": "https://github.com/Lightricks/LTX-2", "kind": "official_repository", "supports": ["model_id", "channel", "availability", "claims.resolutions", "claims.max_fps", "claims.audio_support", "claims.guidance_range", "claims.steps_range", "claims.video_operations"] }]
+      "recommended_for": ["video_generation", "video_editing"], "routing_default_for": [], "prompting_constraints": [],
+      "claims": [{ "key": "video_operations", "value": ["text-to-video", "image-to-video", "video-to-video", "interpolate"] }],
+      "last_verified": "2026-09-02", "source": [{ "url": "https://github.com/Lightricks/LTX-2", "kind": "official_repository", "supports": ["channel"] }, { "url": "https://raw.githubusercontent.com/Lightricks/LTX-2/main/MODELS-LTX-2.3.md", "kind": "official_repository", "supports": ["model_id", "availability"] }, { "url": "https://raw.githubusercontent.com/Lightricks/LTX-2/main/packages/ltx-pipelines/docs/pipelines.md", "kind": "official_repository", "supports": ["claims.video_operations"] }, { "url": "https://huggingface.co/Lightricks/LTX-2.3", "kind": "official_model_card", "supports": ["model_id"] }]
     },
     {
       "id": "lightricks.ltx-2-3-22b-distilled-1-1.open-weights",
-      "vendor": "lightricks", "model_id": "ltx-2.3-22b-distilled-1.1", "surface": "open-weights", "channel": "production",
+      "vendor": "lightricks", "model_id": "ltx-2.3-22b-distilled-1.1", "surface": "open-weights", "channel": "legacy",
       "availability": { "status": "public", "scope": ["open-weights"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["video_generation", "video_editing", "fast", "audio_generation"], "routing_default_for": [], "prompting_constraints": [],
-      "claims": [{ "key": "resolutions", "value": ["up to 4K"] }, { "key": "max_fps", "value": 50 }, { "key": "audio_support", "value": "synchronized audio up to 10 seconds" }, { "key": "steps_range", "value": [4, 8] }],
-      "last_verified": "2026-07-01", "source": [{ "url": "https://github.com/Lightricks/LTX-2", "kind": "official_repository", "supports": ["model_id", "channel", "availability", "claims.resolutions", "claims.max_fps", "claims.audio_support", "claims.steps_range"] }]
+      "recommended_for": ["video_generation", "video_editing", "fast"], "routing_default_for": [], "prompting_constraints": [],
+      "claims": [{ "key": "steps_range", "value": [8, 8] }, { "key": "guidance_range", "value": [1, 1] }],
+      "last_verified": "2026-09-02", "source": [{ "url": "https://github.com/Lightricks/LTX-2", "kind": "official_repository", "supports": ["channel"] }, { "url": "https://raw.githubusercontent.com/Lightricks/LTX-2/main/MODELS-LTX-2.3.md", "kind": "official_repository", "supports": ["model_id", "availability"] }, { "url": "https://huggingface.co/Lightricks/LTX-2.3", "kind": "official_model_card", "supports": ["model_id", "claims.steps_range", "claims.guidance_range"] }]
     },
     {
       "id": "lightricks.ltxv-0-9-8.open-weights",

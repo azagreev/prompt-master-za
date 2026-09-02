@@ -164,33 +164,33 @@ const MUTATIONS = [
     expect: 'not public',
   },
 
-  // ── v1.43.1: the Moonshot sunset ──────────────────────────────────────────
+  // ── v1.43.1: the Moonshot sunset (re-anchored in v1.45.1: the date passed) ──
   {
-    name: 'the announced shutdown date is dropped from kimi-k2.5',
+    name: 'the shutdown date is dropped from kimi-k2.5',
     block: 'v1431-moonshot-sunset',
     file: `${FACTS}/moonshot-ai.json`,
     // Anchor taken from the file's own bytes. The first attempt was written from
     // a guess at the record's shape, never matched, and scored SKIP — which
     // reads like a rounding error inside a "19/20 caught" line (see D-007).
-    find: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "deprecated",\n      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },',
-    replace: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "deprecated",\n      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": null },',
+    find: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },',
+    replace: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": null },',
     expect: 'must record the announced shutdown date',
   },
   {
     name: 'kimi-k2.5 is restored to a healthy production record',
     block: 'v1431-moonshot-sunset',
     file: `${FACTS}/moonshot-ai.json`,
-    find: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "deprecated",\n      "availability": { "status": "sunset_scheduled"',
+    find: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable"',
     replace: '"model_id": "kimi-k2.5",\n      "surface": "api",\n      "channel": "production",\n      "availability": { "status": "public"',
-    expect: 'must be sunset_scheduled',
+    expect: 'must be retired',
   },
   {
-    name: 'a moonshot-v1 record loses its sunset date',
+    name: 'a moonshot-v1 record is flipped back to scheduled, as if the shutdown had not happened',
     block: 'v1431-moonshot-sunset',
     file: `${FACTS}/moonshot-ai.json`,
-    find: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "legacy",\n      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },',
-    replace: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "legacy",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },',
-    expect: 'must be sunset_scheduled',
+    find: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },',
+    replace: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },',
+    expect: 'must be unavailable',
   },
   {
     name: 'the swarm limits drift from the figures the blog states',
@@ -201,12 +201,13 @@ const MUTATIONS = [
     expect: '100 sub-agents and over 1,500 tool calls',
   },
   {
-    name: 'the Model List is cited again for sampling parameters it never documents',
+    name: 'a retired moonshot-v1 record regains an operating claim no page documents',
     block: 'v1431-moonshot-sunset',
     file: `${FACTS}/moonshot-ai.json`,
-    find: '{ "url": "https://platform.kimi.ai/docs/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.context_window_tokens"] },\n        { "url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["prompting_constraints", "claims.full_sampling_parameters", "claims.default_temperature"] }',
-    replace: '{ "url": "https://platform.kimi.ai/docs/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.context_window_tokens", "claims.full_sampling_parameters", "claims.default_temperature"] },\n        { "url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["prompting_constraints"] }',
-    expect: 'must not be cited for them',
+    // Anchored on the 32k record's own retired shape; the claim it regains is the one the Model List used to state.
+    find: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },\n      "recommended_for": ["legacy_compatibility", "general"],\n      "routing_default_for": [],\n      "prompting_constraints": ["deprecated_do_not_default"],\n      "claims": [{ "key": "shutdown_on", "value": "2026-08-31" },',
+    replace: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },\n      "recommended_for": ["legacy_compatibility", "general"],\n      "routing_default_for": [],\n      "prompting_constraints": ["deprecated_do_not_default"],\n      "claims": [{ "key": "shutdown_on", "value": "2026-08-31" }, { "key": "context_window_tokens", "value": 32000 },',
+    expect: 'must not carry operating claims',
   },
 
   // ── v1.44.0: Kimi Code ────────────────────────────────────────────────────
@@ -299,6 +300,87 @@ const MUTATIONS = [
     find: '"channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["legacy_compatibility", "general"],',
     replace: '"channel": "legacy",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["legacy_compatibility", "general"],',
     expect: 'must stay retired/unavailable',
+  },
+  // ── v1.45.1: the registry refresh ─────────────────────────────────────────
+  {
+    name: 'the Omni record reverts to the preview id the page no longer names',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/google.json`,
+    find: '"model_id": "gemini-omni-1.1-flash",',
+    replace: '"model_id": "gemini-omni-flash-preview",',
+    expect: 'must carry the versioned Omni id',
+  },
+  {
+    name: 'veo-3.1-fast-generate-001 regains the 4K it inherited from its sibling',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/google.json`,
+    find: '"value": ["720p", "1080p"] }, { "key": "platforms_supported", "value": ["Vertex AI (Gemini Enterprise Agent Platform)"] }, { "key": "model_variants", "value": "Vertex AI launch stage GA',
+    replace: '"value": ["720p", "1080p", "4K"] }, { "key": "platforms_supported", "value": ["Vertex AI (Gemini Enterprise Agent Platform)"] }, { "key": "model_variants", "value": "Vertex AI launch stage GA',
+    expect: 'must not offer 4K',
+  },
+  {
+    name: 'FLUX.2 [dev] is put back on the hosted API',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/black-forest-labs.json`,
+    find: '"model_id": "flux-2-dev", "surface": "api", "channel": "retired",',
+    replace: '"model_id": "flux-2-dev", "surface": "api", "channel": "production",',
+    expect: 'no hosted API',
+  },
+  {
+    name: 'grok-4.5 default effort drifts back to low',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/xai.json`,
+    find: '{ "key": "default_reasoning_effort", "value": "high" },\n        { "key": "unsupported_parameters", "value": ["stop", "presencePenalty", "frequencyPenalty"] },',
+    replace: '{ "key": "default_reasoning_effort", "value": "low" },\n        { "key": "unsupported_parameters", "value": ["stop", "presencePenalty", "frequencyPenalty"] },',
+    expect: 'defaults to high',
+  },
+  {
+    name: 'Haiku 4.5 regains the adaptive-thinking tags',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/anthropic.json`,
+    find: '"prompting_constraints": ["no_cot"],',
+    replace: '"prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden"],',
+    expect: 'Extended thinking',
+  },
+  {
+    name: 'gpt-image-2 loses the documented auto quality',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/openai.json`,
+    find: '{ "key": "quality_values", "value": ["low", "medium", "high", "auto"] }',
+    replace: '{ "key": "quality_values", "value": ["low", "medium", "high"] }',
+    expect: 'auto is the documented default',
+  },
+  {
+    name: 'sd3.5-large cfg_scale widens back to 20',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/stability-ai.json`,
+    find: '"claims": [{ "key": "cfg_scale_range", "value": [1, 10] }, { "key": "negative_prompt_support", "value": true }, { "key": "style_preset_count", "value": 17 }]',
+    replace: '"claims": [{ "key": "cfg_scale_range", "value": [1, 20] }, { "key": "negative_prompt_support", "value": true }, { "key": "style_preset_count", "value": 17 }]',
+    expect: 'cfg_scale is 1..10',
+  },
+  {
+    name: 'gen4.5 regains the ratio the API does not accept',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/runway.json`,
+    find: '"1584:672"] }',
+    replace: '"1584:672", "672:1584"] }',
+    expect: 'six ratios',
+  },
+  {
+    name: 'Midjourney V8.1 is restored as a production version',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/midjourney.json`,
+    find: '"model_id": "v8.1",\n      "surface": "app",\n      "channel": "legacy",',
+    replace: '"model_id": "v8.1",\n      "surface": "app",\n      "channel": "production",',
+    expect: 'V8.1 is legacy',
+  },
+  {
+    name: 'a legacy LTX-2.3 checkpoint is made the ltx default again',
+    block: 'v1451-registry-refresh',
+    file: `${FACTS}/index.json`,
+    find: '{ "alias": "ltx", "candidate_record_ids":',
+    replace: '{ "alias": "ltx", "default_record_id": "lightricks.ltx-2-3-22b-dev.open-weights", "candidate_record_ids":',
+    expect: 'must carry no default until',
   },
 ];
 
