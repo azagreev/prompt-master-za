@@ -24,7 +24,6 @@
     "references/facts/stability-ai.json",
     "references/facts/xai.json",
     "references/facts/zai-bigmodel.json",
-    "references/models.md",
     "references/patterns.md",
     "references/patterns/agentic-execution.md",
     "references/patterns/context-state.md",

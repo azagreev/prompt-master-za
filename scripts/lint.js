@@ -27,7 +27,6 @@ const files = {
   agenticMd: p('plugins/prompt-master/skills/prompt-master/references/agentic.md'),
   templatesMd: p('plugins/prompt-master/skills/prompt-master/references/templates.md'),
   toolProfilesMd: p('plugins/prompt-master/skills/prompt-master/references/tool-profiles.md'),
-  modelsMd: p('plugins/prompt-master/skills/prompt-master/references/models.md'),
   goldenJson: p('tests/golden/scenarios.json'),
   safeTestJs: p('scripts/test-safe.js'),
   contractsTestJs: p('scripts/test-contracts.js'),
@@ -106,7 +105,6 @@ const referenceRuText = read(files.referenceRuMd);
 const agenticText = read(files.agenticMd);
 const tplText = read(files.templatesMd);
 const profText = read(files.toolProfilesMd);
-const modelsText = read(files.modelsMd);
 const goldenText = read(files.goldenJson);
 const safeTestText = read(files.safeTestJs);
 const contractsTestText = read(files.contractsTestJs);

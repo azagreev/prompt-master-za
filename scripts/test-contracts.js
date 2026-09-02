@@ -25,7 +25,6 @@ const semanticContracts = JSON.parse(read('tests/patterns/semantic-contracts.jso
 const sources = {
   skill: read('plugins/prompt-master/skills/prompt-master/SKILL.md'),
   agentic: read('plugins/prompt-master/skills/prompt-master/references/agentic.md'),
-  models: read('plugins/prompt-master/skills/prompt-master/references/models.md'),
   templates: read('plugins/prompt-master/skills/prompt-master/references/templates.md'),
   profileIndex: read('plugins/prompt-master/skills/prompt-master/references/tool-profiles.md'),
   profiles: Object.values(profileBundles).join('\n'),
@@ -522,7 +521,7 @@ const cases = [
     const manifest = JSON.parse(sources.runtimeManifest);
     assert(manifest.schema_version === '1.0.0', 'runtime manifest schema_version mismatch');
     assert(manifest.root === 'plugins/prompt-master/skills/prompt-master', 'runtime manifest root mismatch');
-    assert(manifest.files.length === 44, `runtime manifest must contain exactly 44 frozen files, got ${manifest.files.length}`);
+    assert(manifest.files.length === 43, `runtime manifest must contain exactly 43 frozen files, got ${manifest.files.length}`);
     assert(JSON.stringify([...manifest.files].sort()) === JSON.stringify(manifest.files), 'runtime manifest files must be sorted');
     assert(new Set(manifest.files).size === manifest.files.length, 'runtime manifest files must be unique');
     const runtimeRoot = path.join(repoRoot, manifest.root);
