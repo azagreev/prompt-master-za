@@ -7,7 +7,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { validateMigrationMapDocument, validateRegistry } = require('./validate-registry');
+const { defaultPolicyFile, validateMigrationMapDocument, validateRegistry } = require('./validate-registry');
 
 const repoRoot = path.join(__dirname, '..');
 const schemaSource = path.join(
@@ -1130,6 +1130,80 @@ try {
 } catch (error) {
   failed++;
   console.error(`FAIL v1451-registry-refresh: ${error.message}`);
+}
+
+try {
+  // v1.46.0 RC-4. The staleness windows were literals in the validator and prose
+  // in SKILL.md at the same time; the two could disagree and nothing compared
+  // them. They are data now, so prove the validator actually reads that data:
+  // move the production window and a record that was fresh must go stale.
+  const policy = JSON.parse(fs.readFileSync(defaultPolicyFile, 'utf8'));
+  assert(policy.document_type === 'policy', 'references/policy.json must declare document_type policy');
+  assert(policy.staleness.short_window_days === 14, 'short window must be 14 days');
+  assert(policy.staleness.production_window_days === 60, 'production window must be 60 days');
+
+  const fixture = buildFixture();
+  // The record is production and verified 30 days ago: inside the real 60-day
+  // window, outside a 1-day one.
+  editJson(fixture.shard, (value) => {
+    value.records[0].last_verified = new Date(Date.parse(`${fixtureManifest.today}T00:00:00Z`) - 30 * 86400000).toISOString().slice(0, 10);
+  });
+  const shipped = validateRegistry({ skillDir: fixture.skillDir, today: fixtureManifest.today });
+  assert(shipped.ok, `30-day-old production record must be fresh under the shipped policy: ${shipped.errors.join('; ')}`);
+
+  const policyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'prompt-master-policy-'));
+  const tightFile = path.join(policyDir, 'policy.json');
+  const tight = JSON.parse(JSON.stringify(policy));
+  tight.staleness.production_window_days = 1;
+  writeJson(tightFile, tight);
+  const tightened = validateRegistry({ skillDir: fixture.skillDir, today: fixtureManifest.today, policyFile: tightFile });
+  assert(!tightened.ok, 'a 1-day production window must make the same record stale');
+  assert(
+    tightened.errors.some((error) => error.includes('stale for routing (30 days; maximum 1)')),
+    `the error must quote the window from policy.json; got: ${tightened.errors.join('; ')}`,
+  );
+
+  // Same file, reached through the documented environment override.
+  const previousPath = process.env.PM_POLICY_PATH;
+  process.env.PM_POLICY_PATH = tightFile;
+  let viaEnv;
+  try { viaEnv = validateRegistry({ skillDir: fixture.skillDir, today: fixtureManifest.today }); }
+  finally {
+    if (previousPath === undefined) delete process.env.PM_POLICY_PATH;
+    else process.env.PM_POLICY_PATH = previousPath;
+  }
+  assert(!viaEnv.ok, 'PM_POLICY_PATH must override the shipped policy file');
+
+  // Fail closed: no policy means no thresholds, not "every window is infinite".
+  const missing = validateRegistry({ skillDir: fixture.skillDir, today: fixtureManifest.today, policyFile: path.join(policyDir, 'absent.json') });
+  assert(!missing.ok, 'a missing staleness policy must fail closed');
+  assert(missing.errors.some((error) => error.includes('staleness policy')), `missing policy must be named in the error; got: ${missing.errors.join('; ')}`);
+
+  // --horizon warns before the window closes; it never turns an error into a warning.
+  const near = buildFixture();
+  editJson(near.shard, (value) => {
+    value.records[0].last_verified = new Date(Date.parse(`${fixtureManifest.today}T00:00:00Z`) - 55 * 86400000).toISOString().slice(0, 10);
+  });
+  const quiet = validateRegistry({ skillDir: near.skillDir, today: fixtureManifest.today });
+  assert(quiet.ok && quiet.warnings.length === 0, 'without --horizon there are no warnings');
+  const warned = validateRegistry({ skillDir: near.skillDir, today: fixtureManifest.today, horizon: 14 });
+  assert(warned.ok, 'a record inside its window must still validate under --horizon');
+  assert(
+    warned.warnings.some((warning) => warning.includes('expires in 5 days')),
+    `--horizon must warn 5 days before a 60-day window closes; got: ${warned.warnings.join('; ')}`,
+  );
+  const stale = buildFixture();
+  editJson(stale.shard, (value) => {
+    value.records[0].last_verified = new Date(Date.parse(`${fixtureManifest.today}T00:00:00Z`) - 61 * 86400000).toISOString().slice(0, 10);
+  });
+  editJson(stale.index, (value) => { delete value.routing[0].default_record_id; });
+  const past = validateRegistry({ skillDir: stale.skillDir, today: fixtureManifest.today, horizon: 14 });
+  assert(!past.ok, 'an already-stale record must still error under --horizon');
+  assert(past.warnings.length === 0, 'an already-stale record must not be downgraded to a warning');
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL v146-policy-thresholds: ${error.message}`);
 }
 
 if (failed) {

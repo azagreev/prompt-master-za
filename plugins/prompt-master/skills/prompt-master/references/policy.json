@@ -1,0 +1,10 @@
+{
+  "document_type": "policy",
+  "staleness": {
+    "short_window_days": 14,
+    "production_window_days": 60,
+    "short_window_channels": ["preview", "beta"],
+    "short_window_statuses": ["limited"],
+    "unbounded_channels": ["legacy", "deprecated", "retired"]
+  }
+}

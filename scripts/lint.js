@@ -395,6 +395,16 @@ for (const [name, rx] of [
   if (!rx.test(skillText)) errors.push(`SKILL.md missing routing contract: ${name}`);
 }
 
+// The same two numbers used to live in the validator as literals and in SKILL.md
+// as prose. Two copies of a threshold are two thresholds; only references/policy.json
+// gets to say what they are.
+for (const literal of ['14 days', '60 days']) {
+  if (skillText.includes(literal)) {
+    errors.push('SKILL.md must not restate staleness thresholds; they live in references/policy.json');
+    break;
+  }
+}
+
 log('knob-tool enumerations');
 for (const [name, text] of Object.entries(skillFiles)) {
   if (/Grok,\s*image-AI\)/.test(text) || /Grok\/image-AI\)/.test(text)) {
