@@ -522,7 +522,7 @@ const cases = [
     const manifest = JSON.parse(sources.runtimeManifest);
     assert(manifest.schema_version === '1.0.0', 'runtime manifest schema_version mismatch');
     assert(manifest.root === 'plugins/prompt-master/skills/prompt-master', 'runtime manifest root mismatch');
-    assert(manifest.files.length === 44, `runtime manifest must contain exactly 44 frozen files, got ${manifest.files.length}`);
+    assert(manifest.files.length === 46, `runtime manifest must contain exactly 46 frozen files, got ${manifest.files.length}`);
     assert(JSON.stringify([...manifest.files].sort()) === JSON.stringify(manifest.files), 'runtime manifest files must be sorted');
     assert(new Set(manifest.files).size === manifest.files.length, 'runtime manifest files must be unique');
     const runtimeRoot = path.join(repoRoot, manifest.root);
