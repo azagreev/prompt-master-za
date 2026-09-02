@@ -7,12 +7,7 @@ Full template library for Prompt Master. Read the relevant template when the use
 | Template | Best For |
 |----------|----------|
 | [Canonical Prompt Structure](#canonical-prompt-structure-default-skeleton) | Default skeleton for any text-LLM prompt |
-| [A — RTF](#template-a--rtf) | Simple one-shot tasks |
-| [B — CO-STAR](#template-b--co-star) | Professional documents, business writing |
-| [C — RISEN](#template-c--risen) | Complex multi-step projects |
-| [D — CRISPE](#template-d--crispe) | Creative work, brand voice |
-| [E — Chain of Thought](#template-e--chain-of-thought) | Logic, math, analysis, debugging |
-| [F — Few-Shot](#template-f--few-shot) | Consistent structured output, pattern replication |
+| [Shared Fragments](#shared-fragments) | Candidate / Variant Set Fragment used by multiple templates |
 | [G — File-Scope](#template-g--file-scope) | Cursor, Windsurf, Copilot — code editing AI |
 | [H — ReAct + Stop Conditions](#template-h--react--stop-conditions) | Claude Code, Devin — autonomous agents |
 | [I — Visual Descriptor](#template-i--visual-descriptor) | Any image or video generation tool |
@@ -43,104 +38,7 @@ The selected fact record overrides the skeleton: apply its `prompting_constraint
 
 ---
 
-## Template A — RTF
-
-*Role, Task, Format. Use for fast one-shot tasks where the request is clear and simple.*
-
-```
-Role: [One sentence defining who the AI is]
-Task: [Precise verb + what to produce]
-Format: [Exact output format and length]
-```
-
-**Example:**
-```
-Role: You are a senior technical writer.
-Task: Write a one-paragraph description of what a REST API is.
-Format: Plain prose, 3 sentences maximum, no jargon, suitable for a non-technical audience.
-```
-
----
-
-## Template B — CO-STAR
-
-*Context, Objective, Style, Tone, Audience, Response. Use for professional documents, business writing, reports, and marketing content where full context control matters.*
-
-`Response` is the output contract and outranks Style/Tone. If it is missing, follow SKILL.md's core question policy: ordinary requests use an explicit `Assumed output format:` note without asking; research/report/Grok asks format only after target and only when questions are allowed; explicit `no questions` always uses the assumption note.
-
-```
-Context: [Background the AI needs to understand the situation]
-Objective: [Exact goal — what success looks like]
-Style: [Writing style: formal / conversational / technical / narrative]
-Tone: [Emotional register: authoritative / empathetic / urgent / neutral]
-Audience: [Who reads this — their knowledge level and expectations]
-Response: [Format, length, and structure of the output]
-```
-
-**Example:**
-```
-Context: I am a founder pitching a B2B SaaS tool that automates expense reporting for mid-size companies.
-Objective: Write a cold email that gets a reply from a CFO.
-Style: Direct and conversational, not salesy.
-Tone: Confident but not pushy.
-Audience: CFO at a 200-person company, busy, skeptical of vendor emails.
-Response: 5 sentences max. Subject line included. No bullet points.
-```
-
----
-
-## Template C — RISEN
-
-*Role, Instructions, Steps, End Goal, Narrowing. Use for complex projects, multi-step tasks, and any output that requires a clear sequence of actions.*
-
-```
-Role: [Expert identity the AI should adopt]
-Instructions: [Overall task in plain terms]
-Steps:
-  1. [First action]
-  2. [Second action]
-  3. [Continue as needed]
-End Goal: [What the final output must achieve]
-Narrowing: [Constraints, scope limits, what to exclude]
-```
-
-**Example:**
-```
-Role: You are a product manager with 10 years of experience in mobile apps.
-Instructions: Write a product requirements document for a habit tracking feature.
-Steps:
-  1. Define the problem statement in one paragraph
-  2. List user stories in the format "As a [user], I want [goal] so that [reason]"
-  3. Define acceptance criteria for each story
-  4. List out-of-scope items explicitly
-End Goal: A PRD that an engineering team can begin sprint planning from immediately.
-Narrowing: No technical implementation details. No wireframes. Under 600 words total.
-```
-
----
-
-## Template D — CRISPE
-
-*Capacity, Role, Insight, Statement, Personality, Experiment. Use for creative work, brand voice writing, and any task where personality, tone, and iteration matter.*
-
-```
-Capacity: [What capability or expertise the AI should have]
-Role: [Specific persona to adopt]
-Insight: [Key background insight that shapes the response]
-Statement: [The core task or question]
-Personality: [Tone and style — witty / authoritative / casual / sharp]
-Experiment: [Request variants or alternatives to explore]
-```
-
-**Example:**
-```
-Capacity: Expert copywriter specializing in SaaS product launches.
-Role: Brand voice for a productivity tool aimed at developers.
-Insight: Developers hate marketing speak and respond to honesty and specificity.
-Statement: Write the hero headline and sub-headline for the landing page.
-Personality: Sharp, dry, confident — no adjectives, no exclamation marks.
-Experiment: Give 3 variants ranging from minimal to bold.
-```
+## Shared Fragments
 
 ### Candidate / Variant Set Fragment
 
@@ -156,70 +54,6 @@ For each variant:
 - Prompt: [paste-ready prompt]
 
 Do not include likelihood labels, score fields, private-process fields, or step-by-step trace fields.
-
----
-
-## Template E — Chain of Thought
-
-*Use for logic-heavy tasks, math, debugging, and multi-factor analysis where the AI needs to reason carefully before committing to an answer.*
-
-**Important:** Use CoT only after resolving the target through `facts/index.json` and its selected shard. Do not add CoT when the record contains `no_cot`, `adaptive_thinking`, `outcome_first`, or `no_visible_reasoning`. Exact membership lives only in the registry.
-
-```
-[Task statement]
-
-Before answering, think through this carefully:
-<thinking>
-1. What is the actual problem being asked?
-2. What constraints must the solution respect?
-3. What are the possible approaches?
-4. Which approach is best and why?
-</thinking>
-
-Give your final answer in <answer> tags only.
-```
-
-**When to use:**
-- Debugging where the cause is not obvious
-- Comparing two technical approaches
-- Any math or calculation
-- Analysis where a wrong first impression is likely
-
-**When NOT to use:**
-- Any record carrying `no_cot`, `adaptive_thinking`, `outcome_first`, or `no_visible_reasoning`
-- Simple tasks where the answer is clear (unnecessary overhead)
-- Creative tasks (CoT can kill natural voice)
-
----
-
-## Template F — Few-Shot
-
-*Use when the output format is easier to show than describe. Examples outperform written instructions for format-sensitive tasks every time.*
-
-```
-[Task instruction]
-
-Here are examples of the exact format needed:
-
-<examples>
-  <example>
-    <input>[example input 1]</input>
-    <output>[example output 1]</output>
-  </example>
-  <example>
-    <input>[example input 2]</input>
-    <output>[example output 2]</output>
-  </example>
-</examples>
-
-Now apply this exact pattern to: [actual input]
-```
-
-**Rules:**
-- 2 to 5 examples is the sweet spot. More rarely helps and wastes tokens.
-- Examples must include edge cases, not just easy cases.
-- Use XML tags to wrap examples — Claude parses XML reliably.
-- If you have been re-prompting for the same formatting correction twice, switch to few-shot instead of rewriting instructions.
 
 ---
 

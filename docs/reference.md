@@ -38,16 +38,11 @@ Routing index: [`references/tool-profiles.md`](../plugins/prompt-master/skills/p
 
 ## Prompt architectures
 
-Fifteen templates. You never see the framework name — the skill picks one and returns the prompt.
+Nine templates, plus the Canonical Prompt Structure skeleton for any text-LLM prompt that doesn't need a named framework. You never see the framework name — the skill picks one and returns the prompt.
 
 | Template | Best for |
 |---|---|
-| A — RTF (Role, Task, Format) | Fast one-shot tasks |
-| B — CO-STAR | Professional documents, reports, business writing |
-| C — RISEN | Complex multi-step projects |
-| D — CRISPE | Creative work, brand voice, iterative content |
-| E — Chain of Thought | Logic, maths, debugging — only when the selected record permits visible step-by-step |
-| F — Few-Shot | Consistent structured output, pattern replication |
+| Canonical Prompt Structure | Default skeleton for any text-LLM prompt |
 | G — File-Scope | Cursor, Windsurf, Copilot — any code-editing AI |
 | H — ReAct + Stop Conditions | Claude Code, Devin — any autonomous agent |
 | I — Visual Descriptor | Midjourney, GPT-image, Stable Diffusion, FLUX.2 and other image or video generators |
