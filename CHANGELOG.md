@@ -5,6 +5,102 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.46.0] - 2026-09-02
+
+Wave 1 of the skill-optimization plan: the skill stops reading whole files to
+use a few hundred bytes of them. Prompt logic is unchanged; what changed is how
+much context a single request loads — and what the gate can see.
+
+### Added
+
+- **`references/scripts/pm-load.js`, a read-only context loader.** `route
+  <alias>` prints the routing row, the selected record's runtime fields and a
+  staleness verdict instead of `facts/index.json` (19.5 KB) plus a provider
+  shard (16–26 KB): `claude-code` 3.5 KB, `chatgpt` 1.5 KB, `glm` 3.3 KB,
+  `perplexity` 3.1 KB, `image` 1.0 KB. `section <file> "<heading>"`,
+  `template <X>` and `pattern PM-NNN` print one markdown section instead of a
+  46 KB templates file — Template M is 4,921 bytes, with the `## Objective` /
+  `## Context` headings inside its fenced example correctly ignored (a naive
+  split returns 239). Errors are JSON with a manual fallback and exit 0, so a
+  model that cannot run Node reads the index the old way rather than guessing.
+  Zero dependencies, no network, no writes; paths are confined to the skill
+  root and the runtime manifest.
+- **`scripts/test-loader.js`** — 407 offline checks, in the safe gate (now 22
+  checks): every alias against an independent parse of index + shards, every
+  heading in templates, profiles, agentic and pattern shards against a
+  fence-aware split, the error paths, a static ban on network and write APIs,
+  staleness fixtures around the thresholds, and a drift injection that proves
+  the comparison bites.
+- **`references/policy.json`** holds the freshness thresholds (14 days for
+  preview/beta/limited, 60 for production, none for legacy/deprecated/retired).
+  `validate-registry.js` reads them from there — missing or malformed policy
+  fails closed — and grows `--horizon <days>`, which warns for every record due
+  within the horizon. `test-registry` pins that the thresholds come from the
+  file. Lint now rejects `14 days` / `60 days` in SKILL.md: the rule has one
+  home.
+- **A scheduled CI job.** `registry-freshness` runs `validate-registry.js
+  --horizon 14` daily (`17 6 * * *`). The registry sat red from 2026-08-30 to
+  2026-09-02 because nothing ran between releases; now something does.
+- **Description parity.** SKILL.md and the Codex stub carry one description
+  (555 characters, third person, the trigger verbs and the agent-memory file
+  list, the targetless Break down / Simplify / Split allowance and the
+  non-prompt catch-all restored); `test-codex-layout` asserts both frontmatters
+  name the same verbs and files, with an adversarial drift case.
+- **Hook fixtures** for a false negative ("I need a prompt to coordinate 5
+  agents" now fires) and a false positive ("fix the multi-agent prompt template
+  in templates.md" no longer does), plus an on-disk check that the file and
+  heading the note points to exist.
+
+### Changed
+
+- **SKILL.md, three routing paragraphs (+386 bytes).** Tool Routing says to run
+  the loader after choosing the profile row and to fall back to the index only
+  if it cannot run; the freshness paragraph names the fields and the policy file
+  instead of numbers; the Diagnostic Checklist loads one pattern with
+  `pm-load.js pattern`; Reference Files gains the `section` / `template`
+  commands. Every pinned sentence is verbatim; no hard rule or output contract
+  moved.
+- **The multi-agent hook note is a 182-byte pointer** to the "Agentic Prompt
+  Fragments" section via the loader, down from 1,268 bytes that duplicated
+  SKILL.md and templates.md.
+- **Templates A–F are gone** (−6.2 KB from templates.md). No profile, pattern or
+  rule ever routed to them; the `### Candidate / Variant Set Fragment` that
+  lived inside Template D moved under `## Shared Fragments`, where lint still
+  finds it. `## Canonical Prompt Structure` stays. `docs/reference.md` and
+  `docs/reference.ru.md` now promise nine templates plus the canonical skeleton
+  instead of fifteen.
+- **The link inventory is derived, not enumerated.** `validate-registry.js`
+  takes the markdown files it checks from the `.md` entries of the runtime
+  manifest (22 files, identical to the old literal list), and the literal
+  "exactly 44 files" pin in `test-contracts` is gone — the manifest↔tree
+  reconciliation guards drift. Two of this wave's own branches independently
+  re-added that literal (43 and 46); a count in a test is a magnet for exactly
+  this.
+- `.claude-plugin/marketplace.json` gains `version`, `homepage` and `license`.
+
+### Removed
+
+- **`references/models.md`** — dead since v1.33.0; it only pointed to the
+  registry. Its readers in lint and the source contracts and its row in the
+  reference docs are gone; the runtime manifest is 45 files. Historical hashes
+  that describe past tags are untouched.
+
+### Notes
+
+- **Expected per-request context** (plan §3.4, from the measured outputs): a
+  ChatGPT prompt 163 KB → ~51 KB, an agentic Claude Code prompt 170 KB → ~88 KB,
+  a Midjourney prompt 129 KB → ~52 KB. Not verified live — prompt logic did not
+  change, only delivery; a live golden run remains authorization-gated.
+- **Found and left alone:** `test-codex-agents` freezes the SHA-256 of
+  `.codex/agents/*.toml` against v1.38 release evidence, so their stale "v1.38"
+  descriptions cannot be edited without touching historical evidence — the toml
+  edit was reverted and the guard is recorded for the ownership-gate wave.
+  `scripts/w1-harness/v142-prove-assertions-bite.js` has a pre-existing SKIP
+  and is not in the gate.
+- **Dates.** Preview/beta records re-verified in v1.45.1 fall due again on
+  2026-09-16; `--horizon 14` currently warns for 14 records.
+- Gate: lint 0 errors; `test-safe --strict` 22/22; registry validator 0 errors.
+
 ## [1.45.1] - 2026-09-02
 
 The registry went red on 2026-08-30 — 34 image and video records crossed the
@@ -1485,6 +1581,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.46.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.46.0
 [1.45.1]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.45.1
 [1.45.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.45.0
 [1.44.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.44.0
