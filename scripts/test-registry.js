@@ -463,8 +463,6 @@ try {
     'gpt-image': 'openai.gpt-image-2.images-api',
     'grok': 'xai.grok-4-5.api',
     'kimi': 'moonshot-ai.kimi-k3.api',
-    'lightricks': 'lightricks.ltx-2-3-22b-dev.open-weights',
-    'ltx': 'lightricks.ltx-2-3-22b-dev.open-weights',
     'moonshot': 'moonshot-ai.kimi-k3.api',
     'nano banana': 'google.gemini-3-1-flash-image.images-api',
     'openai-api': 'openai.gpt-5-6-sol.api',
@@ -768,6 +766,9 @@ try {
 
 // ── v1.43.1: the Moonshot platform sunset of 2026-08-31 ─────────────────────
 // The Model List announced it; the registry had all four records open-ended.
+// v1.45.1: the date passed. The Model List now says "Calls to these models now
+// return a 404 (model not found) error", so the four records are retired and
+// unavailable, and the date they carry is the shutdown that happened.
 try {
   const routes = new Map(actualIndex.routing.map((route) => [route.alias, route]));
   const SUNSET = '2026-08-31';
@@ -782,12 +783,24 @@ try {
     const record = actualRecords.get(id);
     assert(record, `${id} must stay in the registry for compatibility`);
     assert(
-      record.availability.status === 'sunset_scheduled',
-      `${id}: the platform sunsets it on ${SUNSET}, so its availability must be sunset_scheduled, not ${record.availability.status}`,
+      record.channel === 'retired',
+      `${id}: the platform shut it down on ${SUNSET} (calls return 404), so its channel must be retired, not ${record.channel}`,
+    );
+    assert(
+      record.availability.status === 'unavailable',
+      `${id}: shut down on ${SUNSET}, so its availability must be unavailable, not ${record.availability.status}`,
     );
     assert(
       record.availability.sunset_on === SUNSET,
       `${id} must record the announced shutdown date ${SUNSET}`,
+    );
+    assert(
+      (record.claims || []).some((c) => c.key === 'shutdown_on' && c.value === SUNSET),
+      `${id} must carry shutdown_on ${SUNSET} like every other retired record`,
+    );
+    assert(
+      record.prompting_constraints.includes('deprecated_do_not_default'),
+      `${id} must carry deprecated_do_not_default`,
     );
     assert(
       !actualIndex.routing.some((route) => route.default_record_id === id),
@@ -795,19 +808,11 @@ try {
     );
   }
 
-  // kimi-k2.5 was the one still described as a healthy production model.
-  const k25 = actualRecords.get('moonshot-ai.kimi-k2-5.api');
-  assert(k25.channel === 'deprecated', 'kimi-k2.5 is withdrawn from new registrations and must not read as production');
-  assert(
-    k25.prompting_constraints.includes('deprecated_do_not_default'),
-    'kimi-k2.5 must carry deprecated_do_not_default',
-  );
-
-  // Still selectable when named — a shutdown is not a reason to make an existing
-  // caller's model unreachable before it actually stops answering.
+  // Still selectable when named — like every other retired record, so a caller
+  // who names the model gets the shutdown fact instead of silence.
   assert(
     routes.get('kimi').candidate_record_ids.includes('moonshot-ai.kimi-k2-5.api'),
-    'kimi-k2.5 must stay a candidate while it still answers',
+    'kimi-k2.5 must stay a candidate so a caller who names it learns it was shut down',
   );
   for (const id of RETIRING.slice(1)) {
     assert(
@@ -836,17 +841,14 @@ try {
     'the swarm blog states 100 sub-agents and over 1,500 tool calls for Kimi K2.5; the record must say exactly that',
   );
 
-  // The Model List documents these models with a description and a context
-  // length only. Sampling defaults come from the parameter reference.
-  for (const id of RETIRING.slice(1)) {
+  // The parameter reference no longer lists any of the four, so none of them
+  // may cite it, and the sampling claims it used to support are gone with it.
+  for (const id of RETIRING) {
     const record = actualRecords.get(id);
-    const byUrl = Object.fromEntries(record.source.map((s) => [s.url, new Set(s.supports)]));
-    const list = byUrl['https://platform.kimi.ai/docs/models.md'];
-    assert(list && !list.has('claims.full_sampling_parameters'),
-      `${id}: the Model List does not document sampling parameters and must not be cited for them`);
-    const params = byUrl['https://platform.kimi.ai/docs/api/models-overview'];
-    assert(params && params.has('claims.full_sampling_parameters') && params.has('claims.default_temperature'),
-      `${id}: the parameter reference must be cited for the sampling claims`);
+    assert(!record.source.some((s) => s.url === 'https://platform.kimi.ai/docs/api/models-overview'),
+      `${id}: the parameter reference no longer documents this model and must not be cited`);
+    assert(!(record.claims || []).some((c) => ['full_sampling_parameters', 'default_temperature', 'context_window_tokens', 'thinking_mode'].includes(c.key)),
+      `${id}: a retired model must not carry operating claims no page documents any more`);
   }
 
   passed++;
@@ -1035,6 +1037,99 @@ try {
 } catch (error) {
   failed++;
   console.error(`FAIL v145-glm-5-3-flash: ${error.message}`);
+}
+
+// ── v1.45.1: the registry refresh that found more than dates ────────────────
+// 67 records re-read against their cited pages. Each pin below is a value a
+// page contradicted, a lifecycle a page changed, or a citation that had
+// stopped documenting the record. A green suite said nothing about any of
+// them before this block existed.
+try {
+  const routes = new Map(actualIndex.routing.map((route) => [route.alias, route]));
+  const claimOf = (id, key) => (actualRecords.get(id)?.claims || []).find((c) => c.key === key)?.value;
+  const cites = (id, host) => (actualRecords.get(id)?.source || []).some((s) => s.url.includes(host));
+
+  // Google: Omni moved to a versioned, non-preview id; Veo GA ids live on Vertex.
+  const omni = actualRecords.get('google.gemini-omni-flash-preview.interactions-api');
+  assert(omni.model_id === 'gemini-omni-1.1-flash', 'the Omni record must carry the versioned Omni id gemini-omni-1.1-flash; the page no longer names the preview id');
+  assert(omni.channel === 'production' && omni.availability.status === 'public', 'gemini-omni-1.1-flash has no preview suffix and no gating wording, so it must read production/public');
+  assert(!(claimOf('google.veo-3-1-fast-generate-001.video-api', 'resolutions') || []).includes('4K'), 'veo-3.1-fast-generate-001 must not offer 4K: "Supported output resolutions: 720p, 1080p"');
+  const lite001 = actualRecords.get('google.veo-3-1-lite-generate-001.video-api');
+  assert(lite001.channel === 'preview' && lite001.availability.status === 'limited', 'veo-3.1-lite-generate-001 is "Launch stage: Preview" on Vertex and must not read production');
+  for (const id of ['google.veo-3-1-generate-001.video-api', 'google.veo-3-1-fast-generate-001.video-api', 'google.veo-3-1-lite-generate-001.video-api']) {
+    assert(cites(id, 'docs.cloud.google.com'), `${id} must cite the Vertex AI page; the Gemini API page names no -001 id`);
+  }
+  assert(routes.get('veo')?.default_record_id === 'google.veo-3-1-generate-001.video-api', 'veo must keep defaulting to the GA generate-001 record');
+
+  // Black Forest Labs: dev has no hosted API; guidance and steps belong to flex alone.
+  const dev = actualRecords.get('black-forest-labs.flux-2-dev.api');
+  assert(dev.channel === 'retired' && dev.availability.status === 'unavailable', 'FLUX.2 [dev] has no hosted API ("Local only … no hosted API") and must stay retired/unavailable on the api surface');
+  assert(claimOf('black-forest-labs.flux-2-klein.api', 'reference_image_limit') === 4, 'klein takes at most 4 reference images ("like Pro but max 4 images"), not 8');
+  for (const id of ['black-forest-labs.flux-2-klein.api', 'black-forest-labs.flux-2-pro.api', 'black-forest-labs.flux-2-max.api', 'black-forest-labs.flux-2-dev.api']) {
+    assert(claimOf(id, 'guidance_range') === undefined && claimOf(id, 'steps_range') === undefined, `${id}: guidance and steps belong to flex alone; only Flux2FlexInputs declares them`);
+  }
+  assert(Array.isArray(claimOf('black-forest-labs.flux-2-flex.api', 'guidance_range')), 'flex must keep guidance_range; it is the one FLUX.2 model whose schema exposes it');
+
+  // xAI: reasoning defaults to high and cannot be disabled.
+  assert(claimOf('xai.grok-4-5.api', 'default_reasoning_effort') === 'high', 'grok-4.5 defaults to high: "If not specified, reasoning_effort defaults to \"high\""');
+  assert(!(claimOf('xai.grok-4-5.api', 'reasoning_effort_values') || []).includes('none'), 'grok-4.5 reasoning cannot be disabled, so "none" is not an effort value');
+
+  // DeepSeek: the preserve rule has two branches and the models are public.
+  for (const id of ['deepseek.deepseek-v4-pro.api', 'deepseek.deepseek-v4-flash.api']) {
+    const rule = String(claimOf(id, 'preserve_thinking'));
+    assert(/with the tools parameter/i.test(rule) && /without tools/i.test(rule), `${id}: preserve_thinking must state both branches — required with tools, not required without`);
+    assert(actualRecords.get(id).availability.status === 'public', `${id}: no cited page gates the model ("API is updated & available today!"), so it must read public`);
+  }
+
+  // Anthropic: two API records are legacy; Haiku 4.5 uses extended, not adaptive, thinking.
+  for (const id of ['anthropic.claude-sonnet-4-6.api', 'anthropic.claude-fable-5.api']) {
+    assert(actualRecords.get(id).channel === 'legacy', `${id} is under "Legacy models (still available)" on the models overview and must read legacy`);
+    assert(actualRecords.get(id).availability.status === 'public', `${id} is still served (deprecations table: Active) and must stay public`);
+  }
+  const haiku = actualRecords.get('anthropic.claude-haiku-4-5-20251001.api');
+  assert(!haiku.prompting_constraints.includes('adaptive_thinking') && !haiku.prompting_constraints.includes('fixed_thinking_budget_forbidden'), 'Haiku 4.5 has Extended thinking with effort "Not supported" per the models overview; it must not carry the adaptive-thinking tags');
+
+  // OpenAI: quality auto, Codex cloud on Sol only, shutdown dates cited where they live.
+  assert((claimOf('openai.gpt-image-2.images-api', 'quality_values') || []).includes('auto'), 'gpt-image-2 quality must include auto; auto is the documented default');
+  assert((claimOf('openai.gpt-5-6-sol.codex', 'platforms_supported') || []).includes('Codex cloud'), '5.6 Sol is the one GPT-5.6 model with Codex cloud support and must say so');
+  for (const id of ['openai.gpt-5-6-terra.codex', 'openai.gpt-5-6-luna.codex']) {
+    assert(!(claimOf(id, 'platforms_supported') || []).includes('Codex cloud'), `${id} is not supported in Codex cloud per the model matrix`);
+  }
+  for (const id of ['openai.gpt-image-1-5.images-api', 'openai.gpt-image-1-mini.images-api', 'openai.chatgpt-image-latest.images-api', 'openai.dall-e-2.variations-api', 'openai.sora-2.video-api', 'openai.sora-2-pro.video-api']) {
+    assert(cites(id, '/api/docs/deprecations'), `${id} must cite the deprecations page; it is the only page that states its shutdown date`);
+  }
+
+  // Stability, Runway.
+  for (const id of ['stability-ai.sd3-5-large.api', 'stability-ai.sd3-5-large-turbo.api', 'stability-ai.sd3-5-medium.api', 'stability-ai.sd3-5-flash.api']) {
+    assert(JSON.stringify(claimOf(id, 'cfg_scale_range')) === '[1,10]', `${id}: cfg_scale is 1..10 on the sd3 endpoint ("cfg_scale number [ 1 .. 10 ]"), not 1..20`);
+  }
+  const ratios = claimOf('runway.gen4-5.video-api', 'ratio_values') || [];
+  assert(ratios.length === 6 && !ratios.includes('672:1584'), 'gen4.5 has six ratios; 672:1584 has zero occurrences in the API reference');
+  assert(JSON.stringify(claimOf('runway.aleph2.video-api', 'duration_range_seconds')) === '[2,30]', 'aleph2 accepts a 2–30-second input video ("Aleph 2.0 supports input videos from 2–30 seconds")');
+
+  // Midjourney, Lightricks: superseded models are legacy and carry no default.
+  const mj = actualRecords.get('midjourney.v8-1.app');
+  assert(mj.channel === 'legacy' && claimOf('midjourney.v8-1.app', 'version_released_on') === '2026-04-14', 'V8.2 is the default since 2026-07-24; V8.1 is legacy and was released 2026-04-14 (2026-06-10 was its default-since date)');
+  for (const id of ['lightricks.ltx-2-3-22b-dev.open-weights', 'lightricks.ltx-2-3-22b-distilled-1-1.open-weights']) {
+    assert(actualRecords.get(id).channel === 'legacy', `${id} is legacy behind LTX-2.5 ("#### Legacy: LTX-2.3")`);
+  }
+  for (const alias of ['lightricks', 'ltx']) {
+    assert(!routes.get(alias)?.default_record_id, `${alias} must carry no default until an LTX-2.5 record exists; every candidate is legacy`);
+  }
+
+  // Kling, ByteDance.
+  for (const id of ['kling-ai.kling-v3.video-api', 'kling-ai.kling-v3-omni.video-api']) {
+    assert(claimOf(id, 'mode_values') === undefined && claimOf(id, 'extension_endpoint') === undefined, `${id}: the current endpoint has a resolution enum, no mode field, and no extension endpoint`);
+    assert((claimOf(id, 'resolutions') || []).includes('4k'), `${id} must list 4k among its resolutions ("4k: Output video with a resolution of 4K.")`);
+  }
+  const lite = actualRecords.get('bytedance.seedream-5-0-lite.modelark-api');
+  assert(lite.model_id === 'seedream-5-0-lite-260128' && !(claimOf('bytedance.seedream-5-0-lite.modelark-api', 'resolutions') || []).includes('1K'), 'Seedream 5.0 Lite is the dated seedream-5-0-lite-260128 and starts at 2K ("Optional values: 2K, 3K, 4K")');
+  assert(cites('bytedance.doubao-seedance-2-0-260128.modelark-api', 'volcengine.com'), 'the doubao record must cite Volcengine; nothing crosses the brand boundary from the dreamina record');
+
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL v1451-registry-refresh: ${error.message}`);
 }
 
 if (failed) {

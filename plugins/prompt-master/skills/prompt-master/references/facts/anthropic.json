@@ -8,7 +8,7 @@
       "vendor": "anthropic",
       "model_id": "claude-fable-5",
       "surface": "api",
-      "channel": "production",
+      "channel": "legacy",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["frontier", "general", "long_context"],
       "routing_default_for": [],
@@ -21,11 +21,12 @@
         { "key": "refusal_stop_reasons", "value": ["refusal", "reasoning_extraction"] },
         { "key": "refusal_domains", "value": ["offensive cybersecurity", "biology and life sciences", "reasoning reproduction"] }
       ],
-      "last_verified": "2026-07-08",
+      "last_verified": "2026-09-02",
       "source": [
-        { "url": "https://www.anthropic.com/news/redeploying-fable-5", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.redeployed_on"] },
+        { "url": "https://www.anthropic.com/news/redeploying-fable-5", "kind": "official_announcement", "supports": ["model_id", "availability", "claims.redeployed_on"] },
+        { "url": "https://platform.claude.com/docs/en/models/overview", "kind": "official_docs", "supports": ["channel"] },
         { "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5", "kind": "official_docs", "supports": ["prompting_constraints", "claims.thinking_mode", "claims.effort_levels", "claims.refusal_stop_reasons", "claims.refusal_domains"] },
-        { "url": "https://support.claude.com/en/articles/15424964-claude-fable-5-promotional-access", "kind": "official_support", "supports": ["claims.excluded_access"] }
+        { "url": "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan", "kind": "official_support", "supports": ["claims.excluded_access"] }
       ]
     },
     {
@@ -40,16 +41,16 @@
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning"],
       "claims": [
         { "key": "redeployed_on", "value": "2026-07-01" },
-        { "key": "access_terms_until", "value": "2026-07-12T23:59:59-07:00" },
+        { "key": "access_terms_until", "value": "2026-07-19T23:59:59-07:00 (promotion ended; Fable 5 is now a standard part of eligible plans)" },
         { "key": "subscription_limit_share_percent", "value": 50 },
-        { "key": "eligibility", "value": ["Pro", "Max", "Team", "premium seat-based Enterprise"] },
-        { "key": "excluded_access", "value": ["Free", "standard Enterprise seats", "usage-based Enterprise"] },
+        { "key": "eligibility", "value": ["Max", "premium seats on Team", "premium seats on legacy seat-based Enterprise"] },
+        { "key": "excluded_access", "value": ["Free", "Pro (pay-as-you-go usage credits)", "standard seats on Team", "standard seats on legacy seat-based Enterprise", "usage-based Enterprise billed at API rates"] },
         { "key": "minimum_client_version", "value": { "claude-code": "2.1.170", "cowork": "latest Claude Desktop" } }
       ],
-      "last_verified": "2026-07-08",
+      "last_verified": "2026-09-02",
       "source": [
         { "url": "https://www.anthropic.com/news/redeploying-fable-5", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.redeployed_on"] },
-        { "url": "https://support.claude.com/en/articles/15424964-claude-fable-5-promotional-access", "kind": "official_support", "supports": ["availability", "claims.access_terms_until", "claims.subscription_limit_share_percent", "claims.eligibility", "claims.excluded_access", "claims.minimum_client_version"] }
+        { "url": "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan", "kind": "official_support", "supports": ["availability", "claims.access_terms_until", "claims.subscription_limit_share_percent", "claims.eligibility", "claims.excluded_access", "claims.minimum_client_version"] }
       ]
     },
     {
@@ -67,7 +68,7 @@
         { "key": "thinking_mode", "value": "summarized-only adaptive thinking" },
         { "key": "refusal_stop_reasons", "value": ["refusal", "reasoning_extraction"] }
       ],
-      "last_verified": "2026-07-08",
+      "last_verified": "2026-09-02",
       "source": [
         { "url": "https://www.anthropic.com/news/redeploying-fable-5", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.redeployed_on"] },
         { "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5", "kind": "official_docs", "supports": ["prompting_constraints", "claims.thinking_mode", "claims.refusal_stop_reasons"] }
@@ -178,14 +179,14 @@
       "vendor": "anthropic",
       "model_id": "claude-sonnet-4-6",
       "surface": "api",
-      "channel": "production",
+      "channel": "legacy",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "coding", "agentic"],
       "routing_default_for": [],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden"],
       "claims": [],
-      "last_verified": "2026-07-08",
-      "source": [{ "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] }]
+      "last_verified": "2026-09-02",
+      "source": [{ "url": "https://platform.claude.com/docs/en/models/overview", "kind": "official_docs", "supports": ["channel"] }, { "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations", "kind": "official_docs", "supports": ["model_id", "availability"] }]
     },
     {
       "id": "anthropic.claude-haiku-4-5-20251001.api",
@@ -196,10 +197,10 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy"],
       "routing_default_for": [],
-      "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden"],
+      "prompting_constraints": ["no_cot"],
       "claims": [],
-      "last_verified": "2026-07-08",
-      "source": [{ "url": "https://www.anthropic.com/news/redeploying-fable-5", "kind": "official_announcement", "supports": ["model_id", "channel", "availability"] }]
+      "last_verified": "2026-09-02",
+      "source": [{ "url": "https://platform.claude.com/docs/en/models/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints"] }, { "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations", "kind": "official_docs", "supports": ["availability"] }]
     },
     {
       "id": "anthropic.advisor-tool-2026-03-01.api",
@@ -219,7 +220,7 @@
         { "key": "min_max_tokens", "value": 1024 },
         { "key": "knobs", "value": ["max_uses", "max_tokens", "caching"] }
       ],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-09-02",
       "source": [{ "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.tool_type", "claims.tool_name", "claims.min_advisor_model", "claims.min_max_tokens", "claims.knobs"] }]
     },
     {
@@ -238,7 +239,7 @@
         { "key": "agent_tools", "value": { "delegation": "multiagent roster declared on the agent definition; coordinator delegates into persistent context-isolated session threads; roster entry type self enables coordinator self-copies" } },
         { "key": "platforms_supported", "value": ["Claude API", "Claude Platform on AWS"] }
       ],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-09-02",
       "source": [
         { "url": "https://platform.claude.com/docs/en/managed-agents/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.platforms_supported"] },
         { "url": "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration", "kind": "official_docs", "supports": ["claims.tool_type", "claims.agent_tools"] }

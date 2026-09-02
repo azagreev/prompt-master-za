@@ -114,6 +114,256 @@ To keep the skill cheap, honest, and consistent with its own hard rules, the fol
 - **Perplexity — MCP server** — https://docs.perplexity.ai/docs/getting-started/integrations/mcp-server
 - ⚠️ "Search as Code" / "Deep Research in Computer" — research.perplexity.ai / hub blog (June 2026), **product concept, not in API docs** — not treated as a callable feature.
 
+### Registry refresh — 67 records against the pages they cite (v1.45.1 — verified 2026-09-02)
+
+The validator went red on 2026-08-30: 34 image and video records had crossed
+the 60-day window (all `last_verified: 2026-07-01`) and four Moonshot records
+carried `sunset_on: 2026-08-31` with the date already past. The refresh took
+every record that was stale or due within fourteen days — 67 of 124 — and
+re-read each one against the URL in its own `source[]`, field by field.
+Fourteen records were confirmed verbatim and re-dated. Fifty-three changed:
+a lifecycle, a value, a claim withdrawn, or the page that carries the evidence.
+
+#### Method
+
+- Thirteen agents in parallel, one vendor (or one vendor half) each, Opus 5 for
+  judgement and Sonnet where the Opus session limit hit. Every agent had the
+  same brief: open the cited URL, quote the page for every field in `supports`
+  or mark it NOT_DOCUMENTED, never fill from memory, report a change only with
+  both the page quote and the current record value.
+- **Fabrication showed up three times and was caught three times.** WebFetch's
+  summariser reported `veo-3.1-generate-001` as present "in deprecation context"
+  on a page that has zero occurrences of the string; on `docs.x.ai/developers/models`
+  it produced a "Status: Production" column that exists in neither the rendered
+  page nor the `.md` twin; a structured extraction over the Stability API
+  reference returned `sd3.5-flash` inside the `model` enum and aspect ratios like
+  "5:5" that the page does not contain. All three were rejected by literal
+  substring search over the raw markdown. Nothing in this release rests on a
+  summary.
+- **Where the raw text came from.** `<url>.md` twins (docs.x.ai, docs.bfl.ml,
+  platform.claude.com, platform.kimi.ai, developers.openai.com), `llms.txt`
+  indexes (docs.bfl.ml, docs.dev.runwayml.com, platform.kimi.ai/docs), machine
+  enums (`api.bfl.ai/openapi.json`, Runway `openapi.json` / `api.md`), and
+  rendered fetches only for JavaScript-only sites (BytePlus, Volcengine, Kling,
+  Midjourney help centre, Stability). Two hosts drop content on one path:
+  firecrawl silently drops Mintlify `<Note>` callouts on platform.claude.com
+  (WebFetch on the `.md` keeps them); the `.md` twin of DeepSeek's
+  create-chat-completion omits `response_format` (the full page has it).
+  `learn.chatgpt.com`'s rendered markdown prints every surface label for every
+  model without the tick marks; the per-model matrix lives in the page's
+  embedded component data.
+
+#### The evidence moved, the model did not
+
+Eleven records cited a page that still answers 200 and no longer names them.
+
+- **Veo GA ids live on Vertex AI.** `ai.google.dev/gemini-api/docs/veo` — and the
+  `/docs/video` router the three `-001` records cited — publish only `-preview`
+  ids. The `veo-3.1-*-001` ids are on
+  `docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate`
+  ("| Model ID | `veo-3.1-generate-001` |"). Reading it found two defects the
+  router had hidden: "Supported output resolutions: 720p, 1080p" for
+  `fast-generate-001` (the record said 4K, inherited from the non-fast tab), and
+  "Launch stage: Preview" for `lite-generate-001` (the record said production;
+  it was released 2026-04-02 and mislabelled at the last check). The GA pair
+  read "Retirement date: November 17, 2026 or later" — recorded in words, not
+  as a sunset date.
+- **Omni.** `ai.google.dev/gemini-api/docs/omni` documents "Gemini Omni Flash
+  (`gemini-omni-1.1-flash`)" and contains the preview id zero times.
+- **Grok Imagine.** `model-capabilities/imagine` was rewritten around
+  `grok-imagine-image-2.0` and `grok-imagine-video-1.5`; `grok-imagine-image`,
+  `-image-quality` and `-video` survive on `developers/models/<id>` cards and in
+  the pricing table, undifferentiated, with no deprecation label.
+- **FLUX.2 klein.** No `/v1/flux-2-klein` path exists; `openapi.json` has
+  `flux-2-klein-4b`, `-9b`, `-9b-preview`. The record carries `flux-2-klein-4b`
+  and the three ids as `model_variants`.
+- **ByteDance dated ids.** The image and video guides no longer print
+  `seedream-5-0-260128`, `dreamina-seedance-2-0-fast-260128` or
+  `-mini-260615`; the Model list (`ModelArk/1330310`) and Pricing (`1544106`)
+  do. `doubao-seedance-2-0-260128` — a Volcengine-region record — cited a
+  BytePlus page on which "doubao" occurs zero times; it now cites the Volcengine
+  模型列表 row, which carries no 即将下线 tag while applying that tag to other rows.
+- **OpenAI shutdown dates.** 2026-12-01 (gpt-image-1.5 / 1-mini /
+  chatgpt-image-latest), 2026-09-24 (sora-2 / sora-2-pro) and DALL·E's
+  2026-05-12 are stated on `/api/docs/deprecations` and nowhere else; six
+  records cited pages that no longer carry them.
+- **Midjourney, Kling, Runway, Luma, Anthropic.** `docs.midjourney.com` (a site
+  root), `kling.ai/document-api/` (a root) and `docs.dev.runwayml.com/api/` (one
+  endpoint at a time behind a selector) documented none of the fields cited to
+  them; the records now cite the Version / Style-Reference / Chaos-Variety /
+  Edit-Model articles, the Kling capability map and the current endpoint page,
+  and Runway's endpoint anchors plus changelog. Luma's edit knobs live on the
+  Editing guide, not the Generation guide. Sonnet 4.6 cited the advisor-tool
+  page; Haiku 4.5 cited a news post that names it once — both now cite the
+  models overview (moved to `/docs/en/models/overview`) and the deprecations
+  page. The Fable 5 support article was retitled
+  (`…/15424964-claude-fable-models-on-your-plan`, same id).
+
+#### What the pages contradicted
+
+- **Moonshot** — Model List: "The `kimi-k2.5` and `moonshot-v1` series were
+  officially retired on August 31, 2026. Calls to these models now return a 404
+  (model not found) error." The four ids remain only as rows of the Deprecated
+  Models table; the parameter reference lists `kimi-k3`, `kimi-k2.7-code`,
+  `kimi-k2.6` only. All four are `retired` / `unavailable`, keep the date as
+  `shutdown_on`, drop the sampling and context claims and the parameter-reference
+  citation, and stay candidates. `kimi-researcher` loses `agent_count_values`
+  and `platforms_unsupported` — the page states neither; "beginning its gradual
+  rollout … Join the waitlist" confirms `limited`.
+- **Black Forest Labs** — pricing table: "FLUX.2 [dev] | Local only | Local only |
+  Open weights, non-commercial (no hosted API)"; the API record is
+  `retired` / `unavailable` and says so. Overview control row: "Standard |
+  Standard | Standard | Adjustable steps & guidance | Full customization"
+  (klein / max / pro / flex / dev) — only `Flux2FlexInputs` declares `guidance`
+  and `steps`; klein, pro and max now carry `unsupported_parameters:
+  ["steps","guidance"]`, klein `architecture: step-distilled, 4 inference
+  steps`. Klein "like Pro but max 4 images" (was 8); dev "Recommended max 6".
+- **Google** — 3.1 Flash Image table: "N/A | N/A | Up to 3 images to be used as
+  style references" (Pro only; the record had it); its own aspect-ratio table
+  has fourteen values, the recorded ten were the Flash Lite sentence.
+- **xAI** — reasoning guide: "If not specified, `reasoning_effort` defaults to
+  \"high\". Reasoning cannot be disabled." and the row "`grok-4.5` |
+  `reasoning.effort`: \"low\" / \"medium\" / \"high\" (default)" — the record said
+  `low` and offered `none`. Models index: "For everything else, including code,
+  use Grok 4.6." Its card: "intelligent coding model for agentic software,
+  engineering, and workflow tasks", "Context window: 500,000 tokens",
+  "Structured outputs: Yes". Imagine page: "Multi-image editing supports up to
+  5 source images in a single request" (was 3).
+- **DeepSeek** — thinking-mode guide: "for requests carrying the `tools`
+  parameter, the `reasoning_content` must be fully passed back to the API in all
+  subsequent requests" and "If the request does not carry the `tools`
+  parameter: `reasoning_content` does not need to be passed back". The record
+  stated the rule unconditionally. `reasoning_effort` low/high/max default high
+  confirmed; both still "DeepSeek-V4 Preview"; "API is updated & available
+  today!" — no gating wording anywhere, so `public`. Flash's `coding` came from
+  Pro's copy ("Open-source SOTA in Agentic Coding benchmarks").
+- **Anthropic** — models overview: "Legacy models (still available): Claude
+  Fable 5, Claude Opus 4.8, Claude Opus 4.7, Claude Opus 4.6, Claude Opus 4.5,
+  Claude Sonnet 4.6, Claude Sonnet 4.5." Deprecations table: "| claude-sonnet-4-6
+  | Active | N/A | Not sooner than February 17, 2027 |", Haiku 4.5 "Not sooner
+  than October 15, 2026". Two official pages, two lifecycle words; the registry
+  reads `legacy` + `public` and invents no date. Haiku 4.5's row gives thinking
+  "Extended", effort "Not supported" — the `adaptive_thinking` and
+  `fixed_thinking_budget_forbidden` tags were never sourced and are withdrawn.
+  Support article: "That promotion ended on July 19, 2026 at 11:59:59 PM PT";
+  "On Max plans, premium seats on Team plans, and premium seats on legacy
+  seat-based Enterprise plans, both are a standard part of your plan"; "On Pro
+  plans, standard seats on Team plans, and standard seats on legacy seat-based
+  Enterprise plans, both models run on pay-as-you-go usage credits"; "Access to
+  Fable 5 and Fable 5.1 is billed at standard API rates." Beta headers on the
+  advisor and managed-agents records are unchanged and still beta.
+- **OpenAI** — learn.chatgpt.com: "Move toward **Smarter** for deeper reasoning
+  or **Faster** for faster, lower-cost work. Open **Advanced**…" (no
+  "Powerful" / "Efficient"); "The ChatGPT desktop app, Codex CLI, and IDE
+  extension use the same `config.toml`" (no "Codex app"); Codex cloud ✓ for 5.6
+  Sol only. Image guide: quality `low/medium/high/auto (default)`; "Total pixels
+  must be at least `655,360` and no more than `8,294,400`"; `output_compression`,
+  not `output_format`. The `image.detail` knob documents `original` / `auto`
+  only. The multi-agent guide never prints `/v1/responses`; it documents
+  `client.beta.responses.create` and a WebSocket `connect`.
+- **Stability** — "cfg_scale number [ 1 .. 10 ]" (was 1–20); "The Large and
+  Medium models use a default of 4. The Turbo and Flash model uses a default of
+  1." The Edit and Control sections contain zero occurrences of "sd3", "3.5" or
+  "Stable Diffusion", so `edit_operations` on `sd3.5-large` is withdrawn.
+  `sd3.5-flash` is absent from the literal `model` enum while documented as
+  served in five other places on the same endpoint — flagged, not changed.
+  "As of April 17, 2025, we have deprecated the Stable Diffusion 3.0 APIs" still
+  stands.
+- **Runway** — API reference: "`ratio` (string, required) — one of `1280:720`,
+  `720:1280`, `1104:832`, `960:960`, `832:1104`, `1584:672`"; `672:1584` has zero
+  occurrences in `openapi.json` while the assets/inputs prose still lists it —
+  the API reference wins. "Aleph 2.0 supports input videos from 2–30 seconds,
+  up to 5 keyframe images"; the video_to_video branch has no `duration`
+  parameter, so `[2,10]` matched nothing. gen4_aleph still "no longer available
+  on Runway Dev" (its four `openapi.json` hits are the billing enum, not a
+  reinstatement).
+- **ByteDance** — Seedream 5.0 lite: "Optional values: 2K, 3K, 4K" (1K gone);
+  the Model list prints `seedream-5-0-lite-260128`, the bare id nowhere. The
+  video guide names the tiers ("Dreamina Seedance 2.0 fast: Default 720p;
+  supports 480p and 720p") but not the dated ids.
+- **Kling** — the current endpoint (`POST /image-to-video/kling-3.0`) has no
+  `mode` field and exposes `resolution` 720p / 1080p / 4k ("4k: Output video
+  with a resolution of 4K."); `cfg_scale` survives only on the page marked
+  "legacy"; the capability map shows "Video Extension | - | - | - | - | - | -"
+  for every current model.
+- **Midjourney** — "V8.2 released as the default version on July 24, 2026";
+  "V8.1 released on April 14, 2026, and was the default version from June 10 to
+  July 23, 2026"; "The Edit model is compatible with Midjourney versions 8.1
+  and 8.2." V8.1 is `legacy`, released 2026-04-14, Pan/Editor fall back to the
+  Edit Model.
+- **Lightricks** — README: "LTX-2.5 is the recommended model, and what the
+  Quick Start uses. … #### Legacy: LTX-2.3 … Every pipeline in this repository
+  also runs on LTX-2.3." Model card: "8 steps, CFG=1" for the distilled
+  checkpoint (was a 4–8 range — the 4/8 split is the DistilledPipeline's
+  stage counts). No pipeline named "extend". Both records `legacy`; the
+  `lightricks` and `ltx` aliases drop their default.
+
+#### Withdrawn, not replaced
+
+Twenty-two claims and four tags were removed because no cited page states them
+and no other official page was found that does. None was replaced with a value
+from memory: FLUX.2 guidance/steps on four records; LTX-2.3 resolutions, fps,
+audio, guidance/steps; Grok Imagine aspect ratios, resolutions, durations,
+operations; grok-4.5 knowledge cutoff, preferred API, base URL; Sora duration,
+extension, character limit, resolutions; gpt-image-2 16-reference limit;
+Kling cfg_scale and extension endpoint; Seedream 5.0 resolutions and image
+capabilities; the doubao duration/resolution/audio claims; kimi-researcher's
+two claims; Haiku 4.5's two thinking tags. `negative_prompt_support: false` on
+the Grok Imagine records stays as an **absence claim**: the Imagine API
+documents no negative-prompt parameter (zero occurrences of "negative"; request
+examples carry `prompt`, `model`, `image`, `duration`), and Template J's
+positive-constraints contract depends on it.
+
+#### Known-weak metadata (flagged, not changed)
+
+- `availability.regions: ["global"]` is stated by no vendor for any record;
+  Vertex says "United States: `us-central1`" and xAI cards say "Available in:
+  us-east-1, us-west-2", which are hosting regions, not user availability.
+- `channel: production` is inferred from "no lifecycle label" for most
+  vendors; only Google (Vertex "Launch stage"), Anthropic (Legacy / Active) and
+  Lightricks ("Legacy") label lifecycle explicitly.
+- `prompting_constraints` on Grok Imagine (`negative_prompt_unsupported`,
+  `positive_constraints_only`) and DeepSeek's `no_cot` rest on the models'
+  documented nature, not on a sentence about prompting.
+- Sora `[1,20]` was contradicted off-source by the video guide ("Both `sora-2`
+  and `sora-2-pro` support `16`- and `20`-second generations") whose own
+  examples pass `seconds=8`; withdrawn rather than resolved.
+- `fixed_thinking_budget_forbidden` on Sonnet 4.6 may be too strong: the
+  overview says `budget_tokens` "is deprecated on Claude Opus 4.6 and Claude
+  Sonnet 4.6 and not accepted on later models" — deprecated, still accepted.
+
+#### Recorded gaps — not asserted anywhere
+
+New or renamed models the pages name and the registry lacks; each needs its own
+verified record and is left for a registry-additions wave: Grok 4.6 (500k,
+sole `xhigh`), `grok-imagine-image-2.0`, Grok 4.3 / 4.20 variants; Gemini 3.8
+Flash (banner), 3.7 / 3.6 / 3.5 Flash, 3.5 Flash Lite, `gemini-3.1-pro-preview-customtools`;
+FLUX.2 `klein-9b`, `pro-preview`, FLUX 3 (`/v1/flux-3-video`), FLUX Tools;
+`dola-seedream-5-0-pro-260628`, `dreamina-seedance-2-5-260628`, Seedream 4.5;
+Claude Fable 5.1, Mythos 5.1, Sonnet 5, beta header `agent-memory-2026-07-22`;
+`deepseek-v4-flash-vision-exp`; `gpt-5.3-codex-spark`, `gpt-image-1`
+(shutdown 2026-10-23); Midjourney V8.2; LTX-2.5; Kling 3.0 Turbo, O1, 2.6, 2.5
+Turbo; Runway's thirteen other video models. The `grok` / `xai`, `midjourney`
+and `lightricks` / `ltx` routes therefore point at (or have no) models the
+vendor no longer presents as current.
+
+#### Sources opened in this sweep
+
+- Moonshot — https://platform.kimi.ai/docs/models.md · https://platform.kimi.ai/docs/api/models-overview · https://www.kimi.ai/blog/agent-swarm · https://moonshotai.github.io/Kimi-Researcher/
+- DeepSeek — https://api-docs.deepseek.com/news/news260424 · https://api-docs.deepseek.com/guides/thinking_mode · https://api-docs.deepseek.com/api/create-chat-completion
+- Google — https://ai.google.dev/gemini-api/docs/omni · https://ai.google.dev/gemini-api/docs/image-generation · https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview · https://ai.google.dev/gemini-api/docs/thinking · https://ai.google.dev/gemini-api/docs/veo · https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate
+- Black Forest Labs — https://docs.bfl.ml/flux_2/flux2_overview · https://docs.bfl.ml/quick_start/pricing · https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bklein%5D-4b (and `[pro]`, `[max]`, `[flex]`) · https://api.bfl.ai/openapi.json
+- Anthropic — https://platform.claude.com/docs/en/models/overview · https://platform.claude.com/docs/en/about-claude/model-deprecations · https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan · https://www.anthropic.com/news/redeploying-fable-5 · https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5 · https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool · https://platform.claude.com/docs/en/managed-agents/overview
+- xAI — https://docs.x.ai/developers/models · https://docs.x.ai/developers/models/grok-4.5 · https://docs.x.ai/developers/model-capabilities/text/reasoning · https://docs.x.ai/developers/model-capabilities/text/multi-agent · https://docs.x.ai/developers/model-capabilities/imagine · https://docs.x.ai/developers/models/grok-imagine-image (and `-image-quality`, `-video`, `-video-1.5`)
+- OpenAI — https://developers.openai.com/api/docs/models/gpt-5.6-sol (and `-terra`, `-luna`) · https://developers.openai.com/api/docs/guides/latest-model · https://learn.chatgpt.com/docs/models · https://developers.openai.com/api/docs/guides/responses-multi-agent · https://developers.openai.com/api/docs/guides/image-generation · https://developers.openai.com/api/docs/deprecations · https://developers.openai.com/api/docs/models
+- Stability — https://platform.stability.ai/docs/api-reference#tag/Generate/paths/~1v2beta~1stable-image~1generate~1sd3/post
+- Runway — https://docs.dev.runwayml.com/api#tag/Start-generating/paths/~1v1~1image_to_video/post (and `text_to_video`, `video_to_video`) · https://docs.dev.runwayml.com/api-details/api_changelog
+- ByteDance — https://docs.byteplus.com/en/docs/ModelArk/1330310 · https://docs.byteplus.com/en/docs/ModelArk/1544106 · https://docs.byteplus.com/en/docs/ModelArk/1541523 · https://docs.byteplus.com/en/docs/ModelArk/1520757 · https://docs.volcengine.com/docs/82379/1330310
+- Kling — https://kling.ai/document-api/guides/capability-map/video · https://kling.ai/document-api/api/video/3-0-omni/image-to-video
+- Luma — https://docs.agents.lumalabs.ai/guides/videos/generation/ · https://docs.agents.lumalabs.ai/guides/videos/editing/ · https://docs.agents.lumalabs.ai/guides/model/
+- Midjourney — https://docs.midjourney.com/hc/en-us/articles/32199405667853-Version · https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference · https://docs.midjourney.com/hc/en-us/articles/32099348346765-Chaos-Variety · https://docs.midjourney.com/hc/en-us/articles/48495453462797-Edit-Model
+- Lightricks — https://github.com/Lightricks/LTX-2 · https://raw.githubusercontent.com/Lightricks/LTX-2/main/MODELS-LTX-2.3.md · https://raw.githubusercontent.com/Lightricks/LTX-2/main/packages/ltx-pipelines/docs/pipelines.md · https://huggingface.co/Lightricks/LTX-2.3
+
 ### GLM-5.3-Flash, and what the due refresh actually found (v1.45.0 — verified 2026-08-26)
 
 **GLM-5.3-Flash** is the first natively multimodal model in the GLM-5 series and

@@ -5,6 +5,154 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.45.1] - 2026-09-02
+
+The registry went red on 2026-08-30 — 34 image and video records crossed the
+60-day freshness window and four Moonshot records carried a sunset date that
+had already passed — and nothing between releases was there to notice. This
+release re-verifies every record that was stale or due within fourteen days
+(67 of 124) against the page each one cites. As in v1.45.0, the dates were the
+smallest thing wrong.
+
+### Fixed
+
+- **Four Moonshot records described models that no longer answer.** The Model
+  List now reads "The `kimi-k2.5` and `moonshot-v1` series were officially
+  retired on August 31, 2026. Calls to these models now return a 404 (model not
+  found) error." All four move to `retired` / `unavailable`, keep the date as
+  their shutdown, and lose the operating claims no page states any more; the
+  parameter reference, which they cited for sampling defaults, no longer lists
+  them. They stay selectable, like every other retired record, so a caller who
+  names one is told what happened.
+- **Three records asserted an API surface the vendor denies or never documented.**
+  FLUX.2 [dev] has no hosted endpoint — the pricing table reads "Local only …
+  Open weights, non-commercial (no hosted API)" and `openapi.json` has no
+  `/v1/flux-2-dev` — so its API record is `retired` / `unavailable` with the
+  open-weights fact recorded in words. `flux-2-klein` is not an endpoint either:
+  the live paths are `flux-2-klein-4b`, `-9b` and `-9b-preview`, and klein takes
+  at most 4 reference images, not 8. Both, plus [pro] and [max], carried
+  `guidance 1.5–10` / `steps 1–50` claims that belong to [flex] alone — only
+  `Flux2FlexInputs` declares those parameters; the others now say so as
+  `unsupported_parameters`.
+- **The Gemini Omni record named a model the page no longer knows.** The Omni
+  page documents `gemini-omni-1.1-flash` and contains zero occurrences of
+  `gemini-omni-flash-preview`; the record now carries the versioned id, and
+  since the id has no preview suffix and the page no preview or allow-list
+  wording, it reads `production` / `public`.
+- **Three Veo GA records cited a page that names no GA model.** The Gemini API
+  Veo page publishes only `-preview` ids; the `veo-3.1-*-001` ids live on the
+  Vertex AI model page, which now backs them. Reading that page found two
+  defects the router page had hidden: `veo-3.1-fast-generate-001` does not
+  offer 4K ("Supported output resolutions: 720p, 1080p"), and
+  `veo-3.1-lite-generate-001` is "Launch stage: Preview", so it is
+  `preview` / `limited`, not production. The `veo` default (`generate-001`,
+  GA) is unaffected.
+- **Two Gemini 3.1 Flash Image claims were the sibling's.** Style references
+  are Pro-only ("N/A | N/A | Up to 3 images to be used as style references"),
+  and the recorded ten aspect ratios were the Flash *Lite* sentence; this
+  model's own table lists fourteen, adding the panoramic 1:4, 1:8, 4:1, 8:1.
+- **Grok 4.5 reasoning defaults were inverted.** The reasoning guide reads
+  "If not specified, `reasoning_effort` defaults to \"high\". Reasoning cannot
+  be disabled." — the record said `low` and offered `none`. Its
+  `recommended_for` now follows its own card ("intelligent coding model for
+  agentic software, engineering, and workflow tasks"); the models index now
+  routes "everything else, including code" to Grok 4.6, which the registry does
+  not have yet (see Notes). Three claims no cited page states — knowledge
+  cutoff, preferred API, base URL — are withdrawn.
+- **Four Grok Imagine records lost their source without losing the model.**
+  The Imagine page was rewritten around `grok-imagine-image-2.0` and
+  `grok-imagine-video-1.5`; the older ids survive on their model cards and in
+  the pricing table with no deprecation label, and now cite the cards. Every
+  capability claim the old page used to state (aspect ratios, resolutions,
+  durations, operations) is withdrawn; the multi-image limit rises to 5
+  ("up to 5 source images in a single request"); the negative-prompt fact
+  stays as an absence claim, since the API documents no such parameter.
+- **DeepSeek V4's `reasoning_content` rule was stated without its condition.**
+  The thinking-mode guide requires passing `reasoning_content` back only "for
+  requests carrying the `tools` parameter" (omitting it there returns 400);
+  "If the request does not carry the `tools` parameter: `reasoning_content`
+  does not need to be passed back." Both records say so now, read `public`
+  (no page gates them — "API is updated & available today!"), and Flash loses
+  a `coding` recommendation the page gives to Pro.
+- **Claude Fable 5 and Sonnet 4.6 are legacy on the API.** The models overview
+  files both under "Legacy models (still available)"; the deprecations table
+  keeps them Active with retirement "Not sooner than" 2027-02-17 (Sonnet), so
+  `channel` is `legacy`, `availability` stays `public`, and no sunset date is
+  invented. The Fable 5 promotional-access claims are rewritten from the
+  retitled support article: the promotion "ended on July 19, 2026", Fable is
+  a standard part of Max and premium Team/Enterprise seats, and Pro and
+  standard seats run on pay-as-you-go credits. Haiku 4.5 loses
+  `adaptive_thinking` and `fixed_thinking_budget_forbidden`: the overview table
+  gives it "Extended" thinking with effort "Not supported".
+- **GPT-5.6 in ChatGPT and Codex.** The picker presets are "Smarter" and
+  "Faster" (plus Power and Advanced), not "Powerful" / "Efficient"; Codex has
+  no "Codex app" surface, and only Sol is supported in Codex cloud. The API
+  records' `image.detail` knob offers `original` / `auto` only.
+- **GPT-image-2 and the OpenAI shutdown dates.** `quality` accepts `auto`
+  (the default), the size rule has a fourth bound ("Total pixels must be at
+  least `655,360` and no more than `8,294,400`"), the knob is
+  `output_compression`, and the unverifiable 16-reference limit is withdrawn.
+  The 2026-12-01 image shutdowns and the 2026-09-24 Sora shutdown are still
+  stated — but only on `/api/docs/deprecations`, which no record cited; six
+  records now do. Sora's duration, extension and resolution claims are
+  withdrawn: the catalogue documents only the id, and the video guide
+  contradicts them.
+- **Kling, Luma, Midjourney, LTX.** Kling 3.0's current endpoint has no `mode`
+  field — it exposes `resolution` 720p/1080p/4k directly, so the std/pro
+  claims, the cfg_scale that survives only on the page marked "legacy", and a
+  video-extension endpoint the capability map shows as unsupported are gone.
+  Luma Ray 3.2 is confirmed, with its edit knobs now cited to the Editing
+  guide that states them. **Midjourney V8.2 has been the default since
+  2026-07-24**; the V8.1 record is `legacy`, its release date corrected to
+  2026-04-14 (2026-06-10 was its default-since date), and Pan/Editor fall back
+  to the new Edit Model, not V6.1. **Lightricks files LTX-2.3 under "Legacy"**
+  behind LTX-2.5; both records are `legacy`, their spec-sheet claims (4K, 50
+  fps, audio, guidance/steps) are withdrawn because no current page states
+  them, the distilled checkpoint is a fixed "8 steps, CFG=1", and the
+  `lightricks` / `ltx` aliases carry no default until an LTX-2.5 record exists.
+- **Stability, Runway, ByteDance.** SD 3.5 `cfg_scale` is 1–10, not 1–20, on all
+  four records, and `sd3.5-large` loses `edit_operations` (the Edit and Control
+  sections attribute nothing to any SD3 model). Runway Gen-4.5 has six ratios,
+  not seven (`672:1584` has zero occurrences in the API), and Aleph 2's range is
+  the 2–30-second input video, not a 2–10 duration parameter it does not have.
+  Seedream 5.0 Lite's id is the dated `seedream-5-0-lite-260128` and it starts
+  at 2K, not 1K; the `doubao-seedance-2-0-260128` record cited a BytePlus page
+  on which "doubao" occurs zero times and now cites the Volcengine model list,
+  with nothing carried across the brand boundary.
+
+### Notes
+
+- **Where the evidence lives moved.** For eleven records the page that used to
+  document the model still answers 200 and no longer names it (Veo GA, Grok
+  Imagine, Omni, klein, ByteDance dated ids, OpenAI shutdown dates). Each now
+  cites the page that does — a model card, a pricing table, a model list, a
+  deprecations page — and `docs/sources.md` records what each page says.
+- **Absence-of-evidence corrections, not staleness.** Twenty-two claims were
+  withdrawn because no cited page states them; none was replaced by a value
+  from memory. `regions: ["global"]` is documented by no vendor and is left as
+  known-weak metadata.
+- **Registry gaps this refresh surfaced, deliberately not added here** (each
+  needs its own verified record): Grok 4.6 and `grok-imagine-image-2.0`; Midjourney V8.2; LTX-2.5;
+  Gemini 3.8 / 3.7 / 3.6 / 3.5 Flash text ids; FLUX.2 `klein-9b`,
+  `pro-preview` and FLUX 3; `dola-seedream-5-0-pro-260628` and
+  `dreamina-seedance-2-5-260628`; Claude Fable 5.1, Mythos 5.1, Sonnet 5;
+  `deepseek-v4-flash-vision-exp`; `gpt-5.3-codex-spark`; `gpt-image-1`
+  (shutdown 2026-10-23). The `grok`, `xai` and `veo` defaults still point at
+  models the vendor no longer presents as the latest.
+- **Next windows.** Preview and beta records re-dated today fall due again on
+  2026-09-16; Haiku 4.5's retirement floor is 2026-10-15; Sora shuts down
+  2026-09-24. Nothing runs between releases to say so — the scheduled
+  validator run is the first item of v1.46.0.
+- **Method.** Thirteen parallel agents opened every cited URL and quoted or
+  marked NOT_DOCUMENTED field by field. Three fetch paths fabricated: WebFetch
+  summarised a Veo GA id into a page that lacks it and a "Status: Production"
+  column into the xAI models table; a structured extraction invented
+  `sd3.5-flash` into an enum. Every quote in this release came from literal
+  search over raw page text.
+- **Gate.** The Moonshot block and its four mutations are re-anchored to the
+  retired shape; a `v1451-registry-refresh` block pins the corrections above
+  and its mutations bite. Registry validator 0 errors; gate 21/21.
+
 ## [1.45.0] - 2026-08-26
 
 GLM-5.3-Flash joins the registry, and the re-verification the family was due
@@ -1337,6 +1485,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.45.1]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.45.1
 [1.45.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.45.0
 [1.44.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.44.0
 [1.43.1]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.43.1
