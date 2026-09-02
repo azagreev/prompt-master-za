@@ -38,16 +38,11 @@
 
 ## Архитектуры промпта
 
-Пятнадцать шаблонов. Названия фреймворка ты не видишь — скилл выбирает один и возвращает промпт.
+Девять шаблонов, плюс базовый скелет Canonical Prompt Structure для любого текстового промпта, которому не нужен именованный фреймворк. Названия фреймворка ты не видишь — скилл выбирает один и возвращает промпт.
 
 | Шаблон | Для чего |
 |---|---|
-| A — RTF (Role, Task, Format) | Быстрые one-shot задачи |
-| B — CO-STAR | Деловые документы, отчёты, бизнес-тексты |
-| C — RISEN | Сложные многошаговые проекты |
-| D — CRISPE | Креатив, бренд-голос, итеративный контент |
-| E — Chain of Thought | Логика, математика, отладка — только когда выбранная запись разрешает видимое пошаговое рассуждение |
-| F — Few-Shot | Стабильный структурный вывод, копирование паттерна |
+| Canonical Prompt Structure | Базовый скелет для любого текстового промпта |
 | G — File-Scope | Cursor, Windsurf, Copilot — любой code-editing AI |
 | H — ReAct + Stop Conditions | Claude Code, Devin — любой автономный агент |
 | I — Visual Descriptor | Midjourney, GPT-image, Stable Diffusion, FLUX.2 и другие генераторы изображений и видео |
@@ -148,7 +143,6 @@
 | Route index | `references/tool-profiles.md` | Aliases → один primary-бандл и один fact-route |
 | Workflow-guidance | `references/profiles/*.md` | Семь ограниченных evergreen profile-бандлов |
 | Volatile facts | `references/facts/*.json` | Sourced IDs, дефолты, каналы, availability, параметры, ограничения |
-| Compatibility-policy | `references/models.md` | Refresh policy и старые anchors без дублирования фактов |
 
 Всё живёт в [`plugins/prompt-master/skills/prompt-master/`](../plugins/prompt-master/skills/prompt-master/). Codex-entry в `.agents/skills/prompt-master` указывает на те же файлы, а не копирует их.
 

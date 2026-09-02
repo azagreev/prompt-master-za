@@ -10,6 +10,8 @@ const crypto = require('crypto');
 
 const repoRoot = path.join(__dirname, '..');
 const defaultSkillDir = path.join(repoRoot, 'plugins/prompt-master/skills/prompt-master');
+const defaultPolicyFile = path.join(defaultSkillDir, 'references/policy.json');
+const defaultRuntimeManifestFile = path.join(repoRoot, 'plugins/prompt-master/runtime-manifest.json');
 
 const FROZEN_PROVIDER_FAMILIES = [
   'anthropic', 'openai', 'google', 'xai', 'deepseek', 'minimax', 'alibaba',
@@ -395,16 +397,68 @@ function validateMigrationMapDocument(document, recordIds, routeAliases) {
   return errors;
 }
 
+const USAGE = [
+  'Usage: node scripts/validate-registry.js [options]',
+  '',
+  '  --json                 emit the full result as JSON instead of a summary line',
+  '  --skill-dir <dir>      validate a skill tree other than the repository default',
+  '  --today <YYYY-MM-DD>   evaluate freshness against a fixed date instead of today',
+  '  --horizon <days>       also WARN for records whose staleness window closes',
+  '                         within <days>; already-stale records still error',
+  '  --help, -h             print this help',
+  '',
+  'Staleness thresholds come from references/policy.json (override the file with',
+  'PM_POLICY_PATH); they are never restated in code or in SKILL.md.',
+].join('\n');
+
+// The staleness windows are policy, not a constant of the validator. Keeping
+// them in one JSON document is what lets SKILL.md stop restating them.
+function loadStalenessPolicy(options, errors) {
+  const policyFile = path.resolve(options.policyFile || process.env.PM_POLICY_PATH || defaultPolicyFile);
+  const policy = readJson(policyFile, errors, 'staleness policy');
+  const staleness = policy?.staleness;
+  if (!isPlainObject(staleness)) {
+    if (policy) errors.push(`staleness policy: ${normalizeSlashes(policyFile)} has no staleness object`);
+    return null;
+  }
+  for (const field of ['short_window_days', 'production_window_days']) {
+    if (!Number.isInteger(staleness[field]) || staleness[field] < 0) {
+      errors.push(`staleness policy: ${field} must be a non-negative whole number of days`);
+      return null;
+    }
+  }
+  for (const field of ['short_window_channels', 'short_window_statuses', 'unbounded_channels']) {
+    if (!Array.isArray(staleness[field]) || staleness[field].some((item) => typeof item !== 'string')) {
+      errors.push(`staleness policy: ${field} must be an array of strings`);
+      return null;
+    }
+  }
+  return staleness;
+}
+
+// null means "no window": the record is on a channel nobody routes to, so an
+// old last_verified is a fact about the past, not a defect.
+function stalenessWindow(staleness, record) {
+  if (!staleness) return null;
+  const shortWindow = staleness.short_window_channels.includes(record.channel)
+    || staleness.short_window_statuses.includes(record.availability?.status);
+  if (shortWindow) return staleness.short_window_days;
+  if (staleness.unbounded_channels.includes(record.channel)) return null;
+  return staleness.production_window_days;
+}
+
 function validateRegistry(options = {}) {
   const skillDir = path.resolve(options.skillDir || defaultSkillDir);
   const factsDir = path.resolve(options.factsDir || path.join(skillDir, 'references/facts'));
   const profileIndexFile = path.resolve(options.profileIndexFile || path.join(skillDir, 'references/tool-profiles.md'));
   const profilesDir = path.resolve(options.profilesDir || path.join(skillDir, 'references/profiles'));
-  const patternsDir = path.resolve(options.patternsDir || path.join(skillDir, 'references/patterns'));
   const todayText = options.today || new Date().toISOString().slice(0, 10);
   const today = parseIsoDate(todayText);
   const errors = [];
+  const warnings = [];
   if (today === null) errors.push(`validation date is not a real ISO date: ${todayText}`);
+  const horizonDays = Number.isFinite(options.horizon) ? options.horizon : null;
+  const staleness = loadStalenessPolicy(options, errors);
 
   const schemaFile = path.join(factsDir, 'schema.json');
   const indexFile = path.join(factsDir, 'index.json');
@@ -457,9 +511,17 @@ function validateRegistry(options = {}) {
       if (verified !== null && today !== null) {
         const age = Math.floor((today - verified) / DAY_MS);
         if (age < 0) errors.push(`${location}: last_verified is in the future`);
-        const shortWindow = ['preview', 'beta'].includes(record.channel) || record.availability?.status === 'limited';
-        const maxAge = shortWindow ? 14 : record.channel === 'production' ? 60 : null;
+        // Thresholds are data, not literals. They lived here AND as prose in
+        // SKILL.md, so the two could disagree and neither side would notice;
+        // references/policy.json is now the only place either can be changed.
+        const maxAge = stalenessWindow(staleness, record);
         if (maxAge !== null && age > maxAge) errors.push(`${location}: stale for routing (${age} days; maximum ${maxAge})`);
+        // --horizon turns the cliff into a ramp. The registry went red for a
+        // week without anyone looking, because nothing said anything until the
+        // day a window had already closed.
+        else if (maxAge !== null && horizonDays !== null && maxAge - age <= horizonDays) {
+          warnings.push(`${location}: last_verified window expires in ${maxAge - age} days (age ${age}; maximum ${maxAge})`);
+        }
       }
       if (record.availability?.status === 'sunset_scheduled' && !record.availability.sunset_on) {
         errors.push(`${location}: sunset_scheduled requires sunset_on`);
@@ -527,22 +589,25 @@ function validateRegistry(options = {}) {
   if (!fs.existsSync(profileIndexFile)) errors.push('references/tool-profiles.md: missing');
   else parseProfileIndex(profileIndexFile, profilesDir, aliases, errors);
 
+  // Derived, not enumerated. This list used to be a literal array of six paths
+  // plus two directory scans, so any reference file that was neither named nor
+  // in one of those two directories was silently exempt from link checking.
+  // The runtime manifest is the allowlist the packager already ships from, and
+  // test-contracts reconciles it against the tree, so a new .md cannot enter
+  // the runtime without entering this check.
+  const runtimeManifestFile = path.resolve(options.runtimeManifestFile || defaultRuntimeManifestFile);
+  const runtimeManifest = readJson(runtimeManifestFile, errors, 'runtime manifest');
   const markdownFiles = [];
-  for (const rel of ['SKILL.md', 'references/agentic.md', 'references/models.md', 'references/patterns.md', 'references/templates.md', 'references/tool-profiles.md']) {
+  for (const rel of (runtimeManifest?.files || []).filter((item) => item.endsWith('.md'))) {
     const file = path.join(skillDir, rel);
     if (fs.existsSync(file)) markdownFiles.push(file);
-  }
-  if (fs.existsSync(profilesDir)) {
-    for (const name of fs.readdirSync(profilesDir).filter((item) => item.endsWith('.md'))) markdownFiles.push(path.join(profilesDir, name));
-  }
-  if (fs.existsSync(patternsDir)) {
-    for (const name of fs.readdirSync(patternsDir).filter((item) => item.endsWith('.md'))) markdownFiles.push(path.join(patternsDir, name));
   }
   validateMarkdownLinks(skillDir, markdownFiles, errors);
 
   return {
     ok: errors.length === 0,
     errors,
+    warnings,
     counts: {
       shards: shardInventory.size,
       records: records.size,
@@ -559,7 +624,12 @@ function parseArgs(argv) {
     if (arg === '--json') options.json = true;
     else if (arg === '--skill-dir' && argv[i + 1]) options.skillDir = argv[++i];
     else if (arg === '--today' && argv[i + 1]) options.today = argv[++i];
-    else throw new Error(`Unknown or incomplete argument: ${arg}`);
+    else if (arg === '--horizon' && argv[i + 1]) {
+      const days = Number(argv[++i]);
+      if (!Number.isInteger(days) || days < 0) throw new Error(`--horizon expects a non-negative whole number of days, got: ${argv[i]}`);
+      options.horizon = days;
+    } else if (arg === '--help' || arg === '-h') options.help = true;
+    else throw new Error(`Unknown or incomplete argument: ${arg}\n${USAGE}`);
   }
   return options;
 }
@@ -568,13 +638,17 @@ function main(argv = process.argv.slice(2)) {
   let options;
   try { options = parseArgs(argv); }
   catch (error) { console.error(error.message); return 2; }
+  if (options.help) { console.log(USAGE); return 0; }
   const result = validateRegistry(options);
   if (options.json) console.log(JSON.stringify(result, null, 2));
-  else if (result.ok) {
-    console.log(`OK registry: shards=${result.counts.shards} records=${result.counts.records} routes=${result.counts.routes} profiles=${result.counts.profiles}`);
-  } else {
-    for (const error of result.errors) console.error(`ERROR: ${error}`);
-    console.error(`FAILED registry: ${result.errors.length} error(s)`);
+  else {
+    for (const warning of result.warnings) console.error(`WARN: ${warning}`);
+    if (result.ok) {
+      console.log(`OK registry: shards=${result.counts.shards} records=${result.counts.records} routes=${result.counts.routes} profiles=${result.counts.profiles}${result.warnings.length ? ` warnings=${result.warnings.length}` : ''}`);
+    } else {
+      for (const error of result.errors) console.error(`ERROR: ${error}`);
+      console.error(`FAILED registry: ${result.errors.length} error(s)`);
+    }
   }
   return result.ok ? 0 : 1;
 }
@@ -586,9 +660,11 @@ module.exports = {
   FROZEN_AVAILABILITY,
   FROZEN_CHANNELS,
   FROZEN_PROVIDER_FAMILIES,
+  defaultPolicyFile,
   main,
   parseArgs,
   parseIsoDate,
+  stalenessWindow,
   validateAgainstSchema,
   validateMarkdownLinks,
   validateMigrationMapDocument,

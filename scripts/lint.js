@@ -27,7 +27,6 @@ const files = {
   agenticMd: p('plugins/prompt-master/skills/prompt-master/references/agentic.md'),
   templatesMd: p('plugins/prompt-master/skills/prompt-master/references/templates.md'),
   toolProfilesMd: p('plugins/prompt-master/skills/prompt-master/references/tool-profiles.md'),
-  modelsMd: p('plugins/prompt-master/skills/prompt-master/references/models.md'),
   goldenJson: p('tests/golden/scenarios.json'),
   safeTestJs: p('scripts/test-safe.js'),
   contractsTestJs: p('scripts/test-contracts.js'),
@@ -106,7 +105,6 @@ const referenceRuText = read(files.referenceRuMd);
 const agenticText = read(files.agenticMd);
 const tplText = read(files.templatesMd);
 const profText = read(files.toolProfilesMd);
-const modelsText = read(files.modelsMd);
 const goldenText = read(files.goldenJson);
 const safeTestText = read(files.safeTestJs);
 const contractsTestText = read(files.contractsTestJs);
@@ -395,6 +393,16 @@ for (const [name, rx] of [
   ['fail-closed registry fallback', /Missing, ambiguous, stale, orphaned, or ineligible registry data fails closed/i],
 ]) {
   if (!rx.test(skillText)) errors.push(`SKILL.md missing routing contract: ${name}`);
+}
+
+// The same two numbers used to live in the validator as literals and in SKILL.md
+// as prose. Two copies of a threshold are two thresholds; only references/policy.json
+// gets to say what they are.
+for (const literal of ['14 days', '60 days']) {
+  if (skillText.includes(literal)) {
+    errors.push('SKILL.md must not restate staleness thresholds; they live in references/policy.json');
+    break;
+  }
 }
 
 log('knob-tool enumerations');

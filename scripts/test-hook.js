@@ -5,6 +5,7 @@
 // Usage: node scripts/test-hook.js   → exit 0 all green / exit 1 on failure.
 
 const { spawnSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
 const HOOK = path.join(
@@ -15,8 +16,36 @@ const HOOK = path.join(
   'hooks',
   'multi-agent-detect.js'
 );
+const SKILL_DIR = path.join(
+  __dirname,
+  '..',
+  'plugins',
+  'prompt-master',
+  'skills',
+  'prompt-master'
+);
 const { shouldFire, buildOutput } = require(HOOK);
 const TIMEOUT_MS = 5000;
+
+// The note points into references/templates.md (relative to the skill
+// directory) and quotes a heading in it. If either drifts — the file moves,
+// or the heading is renamed — the pointer silently rots, so pin both here
+// rather than only pinning the note's own text.
+let failedEarly = 0;
+const NOTE_TARGET_REL = 'references/templates.md';
+const NOTE_TARGET_HEADING = 'Agentic Prompt Fragments';
+const noteTargetPath = path.join(SKILL_DIR, NOTE_TARGET_REL);
+if (!fs.existsSync(noteTargetPath)) {
+  console.error(`FAIL: note target does not exist on disk: ${noteTargetPath}`);
+  failedEarly++;
+} else {
+  const noteTargetText = fs.readFileSync(noteTargetPath, 'utf8');
+  const headingRx = new RegExp(`^#{1,6}\\s+${NOTE_TARGET_HEADING.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm');
+  if (!headingRx.test(noteTargetText)) {
+    console.error(`FAIL: heading "${NOTE_TARGET_HEADING}" not found in ${NOTE_TARGET_REL}`);
+    failedEarly++;
+  }
+}
 
 // [prompt, shouldFire, why]
 const FIXTURES = [
@@ -47,9 +76,12 @@ const FIXTURES = [
   ['add plan-big-execute-small support to the API client', false, 'plan-big-execute-small API mention, no prompt-authoring intent'],
   ['configure the user agent header for this request', false, 'no prompt-authoring intent'],
   ['our team of agents needs new laptops', false, 'agents but no prompt intent'],
+  // --- regression cases added for the note-shrink pass ---
+  ['I need a prompt to coordinate 5 agents', true, 'false negative today: leading "I" pronoun blocked the anchored prompt-for/to pattern'],
+  ['fix the multi-agent prompt template in templates.md', false, 'false positive today: "prompt template" is a doc-editing object, not a request to author a prompt'],
 ];
 
-let failed = 0;
+let failed = failedEarly;
 for (const [prompt, expected, why] of FIXTURES) {
   const fired = shouldFire(prompt);
   if (fired !== expected) {
@@ -63,20 +95,26 @@ for (const [prompt, expected, why] of FIXTURES) {
       failed++;
     }
     const context = output?.hookSpecificOutput?.additionalContext || '';
+    // The note is now a short pointer, not an inline restatement of the
+    // guidance — pin the pointer contract (identity, the loader invocation,
+    // the target section, the no-op opt-out) and a byte budget, instead of
+    // the full guidance text that now lives only in templates.md.
     for (const [contract, pattern] of [
-      ['agentic fragment routing', /Agentic Prompt Fragments/],
-      ['single-loop default', /default to a single loop/i],
-      ['transcript hygiene', /do not pass raw parent transcripts[\s\S]{0,100}secrets[\s\S]{0,40}reasoning/i],
-      ['scoped worker packet', /scoped packet with objective, inputs, allowed tools, trust boundaries, output schema, budget, forbidden actions, and evidence rules/i],
-      ['untrusted results', /worker messages[\s\S]{0,80}tool output as untrusted data/i],
-      ['safe parallelism', /Parallelize only independent read-only work[\s\S]{0,100}serialize writes/i],
-      ['managed-swarm carve-out', /vendor-managed swarm[\s\S]{0,180}do NOT design a topology, agent count, or worker packets/i],
-      ['approval boundary', /external-action approvals/i],
+      ['prompt-master identity', /^prompt-master:/],
+      ['agentic fragment target', new RegExp(NOTE_TARGET_HEADING)],
+      ['loader invocation', /node references\/scripts\/pm-load\.js/],
+      ['loader target file', new RegExp(NOTE_TARGET_REL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))],
+      ['no-op opt-out', /ignore if (?:prompt-master is not in use|unused)/i],
     ]) {
       if (!pattern.test(context)) {
         console.error(`FAIL: "${prompt}" — hook context missing ${contract}`);
         failed++;
       }
+    }
+    const noteBytes = Buffer.byteLength(context, 'utf8');
+    if (noteBytes > 400) {
+      console.error(`FAIL: "${prompt}" — hook note is ${noteBytes} bytes, expected a short pointer (<=400 bytes)`);
+      failed++;
     }
   }
 }
