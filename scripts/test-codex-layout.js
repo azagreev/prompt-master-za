@@ -16,6 +16,8 @@ const PLUGIN_SKILL = 'plugins/prompt-master/skills/prompt-master';
 const CODEX_MANIFEST = 'plugins/prompt-master/.codex-plugin/plugin.json';
 const RUNTIME_MANIFEST = 'plugins/prompt-master/runtime-manifest.json';
 const PACKAGE_SCRIPT = 'scripts/package-skill.ps1';
+const TRIGGER_VERBS = ['write', 'fix', 'improve', 'adapt', 'break down', 'analyze', 'simplify', 'split'];
+const MEMORY_FILES = ['CLAUDE.md', 'AGENTS.md', 'CURSOR.md', '.cursor/rules', '.claude/rules/*'];
 
 function normalize(value) {
   return value.replace(/\\/g, '/');
@@ -122,6 +124,44 @@ function validateLocator(repoRoot, errors) {
   return resolvedSkill;
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\function validateCodexManifest(repoRoot, errors) {');
+}
+
+function descriptionTokens(description) {
+  const text = String(description || '');
+  return {
+    verbs: TRIGGER_VERBS.filter((verb) => new RegExp(`\\b${escapeRegExp(verb)}\\b`, 'i').test(text)),
+    files: MEMORY_FILES.filter((name) => text.includes(name)),
+  };
+}
+
+function validateDescriptionParity(repoRoot, errors) {
+  const surfaces = [];
+  for (const [label, file] of [
+    ['canonical SKILL.md', path.join(repoRoot, PLUGIN_SKILL, 'SKILL.md')],
+    ['Codex locator', path.join(repoRoot, REPO_LOCATOR)],
+  ]) {
+    let text = '';
+    try { text = fs.readFileSync(file, 'utf8'); }
+    catch (error) { errors.push(`Description parity: ${label} is unreadable: ${error.message}`); return; }
+    const description = parseFrontmatter(text, []).description;
+    if (!description) { errors.push(`Description parity: ${label} has no description to compare`); return; }
+    const tokens = descriptionTokens(description);
+    const missingVerbs = TRIGGER_VERBS.filter((verb) => !tokens.verbs.includes(verb));
+    const missingFiles = MEMORY_FILES.filter((name) => !tokens.files.includes(name));
+    if (missingVerbs.length) errors.push(`Description parity: ${label} description is missing trigger verb(s): ${missingVerbs.join(', ')}`);
+    if (missingFiles.length) errors.push(`Description parity: ${label} description is missing memory file(s): ${missingFiles.join(', ')}`);
+    surfaces.push([label, tokens]);
+  }
+  const [[firstLabel, first], [secondLabel, second]] = surfaces;
+  for (const key of ['verbs', 'files']) {
+    if (JSON.stringify(first[key]) !== JSON.stringify(second[key])) {
+      errors.push(`Description parity: ${firstLabel} and ${secondLabel} descriptions disagree on ${key} (${first[key].join(', ') || '(none)'} vs ${second[key].join(', ') || '(none)'})`);
+    }
+  }
+}
+
 function validateCodexManifest(repoRoot, errors) {
   const file = path.join(repoRoot, CODEX_MANIFEST);
   const manifest = readJson(file, 'Codex plugin manifest', errors);
@@ -191,6 +231,7 @@ function validateLayout(options = {}) {
 
   validateCodexManifest(repoRoot, errors);
   validateCodexSkill(canonical, errors);
+  validateDescriptionParity(repoRoot, errors);
   const files = runtimeFiles(repoRoot, errors);
   validatePackageSource(repoRoot, errors);
   if (files.length && fs.existsSync(canonical)) {
@@ -206,6 +247,8 @@ function validateLayout(options = {}) {
   return { ok: errors.length === 0, errors, repoRoot, locatorTarget, canonical, files };
 }
 
+const FIXTURE_DESCRIPTION = 'Use when the user asks to write, fix, improve, adapt, break down, analyze, simplify, or split a prompt, or to create or improve an agent memory or context file (CLAUDE.md, AGENTS.md, CURSOR.md, .cursor/rules, .claude/rules/*).';
+
 function makeFixture() {
   const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'prompt-master-codex-layout-'));
   const canonical = path.join(repoRoot, PLUGIN_SKILL);
@@ -213,7 +256,7 @@ function makeFixture() {
   fs.mkdirSync(path.join(repoRoot, REPO_ENTRY), { recursive: true });
   fs.mkdirSync(path.join(repoRoot, 'plugins/prompt-master/.codex-plugin'), { recursive: true });
   fs.mkdirSync(path.join(repoRoot, 'scripts'), { recursive: true });
-  fs.writeFileSync(path.join(canonical, 'SKILL.md'), '---\nname: prompt-master\ndescription: Generates optimized prompts when prompt authoring is explicitly requested.\n---\n\nBody.\n');
+  fs.writeFileSync(path.join(canonical, 'SKILL.md'), `---\nname: prompt-master\ndescription: ${FIXTURE_DESCRIPTION}\n---\n\nBody.\n`);
   fs.writeFileSync(path.join(canonical, 'references/test.md'), 'reference\n');
   fs.writeFileSync(path.join(repoRoot, RUNTIME_MANIFEST), `${JSON.stringify({
     schema_version: '1.0.0', root: PLUGIN_SKILL, files: ['SKILL.md', 'references/test.md'],
@@ -231,7 +274,7 @@ function makeFixture() {
   fs.writeFileSync(path.join(repoRoot, REPO_LOCATOR), [
     '---',
     'name: prompt-master',
-    'description: Use when the user explicitly asks to write or improve an AI prompt.',
+    `description: ${FIXTURE_DESCRIPTION}`,
     '---',
     '',
     'Load and follow the complete canonical instructions in [the tracked Prompt Master skill](../../../plugins/prompt-master/skills/prompt-master/SKILL.md).',
@@ -270,6 +313,10 @@ function runAdversarialTests() {
       const file = path.join(root, PLUGIN_SKILL, 'SKILL.md');
       fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('name: prompt-master\n', 'name: prompt-master\nversion: 1.34.0\n'));
     }, /fields must be exactly name and description/],
+    ['description-drift', (root) => {
+      const file = path.join(root, REPO_LOCATOR);
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('adapt, break down', 'break down').replace('.cursor/rules, ', ''));
+    }, /Description parity/],
     ['escaping-manifest-path', (root) => {
       const file = path.join(root, CODEX_MANIFEST);
       const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
