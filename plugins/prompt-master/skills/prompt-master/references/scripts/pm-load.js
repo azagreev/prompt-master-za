@@ -1,0 +1,345 @@
+#!/usr/bin/env node
+// Prompt Master context loader: route | section | template | pattern.
+//
+// Read-only, offline, zero dependencies. It opens only files the runtime
+// manifest lists, under the skill root, and prints JSON on stdout. It never
+// exits non-zero: a caller that cannot parse a crash is worse off than one that
+// reads the "fallback" line and opens the file by hand. See --help for usage.
+
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const SKILL_ROOT = path.resolve(__dirname, '..', '..');
+const DAY_MS = 24 * 60 * 60 * 1000;
+const BOM = /^﻿/;
+const FACTS_INDEX = 'references/facts/index.json';
+const PATTERN_INDEX = 'references/patterns/index.json';
+const TEMPLATES_FILE = 'references/templates.md';
+const POLICY_FILE = 'references/policy.json';
+const PROFILES_DIR = 'references/profiles';
+const TOOL_PROFILES = 'references/tool-profiles.md';
+const FACTS_FALLBACK = 'read references/facts/index.json, then the shard listed there';
+// tool-profiles.md rows point at facts like: [route: `claude-code`](facts/index.json)
+const ROUTE_LINK = /\[route:\s*`([^`]+)`\]\([^)]*facts\/index\.json[^)]*\)/g;
+
+class LoadError extends Error {
+  constructor(reason, fallback) { super(reason); this.reason = reason; this.fallback = fallback; }
+}
+
+let manifestCache = null;
+
+// The allowlist is the tracked runtime manifest. It sits beside the skill in a
+// plugin checkout and may also be vendored into references/ by a packager.
+function manifestAllowlist() {
+  if (manifestCache) return manifestCache;
+  const places = [
+    path.join(SKILL_ROOT, 'references', 'runtime-manifest.json'),
+    path.resolve(SKILL_ROOT, '..', '..', 'runtime-manifest.json'),
+  ];
+  for (const file of places) {
+    let parsed;
+    try { parsed = JSON.parse(fs.readFileSync(file, 'utf8').replace(BOM, '')); }
+    catch (error) { continue; }
+    if (parsed && Array.isArray(parsed.files)) return (manifestCache = new Set(parsed.files));
+  }
+  throw new LoadError('runtime manifest not found or unreadable', 'read the skill files under references/ directly');
+}
+
+function resolveRuntimeFile(input) {
+  if (typeof input !== 'string' || input.trim() === '') throw new LoadError('missing file argument', 'run pm-load.js --help');
+  const value = input.replace(/\\/g, '/').trim();
+  const fallback = `read ${value} directly`;
+  if (value.startsWith('/') || /^[A-Za-z]:/.test(value)) throw new LoadError(`absolute paths are not allowed: ${input}`, fallback);
+  const parts = value.split('/');
+  if (parts.some((part) => part === '' || part === '.' || part === '..')) throw new LoadError(`path must stay inside the skill root: ${input}`, fallback);
+  if (!manifestAllowlist().has(value)) throw new LoadError(`file is not listed in the runtime manifest: ${value}`, 'read runtime-manifest.json for the files this loader may open');
+  const absolute = path.join(SKILL_ROOT, ...parts);
+  const prefix = SKILL_ROOT.endsWith(path.sep) ? SKILL_ROOT : SKILL_ROOT + path.sep;
+  if (!absolute.startsWith(prefix)) throw new LoadError(`path resolves outside the skill root: ${input}`, fallback);
+  return { relative: value, absolute };
+}
+
+function readRuntimeText(relative) {
+  const file = resolveRuntimeFile(relative);
+  try { return fs.readFileSync(file.absolute, 'utf8').replace(BOM, ''); }
+  catch (error) { throw new LoadError(`cannot read ${file.relative}`, `read ${file.relative} directly`); }
+}
+
+function readRuntimeJson(relative) {
+  const text = readRuntimeText(relative);
+  try { return JSON.parse(text); }
+  catch (error) { throw new LoadError(`${relative} is not valid JSON: ${error.message}`, `read ${relative} directly`); }
+}
+
+// Headings inside a fenced block are content, not structure. Template M in
+// templates.md is a fenced brief whose body is all "## " lines; a naive split
+// returns its first 239 bytes instead of the whole template.
+function scanMarkdown(text) {
+  const lines = text.split('\n');
+  const headings = [];
+  let fence = null;
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const opener = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    if (opener) {
+      const marker = opener[1][0];
+      const width = opener[1].length;
+      if (!fence) fence = { marker, width };
+      else if (marker === fence.marker && width >= fence.width && line.slice(opener[0].length).trim() === '') fence = null;
+      continue;
+    }
+    if (fence) continue;
+    const heading = /^(#{1,6})\s+(.*?)\s*$/.exec(line);
+    if (heading) headings.push({ level: heading[1].length, text: heading[2], line: index });
+  }
+  return { lines, headings };
+}
+
+// A section runs from its heading line to the next heading of the same or
+// higher level (lower number), or to the end of the file.
+function sliceSection(scan, heading) {
+  let end = scan.lines.length;
+  for (const other of scan.headings) {
+    if (other.line > heading.line && other.level <= heading.level) { end = other.line; break; }
+  }
+  return scan.lines.slice(heading.line, end).join('\n');
+}
+
+function pickHeading(scan, query, file) {
+  const wanted = String(query == null ? '' : query).trim();
+  if (!wanted) throw new LoadError('missing heading argument', `read ${file} directly`);
+  const lower = wanted.toLowerCase();
+  let hits = scan.headings.filter((heading) => heading.text === wanted);
+  if (!hits.length) hits = scan.headings.filter((heading) => heading.text.toLowerCase() === lower);
+  if (!hits.length) hits = scan.headings.filter((heading) => heading.text.toLowerCase().startsWith(lower));
+  if (!hits.length) throw new LoadError(`no heading in ${file} matches: ${wanted}`, `read ${file} directly`);
+  if (hits.length > 1) throw new LoadError(`ambiguous heading in ${file}: ${wanted} matches ${hits.map((hit) => hit.text).join(' | ')}`, `read ${file} directly`);
+  return hits[0];
+}
+
+function sectionResult(relative, heading, scan) {
+  const text = sliceSection(scan, heading);
+  return { file: relative, heading: heading.text, level: heading.level, bytes: Buffer.byteLength(text, 'utf8'), text };
+}
+
+function parseIsoDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = Date.parse(`${value}T00:00:00Z`);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function todayMs() {
+  const override = process.env.PM_LOAD_TODAY;
+  if (override) {
+    const parsed = parseIsoDate(override.trim());
+    if (parsed === null) throw new LoadError(`PM_LOAD_TODAY must be YYYY-MM-DD, got: ${override}`, FACTS_FALLBACK);
+    return parsed;
+  }
+  const now = new Date();
+  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+}
+
+// Mirrors the routing-staleness rule in scripts/validate-registry.js. The
+// windows live in references/policy.json so the gate and the loader cannot
+// drift apart. unbounded_channels documents the "no window" branch below.
+function staleness(record, policy, today) {
+  const rules = (policy && policy.staleness) || {};
+  const channel = record.channel || null;
+  const status = record.availability ? record.availability.status || null : null;
+  const short = (rules.short_window_channels || []).includes(channel)
+    || (rules.short_window_statuses || []).includes(status);
+  let windowDays = null;
+  if (short) windowDays = rules.short_window_days;
+  else if (channel === 'production') windowDays = rules.production_window_days;
+  if (windowDays === undefined) windowDays = null;
+  const verified = parseIsoDate(record.last_verified);
+  const ageDays = verified === null ? null : Math.floor((today - verified) / DAY_MS);
+  let verdict = 'unbounded';
+  if (windowDays !== null && ageDays !== null) verdict = ageDays > windowDays ? 'stale' : 'fresh';
+  return { last_verified: record.last_verified || null, age_days: ageDays, window_days: windowDays, verdict };
+}
+
+function shardFor(index, recordId) {
+  const family = String(recordId).split('.')[0];
+  const shard = (index.shards || []).find((entry) => entry.provider_family === family);
+  if (!shard) throw new LoadError(`no shard in the index owns record family: ${family}`, FACTS_FALLBACK);
+  return `references/facts/${shard.path}`;
+}
+
+// Only the fields a prompt actually routes on. Sources, scope and vendor stay
+// in the shard; the loader exists to keep them out of context.
+function runtimeRecord(record) {
+  const availability = record.availability || {};
+  return {
+    id: record.id,
+    model_id: record.model_id || null,
+    surface: record.surface || null,
+    channel: record.channel || null,
+    availability: {
+      status: availability.status || null,
+      sunset_on: availability.sunset_on === undefined ? null : availability.sunset_on,
+    },
+    prompting_constraints: record.prompting_constraints || [],
+    recommended_for: record.recommended_for || [],
+    claims: record.claims || [],
+  };
+}
+
+// Every "## " section of tool-profiles.md / profiles/*.md whose text points at
+// this alias through a fact-lookup link.
+function profilesNaming(alias) {
+  const allow = manifestAllowlist();
+  const files = [];
+  if (allow.has(TOOL_PROFILES)) files.push(TOOL_PROFILES);
+  const dir = path.join(SKILL_ROOT, ...PROFILES_DIR.split('/'));
+  let entries = [];
+  try { entries = fs.readdirSync(dir); } catch (error) { entries = []; }
+  for (const name of entries.filter((entry) => entry.endsWith('.md')).sort()) {
+    const relative = `${PROFILES_DIR}/${name}`;
+    if (allow.has(relative)) files.push(relative);
+  }
+  const wanted = alias.toLowerCase();
+  const found = [];
+  for (const relative of files) {
+    const scan = scanMarkdown(readRuntimeText(relative));
+    for (const heading of scan.headings) {
+      if (heading.level !== 2) continue;
+      const text = sliceSection(scan, heading);
+      ROUTE_LINK.lastIndex = 0;
+      const named = [...text.matchAll(ROUTE_LINK)].map((match) => match[1].trim().toLowerCase());
+      if (named.includes(wanted)) found.push({ file: relative, heading: heading.text });
+    }
+  }
+  return found;
+}
+
+function route(alias, recordId) {
+  if (typeof alias !== 'string' || alias.trim() === '') throw new LoadError('missing alias argument', FACTS_FALLBACK);
+  const index = readRuntimeJson(FACTS_INDEX);
+  const wanted = alias.trim().toLowerCase();
+  const row = (index.routing || []).find((entry) => String(entry.alias).toLowerCase() === wanted);
+  if (!row) throw new LoadError(`unknown route alias: ${alias}`, FACTS_FALLBACK);
+  const candidates = row.candidate_record_ids || [];
+  const capabilities = row.capability_record_ids || [];
+  // Never invent a default: an index row without one selects nothing.
+  const declaredDefault = row.default_record_id || null;
+  let selectedId = declaredDefault;
+  if (recordId) {
+    if (!candidates.includes(recordId) && !capabilities.includes(recordId)) {
+      throw new LoadError(`record ${recordId} is not a candidate or capability of alias ${row.alias}`, FACTS_FALLBACK);
+    }
+    selectedId = recordId;
+  }
+  let selected = null;
+  let age = null;
+  let shard = null;
+  if (selectedId) {
+    shard = shardFor(index, selectedId);
+    const records = readRuntimeJson(shard).records || [];
+    const record = records.find((entry) => entry.id === selectedId);
+    if (!record) throw new LoadError(`record ${selectedId} is not in ${shard}`, `read ${shard} directly`);
+    selected = runtimeRecord(record);
+    age = staleness(record, readRuntimeJson(POLICY_FILE), todayMs());
+  }
+  return {
+    alias: row.alias,
+    default: declaredDefault,
+    candidates,
+    capabilities,
+    selected,
+    staleness: age,
+    shard,
+    profiles: profilesNaming(row.alias),
+  };
+}
+
+function section(file, heading) {
+  const resolved = resolveRuntimeFile(file);
+  const scan = scanMarkdown(readRuntimeText(resolved.relative));
+  return sectionResult(resolved.relative, pickHeading(scan, heading, resolved.relative), scan);
+}
+
+function template(name) {
+  const wanted = String(name == null ? '' : name).trim().toLowerCase();
+  if (!wanted) throw new LoadError('missing template argument', `read ${TEMPLATES_FILE} directly`);
+  const scan = scanMarkdown(readRuntimeText(TEMPLATES_FILE));
+  const hits = scan.headings.filter((heading) => {
+    if (heading.level !== 2) return false;
+    const parsed = /^Template\s+(\S+)\s*[—–-]?\s*(.*)$/.exec(heading.text);
+    if (!parsed) return false;
+    // A single character is a template letter, never a substring of a title:
+    // "M" must not also match Template J's "Reference Image Editing".
+    if (parsed[1].toLowerCase() === wanted) return true;
+    return wanted.length > 1 && parsed[2].toLowerCase().includes(wanted);
+  });
+  if (!hits.length) throw new LoadError(`no template matches: ${name}`, `read ${TEMPLATES_FILE} directly`);
+  if (hits.length > 1) throw new LoadError(`ambiguous template: ${name} matches ${hits.map((hit) => hit.text).join(' | ')}`, `read ${TEMPLATES_FILE} directly`);
+  return sectionResult(TEMPLATES_FILE, hits[0], scan);
+}
+
+function pattern(id) {
+  const wanted = String(id == null ? '' : id).trim().toLowerCase();
+  if (!wanted) throw new LoadError('missing pattern id', `read ${PATTERN_INDEX} directly`);
+  const index = readRuntimeJson(PATTERN_INDEX);
+  const entry = (index.patterns || []).find((row) => String(row.id).toLowerCase() === wanted);
+  if (!entry) throw new LoadError(`unknown pattern id: ${id}`, `read ${PATTERN_INDEX} directly`);
+  const relative = `references/patterns/${entry.file}`;
+  const scan = scanMarkdown(readRuntimeText(relative));
+  const prefix = String(entry.id).toLowerCase();
+  const hits = scan.headings.filter((heading) => heading.text.toLowerCase().startsWith(prefix));
+  if (!hits.length) throw new LoadError(`pattern ${entry.id} has no heading in ${relative}`, `read ${relative} directly`);
+  if (hits.length > 1) throw new LoadError(`pattern ${entry.id} matches ${hits.length} headings in ${relative}`, `read ${relative} directly`);
+  return sectionResult(relative, hits[0], scan);
+}
+
+const USAGE = [
+  'pm-load.js - Prompt Master context loader (read-only, offline)',
+  '',
+  '  route <alias> [--record <id>]   routing row, selected record, staleness',
+  '  section <file> "<heading>"      one markdown section, fence-aware',
+  '  template <letter|name>          a Template section of references/templates.md',
+  '  pattern PM-NNN                  a pattern section, resolved through the index',
+  '',
+  'Files resolve under the skill root and must be listed in runtime-manifest.json.',
+  'Set PM_LOAD_TODAY=YYYY-MM-DD to pin the staleness clock.',
+  'Errors print {"status":"error","reason","fallback"} and still exit 0.',
+].join('\n');
+
+function main(argv) {
+  const args = argv.slice();
+  if (!args.length || args[0] === '--help' || args[0] === '-h' || args[0] === 'help') {
+    process.stdout.write(`${USAGE}\n`);
+    return 0;
+  }
+  const command = args.shift();
+  try {
+    let result;
+    if (command === 'route') {
+      let alias = null;
+      let record = null;
+      for (let index = 0; index < args.length; index++) {
+        if (args[index] === '--record') {
+          record = args[++index];
+          if (!record) throw new LoadError('--record needs a record id', FACTS_FALLBACK);
+        } else if (alias === null) alias = args[index];
+        else throw new LoadError(`unexpected argument: ${args[index]}`, FACTS_FALLBACK);
+      }
+      result = route(alias, record);
+    } else if (command === 'section') result = section(args[0], args[1]);
+    else if (command === 'template') result = template(args[0]);
+    else if (command === 'pattern') result = pattern(args[0]);
+    else throw new LoadError(`unknown command: ${command}`, 'run pm-load.js --help');
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  } catch (error) {
+    const reason = error instanceof LoadError ? error.reason : `${error.message}`;
+    const fallback = error instanceof LoadError && error.fallback ? error.fallback : FACTS_FALLBACK;
+    process.stdout.write(`${JSON.stringify({ status: 'error', reason, fallback }, null, 2)}\n`);
+  }
+  return 0;
+}
+
+if (require.main === module) process.exitCode = main(process.argv.slice(2));
+
+module.exports = { SKILL_ROOT, main, pattern, route, scanMarkdown, section, sliceSection, staleness, template };
