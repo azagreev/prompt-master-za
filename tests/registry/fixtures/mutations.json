@@ -11,7 +11,7 @@
     { "name": "insecure-source-url", "mutation": "insecureSource", "error": "does not match ^https://" },
     { "name": "missing-date", "mutation": "missingDate", "error": "missing required property last_verified" },
     { "name": "invalid-date", "mutation": "invalidDate", "error": "real ISO date" },
-    { "name": "nonempty-record-default", "mutation": "recordDefault", "error": "allows at most 0" },
+    { "name": "nonempty-record-default", "mutation": "recordDefault", "error": "routing defaults live in index.json, not on records" },
     { "name": "duplicate-id", "mutation": "duplicateId", "error": "duplicate record id" },
     { "name": "duplicate-model-surface", "mutation": "duplicateModelSurface", "error": "duplicate (model_id, surface)" },
     { "name": "duplicate-default-route", "mutation": "duplicateAlias", "error": "duplicate route alias" },

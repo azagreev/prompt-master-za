@@ -11,7 +11,6 @@
       "channel": "legacy",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["frontier", "general", "long_context"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning"],
       "claims": [
         { "key": "redeployed_on", "value": "2026-07-01" },
@@ -37,7 +36,6 @@
       "channel": "production",
       "availability": { "status": "account_gated", "scope": ["app", "claude-ai", "claude-code", "cowork"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["frontier", "general", "long_context"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning"],
       "claims": [
         { "key": "redeployed_on", "value": "2026-07-01" },
@@ -61,7 +59,6 @@
       "channel": "production",
       "availability": { "status": "region_gated", "scope": ["app"], "regions": ["us-organizations"], "sunset_on": null },
       "recommended_for": ["frontier", "general"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning"],
       "claims": [
         { "key": "redeployed_on", "value": "2026-07-01" },
@@ -82,7 +79,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["frontier", "general", "coding", "agentic", "long_context", "multimodal"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "outcome_first", "self_verifying", "explicit_length_required"],
       "claims": [
         { "key": "version_released_on", "value": "2026-07-24" },
@@ -120,7 +116,6 @@
       "channel": "production",
       "availability": { "status": "account_gated", "scope": ["app", "claude-ai", "claude-code", "cowork"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["frontier", "general", "coding", "agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "outcome_first", "self_verifying", "explicit_length_required", "surface_specific"],
       "claims": [
         { "key": "version_released_on", "value": "2026-07-24" },
@@ -146,7 +141,6 @@
       "channel": "legacy",
       "availability": { "status": "public", "scope": ["api", "claude-ai", "claude-code"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["frontier", "general", "coding", "long_context"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning"],
       "claims": [
         { "key": "context_window_tokens", "value": 1000000 },
@@ -168,7 +162,6 @@
       "channel": "legacy",
       "availability": { "status": "public", "scope": ["api", "claude-ai"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["frontier", "general"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning"],
       "claims": [{ "key": "thinking_mode", "value": "adaptive thinking" }],
       "last_verified": "2026-08-04",
@@ -182,7 +175,6 @@
       "channel": "legacy",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "coding", "agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden"],
       "claims": [],
       "last_verified": "2026-09-02",
@@ -196,7 +188,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot"],
       "claims": [],
       "last_verified": "2026-09-02",
@@ -210,7 +201,6 @@
       "channel": "beta",
       "availability": { "status": "limited", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["surface_specific"],
       "claims": [
         { "key": "beta_header", "value": "advisor-tool-2026-03-01" },
@@ -231,7 +221,6 @@
       "channel": "beta",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["surface_specific"],
       "claims": [
         { "key": "beta_header", "value": "managed-agents-2026-04-01" },
@@ -253,7 +242,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["claude-code"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["agentic", "coding"],
-      "routing_default_for": [],
       "prompting_constraints": ["surface_specific", "preview_reverify"],
       "claims": [
         { "key": "builtin_tools", "value": { "init_command": "documented; optional recon step then mandatory manual curation (two-beat) - interactive-flow presence not asserted", "hash_quick_memory_shortcut": "not listed in current memory docs as of 2026-07-21" } },
@@ -274,7 +262,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["claude-code"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["agentic", "coding"],
-      "routing_default_for": [],
       "prompting_constraints": ["surface_specific", "preview_reverify"],
       "claims": [
         { "key": "builtin_tools", "value": { "model_lever": "capability/knowledge tier - what the agent knows", "effort_lever": "reasoning-effort/work-depth control - how hard the agent works", "tier_and_effort_resolution": "resolve tier names and the effort ladder only from the selected Claude Code route model record in facts/index.json; do not hardcode", "default_effort": "high on the Claude API and Claude Code for Claude Opus 5 (models-overview effort note); claude.ai default not documented" } },

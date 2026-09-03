@@ -13,19 +13,9 @@ a profile-specific template (H–O) overrides it when the route names one.
 
 ## Registry boundary
 
-Before naming or recommending a model, resolve the route alias in
-[facts/index.json](../facts/index.json), then read only its referenced provider
-shard. The registry alone owns model IDs, defaults, release channels,
-availability, retirement dates, context limits, and provider-specific parameter
-values. If the selected record contains `no_cot`, ask for a final answer or
-careful analysis without requesting hidden reasoning, a chain of thought, or a
-thinking transcript. If the registry or route is missing, use
-[decompiler-fallback.md](decompiler-fallback.md); never reconstruct facts from
-memory.
+Registry boundary: see references/registry-boundary.md (node references/scripts/pm-load.js section references/registry-boundary.md "Registry boundary")
 
-For an explicitly research-heavy composite, add at most
-[research-browser.md](research-browser.md). Image, video, and voice requests
-route to [media.md](media.md), not this bundle.
+For an explicitly research-heavy composite, add at most [research-browser.md](research-browser.md); image, video, and voice requests route to [media.md](media.md) instead.
 
 ## Claude (claude.ai and Claude API)
 

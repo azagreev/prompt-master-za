@@ -41,8 +41,8 @@ the route is agentic.
   `Attempt 1` initial execution, `Attempt 2` Retry 1, `Attempt 3` Retry 2; after
   the third failure stop/escalate with the evidence from all attempts and never
   start Retry 3 (PM-052).
-- No plan-deviation rule for a long run → take the conservative reversible
-  choice, log it under `## Deviations`, and stop for approval otherwise (PM-057).
+- No plan-deviation rule for a long run → `pm-load.js pattern PM-057`; log the
+  deviation under `## Deviations`.
 - Taste-based or new-domain ask → the drainability check in the SKILL.md Intent
   Extraction section (PM-056).
 - Delegation split per file → one package/one job packets.
@@ -123,9 +123,8 @@ retrieval, use provider-supported attribution. For non-Sonar tools that support
 prompt-controlled citations, add: "Cite each non-obvious factual claim inline
 with a link to the source you actually opened; end with a sources list; never
 fabricate a citation or URL; if a claim can't be sourced, mark it [uncertain]."
-For Sonar API, omit prompt-level URL/source-list instructions and read top-level
-`citations` and `search_results` client-side. Apply citation instructions only
-when the tool supports them and the task is factual.
+For Sonar API, apply R-014 (`pm-load.js pattern PM-045`). Apply citation
+instructions only when the tool supports them and the task is factual.
 
 **Chain of Thought** — for logic, math, and debugging only when the selected
 registry record does not carry `no_cot`, `adaptive_thinking`, `outcome_first`, or

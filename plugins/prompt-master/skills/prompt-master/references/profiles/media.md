@@ -8,13 +8,9 @@ Template J for reference-image editing, and Template K for ComfyUI.
 
 ## Registry boundary
 
-Resolve the route alias in [facts/index.json](../facts/index.json), then read only
-the referenced provider shard. The registry alone owns model IDs, defaults,
-release channels, availability and sunset dates, supported resolutions/durations,
-reference counts, endpoints, and version-tied parameter ranges. Never infer one
-provider's controls from another. If no registry record exists for a generic
-engine workflow, use only locally verified capabilities. Missing facts route to
-[decompiler-fallback.md](decompiler-fallback.md).
+Registry boundary: see references/registry-boundary.md (node references/scripts/pm-load.js section references/registry-boundary.md "Registry boundary")
+
+This bundle also looks up supported resolutions/durations and reference counts; never infer one provider's controls from another, and absent a registry record for a generic engine workflow, use only locally verified capabilities.
 
 ## Shared media contract
 

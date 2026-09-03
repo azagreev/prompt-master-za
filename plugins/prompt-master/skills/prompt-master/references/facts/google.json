@@ -11,7 +11,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
@@ -33,7 +32,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
@@ -53,7 +51,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
@@ -73,7 +70,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy", "multimodal", "structured_output"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
@@ -93,7 +89,6 @@
       "channel": "deprecated",
       "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2027-05-07" },
       "recommended_for": ["general", "fast", "economy", "multimodal", "structured_output", "legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
@@ -116,7 +111,6 @@
       "channel": "preview",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "multimodal", "long_context", "structured_output"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "preview_reverify"],
       "claims": [
         { "key": "context_window_tokens", "value": 1048576 },
@@ -136,7 +130,6 @@
       "channel": "retired",
       "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-03-09" },
       "recommended_for": ["legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [
         { "key": "shutdown_on", "value": "2026-03-09" }
@@ -152,7 +145,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["image_generation", "image_editing", "character_consistency"],
-      "routing_default_for": [],
       "prompting_constraints": [],
       "claims": [
         { "key": "image_capabilities", "value": ["search grounding", "character consistency"] },
@@ -170,7 +162,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["image_generation", "image_editing", "fast", "economy"],
-      "routing_default_for": [],
       "prompting_constraints": [],
       "claims": [
         { "key": "resolutions", "value": ["1K"] },
@@ -189,7 +180,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["image_generation", "image_editing", "character_consistency"],
-      "routing_default_for": [],
       "prompting_constraints": [],
       "claims": [
         { "key": "image_capabilities", "value": ["hard image-generation tasks", "character consistency", "style references"] },
@@ -206,7 +196,6 @@
       "channel": "legacy",
       "availability": { "status": "public", "scope": ["images-api"], "regions": ["global"], "sunset_on": "2026-10-02" },
       "recommended_for": ["legacy_compatibility", "image_generation"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [],
       "last_verified": "2026-08-25",
@@ -223,7 +212,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["interactions-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "video_editing"],
-      "routing_default_for": [],
       "prompting_constraints": ["surface_specific"],
       "claims": [
         { "key": "video_operations", "value": ["conversational generation", "conversational editing"] },
@@ -240,7 +228,6 @@
       "channel": "preview",
       "availability": { "status": "limited", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "audio_generation"],
-      "routing_default_for": [],
       "prompting_constraints": ["preview_reverify"],
       "claims": [
         { "key": "clip_durations", "value": [4, 6, 8] },
@@ -261,7 +248,6 @@
       "channel": "preview",
       "availability": { "status": "limited", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "fast"],
-      "routing_default_for": [],
       "prompting_constraints": ["preview_reverify"],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p", "4K"] }],
       "last_verified": "2026-09-02",
@@ -275,7 +261,6 @@
       "channel": "preview",
       "availability": { "status": "limited", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "economy"],
-      "routing_default_for": [],
       "prompting_constraints": ["preview_reverify"],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p"] }],
       "last_verified": "2026-09-02",
@@ -289,7 +274,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "audio_generation"],
-      "routing_default_for": [],
       "prompting_constraints": [],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p", "4K"] }, { "key": "platforms_supported", "value": ["Vertex AI (Gemini Enterprise Agent Platform)"] }, { "key": "model_variants", "value": "Vertex AI launch stage GA (released 2025-11-17); retirement date November 17, 2026 or later — a floor, not a scheduled sunset; the Gemini API documents only the -preview ids" }],
       "last_verified": "2026-09-02",
@@ -303,7 +287,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "fast"],
-      "routing_default_for": [],
       "prompting_constraints": [],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p"] }, { "key": "platforms_supported", "value": ["Vertex AI (Gemini Enterprise Agent Platform)"] }, { "key": "model_variants", "value": "Vertex AI launch stage GA (released 2025-11-17); retirement date November 17, 2026 or later — a floor, not a scheduled sunset; the Gemini API documents only the -preview ids" }],
       "last_verified": "2026-09-02",
@@ -317,7 +300,6 @@
       "channel": "preview",
       "availability": { "status": "limited", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "economy"],
-      "routing_default_for": [],
       "prompting_constraints": ["preview_reverify"],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p"] }, { "key": "platforms_supported", "value": ["Vertex AI (Gemini Enterprise Agent Platform)"] }, { "key": "model_variants", "value": "Vertex AI launch stage Preview (released 2026-04-02), no retirement line; the Gemini API documents only the -preview ids" }],
       "last_verified": "2026-09-02",
@@ -331,7 +313,6 @@
       "channel": "retired",
       "availability": { "status": "unavailable", "scope": ["video-api"], "regions": ["global"], "sunset_on": "2026-06-30" },
       "recommended_for": ["legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-06-30" }],
       "last_verified": "2026-07-20",
@@ -345,7 +326,6 @@
       "channel": "retired",
       "availability": { "status": "unavailable", "scope": ["video-api"], "regions": ["global"], "sunset_on": "2026-06-30" },
       "recommended_for": ["legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-06-30" }],
       "last_verified": "2026-07-20",

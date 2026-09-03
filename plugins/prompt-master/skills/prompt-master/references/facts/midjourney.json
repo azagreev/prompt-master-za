@@ -11,7 +11,6 @@
       "channel": "legacy",
       "availability": { "status": "account_gated", "scope": ["app"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["image_generation"],
-      "routing_default_for": [],
       "prompting_constraints": ["surface_specific"],
       "claims": [
         { "key": "version_released_on", "value": "2026-04-14" },
@@ -35,7 +34,6 @@
       "channel": "legacy",
       "availability": { "status": "public", "scope": ["app"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["image_generation", "character_consistency", "legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["surface_specific"],
       "claims": [
         { "key": "omni_reference", "value": { "flags": ["--oref", "--ow"], "ow_range": [1, 1000], "ow_default": 100, "replaces": "--cref" } }
