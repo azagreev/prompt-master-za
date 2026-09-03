@@ -13,14 +13,9 @@ a profile-specific template (H–O) overrides it when the route names one.
 
 ## Registry boundary
 
-Resolve the route alias in [facts/index.json](../facts/index.json) and read only
-the referenced provider shard before naming a model. The registry alone owns
-model IDs, defaults, release channels, availability, retirement dates, context
-limits, and parameter values. If a selected record has `no_cot`, request only
-the result or careful analysis, never hidden reasoning or a chain-of-thought
-transcript. If the route, record, or shard is missing, switch to
-[decompiler-fallback.md](decompiler-fallback.md) and mark unknown capabilities
-`[unverified]`.
+Registry boundary: see references/registry-boundary.md (node references/scripts/pm-load.js section references/registry-boundary.md "Registry boundary")
+
+If a selected record has `no_cot`, request only the result or careful analysis, never hidden reasoning or a chain-of-thought transcript.
 
 ## Ollama (local model deployment)
 

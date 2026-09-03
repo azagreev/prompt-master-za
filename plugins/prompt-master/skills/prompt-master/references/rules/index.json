@@ -86,6 +86,13 @@
       "owner": "references/profiles/research-browser.md",
       "text": "Put the concrete research question in the message consumed by retrieval, not only in a system prompt.",
       "pointers_allowed": true
+    },
+    {
+      "id": "R-013",
+      "name": "Registry boundary: owns IDs/defaults/limits/lifecycle/channels",
+      "owner": "references/registry-boundary.md",
+      "text": "The registry — [facts/index.json](facts/index.json) and the provider shard it names — is the sole owner of a provider's IDs, defaults, limits, lifecycle, and channels. Resolve the route alias, read only that shard, and never reconstruct an owned fact from memory; route missing facts to [decompiler-fallback.md](profiles/decompiler-fallback.md) instead of guessing.",
+      "pointers_allowed": true
     }
   ]
 }
