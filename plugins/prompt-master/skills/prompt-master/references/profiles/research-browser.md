@@ -9,13 +9,9 @@ brief and [agentic.md](../agentic.md) for autonomous execution controls.
 
 ## Registry boundary
 
-Resolve the route alias in [facts/index.json](../facts/index.json), then read only
-the referenced provider shard. The registry alone owns model IDs, defaults,
-release channels, availability, endpoints, context limits, and parameter values.
-Apply prompting constraints from the record without enumerating their membership
-here. If a route or record is missing, use
-[decompiler-fallback.md](decompiler-fallback.md) and mark unsupported capabilities
-`[unverified]`.
+Registry boundary: see references/registry-boundary.md (node references/scripts/pm-load.js section references/registry-boundary.md "Registry boundary")
+
+Apply prompting constraints from the record without enumerating their membership here.
 
 ## Shared research contract
 
