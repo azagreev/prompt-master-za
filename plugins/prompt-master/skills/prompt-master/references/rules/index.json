@@ -86,6 +86,13 @@
       "owner": "references/profiles/research-browser.md",
       "text": "Put the concrete research question in the message consumed by retrieval, not only in a system prompt.",
       "pointers_allowed": true
+    },
+    {
+      "id": "R-013",
+      "name": "Plan deviation: conservative reversible continuation",
+      "owner": "references/patterns/agentic-execution.md",
+      "text": "choose the conservative reversible option, log the deviation and evidence, and continue only while it remains in scope and below authority, cost, risk, policy/security, and external-impact thresholds.",
+      "pointers_allowed": true
     }
   ]
 }

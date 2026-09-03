@@ -41,8 +41,8 @@ the route is agentic.
   `Attempt 1` initial execution, `Attempt 2` Retry 1, `Attempt 3` Retry 2; after
   the third failure stop/escalate with the evidence from all attempts and never
   start Retry 3 (PM-052).
-- No plan-deviation rule for a long run → take the conservative reversible
-  choice, log it under `## Deviations`, and stop for approval otherwise (PM-057).
+- No plan-deviation rule for a long run → `pm-load.js pattern PM-057`; log the
+  deviation under `## Deviations`.
 - Taste-based or new-domain ask → the drainability check in the SKILL.md Intent
   Extraction section (PM-056).
 - Delegation split per file → one package/one job packets.
