@@ -11,7 +11,6 @@
       "channel": "preview",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "coding", "agentic", "long_context"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "preserve_reasoning_content", "sampling_unsupported_in_thinking", "preview_reverify"],
       "claims": [
         { "key": "context_window_tokens", "value": 1000000 },
@@ -39,7 +38,6 @@
       "channel": "preview",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy", "long_context"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "preserve_reasoning_content", "sampling_unsupported_in_thinking", "preview_reverify"],
       "claims": [
         { "key": "context_window_tokens", "value": 1000000 },
@@ -66,7 +64,6 @@
       "channel": "retired",
       "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-07-24" },
       "recommended_for": ["legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "model_variants", "value": "discontinued 2026-07-24 and absent from the catalogue; it mapped to deepseek-v4-flash non-thinking mode, which is the replacement" }, { "key": "shutdown_on", "value": "2026-07-24" }],
       "last_verified": "2026-08-26",
@@ -83,7 +80,6 @@
       "channel": "retired",
       "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-07-24" },
       "recommended_for": ["legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
       "claims": [{ "key": "model_variants", "value": "discontinued 2026-07-24 and absent from the catalogue; it mapped to deepseek-v4-flash thinking mode, which is the replacement" }, { "key": "shutdown_on", "value": "2026-07-24" }],
       "last_verified": "2026-08-26",

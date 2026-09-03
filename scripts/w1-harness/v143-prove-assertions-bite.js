@@ -159,8 +159,8 @@ const MUTATIONS = [
     // The generic restatement of the rule the validator now enforces.
     name: 'a routing default becomes account-gated',
     file: `${FACTS}/zai-bigmodel.json`,
-    find: '"surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot", "thinking_required"',
-    replace: '"surface": "api",\n      "channel": "production",\n      "availability": { "status": "account_gated", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot", "thinking_required"',
+    find: '"surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],\n      "prompting_constraints": ["no_cot", "thinking_required"',
+    replace: '"surface": "api",\n      "channel": "production",\n      "availability": { "status": "account_gated", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "coding", "agentic", "long_context", "structured_output"],\n      "prompting_constraints": ["no_cot", "thinking_required"',
     expect: 'not public',
   },
 
@@ -205,8 +205,8 @@ const MUTATIONS = [
     block: 'v1431-moonshot-sunset',
     file: `${FACTS}/moonshot-ai.json`,
     // Anchored on the 32k record's own retired shape; the claim it regains is the one the Model List used to state.
-    find: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },\n      "recommended_for": ["legacy_compatibility", "general"],\n      "routing_default_for": [],\n      "prompting_constraints": ["deprecated_do_not_default"],\n      "claims": [{ "key": "shutdown_on", "value": "2026-08-31" },',
-    replace: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },\n      "recommended_for": ["legacy_compatibility", "general"],\n      "routing_default_for": [],\n      "prompting_constraints": ["deprecated_do_not_default"],\n      "claims": [{ "key": "shutdown_on", "value": "2026-08-31" }, { "key": "context_window_tokens", "value": 32000 },',
+    find: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },\n      "recommended_for": ["legacy_compatibility", "general"],\n      "prompting_constraints": ["deprecated_do_not_default"],\n      "claims": [{ "key": "shutdown_on", "value": "2026-08-31" },',
+    replace: '"model_id": "moonshot-v1-32k",\n      "surface": "api",\n      "channel": "retired",\n      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-08-31" },\n      "recommended_for": ["legacy_compatibility", "general"],\n      "prompting_constraints": ["deprecated_do_not_default"],\n      "claims": [{ "key": "shutdown_on", "value": "2026-08-31" }, { "key": "context_window_tokens", "value": 32000 },',
     expect: 'must not carry operating claims',
   },
 
