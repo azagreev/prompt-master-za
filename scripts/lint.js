@@ -35,7 +35,7 @@ const files = {
 
 const errors = [];
 const warnings = [];
-const SKILL_BODY_BUDGET = 250;
+const SKILL_BODY_BUDGET_BYTES = 24000;
 const profileDir = p('plugins/prompt-master/skills/prompt-master/references/profiles');
 const patternDir = p('plugins/prompt-master/skills/prompt-master/references/patterns');
 
@@ -265,19 +265,25 @@ for (const abs of collectTextFiles(repoRoot)) {
   }
 }
 
-log('SKILL.md body line count');
-const lines = skillText.split('\n');
-let dashCount = 0;
-let fmEnd = -1;
-for (let i = 0; i < lines.length; i++) {
-  if (lines[i].trim() === '---' && ++dashCount === 2) {
-    fmEnd = i;
+// The budget is bytes, not lines: a line limit rewards packing more text onto
+// fewer lines, which is the opposite of the thing being budgeted. Only the body
+// counts - the frontmatter is loaded whether or not the skill is invoked.
+log('SKILL.md body byte budget');
+let skillBodyStart = 0;
+let skillDashes = 0;
+let skillConsumed = 0;
+for (const row of skillText.split('\n')) {
+  skillConsumed += Buffer.byteLength(row, 'utf8') + 1;
+  if (row.trim() === '---' && ++skillDashes === 2) {
+    skillBodyStart = skillConsumed;
     break;
   }
 }
-const bodyLines = fmEnd >= 0 ? lines.length - fmEnd - 1 : lines.length;
-console.log(`  SKILL.md body = ${bodyLines} lines (budget: ${SKILL_BODY_BUDGET})`);
-if (bodyLines > SKILL_BODY_BUDGET) warnings.push(`SKILL.md body is ${bodyLines} lines (budget: ${SKILL_BODY_BUDGET}) - review for bloat`);
+const skillBodyBytes = Buffer.byteLength(skillText, 'utf8') - skillBodyStart;
+console.log(`  SKILL.md body = ${skillBodyBytes} bytes (budget: ${SKILL_BODY_BUDGET_BYTES})`);
+if (skillBodyBytes > SKILL_BODY_BUDGET_BYTES) {
+  errors.push(`SKILL.md body is ${skillBodyBytes} bytes (budget: ${SKILL_BODY_BUDGET_BYTES}) - move conditional material into references/`);
+}
 
 log('CHANGELOG footer link');
 if (changelogVersion && !new RegExp(`^\\[${changelogVersion.replace(/\./g, '\\.')}\\]:\\s*https?://`, 'm').test(clText)) {

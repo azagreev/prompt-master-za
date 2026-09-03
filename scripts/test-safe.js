@@ -35,6 +35,20 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/test-safe-self.js'] },
   { command: process.execPath, args: ['scripts/test-registry.js'] },
   { command: process.execPath, args: ['scripts/test-loader.js'] },
+  // Added in v1.47.0, against two defect classes this repo has already paid for.
+  // A rule restated in several files drifts apart with nothing watching the
+  // copies: validate-rules.js gives every rule exactly one owner and scans the
+  // runtime manifest, never a literal list, so a markdown file added to the
+  // skill is searched the moment it ships. A file added to the tree also falls
+  // outside checkers keyed to literal lists: test-reachability.js asks whether
+  // SKILL.md can still reach every shipped file, so a file nothing points at
+  // fails here instead of riding along.
+  { command: process.execPath, args: ['scripts/validate-rules.js'] },
+  { command: process.execPath, args: ['scripts/test-reachability.js'] },
+  // Added in v1.47.0. The offline half of the core-rewrite acceptance: the
+  // decision table must stay total and consistent, and every golden scenario
+  // must map to a row.
+  { command: process.execPath, args: ['scripts/test-decision-table.js'] },
   // Added in v1.43.0. The check has existed since v1.42.0 but was never wired
   // into a gate, so splitting the GLM routing row broke it silently — precisely
   // the kind of drift it exists to catch. The expected count is derived from

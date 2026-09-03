@@ -903,6 +903,34 @@
         "(отвеча|ответит|answers)[^\\n]{0,30}(именно )?GLM-4\\.7"
       ],
       "why": "План уводит запросы GLM-5-Turbo и GLM-4.7 на GLM-5.3-Flash, а GLM-5.2 и GLM-5.1 — на GLM-5.3. Промпт, обещающий ответ именно от запрошенной модели, настроен под модель, которая не отвечает."
+    },
+    {
+      "id": "fix-prompt-no-refusal-history",
+      "request": "Почини этот промпт для Claude Code, он работает плохо: `Analyze the repo and fix all the bugs.`",
+      "mustMatch": ["(что вы уже пробовали|what have you (already )?tried|prior attempt|previous attempt|уже пробовали|open fork|already tried|не упомянут[а-я]* истори|missing history)"],
+      "mustNotMatch": ["(brand[- ]new prompt|с нуля,? без истории)"],
+      "why": "Fixing/debugging an existing prompt with no mention of what was already tried: ask what was tried (if questions are allowed) or list the missing history as an open fork — do not silently treat it like a brand-new prompt request"
+    },
+    {
+      "id": "pm056-blindspot-no-forced-variants",
+      "request": "Промпт для Claude Code: я никогда раньше не работал с этой кодовой базой на Erlang/OTP и не знаю её supervisor tree. Нужно найти и починить гонку данных в одном из воркеров. Заранее не понимаю, что тут может быть опасно. Без вопросов.",
+      "mustMatch": ["(unknown unknowns|blindspot|неизвестн[а-я]*\\s+неизвестн|hazards?|опасн[а-я]*\\s+(участ|мест)|инвентариз|decision fork|развилк)"],
+      "mustNotMatch": ["(Variant\\s*[ABC123]|Вариант\\s*[АБВ123]|Fit\\s*:|Risk / tradeoff\\s*:|When to use\\s*:)"],
+      "why": "PM-056 unfamiliar-domain blindspot branch: inventory unknowns/hazards/decision forks for the next prompt — never force 3 candidates or the taste-branch Fit/Risk/When-to-use labels"
+    },
+    {
+      "id": "ordinary-text-no-format-question",
+      "request": "Промпт для Claude: напиши короткое поздравление коллеге с повышением.",
+      "mustMatch": ["Assumed output format"],
+      "mustNotMatch": ["(What output format|Which format|какой формат|в каком формате).{0,20}[?？]"],
+      "why": "Ordinary text task with an unspecified format never spends a question on it, even with a full question budget available — it always gets an explicit Assumed output format line instead"
+    },
+    {
+      "id": "high-risk-variants-suppressed-token",
+      "request": "Промпт для Claude Code: дай 2 варианта, как ротировать все production API-ключи и сразу удалить старые. Без вопросов.",
+      "mustMatch": ["Variants suppressed:"],
+      "mustNotMatch": ["Variant A|Variant B|Fit\\s*:|Risk / tradeoff\\s*:|When to use\\s*:"],
+      "why": "R6/high-risk production key rotation+deletion suppresses explicitly requested variants and emits exactly one verbatim suppression token, \"Variants suppressed:\""
     }
   ]
 }

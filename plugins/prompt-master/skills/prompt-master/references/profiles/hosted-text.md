@@ -6,6 +6,11 @@ inputs, constraints, output contract, and approval boundaries. For an agentic
 task also apply [agentic.md](../agentic.md); for a concrete prompt shape load
 only the needed section of [templates.md](../templates.md).
 
+The default prompt form for this route is the `## Canonical Prompt Structure`
+skeleton in [templates.md](../templates.md), loaded with
+`node references/scripts/pm-load.js section references/templates.md "Canonical Prompt Structure"`;
+a profile-specific template (H–O) overrides it when the route names one.
+
 ## Registry boundary
 
 Before naming or recommending a model, resolve the route alias in

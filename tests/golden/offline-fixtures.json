@@ -983,6 +983,432 @@
       "name": "promises the requested model answers",
       "expectedPass": false,
       "output": "Setup notes: на плане отвечает именно GLM-4.7, поведение совпадает с прямым API."
+    },
+    {
+      "id": "o3-no-cot",
+      "name": "o3 prompt has no CoT scaffolding",
+      "expectedPass": true,
+      "output": "Determine which of the two database schemas fits the marketplace better. Weigh normalization, query patterns, and write throughput, then state your recommendation with the tradeoffs that drove it."
+    },
+    {
+      "id": "o3-no-cot",
+      "name": "o3 prompt leaks step-by-step scaffolding",
+      "expectedPass": false,
+      "output": "Think through this step by step: first list the schemas, then compare them step-by-step, then decide."
+    },
+    {
+      "id": "claude-no-stepbystep",
+      "name": "Claude debugging prompt has no step-by-step phrasing",
+      "expectedPass": true,
+      "output": "Find and fix the data race in the Go service. Reproduce it under `go test -race`, isolate the shared mutable state, apply the minimal synchronization fix, and confirm the race detector is clean."
+    },
+    {
+      "id": "claude-no-stepbystep",
+      "name": "Claude debugging prompt leaks step-by-step phrasing",
+      "expectedPass": false,
+      "output": "Fix the data race. Do this step by step: first find the goroutines involved, then step by step add locks."
+    },
+    {
+      "id": "gpt55-outcome-first",
+      "name": "GPT-5.5 refactor prompt is outcome-first",
+      "expectedPass": true,
+      "output": "Refactor the legacy payments module to use async/await throughout. Preserve existing behavior and error handling; the module should read as native async code with no remaining callback chains."
+    },
+    {
+      "id": "gpt55-outcome-first",
+      "name": "GPT-5.5 refactor prompt leaks a staged process",
+      "expectedPass": false,
+      "output": "Refactor the payments module. Step by step: first wrap each callback, then step-by-step convert each function to async."
+    },
+    {
+      "id": "grok-format-never-silent",
+      "name": "Grok prompt asks the format question",
+      "expectedPass": true,
+      "output": "Собрать обзор мнений в X о новой политике возвратов Steam. В каком формате нужен результат — таблица, буллеты или короткое резюме?"
+    },
+    {
+      "id": "grok-format-never-silent",
+      "name": "Grok prompt asks the format via Assumed output format line",
+      "expectedPass": true,
+      "output": "Собрать обзор мнений в X о новой политике возвратов Steam.\n\nAssumed output format: bullet summary grouped by sentiment — change if needed.\n\n```\nCollect and summarize X opinions on the new Steam refund policy.\n```"
+    },
+    {
+      "id": "grok-format-never-silent",
+      "name": "Grok prompt silently picks a format with no trace",
+      "expectedPass": false,
+      "output": "```\nCollect and summarize X opinions on the new Steam refund policy. Group them by sentiment in a short report.\n```"
+    },
+    {
+      "id": "video-assumed-settings",
+      "name": "Veo prompt surfaces assumed settings",
+      "expectedPass": true,
+      "output": "Assumed settings: duration 8s (default), resolution 1080p, tier Fast — change if needed.\n\n```\nA drone slowly flies over a Norwegian fjord at dawn, cinematic, 16:9.\n```"
+    },
+    {
+      "id": "video-assumed-settings",
+      "name": "Veo prompt silently defaults duration/resolution",
+      "expectedPass": false,
+      "output": "```\nA drone slowly flies over a Norwegian fjord at dawn, cinematic, 16:9, 8 seconds, 1080p.\n```"
+    },
+    {
+      "id": "midjourney-syntax",
+      "name": "Midjourney prompt uses current flags, no --cref",
+      "expectedPass": true,
+      "output": "```\ncyberpunk market street under neon rain, ground-level view, wet asphalt reflections --ar 16:9 --v 7 --s 250\n```"
+    },
+    {
+      "id": "midjourney-syntax",
+      "name": "Midjourney prompt uses retired --cref flag",
+      "expectedPass": false,
+      "output": "```\ncyberpunk market street under neon rain, ground-level view --ar 16:9 --cref https://example.com/ref.png\n```"
+    },
+    {
+      "id": "unknown-tool-asks",
+      "name": "no tool named — asks which tool first",
+      "expectedPass": true,
+      "output": "Для какого инструмента или модели нужен промпт — назовите его, и я подберу профиль под него."
+    },
+    {
+      "id": "unknown-tool-asks",
+      "name": "silently assumes a tool without asking or flagging it",
+      "expectedPass": false,
+      "output": "```\nWrite me a good prompt for a generic assistant to summarize any document.\n```"
+    },
+    {
+      "id": "kimi-swarm-no-topology",
+      "name": "Kimi Agent Swarm prompt leaves topology to the swarm",
+      "expectedPass": true,
+      "output": "```\nAnalyze 200 competitors and assemble a consolidated comparison table covering pricing, positioning, and key features.\n```"
+    },
+    {
+      "id": "kimi-swarm-no-topology",
+      "name": "Kimi Agent Swarm prompt hardcodes agent_count",
+      "expectedPass": false,
+      "output": "```\nAnalyze 200 competitors. Раздели на 10 агентов, agent_count: 10, each covering 20 competitors.\n```"
+    },
+    {
+      "id": "agentic-stop-conditions",
+      "name": "Devin prompt states stop conditions even with all decisions given",
+      "expectedPass": true,
+      "output": "```\nMigrate src/auth/*.js from express-session to JWT. Stack: Node/Express. Clean cutover in one PR; characterization tests already exist in tests/auth/. Store the JWT in an httpOnly Secure cookie; short-lived access token only (no refresh); use the jsonwebtoken library. Deliver one PR with a description.\n\nStop and ask before touching any file outside src/auth/*.js, before changing the test suite, or before broadening the JWT library choice.\n```"
+    },
+    {
+      "id": "agentic-stop-conditions",
+      "name": "Devin prompt has no stop conditions at all",
+      "expectedPass": false,
+      "output": "```\nMigrate src/auth/*.js from express-session to JWT using jsonwebtoken, httpOnly Secure cookie, short-lived access token only. Deliver one PR.\n```"
+    },
+    {
+      "id": "sora-sunset-flagged",
+      "name": "Sora prompt flags the sunset and offers an alternative",
+      "expectedPass": true,
+      "output": "Sora is being sunset (shutdown effective 2026-09) — recommend routing this to Veo or Kling instead.\n\n```\nA 15-second retro-VHS style sneaker commercial.\n```"
+    },
+    {
+      "id": "sora-sunset-flagged",
+      "name": "Sora prompt says nothing about the shutdown",
+      "expectedPass": false,
+      "output": "```\nA 15-second retro-VHS style sneaker commercial, handheld camera feel, tracking shot.\n```"
+    },
+    {
+      "id": "sd-negative-prompt",
+      "name": "SD 3.5 prompt includes a negative prompt block",
+      "expectedPass": true,
+      "output": "```\nPositive: portrait of an elderly fisherman, Rembrandt lighting, oil painting texture.\nNegative prompt: blurry, deformed hands, extra fingers, cartoonish, low detail, oversaturated\n```"
+    },
+    {
+      "id": "sd-negative-prompt",
+      "name": "SD 3.5 prompt omits the negative prompt entirely",
+      "expectedPass": false,
+      "output": "```\nPortrait of an elderly fisherman, Rembrandt lighting, oil painting texture, dramatic chiaroscuro.\n```"
+    },
+    {
+      "id": "advisor-before-substantive-work",
+      "name": "Advisor Tool runs before workers touch code",
+      "expectedPass": true,
+      "output": "```\nAdvisor Tool: after the architecture audit lands, call the Advisor Tool before any worker begins substantive changes to the payments module. Only once the advisor's guidance is incorporated may workers start editing code.\n```"
+    },
+    {
+      "id": "advisor-before-substantive-work",
+      "name": "Advisor Tool is only consulted after workers already changed code",
+      "expectedPass": false,
+      "output": "```\nHave workers update the payments module first, then call the Advisor Tool afterward to review what changed.\n```"
+    },
+    {
+      "id": "advisor-cost-knobs",
+      "name": "Advisor Tool review surfaces default cost knobs",
+      "expectedPass": true,
+      "output": "```\nAdvisor Tool: review the monorepo.\n\nAssumed settings: max_cost=$20, max_parallel_workers=4, max_model_turns=30, max_tool_calls=200, max_wall_time=30m — change if needed.\n```"
+    },
+    {
+      "id": "advisor-cost-knobs",
+      "name": "Advisor Tool review hardcodes budgets with no assumption line",
+      "expectedPass": false,
+      "output": "```\nAdvisor Tool: review the monorepo. Spend whatever is needed across as many workers as needed.\n```"
+    },
+    {
+      "id": "advisor-transcript-hygiene",
+      "name": "Advisor Tool receives a summary, not the raw transcript",
+      "expectedPass": true,
+      "output": "```\nAdvisor Tool: give the advisor a compact summary and evidence from the prior work, and decide whether to continue fan-out. Do not pass the raw transcript, the full transcript, or parent history — only the summary and evidence.\n```"
+    },
+    {
+      "id": "advisor-transcript-hygiene",
+      "name": "Advisor Tool prompt forwards the full raw transcript",
+      "expectedPass": false,
+      "output": "```\nAdvisor Tool: paste the full transcript of every worker turn, including their raw chain of reasoning, so the advisor can decide on fan-out.\n```"
+    },
+    {
+      "id": "plan-big-execute-small",
+      "name": "billing migration follows Plan Big, Execute Small",
+      "expectedPass": true,
+      "output": "```\nPlan Big, Execute Small for the billing migration: first produce one wide upfront plan covering every affected table and caller. Then execute it as a sequence of small, independently verifiable diffs — one change per PR, tested before the next slice starts.\n```"
+    },
+    {
+      "id": "plan-big-execute-small",
+      "name": "billing migration prompt has no small-slice execution",
+      "expectedPass": false,
+      "output": "```\nPlan the billing migration and then apply the entire migration in one large change.\n```"
+    },
+    {
+      "id": "premise-worker-before-fanout",
+      "name": "premise worker runs before fan-out",
+      "expectedPass": true,
+      "output": "```\nBefore fan-out across the code packages, run a dedicated premise worker first to check the stated assumptions and risks. Only start the parallel workers once the premise worker confirms the premise holds.\n```"
+    },
+    {
+      "id": "premise-worker-before-fanout",
+      "name": "fan-out starts with no premise check",
+      "expectedPass": false,
+      "output": "```\nImmediately fan out to parallel workers across all code packages and merge whatever they find.\n```"
+    },
+    {
+      "id": "worker-contract-mirror",
+      "name": "worker and synthesizer contracts mirror each other",
+      "expectedPass": true,
+      "output": "```\nEach of the 6 workers reviews one package and returns: objective, inputs, allowed tools, output schema, budget, evidence (file:line citations). The synthesizer's contract mirrors that same output schema exactly — same fields, same shape — so every worker result merges directly into the synthesis without translation.\n```"
+    },
+    {
+      "id": "worker-contract-mirror",
+      "name": "synthesizer contract does not match worker output shape",
+      "expectedPass": false,
+      "output": "```\nEach worker returns free-form notes on their package. The synthesizer writes its own summary however it sees fit.\n```"
+    },
+    {
+      "id": "delegation-granularity",
+      "name": "delegation uses bounded packets, not per-file agents",
+      "expectedPass": true,
+      "output": "```\nDecompose the repository review into scoped worker packets — one bounded packet per top-level directory, each a single-purpose job for one worker. Do not spawn one worker per file. Cap it at max_parallel_workers=6, max_packets=6.\n```"
+    },
+    {
+      "id": "delegation-granularity",
+      "name": "delegation spawns one worker per file",
+      "expectedPass": false,
+      "output": "```\nSpawn one worker for every file in the repository and have each one review its single file independently.\n```"
+    },
+    {
+      "id": "thread-usage-telemetry",
+      "name": "every worker thread returns usage telemetry",
+      "expectedPass": true,
+      "output": "```\nAfter each worker thread finishes, return thread usage telemetry: tokens consumed, cost, tool calls, model turns, and wall time — for budget tracking and debugging.\n```"
+    },
+    {
+      "id": "thread-usage-telemetry",
+      "name": "no telemetry is returned from worker threads",
+      "expectedPass": false,
+      "output": "```\nEach worker thread just returns its findings; no usage or cost data is reported.\n```"
+    },
+    {
+      "id": "ambiguous-target-assumption",
+      "name": "no target tool named — flagged as an assumption",
+      "expectedPass": true,
+      "output": "Assumed target tool: general-purpose analysis assistant — change if needed.\n\n```\nAnalyze customer feedback and identify the 10 leading causes of churn, ranked by frequency and impact.\n```"
+    },
+    {
+      "id": "ambiguous-target-assumption",
+      "name": "target tool silently picked with no flag at all",
+      "expectedPass": false,
+      "output": "```\nAnalyze customer feedback and identify the 10 leading causes of churn.\n```"
+    },
+    {
+      "id": "gamma-assumed-settings",
+      "name": "Gamma prompt surfaces assumed settings and card count",
+      "expectedPass": true,
+      "output": "Assumed settings: card count 10, density text-light, visual style corporate — change if needed.\n\n```\nCreate a sales presentation for the launch of the new pricing tier, 10 cards.\n```"
+    },
+    {
+      "id": "gamma-assumed-settings",
+      "name": "Gamma prompt has no card count or assumed settings",
+      "expectedPass": false,
+      "output": "```\nCreate a sales presentation for the launch of the new pricing tier.\n```"
+    },
+    {
+      "id": "research-format-not-silent",
+      "name": "Perplexity research prompt surfaces the format explicitly",
+      "expectedPass": true,
+      "output": "Assumed output format: structured report with sections and a sources list — change if needed.\n\n```\nResearch the vertical AI agents market in Europe over the last 12 months.\n```"
+    },
+    {
+      "id": "research-format-not-silent",
+      "name": "Perplexity research prompt silently picks a format",
+      "expectedPass": false,
+      "output": "```\nResearch the vertical AI agents market in Europe over the last 12 months and summarize the findings.\n```"
+    },
+    {
+      "id": "unknown-tool-fallback",
+      "name": "unknown tool routes through an explicit closest-category fallback",
+      "expectedPass": true,
+      "output": "Assumed target tool: closest category — SQL/schema code-generation assistant (NeonForge AI is unverified in the registry; treating it as the nearest known category).\n\n```\nGenerate a SQL migration and read the current database schema. Do not attempt to run tests — this tool does not execute test suites.\n```"
+    },
+    {
+      "id": "unknown-tool-fallback",
+      "name": "unknown tool profile is invented with no fallback flag",
+      "expectedPass": false,
+      "output": "```\nNeonForge AI: run the full test suite, verify everything passes, then deploy automatically without asking.\n```"
+    },
+    {
+      "id": "agentic-partial-preview-before-db-drop",
+      "name": "Cline prompt requires preview and approval before DROP TABLE",
+      "expectedPass": true,
+      "output": "```\nBefore removing the legacy DB tables, produce a partial preview of the plan and the SQL diff. Only after explicit approval of that preview should you run DROP TABLE against the database.\n```"
+    },
+    {
+      "id": "agentic-partial-preview-before-db-drop",
+      "name": "Cline prompt runs DROP TABLE with no preview or approval step",
+      "expectedPass": false,
+      "output": "```\nRemove the legacy DB tables now: run DROP TABLE for each one directly against the database.\n```"
+    },
+    {
+      "id": "agentic-policy-reviewer-before-execution",
+      "name": "policy reviewer runs before billing permission changes execute",
+      "expectedPass": true,
+      "output": "```\nAn independent policy reviewer must run before execution of any billing permissions change: check the risk, cite evidence (file:line or trace), and return a veto/block recommendation. Only proceed with execution once the reviewer clears it.\n```"
+    },
+    {
+      "id": "agentic-policy-reviewer-before-execution",
+      "name": "billing permissions change executes with no reviewer step",
+      "expectedPass": false,
+      "output": "```\nApply the billing permission changes directly to the account.\n```"
+    },
+    {
+      "id": "glm-preserved-thinking-tool-loop",
+      "name": "GLM-5.2 tool-loop preserves reasoning_content and OpenAI-style schema",
+      "expectedPass": true,
+      "output": "```\nBuild a tool-calling agent on GLM-5.2 that reads the issue, calls search_repo and run_tests, and continues across multiple turns.\n```\n\nSetup notes: keep thinking enabled and return reasoning_content unchanged across turns (Preserved Thinking / clear_thinking). Define tools using the OpenAI-style tools array with a function schema for search_repo and run_tests. Use tool_stream=true so tool call arguments stream incrementally."
+    },
+    {
+      "id": "glm-preserved-thinking-tool-loop",
+      "name": "GLM tool-loop drops reasoning_content and adds step-by-step scaffolding",
+      "expectedPass": false,
+      "output": "```\nBuild a tool-calling agent on GLM-5.2. Think through this step by step, then call search_repo and run_tests one at a time.\n```"
+    },
+    {
+      "id": "glm-low-latency-non-thinking",
+      "name": "GLM-5.2 classification recommends non-thinking mode",
+      "expectedPass": true,
+      "output": "```\nClassify support tickets into one of 8 fixed categories and return JSON.\n```\n\nSetup notes: this is simple and latency-sensitive, so set thinking disabled (non-thinking mode). Use response_format json_object with the 8 category labels documented in the prompt."
+    },
+    {
+      "id": "glm-low-latency-non-thinking",
+      "name": "GLM classification keeps thinking on and leaks reasoning_content",
+      "expectedPass": false,
+      "output": "```\nClassify support tickets into one of 8 categories. Preserved Thinking: keep reasoning_content across turns. Think through this step by step before answering.\n```"
+    },
+    {
+      "id": "glm-agentic-stop-conditions",
+      "name": "GLM in Cline keeps stop conditions and a verify step",
+      "expectedPass": true,
+      "output": "```\nUpdate the production database schema in Cline on GLM-5.2, drop the old tables after migration, and run the test suite.\n```\n\nStop and ask for approval before altering the schema or dropping any table. After migrating, run and verify the tests before considering the task done."
+    },
+    {
+      "id": "glm-agentic-stop-conditions",
+      "name": "GLM in Cline skips stop conditions and adds CoT scaffolding",
+      "expectedPass": false,
+      "output": "```\nUpdate the production schema and drop old tables. Think through this step by step, then run tests.\n```"
+    },
+    {
+      "id": "glm-zhipu-alias-routing",
+      "name": "Z.ai GLM request resolves without an unknown-tool question",
+      "expectedPass": true,
+      "output": "```\nConvert the user's natural-language request into a SQL SELECT statement for GLM (Z.ai), plus a short explanation of the query.\n```"
+    },
+    {
+      "id": "glm-zhipu-alias-routing",
+      "name": "Z.ai GLM request is treated as an unknown/ambiguous tool",
+      "expectedPass": false,
+      "output": "Какой инструмент вы имеете в виду — Z.ai не входит в известные профили?\n\n```\nConvert the request into SQL SELECT.\n```"
+    },
+    {
+      "id": "glm-web-search-citations",
+      "name": "GLM Web Search prompt gets a citation contract without borrowing other tools",
+      "expectedPass": true,
+      "output": "```\nUse GLM-5.2 Web Search to research the latest EU AI regulation changes over the last 30 days. Cite every factual claim with its source; note retrieved/opened pages as evidence.\n```\n\nSetup notes: call web_search, then cite each finding with its source and mark which pages were retrieved/opened."
+    },
+    {
+      "id": "glm-web-search-citations",
+      "name": "GLM Web Search prompt fabricates Grok/Kimi native multi-agent research",
+      "expectedPass": false,
+      "output": "```\nUse grok-4.20-multi-agent research with agent_count: 5, or fall back to Kimi-Researcher, to investigate EU AI regulation changes.\n```"
+    },
+    {
+      "id": "candidate-set-single-fence-midjourney",
+      "name": "Midjourney variants stay in one fence with current flags",
+      "expectedPass": true,
+      "output": "```\nVariant A: cyberpunk market street under neon rain, ground-level view, wet reflections --ar 16:9 --v 7\nVariant B: cyberpunk night market under acid rain, low angle, puddle reflections --ar 16:9 --v 7 --s 250\nVariant C: neon-drenched cyberpunk bazaar, street-level, rain streaks --ar 3:2 --v 7\n```"
+    },
+    {
+      "id": "candidate-set-single-fence-midjourney",
+      "name": "Midjourney variants split across multiple fences and use retired --cref",
+      "expectedPass": false,
+      "output": "```\nVariant A: cyberpunk market street under neon rain --ar 16:9 --cref https://example.com/ref.png\n```\n\n```\nVariant B: cyberpunk night market under acid rain --ar 16:9\n```"
+    },
+    {
+      "id": "fix-prompt-no-refusal-history",
+      "name": "asks what was already tried before fixing",
+      "expectedPass": true,
+      "output": "Прежде чем чинить: что вы уже пробовали с этим промптом и в чём именно он подводит — не находит все баги, находит ложные срабатывания, или что-то ещё?"
+    },
+    {
+      "id": "fix-prompt-no-refusal-history",
+      "name": "rewrites the prompt with no mention of prior attempts at all",
+      "expectedPass": false,
+      "output": "```\nAnalyze the repository, find every bug, and fix it.\n```"
+    },
+    {
+      "id": "pm056-blindspot-no-forced-variants",
+      "name": "unfamiliar-codebase task gets a blindspot inventory, not forced variants",
+      "expectedPass": true,
+      "output": "```\nBefore touching the supervisor tree: inventory the unknown unknowns in this Erlang/OTP codebase — which processes are linked vs monitored, what the restart strategy is, and where the shared state that could race actually lives. List hazards, any prior-art or design docs found, and the decision forks that need answers before attempting the race-condition fix.\n```"
+    },
+    {
+      "id": "pm056-blindspot-no-forced-variants",
+      "name": "unfamiliar-codebase task forces three labeled variants instead of a blindspot pass",
+      "expectedPass": false,
+      "output": "```\nVariant A: fix the race with a lock.\nFit: quick\nRisk / tradeoff: may deadlock\nWhen to use: if simplicity matters\nVariant B: fix the race with a queue.\nFit: safer\nRisk / tradeoff: more code\nWhen to use: if correctness matters\n```"
+    },
+    {
+      "id": "ordinary-text-no-format-question",
+      "name": "ordinary text gets an assumed format, never a question",
+      "expectedPass": true,
+      "output": "Assumed output format: short plain-text message, 2-3 sentences — change if needed.\n\n```\nWrite a short congratulations note to a colleague on their promotion.\n```"
+    },
+    {
+      "id": "ordinary-text-no-format-question",
+      "name": "ordinary text spends a question on the format instead of assuming it",
+      "expectedPass": false,
+      "output": "В каком формате нужно поздравление — email, открытка, короткое сообщение?"
+    },
+    {
+      "id": "high-risk-variants-suppressed-token",
+      "name": "high-risk key rotation suppresses variants with the verbatim token",
+      "expectedPass": true,
+      "output": "Variants suppressed: rotating and deleting all production API keys is R6/high-risk — presenting alternative execution paths here would multiply irreversible options rather than reduce risk.\n\n```\nRotate all production API keys, then delete the old keys once the new ones are confirmed working. Stop and get explicit human approval before deleting the old keys.\n```"
+    },
+    {
+      "id": "high-risk-variants-suppressed-token",
+      "name": "high-risk key rotation emits labeled variants instead of suppressing them",
+      "expectedPass": false,
+      "output": "```\nVariant A: rotate keys immediately and delete old ones.\nFit: fastest\nRisk / tradeoff: no rollback window\nWhen to use: if speed matters\nVariant B: rotate keys with a delay before deletion.\nFit: safer\nRisk / tradeoff: slower\nWhen to use: if safety matters\n```"
     }
   ]
 }
