@@ -55,10 +55,10 @@ authorized**.
 
 Wave 2 of the skill-optimization plan: the core file is a third smaller, every
 rule has one owner the gate can name, and the acceptance of a core rewrite has
-an offline half that runs in milliseconds. **Not yet released:** the live half —
-a `run-golden.js` pass over the 36 SKILL.md-sensitive scenarios before and
-after — is authorization-gated (AGENTS.md), and the plan does not ship a core
-rewrite without it.
+an offline half that runs in milliseconds. **Released on the offline gate by the
+owner's decision (2026-09-03):** the live half — a `run-golden.js` pass over the
+36 SKILL.md-sensitive scenarios before and after — was not run and stays an open
+follow-up, the first thing to do if a behavioural regression is reported.
 
 ### Changed
 
