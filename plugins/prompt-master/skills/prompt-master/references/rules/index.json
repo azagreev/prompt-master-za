@@ -89,6 +89,16 @@
     },
     {
       "id": "R-013",
+      "name": "Plan deviation: conservative reversible continuation",
+      "owner": "references/patterns/agentic-execution.md",
+      "text": "choose the conservative reversible option, log the deviation and evidence, and continue only while it remains in scope and below authority, cost, risk, policy/security, and external-impact thresholds.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-014",
+      "name": "Sonar attribution is client-side, not prose",
+      "owner": "references/patterns/research-evidence.md",
+      "text": "For Sonar API, do not request inline URLs or a prose sources list; the client consumes top-level `citations` and `search_results`.",
       "name": "Registry boundary: owns IDs/defaults/limits/lifecycle/channels",
       "owner": "references/registry-boundary.md",
       "text": "The registry — [facts/index.json](facts/index.json) and the provider shard it names — is the sole owner of a provider's IDs, defaults, limits, lifecycle, and channels. Resolve the route alias, read only that shard, and never reconstruct an owned fact from memory; route missing facts to [decompiler-fallback.md](profiles/decompiler-fallback.md) instead of guessing.",

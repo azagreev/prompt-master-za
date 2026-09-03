@@ -30,10 +30,9 @@ Escalators:
 - Any action outside stated scope raises at least to R4.
 - Any persistent external side effect is R5 even if technically reversible.
 - Security-sensitive code paths are at least R6 for design and review.
-- A plan deviation may continue autonomously only when it is reversible, inside
-  the approved scope and authority, and below cost, risk, policy/security, and
-  external-impact thresholds. Otherwise stop at the boundary for the required
-  approval or reviewer.
+- On a plan deviation, PM-057 governs:
+  <!-- rule:R-013 -->choose the conservative reversible option, log the deviation and evidence, and continue only while it remains in scope and below authority, cost, risk, policy/security, and external-impact thresholds.<!-- /rule -->
+  Otherwise stop at the boundary for the required approval or reviewer.
 - For R5/R6 work, deterministic safety beats diversity: do not generate
   divergent executable variants. If alternatives are needed, use a draft-only
   comparison or decision matrix with approval gates, not multiple
@@ -196,9 +195,8 @@ Coordinator rules:
 - Check returned work against the packet before merging.
 - Report progress at meaningful milestones, state transitions, blockers, and
   approval boundaries; do not require ceremonial output after every step.
-- On deviation, continue only for a reversible, in-scope, below-threshold choice;
-  stop for authority, scope, cost, risk, policy/security, or external-impact
-  expansion.
+- On deviation, apply PM-057 (`pm-load.js pattern PM-057`); the Risk Ladder
+  escalator above carries the same rule.
 
 ## Routing Map
 
