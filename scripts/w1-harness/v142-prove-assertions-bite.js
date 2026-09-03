@@ -187,8 +187,8 @@ const MUTATIONS = [
     // is the whole reason that pin exists.
     name: 'a Gemini record with no effort_levels loses its CoT-suppressing tags',
     file: `${FACTS}/google.json`,
-    find: '"model_id": "gemini-3.6-flash",\n      "surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": ["no_cot"],',
-    replace: '"model_id": "gemini-3.6-flash",\n      "surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],\n      "routing_default_for": [],\n      "prompting_constraints": [],',
+    find: '"model_id": "gemini-3.6-flash",\n      "surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],\n      "prompting_constraints": ["no_cot"],',
+    replace: '"model_id": "gemini-3.6-flash",\n      "surface": "api",\n      "channel": "production",\n      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },\n      "recommended_for": ["general", "fast", "multimodal", "long_context", "structured_output"],\n      "prompting_constraints": [],',
     expect: 'must suppress CoT scaffolding',
   },
   {

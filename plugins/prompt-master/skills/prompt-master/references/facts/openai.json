@@ -11,7 +11,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "frontier", "coding", "long_context", "multimodal", "research", "structured_output", "agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific"],
       "claims": [
         { "key": "context_window_tokens", "value": 1050000 },
@@ -39,7 +38,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "coding", "fast", "economy", "long_context", "multimodal", "structured_output", "agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific"],
       "claims": [
         { "key": "context_window_tokens", "value": 1050000 },
@@ -67,7 +65,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy", "long_context", "multimodal", "structured_output"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific"],
       "claims": [
         { "key": "context_window_tokens", "value": 1050000 },
@@ -95,7 +92,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["app"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "frontier", "coding", "research", "agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific"],
       "claims": [
         { "key": "effort_levels", "value": ["Light", "Medium", "High", "Extra High"] },
@@ -113,7 +109,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["app"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "coding", "fast", "economy", "research", "agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific"],
       "claims": [
         { "key": "effort_levels", "value": ["Light", "Medium", "High", "Extra High"] },
@@ -131,7 +126,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["app"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy", "structured_output"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific"],
       "claims": [
         { "key": "effort_levels", "value": ["Light", "Medium", "High", "Extra High"] },
@@ -149,7 +143,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["codex"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "frontier", "coding", "research", "agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific"],
       "claims": [
         { "key": "app_modes", "value": { "deep_single_agent": "max", "parallel_subagents": "ultra" } },
@@ -166,7 +159,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["codex"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "coding", "fast", "economy", "research", "agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific"],
       "claims": [
         { "key": "app_modes", "value": { "deep_single_agent": "max", "parallel_subagents": "ultra" } },
@@ -183,7 +175,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["codex"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy", "coding", "structured_output"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific"],
       "claims": [
         { "key": "app_modes", "value": { "deep_single_agent": "max", "parallel_subagents": "ultra" } },
@@ -200,7 +191,6 @@
       "channel": "beta",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["surface_specific", "preview_reverify"],
       "claims": [
         { "key": "beta_header", "value": "responses_multi_agent=v1" },
@@ -220,7 +210,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "frontier", "coding", "structured_output"],
-      "routing_default_for": [],
       "prompting_constraints": ["outcome_first", "no_cot"],
       "claims": [
         { "key": "effort_levels", "value": ["none", "low", "medium", "high", "xhigh"] },
@@ -241,7 +230,6 @@
       "channel": "deprecated",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["legacy_compatibility", "general"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
       "claims": [
         { "key": "version", "value": "o3-2025-04-16" }
@@ -257,7 +245,6 @@
       "channel": "deprecated",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["legacy_compatibility", "general", "fast", "economy"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
       "claims": [
         { "key": "version", "value": "o4-mini-2025-04-16" }
@@ -273,7 +260,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["image_generation", "image_editing"],
-      "routing_default_for": [],
       "prompting_constraints": [],
       "claims": [
         { "key": "output_delivery", "value": "base64 only" },
@@ -292,7 +278,6 @@
       "channel": "deprecated",
       "availability": { "status": "sunset_scheduled", "scope": ["images-api"], "regions": ["global"], "sunset_on": "2026-12-01" },
       "recommended_for": ["legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-12-01" }],
       "last_verified": "2026-09-02",
@@ -306,7 +291,6 @@
       "channel": "deprecated",
       "availability": { "status": "sunset_scheduled", "scope": ["images-api"], "regions": ["global"], "sunset_on": "2026-12-01" },
       "recommended_for": ["legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-12-01" }],
       "last_verified": "2026-09-02",
@@ -320,7 +304,6 @@
       "channel": "deprecated",
       "availability": { "status": "sunset_scheduled", "scope": ["images-api"], "regions": ["global"], "sunset_on": "2026-12-01" },
       "recommended_for": ["legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-12-01" }],
       "last_verified": "2026-09-02",
@@ -334,7 +317,6 @@
       "channel": "retired",
       "availability": { "status": "unavailable", "scope": ["variations-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default", "surface_specific"],
       "claims": [{ "key": "shutdown_on", "value": "primary DALL-E service retired 2026-05-12; variations endpoint no longer documented in the image-generation guide as of 2026-08-04" }],
       "last_verified": "2026-09-02",
@@ -348,7 +330,6 @@
       "channel": "deprecated",
       "availability": { "status": "sunset_scheduled", "scope": ["video-api"], "regions": ["global"], "sunset_on": "2026-09-24" },
       "recommended_for": ["video_generation", "legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [
         { "key": "shutdown_on", "value": "2026-09-24" }
@@ -364,7 +345,6 @@
       "channel": "deprecated",
       "availability": { "status": "sunset_scheduled", "scope": ["video-api"], "regions": ["global"], "sunset_on": "2026-09-24" },
       "recommended_for": ["video_generation", "legacy_compatibility"],
-      "routing_default_for": [],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [
         { "key": "shutdown_on", "value": "2026-09-24" }

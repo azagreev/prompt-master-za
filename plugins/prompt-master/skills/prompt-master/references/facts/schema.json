@@ -185,7 +185,7 @@
       "additionalProperties": false,
       "required": [
         "id", "vendor", "model_id", "surface", "channel", "availability",
-        "recommended_for", "routing_default_for", "prompting_constraints",
+        "recommended_for", "prompting_constraints",
         "claims", "last_verified", "source"
       ],
       "properties": {
@@ -203,11 +203,6 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/recommendation_tag" }
-        },
-        "routing_default_for": {
-          "description": "Compatibility-only shape. Canonical defaults live only in index.json.",
-          "type": "array",
-          "maxItems": 0
         },
         "prompting_constraints": {
           "type": "array",

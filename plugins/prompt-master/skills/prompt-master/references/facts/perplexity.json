@@ -11,7 +11,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["agent-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["research", "deep_research", "agentic"],
-      "routing_default_for": [],
       "prompting_constraints": ["surface_specific"],
       "claims": [
         { "key": "endpoint", "value": "https://api.perplexity.ai/v1/agent" },
@@ -34,7 +33,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["sonar-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["research", "fast"],
-      "routing_default_for": [],
       "prompting_constraints": ["request_parameters_for_search", "citation_fields_client_side"],
       "claims": [
         { "key": "search_driver", "value": "user message only; system prompt does not affect search" },
@@ -55,7 +53,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["sonar-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["research"],
-      "routing_default_for": [],
       "prompting_constraints": ["request_parameters_for_search", "citation_fields_client_side"],
       "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }],
       "last_verified": "2026-08-25",
@@ -69,7 +66,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["sonar-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["research"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "request_parameters_for_search", "citation_fields_client_side"],
       "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }],
       "last_verified": "2026-08-25",
@@ -83,7 +79,6 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["sonar-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["research", "deep_research", "long_context"],
-      "routing_default_for": [],
       "prompting_constraints": ["no_cot", "request_parameters_for_search", "citation_fields_client_side"],
       "claims": [
         { "key": "context_window_tokens", "value": 128000 },
