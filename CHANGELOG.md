@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Wave 3 of the skill-optimization plan: the rules that were restated in several
 files now have one owner each, and the registry's dead field is gone. Stacked on
-v1.47.0 and, like it, **held until the live half of the acceptance is
-authorized**.
+v1.47.0 and released with it on the offline gate by the owner's decision
+(2026-09-03); the live half of the acceptance remains an open follow-up.
 
 ### Changed
 
