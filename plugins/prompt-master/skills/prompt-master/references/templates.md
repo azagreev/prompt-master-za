@@ -407,13 +407,13 @@ Role + Goal: [expert role + what decision this report informs]
 Specific aspects: [enumerate the exact angles — market size, key players, regulatory, risks… NOT "about X"]
 Scope: [time horizon, geography, exclusions, data types]
 Output structure: [named sections; tables where comparative; length; attribution style only when prompt-controlled]
-  - Cap lists (top-N, not "all"); for Sonar API, do NOT ask for URLs in prose.
+  - Cap lists (top-N, not "all"); for Sonar API, follow the Sonar contract below.
 Source contract (omit for Sonar API): [provider-supported attribution; for tools with prompt-controlled citations, cite retrieved sources only and mark unsourced claims [uncertain]]
 Source priorities + freshness: [domain-appropriate hierarchy; prefer primary only when authoritative; source quality/authority; date horizon]
 Data gaps & confidence: [REQUIRED compatibility label — what could not be found; claim-to-source traceability; evidence authority/quality/agreement or conflict/coverage/freshness; explicit inference; never model self-confidence]
 ```
 
-**Tool-aware:** load the matching research profile and selected fact record. Preserve the Sonar contract: do not request URLs or a prose sources list; the client consumes top-level `citations` and `search_results`, while the prompt retains Data gaps & confidence. Put provider-supported filters and search controls in request parameters rather than prose. For every supported search knob the user did not set, deliver an `Assumed settings:` note line with the chosen value and parameter location; never spend an extra question on it.
+**Tool-aware:** load the matching research profile and selected fact record. <!-- rule:R-014 -->For Sonar API, do not request inline URLs or a prose sources list; the client consumes top-level `citations` and `search_results`.<!-- /rule --> The prompt still retains Data gaps & confidence. Put provider-supported filters and search controls in request parameters rather than prose. For every supported search knob the user did not set, deliver an `Assumed settings:` note line with the chosen value and parameter location; never spend an extra question on it.
 
 ---
 

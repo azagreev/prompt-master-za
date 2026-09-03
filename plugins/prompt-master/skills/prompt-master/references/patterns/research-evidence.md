@@ -1,7 +1,8 @@
 # Research-and-evidence patterns
 
 Load this shard for factual grounding, retrieval freshness, source attribution,
-and bounded research briefs. Surface-specific citation syntax stays in profiles.
+and bounded research briefs. Surface-specific citation syntax stays in profiles,
+except the one registered caveat under PM-045.
 
 <a id="pm-011-evidence-free-factual-claim"></a>
 ## PM-011 — Evidence-free factual claim
@@ -45,6 +46,7 @@ and bounded research briefs. Surface-specific citation syntax stays in profiles.
 **Applies when:** a factual retrieval task requires auditable attribution.
 **Failure:** claims lack traceable source evidence, or citation instructions conflict with the receiving surface's output channel.
 **Repair:** use the selected profile's native attribution path and domain-appropriate source hierarchy, require claim-to-source traceability, and mark unsupported claims without substituting confidence for evidence.
+**Registered caveat (R-014):** For Sonar API, do not request inline URLs or a prose sources list; the client consumes top-level `citations` and `search_results`.
 **Do not apply when:** the task is creative, code-only, transformation-only, or uses no retrieval.
 **Canonical owner:** [research profile](../profiles/research-browser.md#shared-research-contract).
 **Related:** PM-011, PM-030, PM-043, PM-044.

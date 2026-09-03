@@ -123,9 +123,8 @@ retrieval, use provider-supported attribution. For non-Sonar tools that support
 prompt-controlled citations, add: "Cite each non-obvious factual claim inline
 with a link to the source you actually opened; end with a sources list; never
 fabricate a citation or URL; if a claim can't be sourced, mark it [uncertain]."
-For Sonar API, omit prompt-level URL/source-list instructions and read top-level
-`citations` and `search_results` client-side. Apply citation instructions only
-when the tool supports them and the task is factual.
+For Sonar API, apply R-014 (`pm-load.js pattern PM-045`). Apply citation
+instructions only when the tool supports them and the task is factual.
 
 **Chain of Thought** — for logic, math, and debugging only when the selected
 registry record does not carry `no_cot`, `adaptive_thinking`, `outcome_first`, or
