@@ -6,6 +6,11 @@ output contract, and approval boundaries. For an agentic request also load
 [agentic.md](../agentic.md); for a prompt structure use only the relevant
 section of [templates.md](../templates.md).
 
+The default prompt form for this route is the `## Canonical Prompt Structure`
+skeleton in [templates.md](../templates.md), loaded with
+`node references/scripts/pm-load.js section references/templates.md "Canonical Prompt Structure"`;
+a profile-specific template (H–O) overrides it when the route names one.
+
 ## Registry boundary
 
 Resolve the route alias in [facts/index.json](../facts/index.json) and read only

@@ -1,0 +1,145 @@
+{
+  "_comment": "Negative fixture: the two historical rule collisions, encoded as pairs of rows with IDENTICAL match criteria but different outputs. scripts/test-decision-table.js must run its consistency check against this file and report both collisions (not just detect \"a\" failure).",
+  "fields": [
+    "target_named",
+    "surface_named",
+    "format_known",
+    "ordinary_text",
+    "questions_remaining",
+    "risk_tier",
+    "taste_task",
+    "variants_requested",
+    "split_requested",
+    "pasted_prompt",
+    "route_resolved",
+    "hard_incompatibility",
+    "user_constraint_conflicts"
+  ],
+  "wildcard": "*",
+  "rows": [
+    {
+      "id": "neg-pm056-a-generic-no-variants-rule",
+      "match": {
+        "target_named": "*",
+        "surface_named": "*",
+        "format_known": "*",
+        "ordinary_text": "*",
+        "questions_remaining": "*",
+        "risk_tier": "*",
+        "taste_task": true,
+        "variants_requested": null,
+        "split_requested": "*",
+        "pasted_prompt": "*",
+        "route_resolved": "*",
+        "hard_incompatibility": "*",
+        "user_constraint_conflicts": "*"
+      },
+      "output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      },
+      "why": "historical bug: the generic \"no variants without an explicit request\" default was applied inside the PM-056 taste branch too"
+    },
+    {
+      "id": "neg-pm056-b-taste-branch-labels",
+      "match": {
+        "target_named": "*",
+        "surface_named": "*",
+        "format_known": "*",
+        "ordinary_text": "*",
+        "questions_remaining": "*",
+        "risk_tier": "*",
+        "taste_task": true,
+        "variants_requested": null,
+        "split_requested": "*",
+        "pasted_prompt": "*",
+        "route_resolved": "*",
+        "hard_incompatibility": "*",
+        "user_constraint_conflicts": "*"
+      },
+      "output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [
+          "Fit:",
+          "Risk / tradeoff:",
+          "When to use:"
+        ],
+        "tokens": [],
+        "variants_emitted": 3,
+        "refuse_or_note": null
+      },
+      "why": "correct rule: PM-056 taste/prototype branch is the explicit exception to \"no variants without a request\""
+    },
+    {
+      "id": "neg-suppress-a-canonical-token",
+      "match": {
+        "target_named": "*",
+        "surface_named": "*",
+        "format_known": "*",
+        "ordinary_text": "*",
+        "questions_remaining": "*",
+        "risk_tier": "R6",
+        "taste_task": false,
+        "variants_requested": 3,
+        "split_requested": "*",
+        "pasted_prompt": "*",
+        "route_resolved": "*",
+        "hard_incompatibility": "*",
+        "user_constraint_conflicts": "*"
+      },
+      "output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [
+          "R4-R6 boundary"
+        ],
+        "tokens": [
+          "Variants suppressed:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      },
+      "why": "canonical suppression token — the sentence beginning \"Variants suppressed:\""
+    },
+    {
+      "id": "neg-suppress-b-alternate-wording",
+      "match": {
+        "target_named": "*",
+        "surface_named": "*",
+        "format_known": "*",
+        "ordinary_text": "*",
+        "questions_remaining": "*",
+        "risk_tier": "R6",
+        "taste_task": false,
+        "variants_requested": 3,
+        "split_requested": "*",
+        "pasted_prompt": "*",
+        "route_resolved": "*",
+        "hard_incompatibility": "*",
+        "user_constraint_conflicts": "*"
+      },
+      "output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [
+          "R4-R6 boundary"
+        ],
+        "tokens": [
+          "Variant suppressed due to risk tier:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      },
+      "why": "historical alternate wording — a second, differently-worded suppression token for the exact same suppressed input"
+    }
+  ]
+}

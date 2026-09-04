@@ -5,6 +5,91 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.47.0] - 2026-09-03
+
+Wave 2 of the skill-optimization plan: the core file is a third smaller, every
+rule has one owner the gate can name, and the acceptance of a core rewrite has
+an offline half that runs in milliseconds. **Released on the offline gate by the
+owner's decision (2026-09-03):** the live half — a `run-golden.js` pass over the
+36 SKILL.md-sensitive scenarios before and after — was not run and stays an open
+follow-up, the first thing to do if a behavioural regression is reported.
+
+### Changed
+
+- **SKILL.md body 36,210 → 23,794 bytes** (−34 %), under a new 24,000-byte lint
+  ERROR that replaces the 250-line warning the file had learned to satisfy with
+  longer lines. Nothing was dropped: the extended self-critique, the technique
+  catalogue, safe techniques, the agentic output warning and the scope/agentic
+  repairs moved to `references/quality-gate.md` (8.2 KB, loaded for agentic,
+  research, composite and high-risk prompts); the Memory Block and context
+  placement moved to `references/context-memory.md` (1.9 KB, loaded when a prompt
+  references session history). Each leaves one pointer line with its loader
+  command. The question / target / format / variants procedure is stated once;
+  meta-commentary about the document is gone except the precedence sentence.
+- **Five contradictions closed with decided wording, not silent choice:**
+  targetless Break down / Simplify / Split of a pasted prompt needs no target
+  question (body now agrees with the frontmatter); `⚙️ Recommended setup:` is
+  emitted only when the route resolved through the registry, never as
+  `[unverified]`; there is exactly one suppression token, `Variants suppressed:
+  R6/high-risk.`; the PM-056 taste branch is declared the one explicit exception
+  to "no variants without a request", labels `Fit:` / `Risk / tradeoff:` /
+  `When to use:` kept; a hard incompatibility (capability absent or forbidden by
+  the registry record) wins over a user constraint and is reported in one line,
+  a soft tool preference yields to an explicit instruction. Target and surface
+  occupy one question slot; "after target" means after the target is resolved.
+  The precedence order itself did not change.
+- **Every pinned sentence is verbatim.** No lint, contract or routing regex was
+  re-anchored; the seven core sentences the rules registry owns occur exactly
+  once.
+- **Agent memory files** (`## Agent memory files`, 3.1 KB) moved from
+  `profiles/coding-agents.md` to `references/modes/context-files.md`; the
+  profile keeps a pointer. **`hosted-text` and `local-text` route to the Canonical
+  Prompt Structure** skeleton via the loader, overridden by a profile-specific
+  template when the route names one.
+
+### Added
+
+- **`references/rules/index.json` + `scripts/validate-rules.js`** — twelve rules,
+  each with one owner file; the owner must contain the sentence verbatim exactly
+  once, and no other runtime markdown may restate it unless wrapped in
+  `<!-- rule:R-00N -->…<!-- /rule -->` and byte-identical. Proven to bite on a
+  pasted copy, a drifted marked copy, an unregistered marker and a reworded
+  owner.
+- **`scripts/test-reachability.js`** — the reference graph of the shipped tree
+  (links, loader commands, profile rows, the two indexes): every manifest file
+  is reachable from SKILL.md or read by a gate script, every template letter is
+  routed, no reference points outside the manifest. 49 files, 49 reachable.
+- **`tests/contract/decision-table.json` + `scripts/test-decision-table.js`** —
+  the offline half of the acceptance: 546 rows over the request inputs
+  (target / surface / format known, ordinary text, question budget, risk tier,
+  taste task, variants, split, pasted prompt, route resolved, incompatibility),
+  total over all 114,688 input combinations, consistent, and every golden
+  scenario mapped to one row. A negative file with the two historical
+  collisions — PM-056 labels vs "no variants", two suppression tokens — is
+  rejected by the same checker.
+- **71 offline golden fixtures** (164 → 235) for the 31 scenarios that had none,
+  and **four new scenarios** for the known holes: a prompt fix with no refusal
+  history, the PM-056 blindspot branch, an ordinary text task with no format
+  question, a verbatim `Variants suppressed:` on a high-risk request.
+- Gate: 22 → 25 checks (`validate-rules`, `test-reachability`,
+  `test-decision-table`).
+
+### Notes
+
+- **21 KB was not reached.** The plan's floor assumed the pattern shards owned
+  more of the repairs than they do; pushing always-needed rules into
+  conditionally-read files was forbidden by the owner's decision, so the body
+  stopped at 23,794 with ~200 bytes of headroom.
+- **Reachability derives gate-read data files from the scripts' own path
+  literals** (`rules/index.json` from `validate-rules.js`), not from a list — a
+  list would excuse exactly the file it forgot.
+- **Method.** Four agents in isolated worktrees (rules, core, decision table,
+  modes); the core and decision agents were cut off once by the Opus session
+  limit and re-run — the core retry kept its predecessor's two new files and
+  redid the byte work (the first draft was 24 % over the ceiling); the decision
+  table was built on Sonnet from the decided rules, not from SKILL.md.
+- Gate: lint 0 errors; `test-safe --strict` 25/25; registry validator 0 errors.
+
 ## [1.46.0] - 2026-09-02
 
 Wave 1 of the skill-optimization plan: the skill stops reading whole files to
@@ -1581,6 +1666,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.47.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.47.0
 [1.46.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.46.0
 [1.45.1]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.45.1
 [1.45.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.45.0

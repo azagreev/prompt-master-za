@@ -4,6 +4,7 @@
   "files": [
     "SKILL.md",
     "references/agentic.md",
+    "references/context-memory.md",
     "references/facts/alibaba.json",
     "references/facts/anthropic.json",
     "references/facts/black-forest-labs.json",
@@ -24,6 +25,7 @@
     "references/facts/stability-ai.json",
     "references/facts/xai.json",
     "references/facts/zai-bigmodel.json",
+    "references/modes/context-files.md",
     "references/patterns.md",
     "references/patterns/agentic-execution.md",
     "references/patterns/context-state.md",
@@ -44,6 +46,8 @@
     "references/profiles/local-text.md",
     "references/profiles/media.md",
     "references/profiles/research-browser.md",
+    "references/quality-gate.md",
+    "references/rules/index.json",
     "references/scripts/pm-load.js",
     "references/templates.md",
     "references/tool-profiles.md"

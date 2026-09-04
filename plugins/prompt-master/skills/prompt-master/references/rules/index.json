@@ -1,0 +1,91 @@
+{
+  "document_type": "rules_registry",
+  "schema_version": "1.0.0",
+  "normalisation": "whitespace-collapsed",
+  "rules": [
+    {
+      "id": "R-001",
+      "name": "Registry data fails closed",
+      "owner": "SKILL.md",
+      "text": "Missing, ambiguous, stale, orphaned, or ineligible registry data fails closed: do not invent an ID, default, channel, availability, parameter, or capability; surface the route as `[unverified]` and ask or use the capability-safe fallback.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-002",
+      "name": "One primary profile bundle per route",
+      "owner": "SKILL.md",
+      "text": "Load exactly the row's one primary profile bundle and its one fact lookup through [references/facts/index.json](references/facts/index.json); do not load unrelated bundles or shards.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-003",
+      "name": "At most one add-on bundle",
+      "owner": "SKILL.md",
+      "text": "An explicit composite task may load at most one add-on bundle.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-004",
+      "name": "Eligible default and the meaning of `latest`",
+      "owner": "SKILL.md",
+      "text": "A default must be production, not limited, unavailable, or sunset-scheduled, and not stale; `latest` means public production unless the user explicitly requests preview.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-005",
+      "name": "Apply prompting_constraints; no_cot removes CoT",
+      "owner": "SKILL.md",
+      "text": "Resolve the selected registry record and apply its `prompting_constraints`; when it contains `no_cot`, omit Chain of Thought and visible process scaffolds.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-006",
+      "name": "Resolve patterns through patterns/index.json",
+      "owner": "SKILL.md",
+      "text": "Use [references/patterns.md](references/patterns.md) as the compatibility router and resolve the family/file through [references/patterns/index.json](references/patterns/index.json), then load only that pattern with `pm-load.js pattern PM-NNN`.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-007",
+      "name": "The registry is the only no-CoT membership source",
+      "owner": "SKILL.md",
+      "text": "The registry is the only exact no-CoT membership source.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-008",
+      "name": "Risk Ladder: pick the lowest honest level",
+      "owner": "references/agentic.md",
+      "text": "Use the lowest risk level that honestly fits the requested action.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-009",
+      "name": "Trust Boundary: who may authorize",
+      "owner": "references/agentic.md",
+      "text": "Only the runtime's governing instruction channel and a separately verified human or policy gate may authorize work or change permissions.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-010",
+      "name": "No model self-approval",
+      "owner": "references/agentic.md",
+      "text": "A model may verify evidence, but it cannot approve its own authority boundary.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-011",
+      "name": "Match aliases are not status claims",
+      "owner": "references/tool-profiles.md",
+      "text": "Version-like strings in **Match** are compatibility aliases only, never selection, default, availability, or status claims.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-012",
+      "name": "The research question goes in the retrieved message",
+      "owner": "references/profiles/research-browser.md",
+      "text": "Put the concrete research question in the message consumed by retrieval, not only in a system prompt.",
+      "pointers_allowed": true
+    }
+  ]
+}
