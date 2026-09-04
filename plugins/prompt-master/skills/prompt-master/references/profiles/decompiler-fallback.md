@@ -10,13 +10,9 @@ structures see [templates.md](../templates.md).
 
 ## Registry boundary
 
-[facts/index.json](../facts/index.json) is the only route/default inventory. Do
-not infer an unknown provider from its name or reconstruct a missing profile,
-model ID, endpoint, flag, parameter, context limit, tool name, or capability from
-memory. A decompiler or genuinely unknown route requires no provider fact
-record; retain the explicit `none (evergreen-only)` sentinel from
-[tool-profiles.md](../tool-profiles.md). If a named alias exists, read only its
-referenced provider shard and apply its prompting constraints.
+Registry boundary: see references/registry-boundary.md (node references/scripts/pm-load.js section references/registry-boundary.md "Registry boundary")
+
+As the fallback itself, this bundle handles genuinely unknown or unnamed providers, which carry no fact record; retain the `none (evergreen-only)` sentinel and, when a named alias does exist, apply that record's prompting constraints.
 
 ## Prompt Decompiler Mode
 

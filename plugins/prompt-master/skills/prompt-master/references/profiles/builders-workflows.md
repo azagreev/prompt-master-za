@@ -8,15 +8,9 @@ and apply [agentic.md](../agentic.md) whenever tools can write or act externally
 
 ## Registry boundary
 
-For a named provider, resolve its route alias in
-[facts/index.json](../facts/index.json) and read only the referenced provider
-shard. The registry alone owns model IDs, defaults, release channels,
-availability, endpoint/parameter values, credit terms, and status dates. A
-provider with no volatile model facts may use the explicit
-`none (evergreen-only)`
-sentinel in [tool-profiles.md](../tool-profiles.md); verify capabilities locally
-instead of inventing a record. Missing facts route to
-[decompiler-fallback.md](decompiler-fallback.md).
+Registry boundary: see references/registry-boundary.md (node references/scripts/pm-load.js section references/registry-boundary.md "Registry boundary")
+
+A provider with no volatile facts uses the `none (evergreen-only)` sentinel and locally verified capabilities instead of a record; this bundle also looks up credit terms (e.g. Gamma).
 
 ## Bolt / v0 / Lovable / Figma Make / Google Stitch
 

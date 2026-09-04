@@ -201,14 +201,11 @@ function validateSchemaFreeze(schema) {
   const record = schema?.$defs?.record;
   const frozenRecordKeys = [
     'id', 'vendor', 'model_id', 'surface', 'channel', 'availability',
-    'recommended_for', 'routing_default_for', 'prompting_constraints',
+    'recommended_for', 'prompting_constraints',
     'claims', 'last_verified', 'source',
   ];
   if (!deepEqual(record?.required, frozenRecordKeys)) errors.push('schema record required fields differ from the freeze');
   if (record?.additionalProperties !== false) errors.push('schema record must reject additional properties');
-  if (record?.properties?.routing_default_for?.maxItems !== 0) {
-    errors.push('schema record.routing_default_for must remain empty; defaults are index-only');
-  }
   for (const definition of ['recommendation_tag', 'prompting_constraint_tag', 'claim_key', 'surface']) {
     const values = schema?.$defs?.[definition]?.enum;
     if (!Array.isArray(values) || values.length === 0 || new Set(values).size !== values.length) {
@@ -494,6 +491,12 @@ function validateRegistry(options = {}) {
       const location = `facts/${file}.records[${position}]`;
       if (record.vendor !== family) errors.push(`${location}: vendor must match shard provider_family`);
       if (!record.id?.startsWith(`${family}.`)) errors.push(`${location}: id must start with ${family}.`);
+      // Routing defaults are a property of the profile graph in index.json,
+      // never of a record. additionalProperties:false already rejects this at
+      // schema level; this check keeps the rule visible in validator output.
+      if (Object.prototype.hasOwnProperty.call(record, 'routing_default_for')) {
+        errors.push(`${location}: routing defaults live in index.json, not on records`);
+      }
       if (records.has(record.id)) errors.push(`${location}: duplicate record id ${record.id}`);
       else records.set(record.id, { record, file, location });
       const key = JSON.stringify([record.model_id, record.surface]);

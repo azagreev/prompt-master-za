@@ -7,7 +7,7 @@
       "id": "black-forest-labs.flux-2-klein.api",
       "vendor": "black-forest-labs", "model_id": "flux-2-klein-4b", "surface": "api", "channel": "production",
       "availability": { "status": "public", "scope": ["api", "open-weights"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["image_generation", "image_editing", "fast"], "routing_default_for": [], "prompting_constraints": [],
+      "recommended_for": ["image_generation", "image_editing", "fast"], "prompting_constraints": [],
       "claims": [{ "key": "model_variants", "value": ["flux-2-klein-4b", "flux-2-klein-9b", "flux-2-klein-9b-preview"] }, { "key": "architecture", "value": "step-distilled, 4 inference steps" }, { "key": "unsupported_parameters", "value": ["steps", "guidance"] }, { "key": "reference_image_limit", "value": 4 }, { "key": "max_megapixels", "value": 4 }],
       "last_verified": "2026-09-02", "source": [{ "url": "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bklein%5D-4b", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.reference_image_limit", "claims.unsupported_parameters"] }, { "url": "https://api.bfl.ai/openapi.json", "kind": "official_docs", "supports": ["claims.model_variants"] }, { "url": "https://docs.bfl.ml/flux_2/flux2_overview", "kind": "official_docs", "supports": ["recommended_for", "claims.architecture", "claims.max_megapixels"] }]
     },
@@ -15,7 +15,7 @@
       "id": "black-forest-labs.flux-2-pro.api",
       "vendor": "black-forest-labs", "model_id": "flux-2-pro", "surface": "api", "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["image_generation", "image_editing"], "routing_default_for": [], "prompting_constraints": [],
+      "recommended_for": ["image_generation", "image_editing"], "prompting_constraints": [],
       "claims": [{ "key": "reference_image_limit", "value": 8 }, { "key": "unsupported_parameters", "value": ["steps", "guidance"] }, { "key": "max_megapixels", "value": 4 }],
       "last_verified": "2026-09-02", "source": [{ "url": "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bpro%5D", "kind": "official_docs", "supports": ["claims.unsupported_parameters", "model_id", "channel", "availability", "claims.reference_image_limit"] }, { "url": "https://docs.bfl.ml/flux_2/flux2_overview", "kind": "official_docs", "supports": ["claims.max_megapixels"] }]
     },
@@ -23,7 +23,7 @@
       "id": "black-forest-labs.flux-2-flex.api",
       "vendor": "black-forest-labs", "model_id": "flux-2-flex", "surface": "api", "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["image_generation", "image_editing", "typography"], "routing_default_for": [], "prompting_constraints": [],
+      "recommended_for": ["image_generation", "image_editing", "typography"], "prompting_constraints": [],
       "claims": [{ "key": "guidance_range", "value": [1.5, 10] }, { "key": "steps_range", "value": [1, 50] }, { "key": "safety_tolerance_range", "value": [0, 5] }, { "key": "reference_image_limit", "value": 8 }, { "key": "max_megapixels", "value": 4 }],
       "last_verified": "2026-09-02", "source": [{ "url": "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bflex%5D", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.guidance_range", "claims.steps_range", "claims.safety_tolerance_range", "claims.reference_image_limit"] }, { "url": "https://docs.bfl.ml/flux_2/flux2_overview", "kind": "official_docs", "supports": ["recommended_for", "claims.max_megapixels"] }]
     },
@@ -31,7 +31,7 @@
       "id": "black-forest-labs.flux-2-max.api",
       "vendor": "black-forest-labs", "model_id": "flux-2-max", "surface": "api", "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["image_generation", "image_editing", "photorealism"], "routing_default_for": [], "prompting_constraints": [],
+      "recommended_for": ["image_generation", "image_editing", "photorealism"], "prompting_constraints": [],
       "claims": [{ "key": "image_capabilities", "value": ["grounding"] }, { "key": "reference_image_limit", "value": 8 }, { "key": "unsupported_parameters", "value": ["steps", "guidance"] }, { "key": "max_megapixels", "value": 4 }],
       "last_verified": "2026-09-02", "source": [{ "url": "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bmax%5D", "kind": "official_docs", "supports": ["claims.unsupported_parameters", "model_id", "channel", "availability", "claims.image_capabilities", "claims.reference_image_limit"] }, { "url": "https://docs.bfl.ml/flux_2/flux2_overview", "kind": "official_docs", "supports": ["recommended_for", "claims.max_megapixels"] }]
     },
@@ -39,7 +39,7 @@
       "id": "black-forest-labs.flux-2-dev.api",
       "vendor": "black-forest-labs", "model_id": "flux-2-dev", "surface": "api", "channel": "retired",
       "availability": { "status": "unavailable", "scope": ["api", "open-weights"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["image_generation", "image_editing"], "routing_default_for": [], "prompting_constraints": ["deprecated_do_not_default"],
+      "recommended_for": ["image_generation", "image_editing"], "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "model_variants", "value": "open weights, non-commercial, local only — no hosted BFL API endpoint; /v1/flux-dev is FLUX.1 [dev], a different family" }, { "key": "reference_image_limit", "value": 6 }, { "key": "max_megapixels", "value": 4 }],
       "last_verified": "2026-09-02", "source": [{ "url": "https://docs.bfl.ml/quick_start/pricing", "kind": "official_docs", "supports": ["channel", "availability", "claims.model_variants"] }, { "url": "https://docs.bfl.ml/flux_2/flux2_overview", "kind": "official_docs", "supports": ["model_id", "claims.reference_image_limit", "claims.max_megapixels"] }]
     }

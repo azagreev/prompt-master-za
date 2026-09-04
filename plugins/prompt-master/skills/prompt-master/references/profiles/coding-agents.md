@@ -9,12 +9,9 @@ execution controls in [agentic.md](../agentic.md) and use
 
 ## Registry boundary
 
-Resolve the route alias in [facts/index.json](../facts/index.json) and read only
-the referenced provider shard. The registry alone owns underlying model IDs,
-defaults, release channels, availability, context limits, and version-tied
-commands or parameters. Apply `prompting_constraints` from the selected record;
-do not enumerate model membership here. If facts or a routed profile are
-missing, use [decompiler-fallback.md](decompiler-fallback.md).
+Registry boundary: see references/registry-boundary.md (node references/scripts/pm-load.js section references/registry-boundary.md "Registry boundary")
+
+Apply `prompting_constraints` from the selected record without enumerating model membership here; this bundle also looks up version-tied commands or parameters for the selected coding agent.
 
 ## Shared coding-agent contract
 

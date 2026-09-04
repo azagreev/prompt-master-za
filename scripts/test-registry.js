@@ -48,7 +48,6 @@ function baseRecord(overrides = {}) {
     channel: 'production',
     availability: { status: 'public', scope: ['api'], regions: ['global'], sunset_on: null },
     recommended_for: ['general'],
-    routing_default_for: [],
     prompting_constraints: [],
     claims: [],
     last_verified: '2026-07-10',

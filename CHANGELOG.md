@@ -5,6 +5,52 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.48.0] - 2026-09-03
+
+Wave 3 of the skill-optimization plan: the rules that were restated in several
+files now have one owner each, and the registry's dead field is gone. Stacked on
+v1.47.0 and released with it on the offline gate by the owner's decision
+(2026-09-03); the live half of the acceptance remains an open follow-up.
+
+### Changed
+
+- **PM-057 has one statement** (`references/patterns/agentic-execution.md`, rule
+  R-013). It was restated at seven sites, and the two statements inside
+  `references/agentic.md` had already drifted apart — the Risk Ladder escalator
+  enumerated the thresholds, the coordinator rules paraphrased them. The
+  enumerating sentence survives as a byte-identical marked transclusion; the
+  other five sites are pointers or bare `PM-057` cross-references.
+- **The Sonar caveat has one statement** (`references/patterns/research-evidence.md`
+  under PM-045, rule R-014). Six sites in five wordings became one canonical
+  sentence, two marked transclusions where a contract pins the wording
+  (SKILL.md and Template N), and pointers elsewhere. The one profile sentence a
+  different regex pins verbatim is left as is and noted.
+- **The trust boundary** keeps its owner (`references/agentic.md`, R-009); the one
+  genuine restatement in SKILL.md is now a pointer with the loader command. The
+  fenced payload in templates that ships into generated prompts is asserted on
+  output by a golden scenario and stays.
+- **Seven `## Registry boundary` paraphrases → `references/registry-boundary.md`**
+  (rule R-015): one canonical sentence, and each profile keeps only a pointer
+  plus at most one line of its own specifics (−1.5 KB across the seven
+  profiles).
+- **`routing_default_for` is gone from every record** (−3.9 KB across 18 shards).
+  It was always `[]`; defaults live in `facts/index.json`. The schema now rejects
+  the field, the validator says so in words ("routing defaults live in
+  index.json, not on records"), the `recordDefault` mutation still bites, and
+  four harness anchors that included the line were rewritten.
+- SKILL.md body 23,794 → 23,763 bytes.
+
+### Notes
+
+- The rules registry holds 15 rules; `validate-rules` proves each has exactly
+  one owner and rejects an unmarked copy or a drifted marked copy (both
+  experiments repeated in this wave).
+- Two agents appended a rule as R-013 in parallel; the integrator renumbered the
+  registry-boundary rule to R-015. A registry that assigns ids by position
+  invites this — a follow-up could derive ids from the owner path.
+- Gate: lint 0 errors; `test-safe --strict` 25/25; registry validator 0 errors;
+  validate-rules 15/15; reachability 50/50 files.
+
 ## [1.47.0] - 2026-09-03
 
 Wave 2 of the skill-optimization plan: the core file is a third smaller, every
@@ -1666,6 +1712,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.48.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.48.0
 [1.47.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.47.0
 [1.46.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.46.0
 [1.45.1]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.45.1
