@@ -1,47 +1,95 @@
-This mode file holds the agent memory/context file guidance moved out of `references/profiles/coding-agents.md`, unchanged.
+Agent memory/context file guidance for the coding-agent profile. The shared part
+is host-neutral; per-host loading mechanics live in the `###` sections, verified
+against vendor documentation (quotes and dates in `docs/sources.md`).
 
 ## Agent memory files
 
-This covers authoring or improving an agent memory/context file — Claude Code
-`CLAUDE.md`, Codex `AGENTS.md`, Cursor `CURSOR.md`/`.cursor/rules`, and
-`.claude/rules/*.md`. The deliverable form (file content versus a meta-prompt) is
-fixed by the SKILL.md Primacy Zone hard rule; this section carries the evergreen
-mechanics of the file itself. Keep volatile specifics out of prose: resolve the
-current status of individual features from the selected Claude Code route registry
-record (see Registry boundary) and mark anything unresolved `[unverified]`.
+Covers writing or improving a persistent instruction file a coding agent
+loads by itself at the start of a run. The deliverable form (file content versus
+a meta-prompt) is fixed by the SKILL.md Primacy Zone hard rule; this section
+carries the mechanics. Resolve volatile specifics from the selected route
+registry record (see Registry boundary), never from prose, and mark anything
+unresolved `[unverified]`.
 
-- **Hierarchy (broad to narrow):** enterprise/managed policy, then user scope
-  (`~/.claude/CLAUDE.md`), then project scope (`CLAUDE.md` at the repo root), then
-  a project-local git-ignored override (`CLAUDE.local.md`), then nested
-  per-directory files loaded lazily when the agent reaches that subtree. Narrower
-  scope wins on conflict.
-- **Composition:** pull shared fragments in with `@path` imports instead of copying
-  them, and scope conditional rules with `.claude/rules/*.md` files whose `paths:`
-  frontmatter limits when each rule applies. Progressive disclosure: keep the root
-  file thin and point to `agent_docs/*.md` (or similar) for detail the agent reads
-  on demand rather than inlining everything.
-- **Length and applicability:** keep the file short — the official norm is under
-  ~200 lines — and include only universally-applicable instructions. WHY: the
-  harness injects each memory file behind a "this may or may not be relevant"
-  system-reminder, so narrow or task-specific lines are routinely ignored and only
-  dilute the universal ones. If a rule does not apply almost everywhere, it belongs
-  in the one-shot prompt or a scoped `.claude/rules/` file, not here.
-- **Not a linter:** do not encode formatting or style enforcement in the memory
-  file; route deterministic style to formatters, linters, and hooks. Reserve the
-  file for judgement the agent cannot derive mechanically.
+**Routing:** resolve the host from the file name the user gave or the tool they
+named, then apply that host's section below. A mechanism absent from the
+target host's documentation is `[unverified]` there, never a default.
+
+### Host-neutral core
+
 - **Skeleton (specificity-first, headers + bullets):** WHAT — a short map of the
   codebase (key directories, entry points, where things live); WHY — the purpose
   and the constraints that explain non-obvious choices; HOW — build/test/run
-  commands and how to verify the work. Apply the "would removing this line cause a
-  mistake?" test to every line, and reuse the Claude Code note below on converting
-  recurring corrections into a concise project rule rather than accreting one-off
-  fixes.
-- **Optional behavioral block (not default):** only when the user wants it, offer a
-  short principles section (for example Think Before Coding / Simplicity First /
-  Surgical Changes / Goal-Driven Execution) as an add-on, held to the same
-  removing-this-causes-mistakes bar.
-- **Recommended setup (skeleton is primary):** deliver a hand-crafted skeleton as
-  the primary artifact. `/init` may appear only as an optional recon step to draft
-  a first pass, always followed by mandatory manual curation — never shipped as-is;
-  do not present `/init` or any auto-generator as a substitute for the curated
-  file.
+  commands and how to verify the work.
+- **Curation test:** for every line ask whether removing it would cause a
+  mistake; if not, cut it. Fold a repeated correction into one durable project
+  rule instead of appending one-off fixes.
+- **Length and applicability:** keep the file short, carry only instructions that
+  apply almost everywhere, and point to detail files read on demand instead of
+  inlining them. WHY: the harness injects the file as context, not as enforced
+  configuration, so narrow lines are routinely ignored and dilute the universal
+  ones. Scope anything narrower with the host's path-scoping mechanism, or leave
+  it in the one-shot prompt.
+- **Not a linter:** do not encode formatting or style enforcement here; route
+  deterministic style to formatters, linters, and hooks. Reserve the file for
+  judgement the agent cannot derive mechanically.
+- **Optional behavioral block:** only on request, add a short principles section
+  (Think Before Coding / Simplicity First / Surgical Changes / Goal-Driven
+  Execution), held to the same bar.
+- **Recommended setup:** the hand-crafted skeleton is the primary artifact; an
+  auto-generator may serve only as a recon pass followed by manual curation,
+  never shipped as-is.
+
+### Claude Code
+
+- **Files:** `CLAUDE.md` at the project root (or `.claude/CLAUDE.md`), user-scope
+  `~/.claude/CLAUDE.md`, an organization-managed policy file, and a git-ignored
+  `CLAUDE.local.md` for personal project notes.
+- **Loading:** `CLAUDE.md` and `CLAUDE.local.md` load from the working directory
+  and every directory above it, concatenated "from the filesystem root down to
+  your working directory" rather than overriding each other, with
+  `CLAUDE.local.md` appended after `CLAUDE.md` in the same directory. Files in
+  subdirectories "are included when Claude reads files in those subdirectories" —
+  lazily, not at launch.
+- **Composition:** `@path/to/import` pulls another file in (relative or absolute,
+  recursive to a maximum depth of four hops; a path inside backticks stays
+  literal). `.claude/rules/*.md` holds topic files; a `paths:` frontmatter list of
+  globs scopes a rule to matching files, and a rule without `paths` loads every
+  session.
+- **Length:** the documented target is under 200 lines per file; longer files
+  "consume more context and reduce adherence".
+- Claude Code reads `CLAUDE.md`, not `AGENTS.md`; to keep one source of truth,
+  import `AGENTS.md` from `CLAUDE.md` rather than duplicating it.
+
+### Codex
+
+- **Chain:** in each directory Codex "checks for `AGENTS.override.md`, then
+  `AGENTS.md`, then any fallback names in `project_doc_fallback_filenames`". The
+  same override-first order applies in the Codex home directory (`~/.codex` unless
+  `CODEX_HOME` is set), which supplies cross-repository defaults.
+- **Traversal:** "Starting at the project root (typically the Git root), Codex
+  walks down to your current working directory." Files are concatenated from the
+  root down, and ones "closer to your current directory override earlier guidance
+  because they appear later in the combined prompt" — so put general rules high in
+  the tree and specific ones next to the code.
+- **Size:** Codex "stops adding files once the combined size reaches the limit
+  defined by `project_doc_max_bytes` (32 KiB by default)" and skips empty files.
+  A file past the budget is simply not loaded; keep the whole chain inside it.
+- **Not documented:** no import syntax and no per-path rules directory for these
+  files; treat both as `[unverified]` here rather than carrying them over.
+
+### Cursor
+
+- **Files:** project rules "live in `.cursor/rules` as `.mdc` files and are
+  version-controlled"; a plain `.md` file placed there "is ignored". Cursor also
+  "supports AGENTS.md in the project root and subdirectories", where a nested file
+  applies "when working with files in that directory or its children" and the
+  more specific file wins.
+- **Rule frontmatter:** `description`, `globs`, and `alwaysApply`, which select
+  how the rule attaches — always, on the agent's judgement from the description,
+  on a file-pattern match, or by `@`-mention.
+- **`CURSOR.md`:** not documented on the current rules page. Accept it as a
+  user-named file when the user asks for that name, put the real mechanics in
+  `.cursor/rules` (or a project `AGENTS.md`), and do not claim Cursor loads
+  `CURSOR.md` automatically. `.cursorrules` is likewise undocumented; do not
+  present it as supported.

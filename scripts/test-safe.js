@@ -58,6 +58,13 @@ const DEFAULT_CHECKS = [
   // published without the artefact ever reaching the working copy and the gate
   // stayed green. This proves the delivery check speaks up when that recurs.
   { command: process.execPath, args: ['scripts/w1-harness/v145-prove-dist-delivery.js'] },
+  // Added in v1.52.0. Wave D's tests — decision owners, per-host context files,
+  // the decision-table invariants, the near-copy guard — are the whole point of
+  // the release, and this repo has already shipped a green gate over a live
+  // defect four times. This harness mutates a temp copy of the tree and
+  // requires each of those tests to fail with its own tag, so "the suite is
+  // green" says something about them. An unmatched anchor fails; never skips.
+  { command: process.execPath, args: ['scripts/w1-harness/v152-prove-decision-tests-bite.js'] },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },

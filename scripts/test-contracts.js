@@ -22,10 +22,15 @@ const factShards = factsIndex.shards.map((shard) => JSON.parse(read(
 )));
 const factRecords = factShards.flatMap((shard) => shard.records);
 const semanticContracts = JSON.parse(read('tests/patterns/semantic-contracts.json'));
+const rulesRegistry = JSON.parse(read('plugins/prompt-master/skills/prompt-master/references/rules/index.json'));
+const { validateRules } = require('./validate-rules');
 const sources = {
   skill: read('plugins/prompt-master/skills/prompt-master/SKILL.md'),
   agentic: read('plugins/prompt-master/skills/prompt-master/references/agentic.md'),
   templates: read('plugins/prompt-master/skills/prompt-master/references/templates.md'),
+  orchestration: read('plugins/prompt-master/skills/prompt-master/references/patterns/orchestration.md'),
+  evaluationReview: read('plugins/prompt-master/skills/prompt-master/references/patterns/evaluation-review.md'),
+  contextFiles: read('plugins/prompt-master/skills/prompt-master/references/modes/context-files.md'),
   profileIndex: read('plugins/prompt-master/skills/prompt-master/references/tool-profiles.md'),
   profiles: Object.values(profileBundles).join('\n'),
   hook: read('plugins/prompt-master/hooks/multi-agent-detect.js'),
@@ -90,6 +95,54 @@ function between(text, startPattern, endPattern, label) {
   const endMatch = tail.match(endPattern);
   assert(endMatch && endMatch.index > 0, `missing ${label} end`);
   return tail.slice(0, endMatch.index);
+}
+
+// ---------------------------------------------------------------------------
+// Decision-owner helpers (T-07…T-11, G-05). Kept next to the generic helpers so
+// the new contracts read the same way the older ones do.
+// ---------------------------------------------------------------------------
+
+function collapseWs(value) {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+// Template M's body contains fenced `## Objective`-style headings, so
+// markdownSection() would end the slice inside the fence. Templates are the only
+// `## Template X — …` headings in the file, so slice from one to the next.
+function templateBlock(letter) {
+  const startMatch = sources.templates.match(new RegExp(`^## Template ${letter} — [^\\n]*$`, 'm'));
+  assert(startMatch, `missing Template ${letter} heading`);
+  const start = startMatch.index;
+  const tail = sources.templates.slice(start + startMatch[0].length);
+  const nextMatch = tail.match(/^## Template [A-Z] — /m);
+  return nextMatch
+    ? sources.templates.slice(start, start + startMatch[0].length + nextMatch.index)
+    : sources.templates.slice(start);
+}
+
+// Blank-line separated blocks, whitespace-collapsed: a sentence wrapped over
+// several source lines is still one sentence in one paragraph.
+function collapsedParagraphs(text) {
+  return text.split(/\n[ \t]*\n/).map(collapseWs).filter(Boolean);
+}
+
+function paragraphContaining(text, needle, label) {
+  const found = collapsedParagraphs(text).filter((para) => para.includes(needle));
+  assert(found.length > 0, `${label}: no paragraph contains '${needle}'`);
+  return found.join('\n');
+}
+
+function ruleById(id) {
+  return (rulesRegistry.rules || []).find((rule) => rule && rule.id === id);
+}
+
+function requireSection(text, heading, level, label) {
+  const marker = `${'#'.repeat(level)} ${heading}`;
+  assert(
+    new RegExp(`^${escapeRegex(marker)}\\s*$`, 'm').test(text),
+    `${label} missing heading '${marker}'`
+  );
+  return markdownSection(text, heading, level);
 }
 
 function citationSentences(text) {
@@ -629,6 +682,202 @@ const cases = [
       for (const fragment of contract.must_not_include || []) {
         assert(!body.includes(fragment), `${contract.id}: forbidden recorded source fragment '${fragment}'`);
       }
+    }
+  },
+
+  // =====================================================================
+  // RC-2 / RC-4 — decisions need one owner. Every assert below carries its
+  // traceability tag so a failure names the review finding it belongs to.
+  // =====================================================================
+
+  // T-07 [F03][RC-2] — the precedence bullet must not state an absolute that the
+  // very next hard rule contradicts, and that exception must have an owner.
+  function precedenceExceptionIsOwnedAndReferenced() {
+    const tag = '[T-07][F03][RC-2]';
+    const primacy = markdownSection(sources.skill, 'PRIMACY ZONE — Identity, Hard Rules, Output Lock');
+    const bulletMatch = primacy.match(/^- \*\*Canonical precedence[^\n]*$/m);
+    assert(bulletMatch, `${tag} SKILL.md has no canonical precedence bullet`);
+    const bullet = bulletMatch[0];
+
+    const chain = bullet.match(
+      /security\/approval\s*>\s*explicit user constraints[\s\S]*?defaults\s*>\s*style/i
+    );
+    assert(chain, `${tag} the canonical precedence '>' chain is not inside the precedence bullet`);
+    const chainEnd = chain.index + chain[0].length;
+    const afterChain = bullet.slice(chainEnd, chainEnd + 400);
+
+    // The absolute claim is allowed only when the exception is pointed at from
+    // the same bullet, after the chain. The next bullet's own heading is not a
+    // pointer: a reader who stops at this bullet never learns of the exception.
+    const absolutist = /only the top tier[^.]*survives an explicit user instruction/i;
+    assert(
+      !absolutist.test(bullet) || /hard incompatibility/i.test(afterChain),
+      `${tag} SKILL.md precedence bullet claims "only the top tier … survives an explicit user instruction" `
+      + 'without referencing the hard-incompatibility exception (/hard incompatibility/i) within 400 chars after the > chain'
+    );
+
+    const exception = 'Hard incompatibility wins; a soft preference does not';
+    assert(sources.skill.includes(exception), `${tag} SKILL.md no longer carries the hard-incompatibility sentence`);
+    const owned = (rulesRegistry.rules || []).find(
+      (rule) => typeof rule?.text === 'string' && rule.text.includes(exception)
+    );
+    assert(
+      owned,
+      `${tag} references/rules/index.json registers no rule for the hard-incompatibility exception `
+      + `(expected R-023 owned by SKILL.md whose text contains "${exception}")`
+    );
+    assert(owned.id === 'R-023', `${tag} the hard-incompatibility rule must be R-023, found ${owned.id}`);
+    assert(owned.owner === 'SKILL.md', `${tag} R-023 owner must be SKILL.md, found ${owned.owner}`);
+  },
+
+  // T-08 [F04][RC-2] — "no reviewer subagent" is conditional, and the condition
+  // has exactly one owner instead of three unsynchronised restatements.
+  function reviewerBoundaryIsConditionalAndOwned() {
+    const tag = '[T-08][F04][RC-2]';
+    const boundary = /irreversible|externally visible|security/i;
+
+    // (a) Template M states the prohibition; the boundary must sit in the same
+    //     paragraph, not in a profile file the reader may never open.
+    const templateM = templateBlock('M');
+    const clause = 'do not put a subagent on reviewing this same work';
+    const paragraph = paragraphContaining(templateM, clause, `${tag} Template M`);
+    assert(
+      boundary.test(paragraph),
+      `${tag} Template M forbids '${clause}' with no boundary condition `
+      + '(/irreversible|externally visible|security/i) in the same paragraph'
+    );
+
+    // (b) PM-061 repeats the prohibition; its Do-not-apply clause must carve out
+    //     the same boundary.
+    const pm061 = patternSection(sources.orchestration, 'PM-061');
+    const doNotApplyMatch = pm061.match(/\*\*Do not apply when:\*\*([\s\S]*?)(?=\n\*\*|$)/);
+    assert(doNotApplyMatch, `${tag} PM-061 has no "Do not apply when:" clause`);
+    const doNotApply = collapseWs(doNotApplyMatch[1]);
+    assert(
+      /required by policy|consequence boundary|security/i.test(doNotApply),
+      `${tag} PM-061 "Do not apply when:" does not exempt a consequence boundary `
+      + `(/required by policy|consequence boundary|security/i): "${doNotApply}"`
+    );
+
+    // (c) the decision itself has a registered owner.
+    const r021 = ruleById('R-021');
+    assert(
+      r021,
+      `${tag} references/rules/index.json has no R-021 "Reviewer at a consequence boundary"`
+    );
+    assert(
+      r021.owner === 'references/agentic.md',
+      `${tag} R-021 owner must be references/agentic.md, found ${r021.owner}`
+    );
+    assert(
+      boundary.test(r021.text || ''),
+      `${tag} R-021 text must name the consequence boundary (/irreversible|externally visible|security/i)`
+    );
+
+    // (d) with R-021 registered, validate-rules is what forbids a second
+    //     unmarked full restatement in any other runtime markdown file.
+    const registryCheck = validateRules();
+    assert(
+      registryCheck.rules.some((rule) => rule?.id === 'R-021'),
+      `${tag} validate-rules does not know R-021, so a full restatement of the reviewer boundary stays unguarded`
+    );
+    assert(
+      registryCheck.ok,
+      `${tag} validate-rules reports unowned or drifted restatements: ${registryCheck.errors.join(' | ')}`
+    );
+  },
+
+  // T-10 [F05][RC-2] — re-review convergence says the same thing everywhere it
+  // is stated, and the sentence has one owner.
+  function reReviewConvergenceHasOneOwner() {
+    const tag = '[T-10][F05][RC-2]';
+    const convergenceSentences = (text) => [...collapseWs(text).matchAll(/Convergence:[^.]*\./ig)].map((m) => m[0]);
+
+    const templateSentences = convergenceSentences(sources.templates);
+    assert(templateSentences.length > 0, `${tag} references/templates.md states no Convergence: rule`);
+    for (const sentence of templateSentences) {
+      assert(
+        /remaining|unresolved/i.test(sentence),
+        `${tag} templates.md convergence must report what is still open (/remaining|unresolved/i): "${sentence}"`
+      );
+      assert(
+        !/new Important findings only/i.test(sentence),
+        `${tag} templates.md convergence still says "new Important findings only", which drops an unresolved blocker: "${sentence}"`
+      );
+    }
+    for (const sentence of convergenceSentences(sources.agentic)) {
+      assert(
+        /remaining|unresolved/i.test(sentence),
+        `${tag} agentic.md convergence must report what is still open (/remaining|unresolved/i): "${sentence}"`
+      );
+    }
+
+    const r022 = ruleById('R-022');
+    assert(r022, `${tag} references/rules/index.json has no R-022 "Re-review convergence"`);
+    assert(
+      r022.owner === 'references/patterns/evaluation-review.md',
+      `${tag} R-022 owner must be references/patterns/evaluation-review.md, found ${r022.owner}`
+    );
+    assert(
+      /remaining|unresolved/i.test(r022.text || ''),
+      `${tag} R-022 text must require reporting what remains unresolved (/remaining|unresolved/i)`
+    );
+    assert(
+      collapseWs(sources.evaluationReview).includes(collapseWs(r022.text || '')),
+      `${tag} PM-055's file does not carry the R-022 text it owns`
+    );
+  },
+
+  // T-11 [F06][RC-4] + G-05 — the multi-host mode file describes each host it
+  // promises, and Claude-only mechanics stay inside the Claude Code section.
+  function contextFilesCarryPerHostMechanics() {
+    const tag = '[T-11][F06][RC-4]';
+    const file = sources.contextFiles;
+    const claudeSection = requireSection(file, 'Claude Code', 3, tag);
+    const codexSection = requireSection(file, 'Codex', 3, tag);
+    requireSection(file, 'Cursor', 3, tag);
+
+    const outsideClaude = file.replace(claudeSection, '');
+    for (const token of ['CLAUDE.local.md', '@path', '.claude/rules']) {
+      assert(
+        !outsideClaude.includes(token),
+        `${tag} Claude-only token '${token}' appears outside the '### Claude Code' section of references/modes/context-files.md`
+      );
+    }
+    assert(
+      !/\b200 lines\b/.test(outsideClaude),
+      `${tag} the Claude-only "~200 lines" norm appears outside the '### Claude Code' section`
+    );
+
+    const codex = collapseWs(codexSection);
+    assert(codex.includes('AGENTS.override.md'), `${tag} '### Codex' must name AGENTS.override.md`);
+    assert(
+      /project_doc_max_bytes|32 KiB/.test(codex),
+      `${tag} '### Codex' must state the AGENTS.md size limit (/project_doc_max_bytes|32 KiB/)`
+    );
+    assert(
+      /root.{0,60}(?:down|to).{0,40}(?:current|working) directory/i.test(codex),
+      `${tag} '### Codex' must state the root-to-current-working-directory discovery order `
+      + '(/root.{0,60}(down|to).{0,40}(current|working) directory/i)'
+    );
+
+    // G-05 [F06][RC-4] — no context file named in the description without a section.
+    const g05 = '[G-05][F06][RC-4]';
+    const descriptionMatch = sources.skill.match(/^description:\s*(.+)$/m);
+    assert(descriptionMatch, `${g05} SKILL.md frontmatter has no description line`);
+    const description = descriptionMatch[1];
+    const hostForContextFile = {
+      'CLAUDE.md': 'Claude Code',
+      'AGENTS.md': 'Codex',
+      'CURSOR.md': 'Cursor',
+    };
+    for (const [contextFile, heading] of Object.entries(hostForContextFile)) {
+      if (!description.includes(contextFile)) continue;
+      const section = requireSection(file, heading, 3, `${g05} description promises ${contextFile}:`);
+      assert(
+        collapseWs(section).includes(contextFile),
+        `${g05} section '### ${heading}' does not name ${contextFile}, which SKILL.md's description promises`
+      );
     }
   },
 ];

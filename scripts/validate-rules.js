@@ -69,6 +69,129 @@ function markedCopies(rawBody, id) {
   return allMarkedRegions(rawBody).filter((region) => region.id === id).map((region) => region.body);
 }
 
+// Twelve consecutive identical words is the near-copy threshold: long enough
+// that ordinary English does not collide by accident, short enough to catch a
+// decision restated behind a different opening clause.
+const NEAR_COPY_WORDS = 12;
+const MODAL = /\b(?:never|always|must|do not|only)\b/;
+const NEAR_COPY_KINDS = new Set(['boilerplate', 'open_decision_restatement']);
+
+function nearCopyWords(value) {
+  return value.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+}
+
+// Declared copies and comments are not runtime prose. Markdown emphasis and
+// code ticks need no stripping: tokenisation drops them with the punctuation.
+function nearCopyText(raw) {
+  return collapse(raw.replace(TRANSCLUSION, ' ').replace(/<!--[\s\S]*?-->/g, ' '));
+}
+
+function nearCopySentences(raw) {
+  return nearCopyText(raw)
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter((sentence) => MODAL.test(sentence.toLowerCase()));
+}
+
+function eachShingle(words, onKey) {
+  for (let start = 0; start + NEAR_COPY_WORDS <= words.length; start += 1) {
+    onKey(words.slice(start, start + NEAR_COPY_WORDS).join(' '), start);
+  }
+}
+
+function shingleSet(value) {
+  const keys = new Set();
+  eachShingle(nearCopyWords(value), (key) => keys.add(key));
+  return keys;
+}
+
+// Contiguous offending shingles are one near-copy, not twelve of them.
+function mergeRuns(words, starts) {
+  const runs = [];
+  for (const start of [...starts].sort((a, b) => a - b)) {
+    const last = runs[runs.length - 1];
+    if (last && start <= last.end - NEAR_COPY_WORDS + 1) last.end = start + NEAR_COPY_WORDS;
+    else runs.push({ start, end: start + NEAR_COPY_WORDS });
+  }
+  return runs.map((run) => words.slice(run.start, run.end).join(' '));
+}
+
+function findNearCopies(bodies, rules, allowlist) {
+  // Pass 1: which 12-word shingles of a modal sentence occur in two or more files.
+  const sentences = []; // { file, words }
+  const index = new Map(); // shingle -> Set(file)
+  for (const [relative, body] of bodies) {
+    for (const sentence of nearCopySentences(body.raw)) {
+      const words = nearCopyWords(sentence);
+      sentences.push({ file: relative, words });
+      eachShingle(words, (key) => {
+        if (!index.has(key)) index.set(key, new Set());
+        index.get(key).add(relative);
+      });
+    }
+  }
+
+  const owned = new Set();
+  for (const rule of rules) {
+    if (typeof rule?.text === 'string') for (const key of shingleSet(rule.text)) owned.add(key);
+  }
+
+  const exempt = new Map(); // shingle -> allowlist position
+  allowlist.forEach((entry, position) => {
+    if (!entry || typeof entry.text !== 'string') return;
+    for (const key of shingleSet(entry.text)) if (!exempt.has(key)) exempt.set(key, position);
+  });
+
+  const allowlistHits = new Set();
+  const offending = new Set();
+  for (const [key, files] of index) {
+    if (files.size < 2) continue;
+    if (owned.has(key)) continue; // checks (a)/(b) above own registered text
+    if (exempt.has(key)) { allowlistHits.add(exempt.get(key)); continue; }
+    offending.add(key);
+  }
+
+  // Pass 2: merge the offending shingles back into whole runs, then union the
+  // runs that share a shingle so one restated decision is one finding.
+  const parent = new Map();
+  const find = (key) => {
+    let root = key;
+    while (parent.get(root) !== root) root = parent.get(root);
+    while (parent.get(key) !== root) { const next = parent.get(key); parent.set(key, root); key = next; }
+    return root;
+  };
+  const union = (a, b) => { const ra = find(a); const rb = find(b); if (ra !== rb) parent.set(ra < rb ? rb : ra, ra < rb ? ra : rb); };
+  for (const key of offending) parent.set(key, key);
+
+  const runs = [];
+  for (const sentence of sentences) {
+    const starts = [];
+    eachShingle(sentence.words, (key, start) => { if (offending.has(key)) starts.push(start); });
+    if (!starts.length) continue;
+    for (const text of mergeRuns(sentence.words, starts)) {
+      const keys = [...shingleSet(text)].filter((key) => offending.has(key));
+      for (let i = 1; i < keys.length; i += 1) union(keys[0], keys[i]);
+      runs.push({ file: sentence.file, text, seed: keys[0] });
+    }
+  }
+
+  const groups = new Map();
+  for (const run of runs) {
+    const root = find(run.seed);
+    if (!groups.has(root)) groups.set(root, { files: new Set(), text: '' });
+    const group = groups.get(root);
+    group.files.add(run.file);
+    if (run.text.length > group.text.length) group.text = run.text;
+  }
+
+  const findings = [...groups.entries()]
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([, group]) => ({ files: [...group.files].sort(), text: group.text }))
+    .filter((finding) => finding.files.length >= 2);
+
+  return { findings, allowlistHits };
+}
+
 function loadManifest(manifestFile) {
   const manifest = JSON.parse(readUtf8(manifestFile));
   if (!manifest || typeof manifest !== 'object' || !Array.isArray(manifest.files)) {
@@ -202,7 +325,83 @@ function validateRules(options = {}) {
     }
   }
 
-  return { ok: errors.length === 0, errors, rules, registryFile, skillRoot, markdownCount: bodies.size };
+  // -------------------------------------------------------------------------
+  // G-03 [F03/F04/F05][RC-2]: unregistered near-copies
+  // -------------------------------------------------------------------------
+  // Everything above polices text somebody thought to register. A decision
+  // restated in a second file in slightly different words was invisible to it:
+  // that is exactly how the reviewer boundary (R-021) and the re-review
+  // convergence line (R-022) each drifted across three files, and why the
+  // 2026-09-06 review had to find them by hand.
+  //
+  // So the scan runs the other way round too. Normalise every runtime markdown
+  // file (drop declared copies and comments, collapse whitespace), keep the
+  // sentences carrying a modal - never / always / must / do not / only, the
+  // shape a decision takes - and look for a run of NEAR_COPY_WORDS identical
+  // consecutive words present in two or more files. Such a run is either
+  //
+  //   * inside a registered rule's text, where the owner/marker machinery
+  //     above already governs it,
+  //   * listed in rules/index.json as
+  //     `known_shared_phrases: [{ text, kind, reason }]`, or
+  //   * an unregistered near-copy nobody has looked at, and it fails here.
+  //
+  // The allowlist has two kinds and they are not the same claim.
+  // `boilerplate` says the phrase is not a decision at all (bundle headers,
+  // loader instructions) and the finding is closed. `open_decision_restatement`
+  // says the opposite - this IS a decision restated without an owner, it is
+  // owed a rule, and it prints on every run until somebody registers it. An
+  // exemption that silences a real restatement is the defect this check
+  // exists to find, so the second kind never goes quiet.
+  //
+  // An allowlist entry that matches nothing is an error either way: a stale
+  // exemption is a checker that has quietly stopped checking.
+
+  const warnings = [];
+  const allowlist = Array.isArray(registry.known_shared_phrases) ? registry.known_shared_phrases : [];
+  if (registry.known_shared_phrases !== undefined && !Array.isArray(registry.known_shared_phrases)) {
+    errors.push('ERROR: G-03 known_shared_phrases must be an array of { text, kind, reason }');
+  }
+  allowlist.forEach((entry, position) => {
+    const at = `known_shared_phrases[${position}]`;
+    if (!entry || typeof entry.text !== 'string' || !entry.text.trim()) {
+      errors.push(`ERROR: G-03 ${at} text must be a non-empty string`);
+      return;
+    }
+    if (!NEAR_COPY_KINDS.has(entry.kind)) {
+      errors.push(`ERROR: G-03 ${at} kind must be one of ${[...NEAR_COPY_KINDS].join(' | ')}, found ${JSON.stringify(entry.kind)}`);
+    }
+    if (typeof entry.reason !== 'string' || !entry.reason.trim()) {
+      errors.push(`ERROR: G-03 ${at} reason must be a non-empty string; an exemption without a reason is not reviewable`);
+    }
+    if (nearCopyWords(entry.text).length < NEAR_COPY_WORDS) {
+      errors.push(`ERROR: G-03 ${at} text is shorter than ${NEAR_COPY_WORDS} words and can never match`);
+    }
+  });
+
+  const nearCopies = findNearCopies(bodies, rules, allowlist);
+  for (const finding of nearCopies.findings) {
+    errors.push(
+      `ERROR: G-03 unregistered near-copy in ${finding.files.join(' and ')}: "${finding.text}"`
+      + ' - register it in references/rules/index.json with an owner (and mark the copies),'
+      + ' replace the copy with a pointer, or list it in known_shared_phrases with a kind and a reason'
+    );
+  }
+  allowlist.forEach((entry, position) => {
+    if (!entry || typeof entry.text !== 'string') return;
+    const at = `known_shared_phrases[${position}]`;
+    if (!nearCopies.allowlistHits.has(position)) {
+      errors.push(`ERROR: G-03 ${at} matches no shared phrase any more; remove the stale exemption`);
+      return;
+    }
+    if (entry.kind === 'open_decision_restatement') {
+      warnings.push(`WARN: G-03 open decision restatement, owed a rule owner: "${collapse(entry.text)}" - ${entry.reason}`);
+    }
+  });
+
+  const openNearCopies = warnings.length;
+
+  return { ok: errors.length === 0, errors, warnings, openNearCopies, rules, registryFile, skillRoot, markdownCount: bodies.size };
 }
 
 function printTable(rules) {
@@ -223,17 +422,21 @@ function printTable(rules) {
 function main(argv = process.argv.slice(2)) {
   const result = validateRules();
   if (argv.includes('--list')) printTable(result.rules);
+  for (const warning of result.warnings || []) console.error(warning);
   for (const error of result.errors) console.error(error);
   if (!result.ok) {
     console.error(`\n${result.errors.length} rule registry violation(s)`);
     return 1;
   }
   if (!argv.includes('--list')) {
-    console.log(`OK: ${result.rules.length}/${result.rules.length} rules have exactly one owner (${result.markdownCount} runtime markdown files scanned)`);
+    const open = result.openNearCopies
+      ? `, ${result.openNearCopies} open near-copy finding(s) reported above`
+      : ', no unregistered near-copies';
+    console.log(`OK: ${result.rules.length}/${result.rules.length} rules have exactly one owner (${result.markdownCount} runtime markdown files scanned${open})`);
   }
   return 0;
 }
 
 if (require.main === module) process.exitCode = main();
 
-module.exports = { REGISTRY_RELATIVE, collapse, main, validateRules };
+module.exports = { NEAR_COPY_KINDS, NEAR_COPY_WORDS, REGISTRY_RELATIVE, collapse, findNearCopies, main, validateRules };

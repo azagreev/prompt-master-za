@@ -349,7 +349,9 @@ Run [tests / build / linter] to verify each criterion. A failing sub-task gets
 Attempt 1 (initial execution), Attempt 2 (Retry 1), and Attempt 3 (Retry 2), then
 stop/escalate; never Retry 3. Show every result as evidence, not an assertion.
 That runnable check is the definition of done: do not add a separate verification
-pass on top of it, and do not put a subagent on reviewing this same work.
+pass on top of it, and do not put a subagent on reviewing this same work. At a
+consequence boundary — an irreversible, externally visible, or security-relevant
+change — one independent correctness-only reviewer stays required.
 
 ## Stop Conditions
 Stop and ask before:
@@ -558,7 +560,8 @@ Nit cap: report at most [5] nits; state the rest as "plus N similar items".
 Skip: [generated files, lockfiles, vendored deps, anything CI already enforces].
 Evidence bar: behavior claims need a file:line citation from the source, not
 an inference from naming.
-Convergence: on re-review, report new Important findings only — no new nits.
+Convergence: on re-review, report what is still unresolved plus any new
+Important regression; no new nits.
 Summary shape: open with a one-line tally ("N factual, M style"); lead with
 "no factual issues" when true.
 ```

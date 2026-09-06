@@ -144,8 +144,12 @@ Reviewer contract:
   command output, or reproducible scenario.
 - Output: severity, finding, evidence, required fix, and whether it blocks
   commit.
-- Convergence: on re-review, report only remaining Important blockers unless
-  asked for a full pass.
+- Convergence: <!-- rule:R-022 -->On re-review, report every remaining Important finding and any new Important regression, and no new nits; a full pass happens only when explicitly requested.<!-- /rule -->
+
+A routine reviewer pass is not added on top of a self-verifying runnable check;
+an independent correctness-only reviewer stays required at a consequence boundary
+— an irreversible, externally visible, or security-relevant change, or any R6
+work.
 
 Reviewer is required for:
 - R6 work.

@@ -5,6 +5,143 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.52.0] - 2026-09-06
+
+Wave D of the 2026-09-06 review plan. Three of that review's seven root causes:
+**RC-2** — decisions had no single owner, so the registry policed the twenty
+sentences someone had registered while the rest were restated in three to five
+files and drifted; **RC-3** — the decision table was built without an oracle,
+checked for shape and uniqueness but never for meaning, over 3,000 random inputs
+out of 114,688; **RC-4** — the multi-host context-file mode was written from one
+host's knowledge, with no host dimension and no contract on it. Wave C
+(v1.51.0) owns RC-1, RC-5, RC-6 and RC-7.
+
+Tests were written first and were red on `2f93fc5`:
+
+- `scripts/test-contracts.js` — **4 of 15** source contract tests failed:
+  the precedence bullet stated an absolute `only the top tier … survives` that
+  its own next rule contradicts (T-07); the reviewer ban in Template M and
+  PM-061 was unconditional while `agentic.md` and `coding-agents.md` carried the
+  boundary (T-08); the re-review convergence sentence said `new Important
+  findings only` in `templates.md`, `remaining` in `agentic.md` and `unresolved`
+  in PM-055 (T-10); `modes/context-files.md` had no per-host sections at all,
+  so `AGENTS.md` and `CURSOR.md` were promised by the description and described
+  nowhere (T-11, G-05).
+- `scripts/test-decision-table.js` — the exhaustive sweep found
+  **INV-R56-NO-VARIANTS violated on 11,264 inputs across 128 rows** and
+  **INV-VARIANTS-REQUESTED on 5,120 inputs across 32 rows**; **124 of 124**
+  `scenario_rows` entries carried no `expected_output`, so every scenario was
+  checked against a row id that exists rather than against a value (T-12, T-13).
+
+### Added
+
+- **Three rules, registry 20 → 23** (`references/rules/index.json`,
+  `validate-rules` 23/23):
+  - `R-021` reviewer at a consequence boundary — owner `references/agentic.md`;
+    `references/profiles/coding-agents.md` carries a marked transclusion, and
+    `references/templates.md` (Template M) and PM-061 carry the boundary as
+    their own conditional clause rather than a second absolute.
+  - `R-022` re-review convergence — owner
+    `references/patterns/evaluation-review.md` (PM-055);
+    `references/agentic.md` carries a marked transclusion and
+    `references/templates.md:563` states the same thing in the reviewer's own
+    voice.
+  - `R-023` hard incompatibility outranks a user instruction — owner
+    `SKILL.md`; the precedence bullet on `SKILL.md:16` now points at it instead
+    of stating an absolute it does not mean.
+- **`### Claude Code`, `### Codex` and `### Cursor` in
+  `references/modes/context-files.md`** — one section per host promised by the
+  skill description, each written from that vendor's own page read on
+  2026-09-06 and not from another host's behaviour. Codex: the
+  `AGENTS.override.md` → `AGENTS.md` → `project_doc_fallback_filenames` chain,
+  root-to-cwd traversal with the nearer file last, and the 32 KiB
+  `project_doc_max_bytes` budget. Claude Code: the four scopes, root-down
+  concatenation, `CLAUDE.local.md` appended per directory, `@path` imports to a
+  depth of four, `.claude/rules/`. Cursor: `.cursor/rules` and what the page
+  actually confirms. What a page does not state is recorded as NOT_DOCUMENTED
+  in `docs/sources.md` and left `[unverified]` in the skill instead of guessed.
+- **`tests/contract/decision-invariants.js`** — six invariants, each quoting the
+  core sentence it encodes (13 citations into `SKILL.md` and
+  `references/agentic.md`). The table now has an oracle: R5/R6 suppresses
+  variants and carries exactly one suppression token; the PM-056 taste branch
+  emits exactly 3; a requested N is honoured; a hard incompatibility always
+  produces a note.
+- **`scripts/w1-harness/v152-prove-decision-tests-bite.js`**, in the gate
+  (`test-safe` 28 → 29.
+  Fifteen reverse mutations against a temp copy of the tree — the repository is
+  never written to — each of which must make its named test fail with its own
+  tag. An unmatched anchor is a failure, never a skip.
+- **`tests/traceability/review-2026-09-06.wave-d.json`** — finding → root cause
+  → test → mutation for T-07…T-13, G-03, G-04 and G-05. Kept separate from
+  wave C's matrix so the two waves merge without a conflict; the final
+  integrator folds it in.
+- **G-03 in `scripts/validate-rules.js`** — unregistered near-copies. The
+  registry could only police text somebody had thought to register; a decision
+  restated in a second file in slightly different words was invisible to it,
+  which is precisely how R-021 and R-022 each drifted across three files. Every
+  sentence carrying a modal (never / always / must / do not / only) that shares
+  twelve consecutive words with another runtime markdown file must now be a
+  registered rule, a declared transclusion, or an entry in
+  `known_shared_phrases` with a `kind` and a `reason`. An exemption that matches
+  nothing is an error, so the allowlist cannot go stale quietly.
+- **`question_budget.quote` guard** in `scripts/test-decision-table.js` — the
+  table's one citation outside the invariants. The quote must be a verbatim
+  substring of the file `question_budget.source` names and must state the
+  `default_ceiling` it claims to evidence; before this it was prose nobody had
+  compared with the file, and it did not match.
+
+### Changed
+
+- **The decision table is regenerated from the invariants: 546 → 706 rows**
+  (`tests/contract/decision-table.json`, by
+  `scripts/tools/apply-decision-invariants.js` — a script in the repository, so
+  the change is reproducible rather than 128 hand edits). **96 rows were fixed
+  in place** (R5/R6 rows that emitted variants now emit none and carry the one
+  suppression token) and **160 rows were added**: 128 splitting a match that
+  spanned both a suppressed and an unsuppressed risk tier, and 32 splitting a
+  match that spanned several requested variant counts. `expected_output` was
+  filled for **127 scenarios**.
+- **Totality is proven, not asserted.** `scripts/test-decision-table.js` now
+  enumerates all **114,688** inputs of the declared domain product instead of
+  drawing `SAMPLE_COUNT` random ones; the whole sweep takes about 30 ms.
+- **`SKILL.md:16`** drops the word `only` and points at the hard-incompatibility
+  rule after the `>` chain; **Template M** gains one sentence naming the
+  consequence boundary at which an independent reviewer stays required;
+  **PM-061** gains the matching carve-out in its Do-not-apply clause;
+  **`templates.md:563`** states convergence in terms of what is still
+  unresolved. Core body **23,850 → 23,869 bytes** against the 24,000-byte
+  budget.
+- **Golden**: scenarios **124 → 127**, offline fixtures **250 → 259** —
+  reviewer-required-at-boundary, self-verifying-no-routine-reviewer,
+  re-review-old-blocker-remains and the two context-file mechanics scenarios,
+  each with an opposite fixture.
+
+### Notes
+
+- **CHANGELOG 1.47.0 claimed the decision table was total over all 114,688
+  input combinations. The claim was true and unproven**: the checker drew 3,000
+  random inputs and checked shape, single-winner and reachability, never
+  meaning. The 1.47.0 entry is left as written; this is the correction. The
+  128 rows that emitted variants at R5/R6 sat under a green gate for five
+  releases, which is the same failure this repository recorded in v1.42–v1.45 —
+  the suite was green because nothing guarded it.
+- **G-03's first run found seven shared phrases.** Two are boilerplate and are
+  allowlisted with reasons: the per-bundle load condition and the registry-
+  boundary pointer, repeated in every profile bundle by design. **Five are real
+  decision restatements with no owner**, listed in `known_shared_phrases` as
+  `open_decision_restatement` — they print as a `WARN` on every
+  `validate-rules` run until a rule is registered for each, and they are owed to
+  the owner, not closed here: the source hierarchy (`quality-gate.md` +
+  `profiles/research-browser.md`), the autonomous-continuation boundary
+  (`templates.md` + `profiles/coding-agents.md`, paraphrased a third time in
+  `SKILL.md`), the trust-boundary untrusted-data list (`SKILL.md` + Template L,
+  where `SKILL.md` itself says `agentic.md` owns it), the self-critique verdict
+  and the out-of-scope-observation rule (both `SKILL.md` + `quality-gate.md`).
+- **The live `run-golden.js` was not run for this release** (AGENTS.md forbids
+  it in this environment). The three new golden scenarios and their opposite
+  fixtures are armed but only their offline half has executed; run them first on
+  any regression report.
+
 ## [1.51.0] - 2026-09-06
 
 Wave C of the 2026-09-06 review plan (`docs/PLAN_review-fixes_2026-09-06.md`).
@@ -2106,6 +2243,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.52.0]: https://github.com/azagreev/prompt-master-za/compare/v1.51.0...v1.52.0
 [1.51.0]: https://github.com/azagreev/prompt-master-za/compare/v1.50.0...v1.51.0
 [1.50.0]: https://github.com/azagreev/prompt-master-za/compare/v1.49.0...v1.50.0
 [1.49.0]: https://github.com/azagreev/prompt-master-za/compare/v1.48.0...v1.49.0
