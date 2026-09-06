@@ -479,7 +479,7 @@ const cases = [
     requireMatch(chatgpt, /Resolve Chat versus Work before model selection/i, 'ChatGPT profile must split Chat and Work');
     requireMatch(chatgpt, /at least two independent bounded workstreams/i, 'ChatGPT Work needs a decomposition gate');
     requireMatch(chatgpt, /hard but sequential[\s\S]{0,120}single-agent mode/i, 'ChatGPT Work must fall back to deeper single-agent mode');
-    assert(!/(?:reasoning\.(?:effort|mode|context)|text\.verbosity|allowed_callers|programmatic_tool_calling|previous_response_id|responses_multi_agent|multi_agent\.|\/v1\/responses|multi_agent_call|agent_message)/i.test(chatgpt), 'ChatGPT profile leaks API-only controls');
+    assert(!/(?:reasoning\.(?:effort|mode|context)|text\.verbosity|allowed_callers|programmatic_tool_calling|previous_response_id|responses_multi_agent|multi_agent\.enabled|multi_agent\.|max_concurrent_subagents|spawn_agent|\/v1\/responses|multi_agent_call|agent_message)/i.test(chatgpt), 'ChatGPT profile leaks API-only controls');
     requireMatch(api, /request controls in API setup/i, 'API profile must keep request controls outside prompt');
     requireMatch(multi, /at least two independent bounded workstreams/i, 'Responses Multi-agent needs a decomposition gate');
     requireMatch(multi, /share its selected model and tools/i, 'Responses Multi-agent must not promise heterogeneous workers');
@@ -492,6 +492,27 @@ const cases = [
     requireMatch(sources.profileIndex, /ChatGPT Chat \/ Work[\s\S]{0,240}route: `chatgpt`/i, 'profile index missing ChatGPT route');
     requireMatch(sources.profileIndex, /OpenAI API[\s\S]{0,240}route: `openai-api`/i, 'profile index missing OpenAI API route');
     requireMatch(sources.profileIndex, /\| \*\*Codex\*\*[\s\S]{0,240}coding-agents[\s\S]{0,120}route: `codex`/i, 'profile index missing Codex route');
+  },
+
+  function executionModeAndMultiAgentTemplateContract() {
+    // The registered sentences (R-016, R-017, R-020) are wrapped across source
+    // lines in their owner files. A line wrap is not a difference, so compare
+    // whitespace-collapsed, exactly as scripts/validate-rules.js does.
+    const collapse = (value) => value.replace(/\s+/g, ' ');
+    const countOf = (haystack, needle) => haystack.split(needle).length - 1;
+    const templateP = markdownSection(sources.templates, 'Template P — Multi-Agent Developer Message');
+    const executionMode = markdownSection(sources.agentic, 'Execution Mode');
+    const hostedText = collapse(profileBundles['hosted-text.md']);
+    const chatgpt = markdownSection(profileBundles['hosted-text.md'], 'ChatGPT Chat and Work');
+    assert(templateP.includes('Execution mode: multi-agent root'), 'Template P must open on the multi-agent root mode line');
+    assert(collapse(templateP).includes('Every scope must include an ending condition, beyond which the assistant ceases actions until a new scope is confirmed.'), 'Template P must carry the R-017 ending-condition sentence verbatim');
+    for (const value of ['`chat`', '`single-agent`', '`multi-agent root`']) {
+      assert(executionMode.includes(value), `Execution Mode section is missing the ${value} value`);
+    }
+    assert(collapse(executionMode).includes('Resolve the execution mode after the surface and before the template: `chat` when the prompt is delivered to a human-facing conversation with no tools, files, or delegation; `single-agent` when one loop uses tools or edits state; `multi-agent root` only when at least two independent bounded workstreams exist. The mode never consumes a question slot: derive it from the resolved surface and the requested work, and with `no questions` state `Assumed execution mode: [mode]` and list the unresolved fork.'), 'agentic.md must carry the R-016 resolution rule verbatim');
+    assert(countOf(hostedText, 'When the record forbids forced tool use, state in the prompt when the tool applies (for example, "Use the `get_weather` tool to answer") instead of relying on a request-side control.') === 1, 'hosted-text.md must state the R-020 tool-applicability rule exactly once');
+    assert(!chatgpt.includes('Execution mode:'), 'the mode line belongs to Template P, not to the ChatGPT profile section');
+    assert(!/gpt-6-astra|claude-fable-5-1|claude-mythos-5-1/i.test(`${sources.skill}\n${sources.profiles}\n${sources.templates}\n${sources.agentic}`), 'model IDs must remain registry-owned');
   },
 
   function hookContextContract() {
