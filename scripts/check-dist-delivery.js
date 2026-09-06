@@ -11,15 +11,21 @@
 // existed, and asked whether the zip and its sidecar came in pairs — never
 // whether the current version was among them.
 //
-// The check that was missing is delivery, not correctness. It is deliberately
-// scoped so it can only speak when it has something to say:
+// The check that was missing is delivery, not correctness. It is scoped so it
+// can only speak when it has something to say, and the two halves are scoped
+// differently on purpose (plan §6, Q4):
 //
-//   - silent in CI, where dist/ is legitimately absent;
-//   - silent until the version is tagged, so it never nags mid-development;
-//   - a WARNING when the artefact is missing — the release happened, the copy
-//     did not, and that is a chore rather than a broken tree;
-//   - an ERROR when the artefact is present but its bytes disagree with its
-//     own sidecar, because a wrong artefact is worse than an absent one.
+//   - CORRECTNESS runs whenever a ZIP and its sidecar are both present — in CI,
+//     in a linked worktree, tagged or not. A pair that disagrees with itself is
+//     wrong wherever it is found, and skipping the comparison under
+//     GITHUB_ACTIONS left that whole code path unexercised by CI.
+//   - DELIVERY (is the artefact here at all?) stays silent in CI, where dist/ is
+//     legitimately absent, and until the version is tagged, so it never nags
+//     mid-development. It is a WARNING: the release happened, the copy did not,
+//     and that is a chore rather than a broken tree.
+//
+// An ERROR is reserved for an artefact that is present but disagrees with its
+// own sidecar, because a wrong artefact is worse than an absent one.
 //
 // Kept out of lint.js proper so it can be exercised directly against fixture
 // directories in milliseconds. A guard that is expensive to test is a guard
@@ -28,20 +34,25 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { resolveTag } = require('./lib/release-state');
 
 function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
 /**
- * @param {{root: string, version: string, hasReleaseTag: boolean, inCI: boolean}} opts
+ * @param {{root: string, version: string, hasReleaseTag?: boolean, inCI?: boolean}} opts
+ *   `hasReleaseTag` is answered by git when the caller does not supply it; the
+ *   answer never comes from files under the repository's internal directory.
  * @returns {{errors: string[], warnings: string[]}}
  */
 function checkDistDelivery({ root, version, hasReleaseTag, inCI }) {
   const errors = [];
   const warnings = [];
   if (!version) return { errors, warnings };
-  if (inCI) return { errors, warnings };
+  const tagged = hasReleaseTag === undefined
+    ? Boolean(resolveTag(root, `v${version}`))
+    : Boolean(hasReleaseTag);
 
   const distDir = path.join(root, 'dist');
   const zipName = `prompt-master-${version}.zip`;
@@ -51,33 +62,28 @@ function checkDistDelivery({ root, version, hasReleaseTag, inCI }) {
   const zipHere = fs.existsSync(zipPath);
   const shaHere = fs.existsSync(shaPath);
 
-  if (!hasReleaseTag) {
-    // Before the tag there is nothing to have delivered. Say nothing.
-    return { errors, warnings };
+  // 1. Correctness — unconditional whenever there is something to compare.
+  if (zipHere && shaHere) {
+    const actual = sha256(zipPath);
+    const recorded = (fs.readFileSync(shaPath, 'utf8').trim().split(/\s+/)[0] || '').toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(recorded)) {
+      errors.push(`dist/${shaName} does not contain a sha256 digest`);
+    } else if (actual !== recorded) {
+      errors.push(
+        `dist/${zipName} does not match its sidecar: file is ${actual}, ${shaName} records ${recorded}. ` +
+        'One of them is from a different build',
+      );
+    }
+  } else if (zipHere) {
+    errors.push(`dist/${zipName} has no ${shaName} sidecar; an artefact nobody can verify is not a delivered artefact`);
   }
 
-  if (!zipHere) {
+  // 2. Delivery — only once the release exists, and never in CI.
+  if (!zipHere && tagged && !inCI) {
     warnings.push(
       `v${version} is tagged but dist/${zipName} is missing from this working copy; ` +
       'the release artefact was built elsewhere and never delivered here ' +
       '(pwsh scripts/package-skill.ps1, or copy the published asset into dist/)',
-    );
-    return { errors, warnings };
-  }
-
-  if (!shaHere) {
-    errors.push(`dist/${zipName} has no ${shaName} sidecar; an artefact nobody can verify is not a delivered artefact`);
-    return { errors, warnings };
-  }
-
-  const actual = sha256(zipPath);
-  const recorded = (fs.readFileSync(shaPath, 'utf8').trim().split(/\s+/)[0] || '').toLowerCase();
-  if (!/^[0-9a-f]{64}$/.test(recorded)) {
-    errors.push(`dist/${shaName} does not contain a sha256 digest`);
-  } else if (actual !== recorded) {
-    errors.push(
-      `dist/${zipName} does not match its sidecar: file is ${actual}, ${shaName} records ${recorded}. ` +
-      'One of them is from a different build',
     );
   }
 

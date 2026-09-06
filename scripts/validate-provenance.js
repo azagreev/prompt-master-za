@@ -1,12 +1,20 @@
 #!/usr/bin/env node
-// Dependency-free validator for tracked historical release provenance.
-// Network access is never used. An already downloaded ZIP may be supplied.
+// Dependency-free validator for release provenance. Network access is never
+// used. An already downloaded ZIP may be supplied.
+//
+// Two modes, one question — do the published bytes come from the tag?
+//   * the historical record for v1.29.0 (the default), pinned field by field;
+//   * `--tag vX.Y.Z --asset <zip>`: every entry of the archive must be the blob
+//     the tag's own tree carries at <runtime manifest root>/<entry>. This is the
+//     generalisation of the hardcoded record: the same comparison, for whatever
+//     release is being packaged (plan §3.1, RC-1).
 
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { spawnSync } = require('child_process');
+const releaseState = require('./lib/release-state');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const DEFAULT_RECORD = path.join(REPO_ROOT, 'docs/provenance/v1.29.0-release-asset.json');
@@ -17,7 +25,9 @@ const MAX_ARCHIVE_BYTES = 128 * 1024 * 1024;
 const MAX_ZIP_ENTRIES = 256;
 const MAX_ENTRY_BYTES = 16 * 1024 * 1024;
 const MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
-const SAFE_GIT_ENV = 'PROMPT_MASTER_SAFE_GIT';
+const SAFE_GIT_ENV = releaseState.SAFE_GIT_ENV;
+const DEFAULT_RUNTIME_MANIFEST = path.join(REPO_ROOT, 'plugins/prompt-master/runtime-manifest.json');
+const RELEASE_TAG_RX = /^v\d+\.\d+\.\d+$/;
 const CANONICAL_REPOSITORY = 'azagreev/prompt-master-za';
 const CANONICAL_RELEASE = 'v1.29.0';
 const CANONICAL_PUBLISHED_AT = '2026-07-08T22:10:12Z';
@@ -120,19 +130,10 @@ function strictIsoTimestamp(value, label) {
   return parsed;
 }
 
+// One resolution for the whole release toolchain; scripts/lib/release-state.js
+// owns it, this is the historical name callers already use.
 function resolveGitCommand(env = process.env) {
-  const configured = env[SAFE_GIT_ENV];
-  if (configured === undefined) return 'git';
-  assert(typeof configured === 'string' && configured.length > 0, `${SAFE_GIT_ENV} must not be empty`);
-  assert(path.isAbsolute(configured), `${SAFE_GIT_ENV} must be an absolute path`);
-  let stat;
-  try {
-    stat = fs.statSync(configured);
-  } catch (error) {
-    throw new Error(`${SAFE_GIT_ENV} must point to an existing file: ${error.message}`);
-  }
-  assert(stat.isFile(), `${SAFE_GIT_ENV} must point to a regular file`);
-  return configured;
+  return releaseState.gitExecutable(env);
 }
 
 function git(args, options = {}) {
@@ -337,13 +338,81 @@ function verifyAsset(record, assetPath) {
   }
 }
 
+// Git's object name for a blob, so archive entries can be compared with a tree
+// listing directly instead of one `git show` per file.
+function blobOid(bytes) {
+  const header = Buffer.from(`blob ${bytes.length} `, 'utf8');
+  return crypto.createHash('sha1').update(Buffer.concat([header, bytes])).digest('hex');
+}
+
+/**
+ * The generalised content check: every entry of `assetPath` must be byte for
+ * byte the blob that `tag` carries at `<manifest.root>/<entry>`, and the entry
+ * inventory must be exactly the tracked runtime manifest.
+ *
+ * Offline: one `git rev-parse` and one `git ls-tree`, no network, no `gh`.
+ */
+function verifyAssetAgainstTag(options = {}) {
+  const repoRoot = options.repoRoot || REPO_ROOT;
+  const tag = options.tag;
+  assert(typeof tag === 'string' && RELEASE_TAG_RX.test(tag), 'tag must be named vX.Y.Z');
+  assert(options.assetPath, 'an archive path is required');
+
+  const commit = releaseState.resolveTag(repoRoot, tag);
+  assert(commit, `${tag} does not exist; there is nothing to compare the archive against`);
+
+  const manifestPath = options.manifestPath || DEFAULT_RUNTIME_MANIFEST;
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert(typeof manifest.root === 'string' && manifest.root, 'runtime manifest has no root');
+  assert(Array.isArray(manifest.files) && manifest.files.length > 0, 'runtime manifest lists no files');
+
+  const stat = fs.statSync(options.assetPath);
+  assert(stat.isFile(), 'asset path must point to a file');
+  const entries = parseZipEntries(fs.readFileSync(options.assetPath));
+
+  const actual = [...entries.keys()].sort();
+  const expected = [...manifest.files].sort();
+  const extra = actual.filter((name) => !expected.includes(name));
+  const missing = expected.filter((name) => !actual.includes(name));
+  assert(
+    extra.length === 0 && missing.length === 0,
+    `archive inventory differs from the runtime manifest: ${[
+      ...extra.map((name) => `+${name}`), ...missing.map((name) => `-${name}`),
+    ].join(', ')}`,
+  );
+
+  const tree = releaseState.tagTree(repoRoot, tag);
+  const mismatched = [];
+  for (const name of expected) {
+    const tagPath = `${manifest.root}/${name}`;
+    const oid = tree.get(tagPath);
+    if (!oid) { mismatched.push(`${name} (${tag} carries no ${tagPath})`); continue; }
+    if (blobOid(entries.get(name)) !== oid) mismatched.push(`${name} (bytes differ from ${tag})`);
+  }
+  assert(
+    mismatched.length === 0,
+    `the archive does not carry the bytes of ${tag}: ${mismatched.join(', ')}`,
+  );
+
+  return { tag, commit, entryCount: expected.length };
+}
+
 function parseArgs(argv) {
-  const options = { recordPath: DEFAULT_RECORD, assetPath: null, verifyGit: true };
+  const options = {
+    recordPath: DEFAULT_RECORD, assetPath: null, verifyGit: true,
+    tag: null, manifestPath: null, repoRoot: REPO_ROOT,
+  };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === '--record' || arg === '--asset') {
       assert(argv[index + 1], `${arg} requires a path`);
       options[arg === '--record' ? 'recordPath' : 'assetPath'] = path.resolve(argv[++index]);
+    } else if (arg === '--manifest' || arg === '--repo-root') {
+      assert(argv[index + 1], `${arg} requires a path`);
+      options[arg === '--manifest' ? 'manifestPath' : 'repoRoot'] = path.resolve(argv[++index]);
+    } else if (arg === '--tag') {
+      assert(argv[index + 1], '--tag requires a tag name');
+      options.tag = argv[++index];
     } else if (arg === '--no-git') options.verifyGit = false;
     else throw new Error(`unknown argument: ${arg}`);
   }
@@ -353,6 +422,11 @@ function parseArgs(argv) {
 function main(argv = process.argv.slice(2)) {
   try {
     const options = parseArgs(argv);
+    if (options.tag) {
+      const result = verifyAssetAgainstTag(options);
+      console.log(`OK provenance: ${result.tag} commit=${result.commit} entries=${result.entryCount} asset=matches-tag-tree`);
+      return 0;
+    }
     const record = JSON.parse(fs.readFileSync(options.recordPath, 'utf8'));
     validateRecord(record, options);
     console.log(`OK provenance: ${record.release} entries=${record.content_verification.entry_count} asset=${options.assetPath ? 'verified' : 'not-supplied'}`);
@@ -382,7 +456,9 @@ module.exports = {
   parseZipEntries,
   resolveGitCommand,
   sha256,
+  blobOid,
   validateRecord,
   verifyAsset,
+  verifyAssetAgainstTag,
   verifyGit,
 };

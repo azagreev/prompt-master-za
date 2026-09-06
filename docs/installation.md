@@ -64,7 +64,7 @@ Each release also carries a `prompt-master-<version>.zip.sha256` checksum next t
 sha256sum -c prompt-master-<version>.zip.sha256
 ```
 
-This upload path is also a way around marketplace caching: the ZIP is built directly from the tagged runtime tree, so it never depends on a stale marketplace clone.
+This upload path is also a way around marketplace caching: the ZIP is built directly from the tagged runtime tree — `package-skill.ps1 -Upload` refuses to publish unless HEAD is the commit the tag names and every archive entry is the blob that tag's tree carries — so it never depends on a stale marketplace clone.
 
 ---
 

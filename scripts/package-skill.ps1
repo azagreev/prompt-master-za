@@ -18,6 +18,13 @@
     После сборки приложить артефакт к GitHub-релизу vX.Y.Z через `gh release upload`
     (релиз с этим тегом должен уже существовать).
 
+    -Upload требует, чтобы публикуемые байты были байтами тега:
+      * тег vX.Y.Z существует и HEAD — ровно его коммит;
+      * каждая запись ZIP совпадает с блобом дерева тега
+        (scripts/validate-provenance.js --tag vX.Y.Z --asset <zip>).
+    До v1.51.0 проверялось только «рабочее дерево чистое», и коммит после тега
+    молча уезжал в релизный ассет (F02).
+
 .PARAMETER DryRun
     Показать, что будет сделано, без записи.
 
@@ -42,6 +49,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $repoRoot   = Split-Path -Parent $PSScriptRoot
+$releaseStateJs = Join-Path $PSScriptRoot 'lib/release-state.js'
+$provenanceJs   = Join-Path $PSScriptRoot 'validate-provenance.js'
 $pluginJson = Join-Path $repoRoot 'plugins/prompt-master/.claude-plugin/plugin.json'
 $runtimeManifest = Join-Path $repoRoot 'plugins/prompt-master/runtime-manifest.json'
 $skillDir   = Join-Path $repoRoot 'plugins/prompt-master/skills/prompt-master'
@@ -49,6 +58,8 @@ $distDir    = Join-Path $repoRoot 'dist'
 
 function Fail($m) { Write-Host "ERROR: $m" -ForegroundColor Red; exit 1 }
 
+if (-not (Test-Path -LiteralPath $releaseStateJs)) { Fail "Не найден файл $releaseStateJs — список release-inputs не имеет владельца" }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail "Нужен node в PATH: список release-inputs читается из scripts/lib/release-state.js" }
 if (-not (Test-Path $pluginJson)) { Fail "Не найден plugin.json: $pluginJson" }
 if (-not (Test-Path (Join-Path $skillDir 'SKILL.md'))) { Fail "Не найден SKILL.md в $skillDir" }
 if (-not (Test-Path $runtimeManifest -PathType Leaf)) { Fail "Не найден runtime manifest: $runtimeManifest" }
@@ -109,14 +120,41 @@ if ($layoutDiff.Count -gt 0) {
     Fail "Runtime-файлы не совпадают с tracked manifest: $details"
 }
 
+# Release inputs = упакованные байты И все копии версии. Раньше проверялось
+# только дерево навыка, и незакоммиченный bump уезжал в релиз незамеченным.
+$versionFilesRaw = & node $releaseStateJs --list --root $repoRoot 2>&1
+if ($LASTEXITCODE -ne 0) { Fail "release-state.js --list завершился с ошибкой: $(($versionFilesRaw | Out-String).Trim())" }
+$versionFiles  = ($versionFilesRaw | Out-String) | ConvertFrom-Json
 $skillPathspec = 'plugins/prompt-master/skills/prompt-master'
 $manifestPathspec = 'plugins/prompt-master/runtime-manifest.json'
-$dirtyLines = @(& git -C $repoRoot status --porcelain=v1 --untracked-files=all -- $skillPathspec $manifestPathspec)
+$releasePathspecs = @($skillPathspec, $manifestPathspec) + @($versionFiles | ForEach-Object { $_.path })
+$dirtyLines = @(& git -C $repoRoot status --porcelain=v1 --untracked-files=all -- $releasePathspecs)
 if ($LASTEXITCODE -ne 0) { Fail "Не удалось проверить git status для runtime-файлов" }
 $dirtyLines = @($dirtyLines | Where-Object { $_ })
 if ($Upload -and $AllowDirty) { Fail "-Upload несовместим с -AllowDirty" }
 if ($dirtyLines.Count -gt 0 -and -not $AllowDirty) {
     Fail "Runtime-дерево содержит незакоммиченные изменения. Проверь и зафиксируй их либо используй -AllowDirty только для локальной проверки: $($dirtyLines -join '; ')"
+}
+
+# Публиковать можно только байты тега, поэтому HEAD должен БЫТЬ его коммитом.
+# Проверяем до сборки: незачем собирать архив, который нельзя приложить.
+if ($Upload -and -not $DryRun) {
+    $tagShaRaw = & node $releaseStateJs --tag-sha $tag --root $repoRoot 2>&1
+    $tagShaExit = $LASTEXITCODE
+    $tagSha = ($tagShaRaw | Out-String).Trim()
+    if ($tagShaExit -eq 3 -or -not $tagSha) {
+        Fail "Тег $tag не существует — сначала ./scripts/release-tag.ps1 на релизном коммите"
+    }
+    if ($tagShaExit -ne 0) { Fail "Не удалось разрешить тег $tag`: $tagSha" }
+
+    $headShaRaw = & node $releaseStateJs --head-sha --root $repoRoot 2>&1
+    if ($LASTEXITCODE -ne 0) { Fail "Не удалось разрешить HEAD: $(($headShaRaw | Out-String).Trim())" }
+    $headSha = ($headShaRaw | Out-String).Trim()
+
+    if ($headSha -ne $tagSha) {
+        Fail "HEAD is not the commit tagged $tag (HEAD=$headSha, $tag=$tagSha). Релизный ассет собирается только на коммите тега"
+    }
+    Write-Host "  ok HEAD = $tag ($tagSha)" -ForegroundColor Green
 }
 
 Write-Host "Package: prompt-master $version -> dist/$zipName" -ForegroundColor Cyan
@@ -208,6 +246,15 @@ Write-Host "  sha256 $sha256" -ForegroundColor Green
 
 # --- Опциональная заливка в релиз ---
 if ($Upload) {
+    # Обобщённая проверка провенанса: каждая запись ZIP — блоб дерева тега.
+    # Тот же алгоритм, что зафиксировал исторический ассет v1.29.0, только
+    # тег теперь параметр, а не константа.
+    $parity = & node $provenanceJs --tag $tag --asset $zipPath --repo-root $repoRoot 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Fail "ZIP не совпадает с деревом тега $tag`: $(($parity | Out-String).Trim())"
+    }
+    Write-Host "  $(($parity | Out-String).Trim())" -ForegroundColor Green
+
     & gh release view $tag *> $null
     if ($LASTEXITCODE -ne 0) { Fail "Релиз $tag не найден — сначала создай его (gh release create $tag)" }
     & gh release upload $tag $zipPath $shaPath --clobber
