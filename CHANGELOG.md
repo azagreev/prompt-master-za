@@ -72,6 +72,23 @@ does not depend on this one.
 - **Claude Mythos 5.1 is absent from Anthropic's overview and deprecation
   tables.** The record carries `sunset_on: null`; add a real date the day a row
   for it appears.
+- **Two gate scripts were pinned to a past release and broke on this one.**
+  `scripts/w1-harness/t0-static-gate.js` read its ground truth from
+  `docs/release-evidence/v1.38.0/orchestration/g0b-smoke.json` by literal path,
+  so re-binding the Codex agents made T0 report nine mismatches while
+  `validate-codex-agents` and `test-codex-agents` had already moved to the
+  v1.49.0 envelope; it now picks the newest `orchestration/g0b-*.json`, the
+  rule `v142-binding-audit.js` adopted in v1.43.0 for the same reason. The
+  binding-audit artefact itself was regenerated as
+  `docs/release-evidence/v1.49.0/binding-audit.json` (73 aliases; the v1.45.0
+  artefact said 70). Historical evidence files are byte-identical.
+- **The whats-new source URL was corrected before merge**: the record cited
+  `about-claude/models/whats-new-fable-5-1`, which answers 404; the page lives
+  at `models/fable-5-1/whats-new-fable-5-1`. A citation that does not resolve
+  is not a citation — the integrator now curls every new source URL.
+- Gate: lint 0 errors; `test-safe --strict` 25/25; registry validator 0 errors
+  (130 records, 73 routes); T0 9/9; T2 and the v1.43 harness pass. Live
+  `run-golden.js` not run (authorization-gated).
 - **`scripts/w1-harness/*` has no anchors on any of these six records**
   (checked before this release) — nothing there needed re-anchoring.
 - **Gate is offline only.** `run-golden.js` was not run (authorization-gated
