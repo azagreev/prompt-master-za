@@ -934,3 +934,134 @@ Perplexity: `sonar/prompt-guide`, `sonar/filters`, `sonar/models/sonar-deep-rese
 xAI: `model-capabilities/text/multi-agent`. Stability: `platform.stability.ai/docs/api-reference`. Gamma: `developers.gamma.app/llms-full.txt` (authoritative), plus the presentations page.
 
 ⚠️ Four cited URLs now redirect and were canonicalised: Anthropic `managed-agents/multi-agent`, OpenAI `guides/prompt-guidance`, Moonshot `guide/use-kimi-k2-thinking-model`, and `kimi.com` → `kimi.ai`.
+
+## Реестр — сверка 2026-09-06 (v1.51.0, RC-5 / F07)
+
+Волна C открыла заново страницы, на которые уже ссылались записи, и заполнила
+ключи, которые эти страницы называют. Ниже — что добавлено с цитатой и что
+страница НЕ документирует (NOT_DOCUMENTED). Расхождения ключей внутри семьи,
+которые остались, перечислены в `FAMILY_CLAIM_EXCEPTIONS` в
+`scripts/test-registry.js` — каждое с причиной.
+
+### OpenAI — `developers.openai.com/api/docs/guides/latest-model`, раздел «Update API and model parameters»
+
+Дословно со страницы (перечитана 2026-09-06):
+
+- «**Unsupported parameters:** "Remove `temperature`, `top_p`, and
+  `top_logprobs`." For Chat Completions, also remove `logprobs`. For Responses,
+  remove `message.output_text.logprobs` from `include`.»
+- «**Tool calling:** Use the Responses API. GPT-6 Astra supports Chat
+  Completions, but tool calling requires Responses.»
+- «**Reasoning effort:** If you currently use `none` or `minimal`, start with
+  `low` and compare results. Otherwise, preserve your current effective
+  reasoning effort. Use `reasoning.effort` in Responses or `reasoning_effort`
+  in Chat Completions.»
+- «**Prompt caching:** When migrating from GPT-5.5 or earlier, "replace
+  `prompt_cache_retention` with `prompt_cache_options.ttl` set to `"30m"`".»
+- «**Changing reasoning effort:** If your application changes effort between
+  responses, use `configuration_update` items in standard, single-agent
+  requests. Keep request-level `reasoning.effort` unchanged to preserve the
+  prompt prefix for caching.»
+- «**Fast mode:** For EU data residency, use Standard processing. GPT-6 Astra
+  does not support `service_tier: "fast"` or `service_tier: "priority"` with EU
+  data residency. Fast mode for GPT-6 Astra does not include a latency SLA.»
+
+Отсюда `openai.gpt-6-astra.api` получил `claims.unsupported_parameters` и
+`claims.knobs`, обе с `supports` на этот гайд.
+
+**NOT_DOCUMENTED (2026-09-06): `default_reasoning_effort` для GPT-6 Astra.**
+Ни карточка модели `api/docs/models/gpt-6-astra`, ни гайд не называют значение
+по умолчанию: миграционный раздел говорит только «If you currently use `none`
+or `minimal`, start with `low` and compare results» и «Otherwise, preserve your
+current effective reasoning effort». Значение не выдумано; запись несёт
+`reasoning_effort_values`, а отсутствие дефолта закреплено исключением
+`FAMILY_CLAIM_EXCEPTIONS['openai.gpt-6-astra.api']`.
+
+Карточки `models/gpt-5.6-sol`, `.../gpt-5.6-terra`, `.../gpt-5.6-luna`,
+`.../gpt-5.5` (перечитаны 2026-09-06) дали `builtin_tools` и
+`pricing_snapshot` («Input $4 | 1M tokens», «$2», «$0.2», «$5» соответственно),
+а карточка GPT-5.5 — ещё контекст (1 050 000), max output (128 000), cutoff
+(«Dec 01, 2025»), модальности, эндпоинты и `structured_output`.
+**NOT_DOCUMENTED:** ни одна из четырёх карточек не называет неподдерживаемых
+параметров — удаления `temperature`/`top_p`/`top_logprobs` относятся к
+миграции на GPT-6 Astra, а не к GPT-5.6/5.5; карточка GPT-5.5 не называет и
+предпочтительного API.
+
+### Anthropic — `platform.claude.com/docs/en/models/overview`
+
+Таблица (перечитана 2026-09-06) заполнила пустую запись
+`anthropic.claude-haiku-4-5-20251001.api`: context window «200K tokens», max
+output «64K tokens», reliable knowledge cutoff «Feb 2025», цена «$1 / input
+MTok, $5 / output MTok», thinking «Extended», и строку «All current models
+support text and image input, text output» — она же дала `modalities`
+записи `anthropic.claude-fable-5-1.api`.
+**NOT_DOCUMENTED / неприменимо:** строка «Default effort» для Claude Haiku 4.5
+читается «Not supported» — у модели нет параметра effort, поэтому ни
+`default_reasoning_effort`, ни `effort_levels` не записаны.
+
+### Google — `ai.google.dev/gemini-api/docs/thinking` и `.../docs/image-generation`
+
+Таблица thinking-гайда (перечитана 2026-09-06) перечисляет уровни для каждой
+модели: «gemini-3.6-flash | On (medium) | minimal, low, medium, high»,
+«gemini-3.5-flash | On (medium) | minimal, low, medium, high»,
+«gemini-3.5-flash-lite | On (minimal) | minimal, low, medium, high» — отсюда
+`effort_levels` у трёх записей, которые его не несли.
+**NOT_DOCUMENTED:** ограничение «thinking level minimal returns an error»
+страница называет только для `gemini-3.7-flash`, поэтому
+`unsupported_parameters` у остальных трёх не появляется.
+
+Страница image-generation дала разрешения: «Gemini 3.1 Flash Image adds the
+smaller 512px (0.5K) resolution» (плюс 1K/2K/4K) и «Gemini 3.1 Flash Lite Image
+only supports 1K resolution»; для `gemini-3-pro-image` — 1K/2K/4K. Соотношения
+сторон для Flash Lite: «adds `1:1`, `3:2`, `2:3`, `3:4`, `4:3`, `4:5`, `5:4`,
+`9:16`, `16:9`, `21:9`».
+**NOT_DOCUMENTED:** для `gemini-3-pro-image` страница не перечисляет
+соотношения сторон; лимит референс-изображений она задаёт по категориям
+(«Up to 10 object, 4 character, 3 style» у Flash; «6 object, 5 character» у
+Pro), а не одним числом — поэтому единый `reference_image_limit` остаётся
+только у Flash Lite («Up to 14»).
+
+### Stability AI — `platform.stability.ai/docs/api-reference` (`/v2beta/stable-image/generate/sd3`)
+
+`style_preset` — параметр самого эндпоинта, а все четыре записи SD 3.5
+ссылаются на одну и ту же страницу этого эндпоинта; `style_preset_count: 17`
+был выписан только в запись `sd3-5-large`. Это пробел авторства, а не различие
+продуктов, поэтому значение распространено на `sd3-5-large-turbo`,
+`sd3-5-medium` и `sd3-5-flash` с той же ссылкой. ⚠️ Страница — JS-рендеренный
+API-reference: WebFetch 2026-09-06 вернул её без тела, поэтому `last_verified`
+этих записей не двигался.
+
+### xAI — `docs.x.ai/developers/models/grok-imagine-image-quality`
+
+**NOT_DOCUMENTED (перечитана 2026-09-06):** страница не называет ни базового
+URL, ни лимита референс-изображений — оба ключа есть только у
+`grok-imagine-image`.
+
+### Группировка family parity (v1.51.0, интегратор)
+
+Проверка `T-14` изначально сравнивала записи по `vendor|surface`. Такая группа
+складывает разные продукты — image-модель с video-моделью на
+`bytedance|modelark-api`, capability-запись с моделью, поколение GLM-5 с
+GLM-5.3, — и потребовала 245 исключений на 48 записях. Список такой длины
+перестаёт быть инвариантом и становится whitelist'ом, а этот класс дефекта
+репозиторий уже оплатил в v1.44.0.
+
+Группа теперь — семья: `vendor | surface | channel | familyStem(model_id)`, где
+`familyStem` берёт токены модели до первого токена с цифрой включительно плюс
+идущие следом чисто числовые токены (`gpt-5.6-sol` → `gpt-5.6`, `gpt-6-astra` →
+`gpt-6`, `sd3.5-large-turbo` → `sd3.5`, `seedream-5-0-lite` → `seedream-5-0`);
+модель без цифр даёт первый токен (`sonar-deep-research` → `sonar`). Записи
+capability (любой id из `capability_record_ids` маршрута) исключены: они
+описывают возможность хоста, а не модель.
+
+**Решение, зафиксированное явно:** смена версии заканчивает семью. `gpt-6` и
+`gpt-5.6` — не одна семья, `glm-5` и `glm-5.3` — тоже; `seedream-*` и
+`seedance-*` не были одной никогда. Вендор, переписывающий набор
+документированных параметров между поколениями, делает это намеренно, и
+исключения на этой границе не фиксируют ничего. Цена решения — семья с одной
+production-записью на поверхности не сравнивается ни с чем; для GPT-6 Astra это
+закрывает `T-15`, который пиннит ключи записи напрямую.
+
+После перегруппировки: 17 сравниваемых семей, 52 исключения на 19 записях —
+каждое с конкретной причиной (различие продуктов или NOT_DOCUMENTED с датой
+перечитывания страницы), все перенесены из списка C4 без переписывания.

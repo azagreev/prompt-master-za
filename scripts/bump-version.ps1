@@ -3,17 +3,23 @@
     Синхронно поднимает версию Prompt Master во всех источниках правды.
 
 .DESCRIPTION
-    Версия скилла живёт в нескольких файлах, которые легко рассинхронить:
+    Версия скилла живёт в нескольких файлах, которые легко рассинхронить.
+    Список этих файлов имеет ровно один дом — scripts/lib/release-state.js
+    (VERSION_FILES); скрипт читает его через `node scripts/lib/release-state.js
+    --list` и правит всё, что там перечислено:
       1. plugins/prompt-master/.claude-plugin/plugin.json  ("version")  — канон
       2. plugins/prompt-master/.codex-plugin/plugin.json   ("version")
-      3. CHANGELOG.md (секция ## [X.Y.Z])
+      3. .claude-plugin/marketplace.json (запись плагина prompt-master)
+      4. CHANGELOG.md (секция ## [X.Y.Z])
+
+    Копию №3 этот скрипт не знал до v1.51.0 — и она отставала пять релизов
+    подряд. Новая копия версии добавляется в VERSION_FILES, а не сюда.
 
     SKILL.md намеренно не содержит version: Codex разрешает в frontmatter
     навыка только поля name и description.
 
-    Скрипт читает текущую версию из plugin.json (канон), вычисляет новую,
-    правит все файлы текстово (форматирование сохраняется) и по флагу
-    создаёт криптографически подписанный git-тег vX.Y.Z.
+    Тегирование здесь больше не живёт: тег ставится на УЖЕ СМЁРЖЕННЫЙ коммит
+    отдельным шагом ./scripts/release-tag.ps1 (docs/REFRESH_CHECKLIST.md).
 
 .PARAMETER Version
     Явная целевая версия, напр. 1.9.0. Взаимоисключима с -Bump.
@@ -22,8 +28,9 @@
     Семантический шаг от текущей версии: major | minor | patch.
 
 .PARAMETER Tag
-    После правок создать GPG/SSH-подписанный git-тег vX.Y.Z на HEAD и проверить подпись.
-    Авто-чинит WSL-путь user.signingkey (/mnt/c/... -> C:/...) для Git-for-Windows.
+    Больше не поддерживается: тег ставит ./scripts/release-tag.ps1 на коммите,
+    в дереве которого версия уже равна X.Y.Z. Скрипт отказывается и ничего
+    не меняет.
 
 .PARAMETER NoChangelog
     Не вставлять заготовку секции в CHANGELOG.md.
@@ -33,11 +40,7 @@
 
 .EXAMPLE
     ./scripts/bump-version.ps1 -Bump minor
-    1.8.0 -> 1.9.0, правит Claude/Codex plugin.json и вставляет стаб в CHANGELOG.
-
-.EXAMPLE
-    ./scripts/bump-version.ps1 -Version 2.0.0 -Tag
-    Ставит 2.0.0 во всех файлах и создаёт подписанный тег v2.0.0.
+    1.8.0 -> 1.9.0, правит все VERSION_FILES и вставляет стаб в CHANGELOG.
 
 .EXAMPLE
     ./scripts/bump-version.ps1 -Bump patch -DryRun
@@ -59,35 +62,55 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# --- Пути (всё относительно корня репозитория = родитель папки scripts) ---
-$repoRoot     = Split-Path -Parent $PSScriptRoot
-$pluginJson   = Join-Path $repoRoot 'plugins/prompt-master/.claude-plugin/plugin.json'
-$codexPluginJson = Join-Path $repoRoot 'plugins/prompt-master/.codex-plugin/plugin.json'
-$changelogMd  = Join-Path $repoRoot 'CHANGELOG.md'
+$repoRoot       = Split-Path -Parent $PSScriptRoot
+$releaseStateJs = Join-Path $PSScriptRoot 'lib/release-state.js'
 
 function Fail($msg) { Write-Host "ERROR: $msg" -ForegroundColor Red; exit 1 }
 
-foreach ($f in @($pluginJson, $codexPluginJson)) {
-    if (-not (Test-Path $f)) { Fail "Не найден обязательный файл: $f" }
+# Тег ставится на коммит, а не на рабочее дерево. Пока это делал bump, тег
+# оказывался на HEAD до коммита правок версии, то есть на дереве со старой
+# версией (F01). Отказ идёт первым: ни один файл не трогается.
+if ($Tag) {
+    Fail "-Tag больше не поддерживается: tagging moved to scripts/release-tag.ps1. Порядок: bump -> commit -> merge -> ./scripts/release-tag.ps1"
 }
 
-# --- Текущая версия (канон = plugin.json) ---
-# -Encoding UTF8 обязателен: PS 5.1 без него читает UTF-8 (без BOM) как ANSI и
-# при записи обратно корёжит кириллицу в description.
-$pluginText = Get-Content -Raw -LiteralPath $pluginJson -Encoding UTF8
-if ($pluginText -notmatch '"version"\s*:\s*"(\d+)\.(\d+)\.(\d+)"') {
-    Fail "Не удалось прочитать version из plugin.json"
+if (-not (Test-Path -LiteralPath $releaseStateJs)) { Fail "Не найден файл $releaseStateJs — список файлов версии не имеет владельца" }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Fail "Нужен node в PATH: список файлов версии читается из scripts/lib/release-state.js" }
+
+function Invoke-ReleaseState {
+    param([string[]]$Arguments)
+    $output = & node $releaseStateJs @Arguments --root $repoRoot 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        Fail "release-state.js $($Arguments -join ' ') завершился с ошибкой: $(($output | Out-String).Trim())"
+    }
+    return (($output | Out-String).Trim())
 }
+
+$versionFiles   = Invoke-ReleaseState @('--list') | ConvertFrom-Json
+$versionPaths   = @($versionFiles | ForEach-Object { $_.path })
+$changelogEntry = $versionFiles | Where-Object { $_.kind -eq 'changelog-heading' } | Select-Object -First 1
+$changelogMd    = if ($changelogEntry) { Join-Path $repoRoot $changelogEntry.path } else { $null }
+
+# --- Текущая версия (канон = первый файл в VERSION_FILES) ---
+$currentMap    = Invoke-ReleaseState @('--read') | ConvertFrom-Json
+$canonicalPath = $versionPaths[0]
+$current       = $currentMap.$canonicalPath
+if (-not $current) { Fail "Не удалось прочитать version из $canonicalPath" }
+if ($current -notmatch '^(\d+)\.(\d+)\.(\d+)$') { Fail "Версия в $canonicalPath не в формате X.Y.Z: $current" }
 $curMajor = [int]$Matches[1]; $curMinor = [int]$Matches[2]; $curPatch = [int]$Matches[3]
-$current  = "$curMajor.$curMinor.$curPatch"
-$codexPluginText = Get-Content -Raw -LiteralPath $codexPluginJson -Encoding UTF8
-$codexVersionMatch = [regex]::Match($codexPluginText, '"version"\s*:\s*"(\d+\.\d+\.\d+)"')
-if (-not $codexVersionMatch.Success) {
-    Fail "Не удалось прочитать version из Codex plugin.json"
+
+foreach ($entry in @($versionFiles | Where-Object { $_.kind -eq 'json' })) {
+    $value = $currentMap.($entry.path)
+    if (-not $value) { Fail "Не удалось прочитать версию из $($entry.path)" }
+    if ($value -ne $current) {
+        Fail "Версии рассинхронизированы ДО bump: $($entry.path)=$value, канон ($canonicalPath)=$current. Выровняй и повтори"
+    }
 }
-$codexCurrent = $codexVersionMatch.Groups[1].Value
-if ($codexCurrent -ne $current) {
-    Fail "Версии manifest до bump рассинхронизированы: Claude=$current, Codex=$codexCurrent"
+if ($changelogEntry) {
+    $clCurrent = $currentMap.($changelogEntry.path)
+    if ($clCurrent -and $clCurrent -ne $current) {
+        Write-Host "  -- CHANGELOG heading = $clCurrent при каноне $current" -ForegroundColor DarkYellow
+    }
 }
 
 # --- Новая версия ---
@@ -118,30 +141,29 @@ Write-Host "Bump: $current -> $new" -ForegroundColor Cyan
 
 if ($DryRun) {
     Write-Host "`n[DryRun] Будут изменены:" -ForegroundColor Yellow
-    Write-Host "  - $pluginJson"
-    Write-Host "  - $codexPluginJson"
-    if (-not $NoChangelog) { Write-Host "  - $changelogMd (вставка секции ## [$new])" }
-    if ($Tag) { Write-Host "  - git tag v$new (подписанный) на HEAD" }
+    foreach ($entry in $versionFiles) {
+        if ($entry.kind -eq 'changelog-heading' -and $NoChangelog) { continue }
+        Write-Host "  - $($entry.path)  ($($entry.key))"
+    }
     exit 0
 }
 
+# --- Запись машинных копий версии: один список, один писатель ---
+$writeResult = Invoke-ReleaseState @('--write', $new) | ConvertFrom-Json
+foreach ($written in $writeResult.written) { Write-Host "  ok $($written.path)" -ForegroundColor Green }
+foreach ($manual in $writeResult.manual) {
+    if ($manual.kind -ne 'changelog-heading') {
+        Fail "release-state.js не умеет писать $($manual.path) ($($manual.kind)), а bump-version.ps1 не знает как: добавь writer в VERSION_FILES"
+    }
+}
+
 # Запись строго UTF-8 БЕЗ BOM: Set-Content -Encoding utf8 в Windows PowerShell 5.1
-# пишет BOM (EF BB BF), который ломает строгие JSON-парсеры plugin.json.
+# пишет BOM (EF BB BF), который ломают строгие парсеры.
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
-# --- 1. plugin.json ---
-$pluginText = $pluginText -replace '("version"\s*:\s*")(\d+\.\d+\.\d+)(")', "`${1}$new`${3}"
-[System.IO.File]::WriteAllText($pluginJson, $pluginText, $utf8NoBom)
-Write-Host "  ok plugin.json" -ForegroundColor Green
-
-# --- 2. Codex plugin.json ---
-$codexPluginText = $codexPluginText -replace '("version"\s*:\s*")(\d+\.\d+\.\d+)(")', "`${1}$new`${3}"
-[System.IO.File]::WriteAllText($codexPluginJson, $codexPluginText, $utf8NoBom)
-Write-Host "  ok Codex plugin.json" -ForegroundColor Green
-
 # --- 3. CHANGELOG.md: дата-стаб секции + footer-ссылка на GitHub release ---
-if (-not $NoChangelog) {
-    if (Test-Path $changelogMd) {
+if (-not $NoChangelog -and $changelogMd) {
+    if (Test-Path -LiteralPath $changelogMd) {
         $clText = Get-Content -Raw -LiteralPath $changelogMd -Encoding UTF8
         if ($clText -match "(?m)^##\s*\[$([regex]::Escape($new))\]") {
             Write-Host "  -- CHANGELOG: секция [$new] уже есть, пропуск" -ForegroundColor DarkYellow
@@ -154,11 +176,17 @@ if (-not $NoChangelog) {
             if ($m.Success) { $clText = $clText.Insert($m.Index, $stub) }
             else            { $clText = $clText.TrimEnd() + "`n`n" + $stub }
 
-            # 3b. Footer-ссылка [X.Y.Z]: <repo>/releases/tag/vX.Y.Z (newest сверху)
-            $repoUrl = (git -C $repoRoot config --get remote.origin.url 2>$null)
+            # 3b. Footer-ссылка [X.Y.Z]: <homepage>/compare/vPREV...vX.Y.Z (newest сверху).
+            # Источник URL — поле homepage в plugin.json (публикуемый манифест), а не
+            # remote.origin.url: в клонах и worktree origin — локальный путь, и до
+            # v1.51.0 каждый релиз получал ложный footer, который правили руками.
+            $repoUrl = $null
+            try {
+                $pluginJson = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins/prompt-master/.claude-plugin/plugin.json') -Raw | ConvertFrom-Json
+                if ($pluginJson.homepage) { $repoUrl = ([string]$pluginJson.homepage).Trim().TrimEnd('/') }
+            } catch { $repoUrl = $null }
             if ($repoUrl) {
-                $repoUrl = $repoUrl.Trim() -replace '\.git$', '' -replace '^git@github\.com:', 'https://github.com/'
-                $footer  = "[$new]: $repoUrl/releases/tag/v$new"
+                $footer  = "[$new]: $repoUrl/compare/v$current...v$new"
                 if ($clText -notmatch "(?m)^\[$([regex]::Escape($new))\]:") {
                     $fm = [regex]::Match($clText, '(?m)^\[\d+\.\d+\.\d+\]:\s')
                     if ($fm.Success) { $clText = $clText.Insert($fm.Index, "$footer`n") }
@@ -178,32 +206,13 @@ if (-not $NoChangelog) {
     }
 }
 
-# --- 4. Опциональный git-тег ---
-if ($Tag) {
-    $signKey = (git -C $repoRoot config --get user.signingkey 2>$null)
-    $tagArgs = @()
-    if ($signKey -and $signKey -match '^/mnt/([a-zA-Z])/(.*)$') {
-        $winKey = "$($Matches[1].ToUpper()):/$($Matches[2])"
-        Write-Host "  -- signingkey WSL-путь сконвертирован: $winKey" -ForegroundColor DarkGray
-        $tagArgs += @('-c', "user.signingkey=$winKey")
-    }
-    & git -C $repoRoot @tagArgs tag -s "v$new" -m "v$new"
-    if ($LASTEXITCODE -ne 0) { Fail "git tag завершился с ошибкой" }
-    & git -C $repoRoot tag -v "v$new"
-    if ($LASTEXITCODE -ne 0) { Fail "Подпись тега v$new не прошла проверку" }
-    Write-Host "  ok signed git tag v$new" -ForegroundColor Green
-}
-
 # --- Итог ---
 Write-Host "`nГотово. Дальше:" -ForegroundColor Cyan
 if (-not $NoChangelog) { Write-Host "  1. Заполни секцию ## [$new] в CHANGELOG.md" }
-Write-Host "  2. git add -A && git commit -m `"chore: bump to v$new`""
-if ($Tag) {
-    Write-Host "  3. git push origin HEAD && git push origin v$new"
-    Write-Host "  4. gh release create v$new --title `"v$new`" --notes `"<changelog>`"   # резолвит footer-ссылку в CHANGELOG"
-}
-else {
-    Write-Host "  3. git push origin HEAD"
-    Write-Host "     (подписанный тег: ./scripts/bump-version.ps1 -Version $new -Tag)"
-    Write-Host "  4. gh release create v$new --title `"v$new`" --notes `"<changelog>`"   # после пуша тега"
-}
+Write-Host "  2. git add $($versionPaths -join ' ')"
+Write-Host "     git commit -m `"chore: bump to v$new`"      # никогда git add -A"
+Write-Host "  3. git push origin HEAD, PR, merge"
+Write-Host "  4. ./scripts/release-tag.ps1                  # на смёрженном коммите: тег v$new"
+Write-Host "  5. git push origin v$new"
+Write-Host "  6. gh release create v$new --title `"v$new`" --notes `"<changelog>`""
+Write-Host "  7. ./scripts/package-skill.ps1 -Upload        # ZIP сверяется с деревом тега"

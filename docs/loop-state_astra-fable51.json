@@ -1,0 +1,148 @@
+{
+  "plan": "docs/PLAN_astra-fable51_2026-09-06.md",
+  "phase": "PLAN COMPLETE 2026-09-06 — wave A v1.49.0 (PR #26, bc9befc) and wave B v1.50.0 (PR #27, main 956fb25) released",
+  "baseline": {
+    "version": "1.48.0",
+    "main": "b9c215c",
+    "skill_body_bytes": 23763,
+    "rules": 15,
+    "gate_checks": 25,
+    "records": 124,
+    "routes": 70
+  },
+  "analysis_method": "3 research agents (Opus5 x2 web, Sonnet audit) -> 2 Plan agents (Opus5: registry, behaviour) -> integrator; WebFetch/WebSearch first, firecrawl only after error (used once: openai.com 403); official sources only",
+  "decisions": {
+    "D1": "Astra default for OpenAI routes (owner 2026-09-06); .api legal today, .app/.codex only when a page says available to all",
+    "D2": "execution mode resolved after surface + new Template P (owner 2026-09-06)",
+    "D3": "own short fragments + targeted verbatim quotes (owner 2026-09-06)",
+    "D4": "claude -> Opus 5; claude-frontier -> claude-fable-5-1.api; Mythos 5.1 gated candidate, no route (owner 2026-09-06)",
+    "O1": "CLOSED → D5: Astra default for chatgpt/chatgpt work/codex unconditionally; .app/.codex recorded public via learn.chatgpt.com (no gating sentence); launch-post limited-rollout sentence logged in sources.md; recheck 2026-09-20",
+    "O2": "CLOSED → D6: update Sol/Terra/Luna .app in wave A",
+    "O3": "CLOSED → D8: align marketplace.json in wave A",
+    "O4": "CLOSED → D7: extend Repair of PM-065",
+    "O5": "CLOSED → D8: move repo codex agents to gpt-6-astra in wave A (agent A5; new evidence file v1.49.0, v1.38.0 evidence untouched)"
+  },
+  "waves": {
+    "A": {
+      "release": "1.49.0",
+      "scope": "registry: 6 records, 3 aliases, defaults, tags, tests, docs",
+      "agents": [
+        "A1 registry-records (Sonnet)",
+        "A2 registry-routing (Sonnet)",
+        "A3 test-reanchor (Opus)",
+        "A4 docs-release (Sonnet)",
+        "A5 codex-agents (Opus)"
+      ],
+      "order": "A1 -> A2 -> (A3 || A4 || A5)",
+      "status": "released",
+      "workdir": "C:/pm-release/v1.49.0",
+      "branch": "v1.49.0-registry",
+      "items": {
+        "A1": "done aa89537 (Sonnet) — 6 records, 6 tags; Sol/Terra/Luna values unchanged, last_verified bumped; whats-new URL fixed by integrator (585febd)",
+        "A2": "done d369273 (Sonnet) — 8 defaults moved, 3 aliases, validator 0 errors",
+        "A3": "done 4ea9444 (Opus) — 37 pinned defaults, tag-exclusivity block, surfaceOf map replaces name-keyed sets",
+        "A4": "done 46a503b (Sonnet) — changelog 1.49.0, sources, hot dates, versions incl. codex-plugin plugin.json; drift wording corrected by integrator (30535f1)",
+        "A5": "done b10d760 (Opus) — 9 toml → gpt-6-astra (incl. 2 on luna), evidence docs/release-evidence/v1.49.0/orchestration/g0b-static-rebind.json"
+      },
+      "integration_head": "9469720",
+      "integrator_fixes": [
+        "585febd whats-new URL 404 → models/fable-5-1/whats-new-fable-5-1",
+        "30535f1 drift wording corrected (values unchanged)",
+        "303447c+65f7b0e T0 reads newest g0b-*.json; binding-audit artefact v1.49.0 (73 aliases)",
+        "9469720 changelog gate notes"
+      ]
+    },
+    "B": {
+      "release": "1.50.0",
+      "scope": "execution mode in agentic.md, Template P, chat rules tag-driven, fragments, rules R-016..R-020, 6 golden scenarios, contract test",
+      "agents": [
+        "B1 mode-core (Opus)",
+        "B2 template-p (Opus)",
+        "B3 profiles (Opus)",
+        "B4 fixtures (Sonnet)",
+        "B5 integrator (Opus)"
+      ],
+      "order": "(B1 || B2 || B3) -> B4 -> B5",
+      "status": "released",
+      "depends_on_A": "prompting_constraints tags added to schema enum + records in wave A",
+      "workdir": "C:/pm-release/v1.50.0",
+      "branch": "v1.50.0-behaviour",
+      "items": {
+        "B1": "done a6d5c70 (Opus) — Execution Mode section (+1,963 B agentic.md), R-016/R-019 texts, quality-gate repair line; lint waits on Template P heading",
+        "B2": "done b5d0ddb (Opus) — Template P (2,452 B) + 5 fragments (+4,383 B templates.md), R-017/R-018 texts; reachability waits on B3 routing",
+        "B3": "done c4e269c (Opus) — 7 mode pointers, tag-driven chat rules, R-020, coding-agent hygiene, PM-065 repair (+6,383 B over 4 files)",
+        "B4": "done 60ea825 (Sonnet) — 6 scenarios (118→124), 15 fixtures (235→250), scenario_rows, 2 hook fixtures; found hook gap (developer message not a Class A object)",
+        "B5": "done aad1a02 (Opus) — rules 15→20, contract 11/11, loader 416, SKILL.md 23,851 B, changelog/versions"
+      },
+      "integration_head": "a6401b3 (B1+B2+B3 merged; lint PASSED, rules 15/15, reachability 50/50, test-safe 25/25)",
+      "integrator_fixes": [
+        "128f62b hook: developer/system message counts as a prompt object; B4 fixture to be flipped to true after merge",
+        "59f9d23 hook fixture flipped to true",
+        "9de35a5 changelog counts (124 scenarios, 250 fixtures, 29 hook) + hook note"
+      ]
+    }
+  },
+  "gate": [
+    "node scripts/lint.js",
+    "node scripts/test-safe.js --strict",
+    "node scripts/validate-registry.js --horizon 14",
+    "node scripts/w1-harness/t0-static-gate.js",
+    "node scripts/w1-harness/t2-mutations.js",
+    "manual: pm-load.js route claude-frontier / route chatgpt",
+    "wave B: validate-rules 20/20, test-reachability, test-decision-table, test-golden-regex, test-contracts, test-hook"
+  ],
+  "blocked": [
+    "scripts/run-golden.js — authorization-gated (AGENTS.md); precedent O7 release on offline gate"
+  ],
+  "dates": {
+    "2026-09-16": "preview/beta records of v1.45.1 stale again",
+    "2026-09-20": "Astra .app/.codex GA recheck",
+    "2026-09-24": "sora-2 shutdown",
+    "2026-11-05": "60-day window of the six new records",
+    "2027-06-09": "Fable 5 retirement floor",
+    "2027-09-01": "Fable 5.1 retirement floor"
+  },
+  "next": [
+    "2026-09-20: recheck Astra .app/.codex availability sentence (launch post vs learn.chatgpt.com); roll chatgpt/codex default back by patch if a restricting sentence appears",
+    "live run-golden comparison bc9befc → 956fb25 on the 36 SKILL-sensitive + 6 new scenarios — needs explicit owner authorization (AGENTS.md); first action on any behavioural regression report",
+    "follow-up: validate-codex-agents.js / test-codex-agents.js point at v1.49.0 evidence by literal path — apply the newest-envelope rule (t0 already does)",
+    "follow-up: multi-agent docs conflict (all GPT-5.6 models vs Astra) — re-read at next refresh",
+    "hot dates: 2026-09-16 preview/beta records stale; 2026-09-24 sora-2 shutdown; 2026-11-05 60-day window of the six new records; 2027-06-09 Fable 5 floor; 2027-09-01 Fable 5.1 floor",
+    "housekeeping done 2026-09-06: worktrees removed; plan + loop-state committed on main"
+  ],
+  "released": {
+    "1.49.0": {
+      "pr": 26,
+      "main": "bc9befc",
+      "tag": "v1.49.0",
+      "sha256": "204235e8b5ed35463d6a13938d496e6bc6e5b9f39e688facca6ade2b9edecb3a",
+      "dist": "dist/prompt-master-1.49.0.zip"
+    },
+    "1.50.0": {
+      "pr": 27,
+      "main": "956fb25",
+      "tag": "v1.50.0",
+      "sha256": "0e76d0162d8bfe027140c26e0bd818107a391e115fc6837e2361339484bb839b",
+      "dist": "dist/prompt-master-1.50.0.zip"
+    }
+  },
+  "baseline_after_A": {
+    "version": "1.49.0",
+    "main": "bc9befc",
+    "records": 130,
+    "routes": 73,
+    "gate_checks": 25,
+    "rules": 15
+  },
+  "baseline_after_B": {
+    "version": "1.50.0",
+    "main": "956fb25",
+    "records": 130,
+    "routes": 73,
+    "rules": 20,
+    "gate_checks": 25,
+    "scenarios": 124,
+    "fixtures": 250,
+    "skill_body_bytes": 23851
+  }
+}

@@ -1,0 +1,396 @@
+{
+  "schema_version": "1.0.0",
+  "title": "Traceability matrix for docs/PROJECT_REVIEW_2026-09-06.md",
+  "plan": "docs/PLAN_review-fixes_2026-09-06.md §2",
+  "baseline": "2f93fc5",
+  "note": "Twelve review findings (F01..F12) are symptoms of seven root causes (RC-1..RC-7). Every acceptance test carries its [Fnn][RC-n] tag in the string it prints on failure, so a failing gate names the review item it belongs to. scripts/test-traceability.js checks this file against the tree; scripts/w1-harness/v151-prove-review-tests-bite.js applies each mutation below to a temporary copy of the repository and requires the named test to fail with its tag. A mutation whose anchor is not found is a harness FAILURE, never a skip (v1.42 RC-3).",
+  "root_causes": {
+    "RC-1": "release state is derived from files and the working tree instead of from git",
+    "RC-2": "policy decisions have no single owner; restated rules drift",
+    "RC-3": "the decision table was built without an oracle; coverage was a sample",
+    "RC-4": "multi-host mode written from one host's knowledge, with no host contract",
+    "RC-5": "registry record completeness is checked neither against the family nor against the cited page",
+    "RC-6": "the loader's field whitelist is ad hoc and undocumented as a decision",
+    "RC-7": "README examples are handwritten and checked by no contract"
+  },
+  "findings": {
+    "F01": "RC-1",
+    "F02": "RC-1",
+    "F03": "RC-2",
+    "F04": "RC-2",
+    "F05": "RC-2",
+    "F06": "RC-4",
+    "F07": "RC-5",
+    "F08": "RC-3",
+    "F09": "RC-6",
+    "F10": "RC-1",
+    "F11": "RC-1",
+    "F12": "RC-7"
+  },
+  "waves": {
+    "C": { "version": "1.51.0", "root_causes": ["RC-1", "RC-5", "RC-6", "RC-7"] },
+    "D": { "version": "1.52.0", "root_causes": ["RC-2", "RC-3", "RC-4"] }
+  },
+  "entries": [
+    {
+      "test_id": "T-01",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F01"],
+      "rcs": ["RC-1"],
+      "file": "scripts/test-release-tooling.js",
+      "assertion_tag": "[F01][RC-1]",
+      "failure_marker": "FAIL T-01 [F01][RC-1]",
+      "asserts": "a release tag points at the commit whose tree carries its version, and bump-version.ps1 no longer tags",
+      "mutation": {
+        "description": "restore the -Tag switch in bump-version.ps1, so a tag can again be created on an uncommitted bump",
+        "anchor": {
+          "file": "scripts/bump-version.ps1",
+          "find": "if ($Tag) {",
+          "replace": "if ($false -and $Tag) {"
+        }
+      }
+    },
+    {
+      "test_id": "T-02",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F01"],
+      "rcs": ["RC-1"],
+      "file": "scripts/test-release-tooling.js",
+      "assertion_tag": "[F01][RC-1]",
+      "failure_marker": "FAIL T-02 [F01][RC-1]",
+      "asserts": "tagging refuses dirty release inputs, a version disagreement and an existing tag",
+      "mutation": {
+        "description": "drop the release-input cleanliness refusal from releasePreflight, so release-tag.ps1 tags a dirty tree",
+        "anchor": {
+          "file": "scripts/lib/release-state.js",
+          "find": "    if (!status.clean) {\n      report.refusals.push(",
+          "replace": "    if (false && !status.clean) {\n      report.refusals.push("
+        }
+      }
+    },
+    {
+      "test_id": "T-03",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F10"],
+      "rcs": ["RC-1"],
+      "file": "scripts/test-release-tooling.js",
+      "assertion_tag": "[F10][RC-1]",
+      "failure_marker": "FAIL T-03 [F10][RC-1]",
+      "asserts": "one list of version files: bump writes all of them, lint compares all of them",
+      "mutation": {
+        "description": "remove .claude-plugin/marketplace.json from VERSION_FILES, the exact drift that shipped in v1.46.0-v1.48.0",
+        "anchor": {
+          "file": "scripts/lib/release-state.js",
+          "find": "  Object.freeze({\n    path: '.claude-plugin/marketplace.json',\n    kind: 'json',\n    key: `plugins[name=${MARKETPLACE_PLUGIN}].version`,\n    label: 'marketplace.json',\n    writable: true,\n    read: marketplaceVersionOf,\n    write: writeMarketplaceVersion,\n  }),\n",
+          "replace": ""
+        }
+      }
+    },
+    {
+      "test_id": "T-04",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F11"],
+      "rcs": ["RC-1"],
+      "file": "scripts/test-release-tooling.js",
+      "assertion_tag": "[F11][RC-1]",
+      "failure_marker": "FAIL T-04 [F11][RC-1]",
+      "asserts": "in a linked worktree checked out at the tag, a corrupted dist pair is an error and the release is not reported untagged",
+      "mutation": {
+        "description": "resolve tags by looking for a loose ref file instead of asking git, so a linked worktree (whose .git is a file) reports the release as untagged",
+        "anchor": {
+          "file": "scripts/lib/release-state.js",
+          "find": "  const result = runGit(repoRoot, ['rev-parse', '--verify', '--quiet', `refs/tags/${name}^{commit}`]);",
+          "replace": "  const looseRef = path.join(repoRoot, '.git', 'refs', 'tags', name);\n  const result = fs.existsSync(looseRef)\n    ? { status: 0, stdout: fs.readFileSync(looseRef, 'utf8') }\n    : { status: 1, stdout: '' };"
+        }
+      }
+    },
+    {
+      "test_id": "T-05",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F11"],
+      "rcs": ["RC-1"],
+      "file": "scripts/test-release-tooling.js",
+      "assertion_tag": "[F11][RC-1]",
+      "failure_marker": "FAIL T-05 [F11][RC-1]",
+      "asserts": "an unreadable .git is an error, never \"the release is tagged\"",
+      "mutation": {
+        "description": "restore the fail-open catch in lint.js (lint.js:196 before the fix): a repository git cannot read is treated as tagged",
+        "anchor": {
+          "file": "scripts/lint.js",
+          "find": "  } catch (error) {\n    tagsResolved = false;\n    errors.push(error.message);\n  }",
+          "replace": "  } catch (error) {\n    hasReleaseTag = true;\n  }"
+        }
+      }
+    },
+    {
+      "test_id": "T-06",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F02"],
+      "rcs": ["RC-1"],
+      "file": "scripts/test-release-tooling.js",
+      "assertion_tag": "[F02][RC-1]",
+      "failure_marker": "FAIL T-06 [F02][RC-1]",
+      "asserts": "-Upload refuses when HEAD is not the tag commit and when the packaged bytes are not the tag's bytes",
+      "mutation": {
+        "description": "restore the pre-fix -Upload: no HEAD == tag-commit precondition and no ZIP/tag blob parity, so whatever the working tree holds is published",
+        "anchors": [
+          {
+            "file": "scripts/package-skill.ps1",
+            "find": "    if ($headSha -ne $tagSha) {",
+            "replace": "    if ($false -and $headSha -ne $tagSha) {"
+          },
+          {
+            "file": "scripts/package-skill.ps1",
+            "find": "    $parity = & node $provenanceJs --tag $tag --asset $zipPath --repo-root $repoRoot 2>&1",
+            "replace": "    $parity = ''; $global:LASTEXITCODE = 0"
+          }
+        ]
+      }
+    },
+    {
+      "test_id": "G-01",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F10"],
+      "rcs": ["RC-1"],
+      "file": "scripts/test-release-tooling.js",
+      "assertion_tag": "[RC-1]",
+      "failure_marker": "FAIL G-01 [RC-1]",
+      "asserts": "every shipped JSON file carrying the plugin version is owned by VERSION_FILES",
+      "mutation": {
+        "description": "ship a new JSON manifest that carries the plugin version without registering it as a version carrier — the way marketplace.json first drifted",
+        "kind": "create-file",
+        "path": "plugins/prompt-master/.claude-plugin/orphan-carrier.json",
+        "content": "{\n  \"name\": \"prompt-master-orphan\",\n  \"version\": \"{{VERSION}}\"\n}\n"
+      }
+    },
+    {
+      "test_id": "G-02",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F11"],
+      "rcs": ["RC-1"],
+      "file": "scripts/test-release-tooling.js",
+      "assertion_tag": "[RC-1]",
+      "failure_marker": "FAIL G-02 [RC-1]",
+      "asserts": "no release script reads git's ref storage by hand",
+      "mutation": {
+        "description": "reintroduce a hand-rolled read of git's ref storage in lint.js",
+        "anchor": {
+          "file": "scripts/lint.js",
+          "find": "  let hasReleaseTag = false;",
+          "replace": "  const refDir = path.join(repoRoot, '.git/refs', 'tags');\n  let hasReleaseTag = fs.existsSync(refDir) && false;"
+        }
+      }
+    },
+    {
+      "test_id": "T-14",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F07"],
+      "rcs": ["RC-5"],
+      "file": "scripts/test-registry.js",
+      "assertion_tag": "[F07][RC-5]",
+      "failure_marker": "FAIL T-14 [F07][RC-5][G-06]",
+      "asserts": "records of one model family on one vendor+surface+channel carry the same claim-key set, except where FAMILY_CLAIM_EXCEPTIONS names the difference with a reason",
+      "mutation": {
+        "description": "drop the builtin_tools claim from openai.gpt-5-6-terra.api, which its family siblings Sol and Luna carry, without adding an exception",
+        "kind": "remove-claim",
+        "file": "plugins/prompt-master/skills/prompt-master/references/facts/openai.json",
+        "record": "openai.gpt-5-6-terra.api",
+        "key": "builtin_tools"
+      }
+    },
+    {
+      "test_id": "G-06",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F07"],
+      "rcs": ["RC-5"],
+      "file": "scripts/test-registry.js",
+      "assertion_tag": "[RC-5][G-06]",
+      "failure_marker": "FAIL T-14 [F07][RC-5][G-06]",
+      "asserts": "family parity applies to every vendor, not only OpenAI",
+      "mutation": {
+        "description": "drop the citation_fields claim from perplexity.sonar-pro.sonar-api, carried by every other record of the Sonar family — a vendor the parity check would never have looked at if it were keyed to OpenAI",
+        "kind": "remove-claim",
+        "file": "plugins/prompt-master/skills/prompt-master/references/facts/perplexity.json",
+        "record": "perplexity.sonar-pro.sonar-api",
+        "key": "citation_fields"
+      }
+    },
+    {
+      "test_id": "T-15",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F07"],
+      "rcs": ["RC-5"],
+      "file": "scripts/test-registry.js",
+      "assertion_tag": "[F07][RC-5]",
+      "failure_marker": "FAIL T-15 [F07][RC-5]",
+      "asserts": "openai.gpt-6-astra.api states the parameter incompatibilities its model card documents, with a source, and states default_reasoning_effort as a value or as documented-absent",
+      "mutation": {
+        "description": "remove the unsupported_parameters claim from openai.gpt-6-astra.api, restoring the silence that reads as \"no restriction\"",
+        "kind": "remove-claim",
+        "file": "plugins/prompt-master/skills/prompt-master/references/facts/openai.json",
+        "record": "openai.gpt-6-astra.api",
+        "key": "unsupported_parameters"
+      }
+    },
+    {
+      "test_id": "T-16",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F09"],
+      "rcs": ["RC-6"],
+      "file": "scripts/test-loader.js",
+      "assertion_tag": "[F09][RC-6]",
+      "failure_marker": "FAIL T-16 [F09][RC-6]",
+      "asserts": "the loader returns the whole availability object, so a gated status arrives with the condition that gates it",
+      "mutation": {
+        "description": "drop regions from the loader's availability again, so anthropic.claude-mythos-5.app reaches a prompt as gated with no statement of where",
+        "anchor": {
+          "file": "plugins/prompt-master/skills/prompt-master/references/scripts/pm-load.js",
+          "find": "      regions: availability.regions || [],\n",
+          "replace": ""
+        }
+      }
+    },
+    {
+      "test_id": "T-17",
+      "wave": "C",
+      "status": "active",
+      "findings": ["F12"],
+      "rcs": ["RC-7"],
+      "file": "scripts/lint.js",
+      "assertion_tag": "[F12][RC-7]",
+      "failure_marker": "T-17 [F12][RC-7]",
+      "asserts": "a README image-generation example never emulates a negative prompt in prose when the target's record documents a --no knob",
+      "mutation": {
+        "description": "put the prose negative block back into the README Midjourney example",
+        "anchor": {
+          "file": "README.md",
+          "find": "--no blurry, low quality, watermark, cartoon, anime, extra limbs",
+          "replace": "negative: blurry, low quality, watermark, cartoon, anime, extra limbs"
+        }
+      }
+    },
+
+    {
+      "test_id": "T-07",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F03"],
+      "rcs": ["RC-2"],
+      "file": "scripts/test-contracts.js",
+      "assertion_tag": "[F03][RC-2]",
+      "asserts": "the precedence sentence carries no absolute \"only ... survives\" without a pointer to the hard-incompatibility exception, and the exception has an owner in rules/index.json",
+      "mutation": null
+    },
+    {
+      "test_id": "T-08",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F04"],
+      "rcs": ["RC-2"],
+      "file": "scripts/test-contracts.js",
+      "assertion_tag": "[F04][RC-2]",
+      "asserts": "the reviewer-subagent prohibition in Template M and PM-061 is conditional and points at one owner (R-021)",
+      "mutation": null
+    },
+    {
+      "test_id": "T-09",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F04"],
+      "rcs": ["RC-2"],
+      "file": "tests/golden/scenarios.json",
+      "assertion_tag": "[F04][RC-2]",
+      "asserts": "a security-relevant Template M change demands an independent reviewer; a routine self_verifying one must not",
+      "mutation": null
+    },
+    {
+      "test_id": "T-10",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F05"],
+      "rcs": ["RC-2"],
+      "file": "scripts/test-contracts.js",
+      "assertion_tag": "[F05][RC-2]",
+      "asserts": "the re-review convergence phrase has one owner (R-022); the other sites are pointers",
+      "mutation": null
+    },
+    {
+      "test_id": "T-11",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F06"],
+      "rcs": ["RC-4"],
+      "file": "scripts/test-contracts.js",
+      "assertion_tag": "[F06][RC-4]",
+      "asserts": "modes/context-files.md carries a section per promised host, and Claude-only tokens do not appear outside the Claude Code section",
+      "mutation": null
+    },
+    {
+      "test_id": "T-12",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F08"],
+      "rcs": ["RC-3"],
+      "file": "scripts/test-decision-table.js",
+      "assertion_tag": "[F08][RC-3]",
+      "asserts": "the core invariants hold over all 114688 inputs, not over a sample",
+      "mutation": null
+    },
+    {
+      "test_id": "T-13",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F08"],
+      "rcs": ["RC-3"],
+      "file": "scripts/test-decision-table.js",
+      "assertion_tag": "[F08][RC-3]",
+      "asserts": "every scenario_rows entry carries expected_output and it equals the winning row's output",
+      "mutation": null
+    },
+    {
+      "test_id": "G-03",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F03", "F04", "F05"],
+      "rcs": ["RC-2"],
+      "file": "scripts/validate-rules.js",
+      "assertion_tag": "[RC-2]",
+      "asserts": "an unregistered near-copy of a modal sentence (>= 12 consecutive words) in more than one file is an error",
+      "mutation": null
+    },
+    {
+      "test_id": "G-04",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F08"],
+      "rcs": ["RC-3"],
+      "file": "scripts/test-decision-table.js",
+      "assertion_tag": "[RC-3]",
+      "asserts": "scenario_rows without expected_output are rejected by the schema, and every invariant quotes a core sentence that exists",
+      "mutation": null
+    },
+    {
+      "test_id": "G-05",
+      "wave": "D",
+      "status": "pending",
+      "findings": ["F06"],
+      "rcs": ["RC-4"],
+      "file": "scripts/test-contracts.js",
+      "assertion_tag": "[RC-4]",
+      "asserts": "every host named in the SKILL.md description has a section in modes/context-files.md",
+      "mutation": null
+    }
+  ]
+}

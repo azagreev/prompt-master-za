@@ -7,6 +7,9 @@ const { validateRegistry } = require('./validate-registry');
 const { validateRuntimeInventory } = require('./validate-runtime-inventory');
 const { validatePatterns } = require('./validate-patterns');
 const { checkDistDelivery } = require('./check-dist-delivery');
+const {
+  CANONICAL_VERSION_FILE, VERSION_FILES, assertVersionsAgree, readVersions, resolveTag,
+} = require('./lib/release-state');
 
 const repoRoot = path.join(__dirname, '..');
 const p = (...parts) => path.join(repoRoot, ...parts);
@@ -145,18 +148,28 @@ function registryDocuments() {
 const registry = registryDocuments();
 
 log('version consistency');
-const pluginVersion = pluginText.match(/"version"\s*:\s*"(\d+\.\d+\.\d+)"/)?.[1];
-const codexPluginVersion = codexPluginText.match(/"version"\s*:\s*"(\d+\.\d+\.\d+)"/)?.[1];
-const changelogVersion = clText.match(/^##\s*\[(\d+\.\d+\.\d+)\]/m)?.[1];
-if (!pluginVersion) errors.push("Cannot parse 'version' from Claude plugin.json");
-if (!codexPluginVersion) errors.push("Cannot parse 'version' from Codex plugin.json");
-if (!changelogVersion) errors.push("Cannot find a version heading in CHANGELOG.md");
-if (pluginVersion && codexPluginVersion && pluginVersion !== codexPluginVersion) {
-  errors.push(`Version mismatch: Claude plugin.json=${pluginVersion} vs Codex plugin.json=${codexPluginVersion}`);
+// One list of version carriers (scripts/lib/release-state.js), compared as a
+// whole. Between v1.46.0 and v1.48.0 marketplace.json sat five releases behind
+// while this check compared three files and never looked at it.
+let pluginVersion = null;
+let versions = {};
+try {
+  versions = readVersions(repoRoot);
+} catch (error) {
+  errors.push(`version consistency: ${error.message}`);
 }
-if (pluginVersion && changelogVersion && pluginVersion !== changelogVersion) {
-  errors.push(`Version mismatch: plugin.json=${pluginVersion} vs CHANGELOG.md latest heading=${changelogVersion}`);
+pluginVersion = versions[CANONICAL_VERSION_FILE] || null;
+if (!pluginVersion) errors.push(`Cannot parse a version from ${CANONICAL_VERSION_FILE}`);
+if (Object.keys(versions).length) {
+  try {
+    assertVersionsAgree(repoRoot, versions);
+  } catch (error) {
+    errors.push(`Version mismatch: ${error.message}`);
+  }
 }
+const changelogVersion = versions['CHANGELOG.md'] || null;
+console.log(`  version carriers: ${VERSION_FILES.map((entry) => entry.path).join(', ')}`);
+
 for (const [name, text] of [['README.md', readmeText], ['README.ru.md', readmeRuText]]) {
   if (!/img\.shields\.io\/github\/v\/release\/azagreev\/prompt-master-za/.test(text)
       || !/releases\/latest/.test(text)) {
@@ -183,32 +196,34 @@ if (pluginVersion) {
   if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== `v${pluginVersion}`) {
     errors.push(`Release tag mismatch: ${process.env.GITHUB_REF_NAME || '(missing)'} vs v${pluginVersion}`);
   }
-  if (!process.env.GITHUB_ACTIONS) {
-    let hasReleaseTag = false;
-    try {
-      if (fs.existsSync(p('.git/refs/tags/v' + pluginVersion))) hasReleaseTag = true;
-      if (!hasReleaseTag) {
-        const packedRefs = p('.git/packed-refs');
-        if (fs.existsSync(packedRefs)) {
-          hasReleaseTag = new RegExp('refs/tags/v' + pluginVersion.replace(/\./g, '\\.') + '$', 'm').test(fs.readFileSync(packedRefs, 'utf8'));
-        }
-      }
-    } catch (_) { hasReleaseTag = true; }
-    if (!hasReleaseTag) {
-      warnings.push('HEAD version ' + pluginVersion + ' has no git tag v' + pluginVersion + '; create and push it before release (bump-version.ps1 -Tag; git push origin v' + pluginVersion + ')');
-    }
-    // Sibling of the warning above, and the same category: the version moved but
-    // a release step did not follow. dist/ is gitignored, so nothing about a
-    // merged branch implies the artefact ever reached this working copy.
-    const delivery = checkDistDelivery({
-      root: repoRoot,
-      version: pluginVersion,
-      hasReleaseTag,
-      inCI: Boolean(process.env.GITHUB_ACTIONS),
-    });
-    errors.push(...delivery.errors);
-    warnings.push(...delivery.warnings);
+
+  // Tags are git's answer, asked of git. Reading ref storage by hand made a
+  // linked worktree report an existing tag as missing, and made an unreadable
+  // repository report every tag as present — the failure that mattered, because
+  // it silently disabled the dist check below.
+  let hasReleaseTag = false;
+  let tagsResolved = true;
+  try {
+    hasReleaseTag = Boolean(resolveTag(repoRoot, `v${pluginVersion}`));
+  } catch (error) {
+    tagsResolved = false;
+    errors.push(error.message);
   }
+  if (tagsResolved && !hasReleaseTag && !process.env.GITHUB_ACTIONS) {
+    warnings.push(`HEAD version ${pluginVersion} has no git tag v${pluginVersion}; create and push it before release (pwsh scripts/release-tag.ps1; git push origin v${pluginVersion})`);
+  }
+  // Sibling of the warning above, and the same category: the version moved but
+  // a release step did not follow. dist/ is gitignored, so nothing about a
+  // merged branch implies the artefact ever reached this working copy. The
+  // checksum half runs wherever a pair exists, CI included (plan §6, Q4).
+  const delivery = checkDistDelivery({
+    root: repoRoot,
+    version: pluginVersion,
+    hasReleaseTag,
+    inCI: Boolean(process.env.GITHUB_ACTIONS),
+  });
+  errors.push(...delivery.errors);
+  warnings.push(...delivery.warnings);
 }
 
 log('SKILL.md frontmatter fields');
@@ -672,6 +687,35 @@ for (const [name, text] of publicDocs) {
   for (const line of text.split('\n')) {
     if (/codex/i.test(line) && /\.zip\b/i.test(line) && /(?:install|upload|import|установ|загруз)/i.test(line)) {
       errors.push(`${name}: unsupported Codex ZIP installation claim: ${line.trim()}`);
+    }
+  }
+}
+
+// v1.51.0 T-17 [F12][RC-7]: README image-generation examples are handwritten
+// and never checked against the registry's own knobs. facts/midjourney.json
+// documents the negative-prompt control as the flag `--no`
+// (references/profiles/media.md: "Style and negative terms belong in their
+// supported flag form, not prose emulation."), so a README example that
+// fakes it with a "negative:" prose line teaches the opposite of what the
+// record and the profile both say.
+const midjourneyKnobValues = registry.records
+  .filter((record) => record.vendor === 'midjourney')
+  .flatMap((record) => (record.claims || []).filter((claim) => claim.key === 'knobs'))
+  .flatMap((claim) => (Array.isArray(claim.value) ? claim.value : []))
+  .map((value) => String(value));
+const midjourneyHasNoFlag = midjourneyKnobValues.some((knob) => /--no\b/.test(knob));
+if (midjourneyHasNoFlag) {
+  for (const [name, text] of [['README.md', readmeText], ['README.ru.md', readmeRuText]]) {
+    const fences = [...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((match) => match[1]);
+    for (const block of fences) {
+      if (!/--ar\b|--v\s|midjourney/i.test(block)) continue;
+      for (const line of block.split('\n')) {
+        if (/^\s*negative\s*:/i.test(line)) {
+          errors.push(
+            `T-17 [F12][RC-7] ${name} Midjourney example uses "negative:" prose; the record's negative knob is --no (profiles/media.md: flag form, not prose emulation): "${line.trim()}"`,
+          );
+        }
+      }
     }
   }
 }

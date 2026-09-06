@@ -5,6 +5,181 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.51.0] - 2026-09-06
+
+Wave C of the 2026-09-06 review plan (`docs/PLAN_review-fixes_2026-09-06.md`).
+Twelve review findings turned out to be symptoms of seven root causes; this
+release closes four of them — **RC-1** (release state was derived from files and
+from the working tree instead of from git), **RC-5** (record completeness was
+checked neither against the family nor against the cited page), **RC-6** (the
+loader's field whitelist was ad hoc and undocumented as a decision) and **RC-7**
+(README examples were handwritten and checked by no contract) — plus the
+cross-cutting **RC-0**: the gate proved that someone had thought to check,
+never that the check would notice.
+
+Tests were written first and were red on `2f93fc5`:
+
+```
+FAIL T-01 [F01][RC-1] scripts/release-tag.ps1 does not exist in the checkout under test
+FAIL T-03 [F10][RC-1] .claude-plugin/marketplace.json plugin entry carries 1.50.0, expected 1.50.1
+FAIL T-04 [F11][RC-1] the linked worktree must report the checksum mismatch, got: … PASSED
+FAIL T-05 [F11][RC-1] the failure must say tags cannot be resolved, got: … PASSED
+FAIL T-06 [F02][RC-1] -Upload must refuse: the ZIP holds bytes that v1.50.0 never carried (exit 0)
+FAIL G-02 [RC-1] git ref storage must be read through git, never by hand: scripts/lint.js (.git/refs), scripts/lint.js (packed-refs)
+FAILED: 8/8 release tooling tests failed
+FAIL T-14 [F07][RC-5][G-06] family claim-key parity violated in 52 record(s) across 16 group(s)
+FAIL T-15 [F07][RC-5] openai.gpt-6-astra.api must carry claim unsupported_parameters
+FAIL T-16 [F09][RC-6] availability.scope must be an array, got undefined  (130 records)
+ERROR: T-17 [F12][RC-7] README.md Midjourney example uses "negative:" prose
+```
+
+### Added
+
+- **`scripts/lib/release-state.js`** — the one place that knows what the release
+  state is: a single `VERSION_FILES` list (both `plugin.json` files,
+  `marketplace.json`, the CHANGELOG heading), `readVersions`/`readVersionsAt`,
+  `resolveTag` through `git rev-parse`, `tagTree` through `git ls-tree`, and a
+  `releasePreflight` that collects every refusal instead of throwing the first.
+  Every release script reads state from here and nothing parses git's internal
+  ref storage any more (**F01, F10, F11**).
+- **`scripts/release-tag.ps1`** — tagging is its own step (owner decision Q1).
+  It refuses uncommitted release inputs, a version that disagrees with the tag
+  name, a tag that already exists, and a HEAD whose tree does not carry the
+  version; then it tags according to `tag.gpgSign` (**F01**).
+- **`scripts/test-release-tooling.js`** — T-01…T-06, G-01, G-02. Each case
+  builds a real git repository under `os.tmpdir()` from the tracked files of the
+  checkout under test, with a generated ssh signing key and a `gh` PATH shim, so
+  the release procedure is exercised end to end rather than in pieces. A missing
+  `pwsh` is reported as a failure, never as a skip (the v1.42 lesson).
+- **`tests/traceability/review-2026-09-06.json`** and
+  **`scripts/test-traceability.js`** — the matrix from F01…F12 to RC-1…RC-7 to
+  the tests that hold them down. The checker proves every finding and every root
+  cause is covered, that every live test's file exists and really contains the
+  `[Fnn][RC-n]` tag it claims to print, that every live test carries a mutation
+  whose anchor still matches exactly once, and that a `pending` row (wave D) is
+  only allowed while the test genuinely is not written yet.
+- **`scripts/w1-harness/v151-prove-review-tests-bite.js`** — the proof for RC-0.
+  For each of the 13 live tests it copies the tracked tree into a throwaway git
+  repository, puts the defect back (re-adds the `-Tag` switch; drops the
+  cleanliness refusal; removes `marketplace.json` from `VERSION_FILES`; resolves
+  tags from a loose ref file again; restores the fail-open `catch`; removes the
+  `-Upload` HEAD/blob-parity preconditions; ships an unregistered version
+  carrier; hand-reads ref storage; drops a family claim key; drops Astra's
+  `unsupported_parameters`; drops `regions` from the loader; puts the prose
+  `negative:` block back), and requires the named test to fail there printing its
+  own tag. Four controls prove the unmutated copies pass. **17/17 bite.** An
+  anchor that cannot be found is a harness failure, never a skip.
+- **`openai.gpt-6-astra.api`** now states what its model card documents:
+  `unsupported_parameters` (`temperature`, `top_p`, `top_logprobs`, `logprobs`
+  on Chat Completions, tool calling on Chat Completions) and `knobs`, each cited
+  to `guides/latest-model` — verbatim on the page: "Remove `temperature`,
+  `top_p`, and `top_logprobs`" and "GPT-6 Astra supports Chat Completions, but
+  tool calling requires Responses" (**F07**). Silence there had read as "no
+  restriction", which is the opposite of the truth.
+- **Family claim-key parity** (T-14 / G-06) over every vendor, and **T-15**
+  pinning Astra's keys directly.
+
+### Changed
+
+- **`bump-version.ps1`** writes every `VERSION_FILES` entry — including
+  `.claude-plugin/marketplace.json`, which it did not know about and which
+  lagged for five releases (**F10**) — and its `-Tag` switch is gone: it now
+  refuses and names `release-tag.ps1`. Its `git add -A` hint is replaced by an
+  explicit file list.
+- **`lint.js`** resolves the release tag through git instead of reading ref
+  files, and the fail-open `catch` that reported every version as tagged in an
+  unreadable repository is now an error (**F11**). Version comparison covers all
+  four carriers.
+- **`check-dist-delivery.js`** asks git for the tag, so a linked worktree
+  checked out at the tag is no longer told the release is untagged, and the
+  checksum half runs wherever a `dist/` pair exists — CI included (owner
+  decision Q4).
+- **`package-skill.ps1 -Upload`** requires HEAD to be the tag's commit and every
+  packaged byte to match the tag's blobs before it will call `gh release upload`
+  (**F02**); `validate-provenance.js` is generalised to take a `--tag` instead of
+  the hardcoded `v1.29.0`.
+- **Loader**: `runtimeRecord.availability` is passed through whole — `status`,
+  `scope`, `regions`, `sunset_on` (owner decision Q2). A gated status without the
+  condition that gates it is unusable; `pm-load route claude-frontier --record
+  anthropic.claude-mythos-5.app` now prints `us-organizations` (**F09**).
+- **Family parity grouping**: the check first grouped by `vendor|surface`, which
+  lumps an image model with a video model, a capability record with a model and
+  GLM-5 with GLM-5.3, and needed **245 exceptions across 48 records**. It now
+  groups by model family — `vendor | surface | channel | familyStem(model_id)`,
+  with capability records excluded — which needs **52 exceptions across 19
+  records over 17 compared families**, every one a product difference or a
+  `NOT_DOCUMENTED` with the date the page was re-read. `familyStem` has a unit
+  table in the test; the decision that a version bump ends a family (`gpt-6` is
+  not `gpt-5.6`) is written down in `docs/sources.md`, not left implicit. C4's
+  34 claim values read off cited pages are unchanged.
+- **`default_reasoning_effort` for Astra is "present OR documented-absent"**:
+  neither `models/gpt-6-astra` nor `guides/latest-model` names a default (both
+  re-read 2026-09-06; the migration section says only "If you currently use
+  `none` or `minimal`, start with `low` and compare results"), so the record
+  carries an exception stating `NOT_DOCUMENTED` with the page and the date
+  rather than a guessed value. `unsupported_parameters` is not relaxed.
+- **README.md / README.ru.md**: the Midjourney example uses `--no`, the flag the
+  model actually reads, instead of a prose `negative:` block (**F12**), and
+  `lint.js` now fails any README image example that emulates a negative prompt
+  in prose while the target's record documents a `--no` knob.
+- **Gate 25 → 28 checks**: `test-release-tooling`, `test-traceability`,
+  `v151-prove-review-tests-bite`. Two knobs were added to `DEFAULT_CHECKS` for
+  them. A check may declare its own `timeoutMs` — the default stays 120 s, and
+  the two that build a git repository per case get minutes, so an honestly slow
+  check is not a spurious failure. A check may declare `toolchain: true`, which
+  prepends the Claude deny-guard directory to the inherited PATH instead of
+  replacing PATH with it: those two need a real `git`, `pwsh` and `node`, and a
+  check that cannot run proves nothing. `claude` still resolves to the shim
+  first, and the deny marker and the `fake-claude` preload are untouched, so a
+  real invocation still stops the whole gate.
+- **`docs/REFRESH_CHECKLIST.md`**: the release steps are rewritten around
+  `release-tag.ps1`, and a new rule — a cited page with a parameters section
+  makes `unsupported_parameters` mandatory.
+
+### Notes
+
+- **What was downgraded.** Independent verification of the review moved F07 and
+  F09 to P3: neither breaks output today. They were fixed anyway, because their
+  causes are shared — F07 is RC-5, the same missing family/page check that would
+  let the next record ship half-populated, and F09 is RC-6, a whitelist nobody
+  had written down as a decision. The point of the wave is the cause, not the
+  symptom's severity.
+- **What stays open.** Wave D (v1.52.0) owns RC-2 (rule ownership; F03, F04,
+  F05), RC-3 (the decision table's missing oracle; F08 — 128 of 546 rows emit
+  variants at R5/R6 without suppression) and RC-4 (the multi-host mode; F06).
+  Their rows are already in the traceability matrix marked `pending`, and
+  `test-traceability` refuses to let a row stay pending once the test exists.
+- **`scripts/run-golden.js` was not run live** (AGENTS.md); the safe gate uses
+  the fake runner. A regression report against this release should start by
+  running it.
+- Gate: lint 0 errors, 1 warning (v1.51.0 is not tagged yet — `release-tag.ps1`
+  runs on the squashed commit); `test-safe --strict` 28/28 in 6m09s; registry
+  validator 0 errors at `--horizon 14`; `t0-static-gate` 9/9, `t2-mutations`
+  15/15, `v143-prove-assertions-bite` 41/41, `v151-prove-review-tests-bite`
+  17/17; `test-registry` 69/69, `test-loader` 418/418, `test-release-tooling`
+  8/8, `test-traceability` 59/59.
+- **The bite harness runs one test per mutation.** A mutation reverts one defect,
+  but each of the eight `test-release-tooling` mutations re-ran all eight tests —
+  each of which builds real git repositories — which cancelled
+  `strict-safe (windows-2025)` at its 10-minute budget. `test-release-tooling.js`
+  now takes `--only <id>[,<id>…]` (unknown id, empty selection or unknown
+  argument: exit 1, never a silent zero-test pass) and the harness passes the
+  mutation's own test id; controls still run every file whole. Measured here:
+  harness 284.7s → 83–108s, `test-safe --strict` 28/28 in 5m42s → 2m16s–2m42s
+  (the 6m09s above is the pre-fix figure); check budgets cut to 180s and 420s.
+- **The CHANGELOG footer link is derived from `homepage` in `plugin.json`, not
+  from `remote.origin.url`.** In every C:/ clone and worktree the origin is a
+  local path, so each release since v1.45.1 wrote `[x.y.z]: Z:/…/releases/tag/…`
+  and the integrator corrected it by hand — the same "state read from the wrong
+  source" class as RC-1. The footer is now `<homepage>/compare/vPREV...vNEW`.
+- **Two gate checks run with a real toolchain on PATH.** `test-release-tooling`
+  and the v151 bite harness need `git`, `pwsh` and `node`; for exactly these two,
+  `test-safe.js` prepends the Claude deny-guard directory to the inherited PATH
+  instead of replacing PATH with it. The `claude` shim still resolves first and
+  the `fake-claude` preload stays, so a real model invocation still fails the
+  gate. The gate now takes about six minutes; per-check `timeoutMs` was added
+  (600 s / 900 s for these two).
+
 ## [1.50.0] - 2026-09-06
 
 Wave B of the Astra/Fable plan. The skill now resolves an **execution mode**
@@ -1931,6 +2106,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.51.0]: https://github.com/azagreev/prompt-master-za/compare/v1.50.0...v1.51.0
 [1.50.0]: https://github.com/azagreev/prompt-master-za/compare/v1.49.0...v1.50.0
 [1.49.0]: https://github.com/azagreev/prompt-master-za/compare/v1.48.0...v1.49.0
 [1.48.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.48.0

@@ -1264,6 +1264,363 @@ try {
   console.error(`FAIL v146-policy-thresholds: ${error.message}`);
 }
 
+// ── v1.51.0 T-14 / G-06 (RC-5): family claim-key parity ─────────────────────
+// A production record's claim-key SET must match its siblings *in the same
+// model family*: same vendor, same surface, same channel, same family stem.
+// Astra shipped without the default_reasoning_effort/knobs that every other
+// GPT-5.6-tier .api record carries (F07); nothing enforced that two records
+// answering the same "which fields does this surface carry" question agree.
+// The check runs over every vendor (G-06), not only OpenAI.
+//
+// Grouping refinement (v1.51.0): the first cut grouped by vendor + surface
+// alone. That lumps records that answer different questions — a video model
+// beside an image model on bytedance|modelark-api, a Claude Code capability
+// record beside a model, a GLM-5 generation beside GLM-5.3 — and it demanded
+// 245 written exceptions across 48 records. An exception list that long is a
+// whitelist, not an invariant; this repository has already paid for that class
+// once ("a whitelist keyed by name absorbs the regression it should notice",
+// v1.44.0). Grouping by family leaves 52 exceptions across
+// 19 records over 10 of the 17 compared families,
+// each one a documented product difference. The refinement is not a loosening
+// by count alone: 17 families are compared where the vendor+surface cut had 20
+// groups, and the three GPT-5.6 variants are now compared on all three
+// surfaces (api, app, codex) instead of being averaged in with GPT-6 and
+// GPT-5.5 on api.
+//
+// familyStem(model_id): lowercase, normalise '_' to '-', drop a trailing
+// YYMMDD/YYYYMMDD date stamp, then keep the tokens up to and including the
+// first token containing a digit, plus any consecutive purely numeric tokens
+// continuing it. Everything after — the variant name — is dropped. A model id
+// with no digit at all keeps only its first token, so a brand ships one family
+// per surface:
+//   gpt-5.6-sol / gpt-5.6-terra / gpt-5.6-luna -> gpt-5.6
+//   gpt-6-astra                                -> gpt-6
+//   gemini-3.7-flash                           -> gemini-3.7
+//   seedream-5-0-260128 / seedream-5-0-lite    -> seedream-5-0
+//   dreamina-seedance-2-0-fast-260128          -> dreamina-seedance-2-0
+//   claude-haiku-4-5-20251001                  -> claude-haiku-4-5
+//   sd3.5-large-turbo                          -> sd3.5
+//   sonar-deep-research                        -> sonar
+//
+// Decision, documented rather than implicit: a version bump ends a family.
+// `gpt-6` and `gpt-5.6` are NOT one family, and neither are `glm-5` and
+// `glm-5.3`; `seedream-*` and `seedance-*` are different products and were
+// never one. A vendor that reworks the documented parameter set across a
+// generation is doing so deliberately, and forcing parity across that boundary
+// produces exceptions that record nothing. The cost is that a family with a
+// single production record on a surface is not compared at all — Astra is one
+// — which is why T-15 pins that record's keys directly.
+//
+// Capability records (any id listed in a route's capability_record_ids) are
+// excluded: they describe a host feature, not a model, and carry a different
+// claim set by construction.
+
+// Map: record id -> array of { key, reason }. A record listed here is exempt
+// from the parity check for exactly the named key(s), and T-15 reads it as the
+// documented-absent form of a key it would otherwise require.
+// Filled by C4 (wave C, v1.51.0) and re-derived by C5 under family grouping:
+// only the exceptions still required by a same-family comparison survived,
+// with their original reasons. Every entry names a product difference or a page
+// that does not document the key; "not verified this wave" is not a reason.
+// Pages re-read on 2026-09-06 say so; what a page was found to lack is
+// recorded in docs/sources.md.
+const FAMILY_CLAIM_EXCEPTIONS = {
+  // ── openai | api | gpt-6 ─────────────────────────────────────────────
+  // Not required by the parity check (GPT-6 Astra is the only production
+  // record in its family on this surface); T-15 below reads this entry as
+  // the documented-absent form of default_reasoning_effort.
+  'openai.gpt-6-astra.api': [
+    { key: 'default_reasoning_effort', reason: 'vendor page states no default; NOT_DOCUMENTED 2026-09-06 (models/gpt-6-astra and guides/latest-model re-read 2026-09-06: the migration section says only "If you currently use none or minimal, start with low and compare results" and names no default). Recorded in docs/sources.md' },
+  ],
+
+  // ── black-forest-labs | api | production | flux-2 ───────────────────────────
+  'black-forest-labs.flux-2-klein.api': [
+    { key: 'guidance_range', reason: 'klein is step-distilled and carries steps/guidance in unsupported_parameters; only the [flex] endpoint exposes a guidance range' },
+    { key: 'image_capabilities', reason: 'grounding is a FLUX.2 [max] capability; the klein page lists no image capability of this kind' },
+    { key: 'safety_tolerance_range', reason: 'the safety_tolerance range is documented on the [flex] endpoint reference; the klein page states none' },
+    { key: 'steps_range', reason: 'same: klein runs a fixed 4-step schedule and lists steps as unsupported' },
+  ],
+  'black-forest-labs.flux-2-pro.api': [
+    { key: 'architecture', reason: 'architecture and weights are published for the open-weight [klein] family only; the hosted [pro] endpoint page states none' },
+    { key: 'guidance_range', reason: 'pro carries steps/guidance in unsupported_parameters; only [flex] exposes a guidance range' },
+    { key: 'image_capabilities', reason: 'grounding is a [max] capability; the pro page lists none' },
+    { key: 'model_variants', reason: 'the variant list (4b / 9b / 9b-preview) belongs to the open-weight klein family; [pro] is a single hosted endpoint' },
+    { key: 'safety_tolerance_range', reason: 'the range is documented on the [flex] endpoint reference; the pro page states none' },
+    { key: 'steps_range', reason: 'same: pro lists steps as unsupported' },
+  ],
+  'black-forest-labs.flux-2-flex.api': [
+    { key: 'architecture', reason: 'architecture is published for the open-weight [klein] family only' },
+    { key: 'image_capabilities', reason: 'grounding is a [max] capability; the flex page lists none' },
+    { key: 'model_variants', reason: 'the variant list belongs to the open-weight klein family; [flex] is a single hosted endpoint' },
+    { key: 'unsupported_parameters', reason: 'inverted by design: [flex] is the endpoint that supports steps and guidance, which is why it is the only one carrying steps_range and guidance_range and the only one with nothing to list as unsupported' },
+  ],
+  'black-forest-labs.flux-2-max.api': [
+    { key: 'architecture', reason: 'architecture is published for the open-weight [klein] family only' },
+    { key: 'guidance_range', reason: 'max carries steps/guidance in unsupported_parameters; only [flex] exposes a guidance range' },
+    { key: 'model_variants', reason: 'the variant list belongs to the open-weight klein family' },
+    { key: 'safety_tolerance_range', reason: 'the range is documented on the [flex] endpoint reference; the max page states none' },
+    { key: 'steps_range', reason: 'same: max lists steps as unsupported' },
+  ],
+
+  // ── bytedance | modelark-api | production | dreamina-seedance-2-0 ───────────
+  'bytedance.dreamina-seedance-2-0-fast-260128.modelark-api': [
+    { key: 'audio_support', reason: 'native audio is documented for the full Dreamina Seedance 2.0 model; the fast variant is listed in the capability table without it (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'endpoint', reason: 'the fast variant appears in the capability tables (ModelArk 1330310 / 1544106) without its own endpoint path (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'request_content_roles', reason: 'the content-role list is documented on the full Dreamina Seedance 2.0 page; the fast variant row does not repeat it (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'bytedance.dreamina-seedance-2-0-mini-260615.modelark-api': [
+    { key: 'audio_support', reason: 'native audio is documented for the full Dreamina Seedance 2.0 model; the mini variant row states none (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'endpoint', reason: 'the mini variant appears in the capability tables without its own endpoint path (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'request_content_roles', reason: 'the content-role list is not repeated for the mini variant (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+
+  // ── bytedance | modelark-api | production | seedream-5-0 ────────────────────
+  'bytedance.seedream-5-0-260128.modelark-api': [
+    { key: 'resolutions', reason: 'the Seedream 5.0 page expresses output size through the documented `size` knob rather than a resolution-tier list (its knobs claim carries "size")' },
+  ],
+  'bytedance.seedream-5-0-lite.modelark-api': [
+    { key: 'knobs', reason: 'the Seedream 5.0 Lite page (ModelArk 1544106) lists the model in the capability table and does not repeat the request-parameter list documented for the full Seedream 5.0 model (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+
+  // ── google | images-api | production | gemini-3.1 ───────────────────────────
+  'google.gemini-3-1-flash-image.images-api': [
+    { key: 'reference_image_limit', reason: 'the image-generation page (re-read 2026-09-06) gives this model three per-category caps - up to 10 object, 4 character, 3 style images - not one flat limit; only Gemini 3.1 Flash Lite Image has a single cap (14). A single number here would be false' },
+  ],
+
+  // ── kling-ai | video-api | production | kling-v3 ────────────────────────────
+  'kling-ai.kling-v3.video-api': [
+    { key: 'video_operations', reason: 'multi-shot, element/voice references and native audio are the Omni feature set; the capability map lists them for Kling v3 Omni, and Kling v3 is the base video model without them' },
+  ],
+
+  // ── moonshot-ai | api | production | kimi-k2.7 ──────────────────────────────
+  'moonshot-ai.kimi-k2-7-code-highspeed.api': [
+    { key: 'default_max_tokens', reason: 'the highspeed row is a throughput/pricing tier of the same K2.7 Code model and repeats none of the request defaults (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'default_n', reason: 'same row, same gap (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'default_temperature', reason: 'same row, same gap (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'default_top_p', reason: 'same row, same gap (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'modalities', reason: 'the highspeed row states no modality list (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+
+  // ── perplexity | sonar-api | production | sonar ─────────────────────────────
+  'perplexity.sonar.sonar-api': [
+    { key: 'context_window_tokens', reason: 'the context window is stated on the sonar-deep-research model page; the shared prompt guide and filters page state none for the base Sonar tier (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'pricing_snapshot', reason: 'the "reasoning, citation and search-query tokens billed separately" note is on the deep-research model page; the prompt guide states no pricing (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'perplexity.sonar-pro.sonar-api': [
+    { key: 'context_window_tokens', reason: 'stated on the deep-research model page only; sonar-pro cites the prompt guide, which states none (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'filter_limits', reason: 'the search_domain_filter cap and recency enum are on docs/sonar/filters, which only the base sonar record cites (NOT_DOCUMENTED on the cited page, 2026-09-06)' },
+    { key: 'pricing_snapshot', reason: 'stated on the deep-research model page only (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'perplexity.sonar-reasoning-pro.sonar-api': [
+    { key: 'context_window_tokens', reason: 'stated on the deep-research model page only (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'filter_limits', reason: 'the filters page is not cited by this record (NOT_DOCUMENTED on the cited page, 2026-09-06)' },
+    { key: 'pricing_snapshot', reason: 'stated on the deep-research model page only (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'perplexity.sonar-deep-research.sonar-api': [
+    { key: 'filter_limits', reason: 'the filters page is not cited by this record; its model page states no filter caps (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+
+  // ── xai | images-api | production | grok ────────────────────────────────────
+  'xai.grok-imagine-image-quality.images-api': [
+    { key: 'base_url', reason: 'the grok-imagine-image-quality model page (re-read 2026-09-06) states no base URL; only the grok-imagine-image page does (NOT_DOCUMENTED)' },
+    { key: 'reference_image_limit', reason: 'the same page (re-read 2026-09-06) states no reference-image cap for the quality tier (NOT_DOCUMENTED)' },
+  ],
+
+  // ── zai-bigmodel | api | production | glm-5.3 ───────────────────────────────
+  'zai-bigmodel.glm-5-3.api': [
+    { key: 'architecture', reason: 'parameter counts and attention design are published for the open-weight GLM-5.3-Flash (HuggingFace card and z.ai blog); the hosted GLM-5.3 guide page states none (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'image_capabilities', reason: 'GLM-5.3-Flash is the VLM record (guides/vlm/) and its page documents the image_url content block; the GLM-5.3 guide is a text-LLM page (its modalities claim is text-in/text-out)' },
+    { key: 'model_variants', reason: 'the variants claim records the Flash open-weights release (hosted id plus the MIT-licensed HuggingFace weights); GLM-5.3 has no published weights' },
+    { key: 'platforms_supported', reason: 'SGLang/vLLM/TokenSpeed/KTransformers are self-hosting runtimes for the open-weight Flash model; GLM-5.3 is hosted-only' },
+  ],
+
+  // ── zai-bigmodel | coding-plan-api | production | glm-5.3 ───────────────────
+  'zai-bigmodel.glm-5-3.coding-plan-api': [
+    { key: 'modalities', reason: 'the modality list belongs to the GLM-5.3-Flash VLM guide (text/image/video/file in); the devpack pages for the GLM-5.3 coding plan state no modality list (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'pricing_snapshot', reason: 'the Flash coding-plan record carries plan-credit multipliers from devpack/latest-model; the GLM-5.3 coding-plan record already expresses its cost through that same comparison note on the Flash record, and its own devpack rows state no separate multiplier set (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'zai-bigmodel.glm-5-3-flash.coding-plan-api': [
+    { key: 'model_variants', reason: 'the variants claim records GLM-5.3\'s 1M-context id (glm-5.3[1m] with CLAUDE_CODE_AUTO_COMPACT_WINDOW); Flash ships one coding-plan id with no long-context variant' },
+  ],
+};
+
+function exceptedClaimsFor(recordId) {
+  return FAMILY_CLAIM_EXCEPTIONS[recordId] || [];
+}
+
+function exceptedKeysFor(recordId) {
+  return new Set(exceptedClaimsFor(recordId).map((entry) => entry.key));
+}
+
+try {
+  const familyStem = (modelId) => {
+    const normalised = String(modelId).toLowerCase().replace(/_/g, '-').replace(/-(?:\d{6}|\d{8})$/, '');
+    const tokens = normalised.split('-').filter(Boolean);
+    const versioned = tokens.findIndex((token) => /\d/.test(token));
+    if (versioned < 0) return tokens[0] || normalised;
+    const stem = tokens.slice(0, versioned + 1);
+    for (let j = versioned + 1; j < tokens.length && /^\d+(?:\.\d+)*$/.test(tokens[j]); j++) stem.push(tokens[j]);
+    return stem.join('-');
+  };
+
+  // Unit table for the stem rule itself: the grouping decides what the parity
+  // check even looks at, so a silent change to it must fail here, not quietly
+  // widen or empty the groups.
+  const FAMILY_STEM_CASES = [
+    ['gpt-5.6-sol', 'gpt-5.6'],
+    ['gpt-5.6-terra', 'gpt-5.6'],
+    ['gpt-5.6-luna', 'gpt-5.6'],
+    ['gpt-6-astra', 'gpt-6'],
+    ['gpt-5.5', 'gpt-5.5'],
+    ['gpt-image-2', 'gpt-image-2'],
+    ['gemini-3.7-flash', 'gemini-3.7'],
+    ['gemini-3.5-flash-lite', 'gemini-3.5'],
+    ['gemini-3.1-flash-image', 'gemini-3.1'],
+    ['gemini-3-pro-image', 'gemini-3'],
+    ['gemini-omni-1.1-flash', 'gemini-omni-1.1'],
+    ['veo-3.1-fast-generate-001', 'veo-3.1'],
+    ['claude-haiku-4-5-20251001', 'claude-haiku-4-5'],
+    ['claude-fable-5-1', 'claude-fable-5-1'],
+    ['claude-fable-5', 'claude-fable-5'],
+    ['seedream-5-0-260128', 'seedream-5-0'],
+    ['seedream-5-0-lite-260128', 'seedream-5-0'],
+    ['dreamina-seedance-2-0-fast-260128', 'dreamina-seedance-2-0'],
+    ['doubao-seedance-2-0-260128', 'doubao-seedance-2-0'],
+    ['glm-5.3-flash', 'glm-5.3'],
+    ['glm-5-turbo', 'glm-5'],
+    ['sd3.5-large-turbo', 'sd3.5'],
+    ['sonar-deep-research', 'sonar'],
+    ['sonar', 'sonar'],
+    ['kimi-k2.7-code-highspeed', 'kimi-k2.7'],
+    ['kimi-k3', 'kimi-k3'],
+    ['kimi-researcher', 'kimi'],
+    ['grok-imagine-image-quality', 'grok'],
+    ['grok-4.5', 'grok-4.5'],
+    ['gen4.5', 'gen4.5'],
+    ['flux-2-klein-4b', 'flux-2'],
+  ];
+  for (const [modelId, expectedStem] of FAMILY_STEM_CASES) {
+    assert(familyStem(modelId) === expectedStem, `familyStem(${modelId}) must be ${expectedStem}, got ${familyStem(modelId)}`);
+  }
+  assert(familyStem('seedream-5-0-260128') !== familyStem('dreamina-seedance-2-0-260128'), 'seedream and seedance must never share a family stem');
+  assert(familyStem('gpt-6-astra') !== familyStem('gpt-5.6-sol'), 'a version bump must end a family (gpt-6 vs gpt-5.6)');
+
+  const capabilityRecordIds = new Set();
+  for (const route of actualIndex.routing) {
+    for (const id of route.capability_record_ids || []) capabilityRecordIds.add(id);
+  }
+
+  const groups = new Map();
+  for (const record of actualRecords.values()) {
+    if (record.channel !== 'production') continue;
+    if (capabilityRecordIds.has(record.id)) continue;
+    const groupKey = `${record.vendor}|${record.surface}|${record.channel}|${familyStem(record.model_id)}`;
+    if (!groups.has(groupKey)) groups.set(groupKey, []);
+    groups.get(groupKey).push(record);
+  }
+
+  // The refinement must not empty the check: if family grouping ever leaves no
+  // comparable pair at all, this test would pass while asserting nothing.
+  const comparedGroups = [...groups.values()].filter((records) => records.length >= 2);
+  assert(comparedGroups.length >= 15, `family grouping must still compare at least 15 families; got ${comparedGroups.length}`);
+
+  const parityFailures = [];
+  for (const [groupKey, records] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    if (records.length < 2) continue;
+    const keySetById = new Map(records.map((r) => [r.id, new Set((r.claims || []).map((c) => c.key))]));
+    const unionKeys = new Set();
+    for (const keySet of keySetById.values()) for (const key of keySet) unionKeys.add(key);
+    const peerIds = records.map((r) => r.id);
+    for (const record of records) {
+      const own = keySetById.get(record.id);
+      const missing = [...unionKeys].filter((key) => !own.has(key)).sort();
+      const unexcepted = missing.filter((key) => !exceptedKeysFor(record.id).has(key));
+      if (unexcepted.length) {
+        const peers = peerIds.filter((id) => id !== record.id).join(', ');
+        parityFailures.push(
+          `${groupKey}: ${record.id} is missing claim key(s) [${unexcepted.join(', ')}] carried by at least one sibling production record in the same model family (siblings: ${peers})`,
+        );
+      }
+    }
+  }
+  if (parityFailures.length) {
+    throw new Error(`family claim-key parity violated in ${parityFailures.length} record(s) across ${new Set(parityFailures.map((f) => f.split(':')[0])).size} family group(s):\n    ${parityFailures.join('\n    ')}`);
+  }
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL T-14 [F07][RC-5][G-06] family-claim-key-parity: ${error.message}`);
+}
+
+// ── v1.51.0 T-15 (RC-5): openai.gpt-6-astra.api documented limits ──────────
+// hosted-text.md tells the skill to read default_reasoning_effort and knobs
+// off the record; Astra's record carries neither, and never states the
+// parameter incompatibilities the model card documents (no temperature/top_p/
+// top_logprobs, no tool calling on Chat Completions). Silence here reads as
+// "no restriction" to a prompt author, which is the opposite of the truth.
+//
+// default_reasoning_effort is "present OR documented-absent": the record may
+// carry the claim, or FAMILY_CLAIM_EXCEPTIONS may carry an entry for that key
+// whose reason states NOT_DOCUMENTED. Both cited pages were re-read on
+// 2026-09-06 and neither names a default, so writing a value would be the worse
+// defect: a registry that guesses is worse than one that records that it looked
+// and the page was silent, and the exception makes that a written claim instead
+// of an absence. unsupported_parameters is NOT relaxed — the model card
+// documents those removals explicitly, so silence there is a gap, not a fact.
+try {
+  const astra = actualRecords.get('openai.gpt-6-astra.api');
+  assert(astra, 'openai.gpt-6-astra.api must exist');
+
+  const unsupported = (astra.claims || []).find((c) => c.key === 'unsupported_parameters');
+  assert(unsupported, 'openai.gpt-6-astra.api must carry claim unsupported_parameters');
+  assert(Array.isArray(unsupported.value), 'unsupported_parameters must be an array');
+  const items = unsupported.value.map((item) => String(item));
+  for (const rx of [/temperature/i, /top_p/i, /top_logprobs/i]) {
+    assert(items.some((item) => rx.test(item)), `unsupported_parameters must include an item matching ${rx}; got ${JSON.stringify(items)}`);
+  }
+  assert(
+    items.some((item) => /tool calling.*chat completions|chat completions.*tool/i.test(item)),
+    `unsupported_parameters must include an item describing the tool-calling restriction on Chat Completions; got ${JSON.stringify(items)}`,
+  );
+
+  const sourceRx = /developers\.openai\.com\/api\/docs\/guides\/latest-model|models\/gpt-6-astra/;
+  const sourceFor = (key) => (astra.source || []).find((s) => (s.supports || []).includes(`claims.${key}`) && sourceRx.test(s.url));
+  assert(
+    sourceFor('unsupported_parameters'),
+    `claims.unsupported_parameters must be supported by a source citing guides/latest-model or models/gpt-6-astra; got sources: ${JSON.stringify(astra.source)}`,
+  );
+
+  const defaultEffort = (astra.claims || []).find((c) => c.key === 'default_reasoning_effort');
+  const documentedAbsent = exceptedClaimsFor('openai.gpt-6-astra.api')
+    .find((entry) => entry.key === 'default_reasoning_effort' && /NOT_DOCUMENTED/.test(entry.reason || ''));
+  assert(
+    defaultEffort || documentedAbsent,
+    'openai.gpt-6-astra.api must either carry claim default_reasoning_effort, or FAMILY_CLAIM_EXCEPTIONS must record it as NOT_DOCUMENTED with the page that was read',
+  );
+  if (defaultEffort) {
+    assert(typeof defaultEffort.value === 'string' && defaultEffort.value.length > 0, 'default_reasoning_effort must be a non-empty string');
+    assert(
+      sourceFor('default_reasoning_effort'),
+      `claims.default_reasoning_effort must be supported by a source citing guides/latest-model or models/gpt-6-astra; got sources: ${JSON.stringify(astra.source)}`,
+    );
+  } else {
+    // Documented-absent is a claim of its own and carries the same burden of
+    // proof: the record must still cite the page that was read and found silent.
+    assert(
+      (astra.source || []).some((s) => sourceRx.test(s.url)),
+      'a NOT_DOCUMENTED default_reasoning_effort must still cite guides/latest-model or models/gpt-6-astra as the page that was read',
+    );
+    assert(
+      /re-read 2026-09-06|re-read on 2026-09-06|read 2026-09-06/.test(documentedAbsent.reason),
+      'the NOT_DOCUMENTED reason must name the date the page was read',
+    );
+  }
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL T-15 [F07][RC-5] astra-api-documented-limits: ${error.message}`);
+}
+
 if (failed) {
   console.error(`\n${failed}/${passed + failed} registry mutation tests failed`);
   process.exitCode = 1;
