@@ -1,6 +1,6 @@
 name = "test_runner"
 description = "Read-only deterministic test runner that reports exact manifests, counts, and environment failures."
-model = "gpt-5.6-luna"
+model = "gpt-6-astra"
 model_reasoning_effort = "low"
 sandbox_mode = "read-only"
 nickname_candidates = ["Euler", "Gauss", "Boole"]

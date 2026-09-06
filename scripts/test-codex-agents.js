@@ -55,8 +55,8 @@ withFixture((root) => {
 
 withFixture((root) => {
   const file = path.join(root, '.codex/agents/eval_architect.toml');
-  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('model = "gpt-5.6-sol"', 'model = "gpt-5.6-sol-ultra"'));
-}, /model must equal gpt-5\.6-sol|Ultra is an orchestration mode/);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('model = "gpt-6-astra"', 'model = "gpt-6-astra-ultra"'));
+}, /model must equal gpt-6-astra|Ultra is an orchestration mode/);
 
 withFixture((root) => {
   const file = path.join(root, '.codex/config.toml');
@@ -75,15 +75,20 @@ withFixture((root) => {
   fs.writeFileSync(newFile, fs.readFileSync(newFile, 'utf8').replace('name = "repo_explorer"', 'name = "repo-explorer"'));
 }, /inventory mismatch|invalid agent name/);
 
-// --- Codex execution-envelope hardening (offline, in-memory clones only) ---
-const evidencePath = path.join(repoRoot, 'docs', 'release-evidence', 'v1.38.0', 'orchestration', 'g0b-smoke.json');
-const g0bEvidence = JSON.parse(fs.readFileSync(evidencePath, 'utf8'));
+// --- Codex role-binding envelope hardening (offline, in-memory clones only) ---
+// The frozen artefact is the v1.49.0 static re-bind: it pins the SHA-256 of every
+// .codex/agents/*.toml, so an unreviewed profile edit fails E-ROLE / E-DEVBIND.
+// It is a static declaration, not a codex-exec run: execution-only fields are null
+// and every envelope verdict is STATIC_REBIND, so the "PASS implies clean exit"
+// rule is exercised by setting verdict PASS inside the E-TIMEOUT mutation itself.
+const evidencePath = path.join(repoRoot, 'docs', 'release-evidence', 'v1.49.0', 'orchestration', 'g0b-static-rebind.json');
+const rebindEvidence = JSON.parse(fs.readFileSync(evidencePath, 'utf8'));
 
-const envelopeBaseline = validateEnvelopes(g0bEvidence);
+const envelopeBaseline = validateEnvelopes(rebindEvidence);
 assert(envelopeBaseline.ok, `envelope baseline failed: ${JSON.stringify(envelopeBaseline.codes)} :: ${envelopeBaseline.errors.map((e) => e.message).join(' | ')}`);
 
 function withEnvelope(mutate, expectedCode) {
-  const evidence = JSON.parse(JSON.stringify(g0bEvidence));
+  const evidence = JSON.parse(JSON.stringify(rebindEvidence));
   mutate(evidence);
   const result = validateEnvelopes(evidence);
   assert(!result.ok, `envelope mutation unexpectedly passed: expected ${expectedCode}`);
@@ -100,7 +105,7 @@ const envelopeMutations = [
   ['E-ENVKEY', (e) => { delete e.roles[3].thread_id; }],
   ['E-RECURSION', (e) => { e.roles[4].nested_thread_count = 1; }],
   ['E-OVERLAP', (e) => { e.roles[5].max_observed_worker_overlap = 4; }],
-  ['E-TIMEOUT', (e) => { e.roles[6].timed_out = true; }],
+  ['E-TIMEOUT', (e) => { e.roles[6].verdict = 'PASS'; e.roles[6].timed_out = true; }],
   ['E-GITDRIFT', (e) => { e.roles[7].changed_paths = ['scripts/injected.js']; }],
   ['E-RAWROLLOUT', (e) => { e.raw_rollouts_tracked = true; }],
 ];
