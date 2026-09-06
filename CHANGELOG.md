@@ -79,8 +79,15 @@ registry record: wave A (v1.49.0) owns the registry side of this plan.
   Message` section of `templates.md` (415 → 416 loader tests).
 - **Six golden scenarios** covering the mode line, its contractual absence in
   chat, the positive formatting rule, the spawn-policy line, tool
-  applicability, and `Assumed execution mode:` under `no questions`. Fixtures
-  added by wave B4.
+  applicability, and `Assumed execution mode:` under `no questions` — 118 → 124
+  scenarios, 235 → 250 offline fixtures (at least one `expectedPass: false`
+  per scenario), every new scenario mapped to an existing decision-table row.
+- **The multi-agent hook accepts "developer message" and "system message" as
+  the prompt object.** Template P is a developer message, and "write a
+  developer message for a root agent that spawns subagents" stayed silent
+  because Class A required the literal word "prompt"; a bare "message" still
+  does not fire, and the doc-editing false positive stays silent (27 → 29 hook
+  fixtures).
 
 ### Changed
 
