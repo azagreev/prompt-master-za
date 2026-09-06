@@ -114,6 +114,88 @@ To keep the skill cheap, honest, and consistent with its own hard rules, the fol
 - **Perplexity — MCP server** — https://docs.perplexity.ai/docs/getting-started/integrations/mcp-server
 - ⚠️ "Search as Code" / "Deep Research in Computer" — research.perplexity.ai / hub blog (June 2026), **product concept, not in API docs** — not treated as a callable feature.
 
+### 2026-09-06 — GPT-6 Astra and Claude Fable 5.1
+
+**GPT-6 Astra** succeeds GPT-5.6 Sol as OpenAI's frontier model; the registry
+records it as `gpt-6-astra` across three surfaces (`.api`, `.app`, `.codex`).
+**Claude Fable 5.1** succeeds Claude Fable 5 and gets Anthropic's first
+`claude-frontier` default, `claude-fable-5-1`. Method: two web-research agents
+plus a repo-audit agent (all Opus 5), then two planning agents; tool order
+WebSearch/WebFetch first, firecrawl only after an error — which happened once,
+`openai.com` answering 403 to both WebFetch and WebSearch.
+
+- **Astra model card** (id, context/output, endpoints, reasoning-effort enum,
+  builtin tools, pricing) — https://developers.openai.com/api/docs/models/gpt-6-astra
+- **Astra prompting/behaviour guide** — https://developers.openai.com/api/docs/guides/latest-model
+- **Launch post** (availability, Fast mode; 403 to WebFetch/WebSearch, read via
+  firecrawl) — https://openai.com/index/gpt-6-astra
+- **ChatGPT/Codex model list** (`.app`/`.codex` availability, effort levels, app
+  modes) — https://learn.chatgpt.com/docs/models
+- **Responses Multi-agent guide** (the "all GPT-5.6 models" sentence, see
+  below) — https://developers.openai.com/api/docs/guides/responses-multi-agent
+- **Model Spec** (scope of autonomy, ending condition, inter-agent legibility) — https://model-spec.openai.com/2026-08-18.html
+- **Fable 5.1 / Mythos 5.1 overview** (ids, context, effort, retirement floors,
+  pricing) — https://platform.claude.com/docs/en/about-claude/models/overview
+- **What's new in Fable 5.1** (forced tool use, prefill, non-default
+  temperature/top_p/top_k → 400, watermark, retention) — https://platform.claude.com/docs/en/release-notes/whats-new-fable-5-1
+- **Prompting Claude Fable 5.1** — https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1
+- **claude.ai system prompt, heading "September 1, 2026"** — https://platform.claude.com/docs/en/release-notes/system-prompts
+- **Support article 15424964** (plan eligibility, Claude Code version floor) — https://support.claude.com/en/articles/15424964
+- **anthropic.com/claude/fable** (positioning, availability)
+
+#### Claim → citation mapping
+
+Each of the six new records cites the page that states its fields directly,
+not an overview or landing page: the Astra `.api` record's model card supplies
+every `claims.*` value plus `context_window_tokens` / `max_output_tokens` /
+`endpoint`, and the prompting guide supplies `preferred_api` and
+`recommended_for`; `availability` on `.app`/`.codex` cites
+`learn.chatgpt.com/docs/models`, not the launch post (see below); on Fable
+5.1, `unsupported_parameters`, the watermark and the retention claim cite
+`whats-new-fable-5-1`, while the overview table supplies the numeric and
+lifecycle fields.
+
+#### learn.chatgpt.com drift, fixed
+
+The Sol/Terra/Luna `.app` records still cited a snapshot of
+`learn.chatgpt.com/docs/models` taken before this release; the live page has
+since reworded several model descriptions and app-mode labels. All three
+records are re-read against the live page and re-dated `2026-09-06` in this
+release — the open question the plan carried as O2 is closed.
+
+#### Open question: the multi-agent page contradicts the model page
+
+`guides/responses-multi-agent` states "Multi-agent is available as a beta
+feature with all GPT-5.6 models." The Astra model card lists "multi-agent
+orchestration" among its retained capabilities and ships its own Subagent
+delegation prompting section. Neither page names the other model family, so
+the registry does not resolve the contradiction: the multi-agent beta
+capability is left as-is and is not defaulted to Astra by this release. Left
+here for the next refresh to re-open both pages and see whether one of them
+has been updated.
+
+#### Facts recorded nowhere (no legal claim key, or no claim at all)
+
+- **"Astra Pro"** — named in passing in secondary commentary picked up during
+  research, not found on any primary OpenAI page opened this release; not
+  recorded anywhere.
+- **Tier-based rate limits** (Tier 1–5) on the Astra model card — account/org
+  specific, and no `claims` key in `facts/schema.json` models a rate-limit
+  table; not recorded.
+- **922,000 max input tokens** — the model card's own figure, distinct from
+  the 1,050,000-token context window; there is no `max_input_tokens` claim key,
+  so the number lives only in the `pricing_snapshot` claim's free-text
+  description, the same treatment Fast mode and the 272K pricing step-up get.
+- **Fable 5.1 beta headers** (`thinking-display-updates-2026-08-18`,
+  `mid-conversation-system-clear-at-2026-08-21`,
+  `mid-conversation-output-config-2026-07-01`) — named on the Fable 5.1 pages
+  but not tied to a specific behavioural claim by either page; not recorded on
+  the record.
+
+The same "no legal claim key" rule covers the 2.5% Fable 5.1/Mythos 5.1
+prompt-cache discount rate (folded into the pricing claim's prose, matching
+how the flagship's cache-read rate is already stored).
+
 ### Registry refresh — 67 records against the pages they cite (v1.45.1 — verified 2026-09-02)
 
 The validator went red on 2026-08-30: 34 image and video records had crossed

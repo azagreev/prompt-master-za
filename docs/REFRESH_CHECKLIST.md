@@ -290,3 +290,30 @@
 - **Шаг релиза.** После публикации Release положить zip и `.sha256` в `dist/`
   рабочей копии на шаре и сверить хеш с `digest` опубликованного ассета
   (`gh release view vX.Y.Z --json assets`). Собранное на `C:` туда само не попадёт.
+
+## Горячие точки перепроверки — v1.49.0 (внесено 2026-09-06)
+
+- **2026-09-20** — GA-перепроверка: `openai.gpt-6-astra.app`/`.codex` записаны
+  `public` по `learn.chatgpt.com/docs/models`, хотя launch-post всё ещё говорит
+  «rolling out today to a limited set of organizations» (решение владельца D5).
+  Перечитать обе страницы заново; если на любой из них появится ограничивающее
+  доступ предложение — откатить дефолт patch-релизом.
+- **2026-11-05** — окно 60 дней у шести новых записей `last_verified:
+  "2026-09-06"` (`openai.gpt-6-astra.api`, `.app`, `.codex`,
+  `anthropic.claude-fable-5-1.api`, `.app`, `anthropic.claude-mythos-5-1.app`).
+- **2027-06-09** — retirement floor Claude Fable 5 («Not sooner than
+  September, 2027» — record on the overview table).
+- **2027-09-01** — retirement floor Claude Fable 5.1 («Not sooner than
+  September 1, 2027»).
+- **Claude Mythos 5.1 отсутствует в таблицах overview/deprecations** —
+  запись держит `sunset_on: null`; при появлении строки в реестре Anthropic
+  проставить реальную дату с источником.
+
+## Уроки refresh — v1.49.0 (внесено 2026-09-06)
+
+- **Фраза launch-post про ограниченный rollout — не то же самое, что
+  ограничение на странице модели или каталога.** A launch post can say
+  "limited rollout" while the product docs list the model without
+  restriction — record which page supports `availability` and set a recheck
+  date, а не брать за основание первую найденную фразу о доступности.
+  Прецедент: Astra `.app`/`.codex` в этом релизе (D5, выше).
