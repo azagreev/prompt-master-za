@@ -95,7 +95,7 @@
       "last_verified": "2026-09-06",
       "source": [
         { "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.thinking_mode", "claims.default_reasoning_effort"] },
-        { "url": "https://platform.claude.com/docs/en/about-claude/models/whats-new-fable-5-1", "kind": "official_docs", "supports": ["availability", "recommended_for", "claims.unsupported_parameters", "claims.watermark", "claims.response_retention_days", "claims.pricing_snapshot"] },
+        { "url": "https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1", "kind": "official_docs", "supports": ["availability", "recommended_for", "claims.unsupported_parameters", "claims.watermark", "claims.response_retention_days", "claims.pricing_snapshot"] },
         { "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1", "kind": "official_docs", "supports": ["prompting_constraints", "claims.effort_levels"] }
       ]
     },
@@ -136,7 +136,7 @@
       ],
       "last_verified": "2026-09-06",
       "source": [
-        { "url": "https://platform.claude.com/docs/en/about-claude/models/whats-new-fable-5-1", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "claims.eligibility", "claims.thinking_mode", "claims.watermark", "claims.response_retention_days"] }
+        { "url": "https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "claims.eligibility", "claims.thinking_mode", "claims.watermark", "claims.response_retention_days"] }
       ]
     },
     {
