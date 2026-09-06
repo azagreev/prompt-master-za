@@ -75,6 +75,23 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['--check', 'scripts/run-golden.js'] },
   { command: process.execPath, args: ['scripts/test-golden-regex.js'] },
   { command: process.execPath, args: ['scripts/test-run-golden-safe.js'] },
+  // Added in v1.51.0 (25 -> 28), against the root causes of the 2026-09-06
+  // review. RC-1: release state was read from files and from the working tree,
+  // so a tag could name a commit that did not carry its version, a linked
+  // worktree reported a released version as untagged, and an unreadable
+  // repository reported every version as tagged. test-release-tooling builds a
+  // real git repository per case (tens of seconds; hence its own budget) and
+  // exercises the procedure end to end instead of the pieces.
+  { command: process.execPath, args: ['scripts/test-release-tooling.js'], timeoutMs: 600000, toolchain: true },
+  // RC-0: the matrix that says which test holds which finding down is only worth
+  // something if the tests it names exist, print the tag they claim, and carry a
+  // mutation. This is the cheap half of that proof.
+  { command: process.execPath, args: ['scripts/test-traceability.js'] },
+  // RC-0, the expensive half: every new test is put back in front of the defect
+  // it was written for, in a throwaway copy of the tree, and must fail there
+  // with its own tag. F08 and F10 were both green gates over real defects; a
+  // suite that has never been shown to bite says nothing when it is green.
+  { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 900000, toolchain: true },
 ];
 
 function createClaudeDenyGuard(options = {}) {
@@ -197,6 +214,32 @@ function safeEnv(source = process.env, claudeDenyGuard = null) {
   return env;
 }
 
+// Two checks added in v1.51.0 drive a real toolchain — git, pwsh and node — inside
+// throwaway repositories under os.tmpdir(): scripts/test-release-tooling.js and the
+// v151 mutation harness that runs it. The default guard replaces PATH with the guard
+// directory alone, which leaves them unable to run at all, and a check that cannot run
+// proves nothing (the v1.42 lesson about skips). For a check marked `toolchain: true`
+// the guard directory is PREPENDED to the inherited PATH instead of replacing it:
+// `claude` still resolves to the shim first, PROMPT_MASTER_DENY_REAL_CLAUDE and the
+// marker file are still set, and the fake-claude NODE_OPTIONS preload is untouched, so
+// an attempted real invocation still stops the whole gate through claudeMarkerExists.
+function toolchainEnv(env, claudeDenyGuard, source = process.env) {
+  if (!claudeDenyGuard) return env;
+  const next = { ...env };
+  const inheritedPath = envValueCaseInsensitive(source, 'PATH') || '';
+  const inheritedPathExt = envValueCaseInsensitive(source, 'PATHEXT');
+  deleteEnvCaseInsensitive(next, ['PATH', 'PATHEXT', 'NoDefaultCurrentDirectoryInExePath']);
+  next[pathEnvironmentKey(source)] = [claudeDenyGuard.dir, inheritedPath]
+    .filter(Boolean)
+    .join(path.delimiter);
+  if (inheritedPathExt) next.PATHEXT = inheritedPathExt;
+  return next;
+}
+
+function envForCheck(check, env, claudeDenyGuard) {
+  return check.toolchain ? toolchainEnv(env, claudeDenyGuard) : env;
+}
+
 function checkLabel(check) {
   const command = check.command === process.execPath ? 'node' : check.command;
   return [command, ...(check.args || [])].join(' ');
@@ -271,11 +314,16 @@ function runChecks(checks = DEFAULT_CHECKS, options = {}) {
   const stderr = options.stderr || process.stderr;
   const env = options.env || safeEnv();
   const claudeDenyGuard = options.claudeDenyGuard || null;
-  const timeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
+  const defaultTimeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
   const summary = emptySummary(checks);
 
   for (const check of checks) {
     const label = checkLabel(check);
+    // A check may declare its own budget. The default stays 120s; the two checks
+    // that build a git repository per case — test-release-tooling and the v151
+    // mutation harness — legitimately need minutes, and making them borrow the
+    // default would turn an honestly slow check into a spurious gate failure.
+    const timeoutMs = check.timeoutMs || defaultTimeoutMs;
     let result;
     let thrownError = null;
     try {
@@ -283,7 +331,7 @@ function runChecks(checks = DEFAULT_CHECKS, options = {}) {
         cwd: REPO_ROOT,
         encoding: 'utf8',
         stdio: 'pipe',
-        env,
+        env: envForCheck(check, env, claudeDenyGuard),
         timeout: timeoutMs,
       });
     } catch (error) {
@@ -386,7 +434,7 @@ async function runChecksParallel(checks = DEFAULT_CHECKS, options = {}) {
   const stderr = options.stderr || process.stderr;
   const env = options.env || safeEnv();
   const claudeDenyGuard = options.claudeDenyGuard || null;
-  const timeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
+  const defaultTimeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
   const killGraceMs = options.killGraceMs || TIMEOUT_KILL_GRACE_MS;
   const jobs = Math.max(1, Math.min(Math.trunc(options.jobs || 1), checks.length || 1));
   const summary = emptySummary(checks);
@@ -411,7 +459,11 @@ async function runChecksParallel(checks = DEFAULT_CHECKS, options = {}) {
       if (index >= checks.length) return;
       const check = checks[index];
       const label = checkLabel(check);
-      const { result, thrownError } = await spawnCheckAsync(spawnCheck, check, { env, timeoutMs, killGraceMs });
+      // Same per-check budget rule as the sequential path (see runChecks).
+      const timeoutMs = check.timeoutMs || defaultTimeoutMs;
+      const { result, thrownError } = await spawnCheckAsync(spawnCheck, check, {
+        env: envForCheck(check, env, claudeDenyGuard), timeoutMs, killGraceMs,
+      });
       const outcome = classifyCheckOutcome({
         label,
         result,

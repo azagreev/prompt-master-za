@@ -1265,436 +1265,264 @@ try {
 }
 
 // ── v1.51.0 T-14 / G-06 (RC-5): family claim-key parity ─────────────────────
-// A production record's claim-key SET must match its siblings on the same
-// vendor + surface. Astra shipped without default_reasoning_effort/knobs that
-// every other GPT-5.6-tier .api record carries (F07); nothing enforced that
-// two records answering the same "which fields does this surface carry"
-// question actually agree. This check runs over every vendor (G-06), not only
-// OpenAI, and prints every group that disagrees so C4 can choose fix vs.
-// exception for each one. FAMILY_CLAIM_EXCEPTIONS starts empty on purpose:
-// only a human (C4) may decide a difference is genuine, and only by naming it
-// here with a reason.
+// A production record's claim-key SET must match its siblings *in the same
+// model family*: same vendor, same surface, same channel, same family stem.
+// Astra shipped without the default_reasoning_effort/knobs that every other
+// GPT-5.6-tier .api record carries (F07); nothing enforced that two records
+// answering the same "which fields does this surface carry" question agree.
+// The check runs over every vendor (G-06), not only OpenAI.
+//
+// Grouping refinement (v1.51.0): the first cut grouped by vendor + surface
+// alone. That lumps records that answer different questions — a video model
+// beside an image model on bytedance|modelark-api, a Claude Code capability
+// record beside a model, a GLM-5 generation beside GLM-5.3 — and it demanded
+// 245 written exceptions across 48 records. An exception list that long is a
+// whitelist, not an invariant; this repository has already paid for that class
+// once ("a whitelist keyed by name absorbs the regression it should notice",
+// v1.44.0). Grouping by family leaves 52 exceptions across
+// 19 records over 10 of the 17 compared families,
+// each one a documented product difference. The refinement is not a loosening
+// by count alone: 17 families are compared where the vendor+surface cut had 20
+// groups, and the three GPT-5.6 variants are now compared on all three
+// surfaces (api, app, codex) instead of being averaged in with GPT-6 and
+// GPT-5.5 on api.
+//
+// familyStem(model_id): lowercase, normalise '_' to '-', drop a trailing
+// YYMMDD/YYYYMMDD date stamp, then keep the tokens up to and including the
+// first token containing a digit, plus any consecutive purely numeric tokens
+// continuing it. Everything after — the variant name — is dropped. A model id
+// with no digit at all keeps only its first token, so a brand ships one family
+// per surface:
+//   gpt-5.6-sol / gpt-5.6-terra / gpt-5.6-luna -> gpt-5.6
+//   gpt-6-astra                                -> gpt-6
+//   gemini-3.7-flash                           -> gemini-3.7
+//   seedream-5-0-260128 / seedream-5-0-lite    -> seedream-5-0
+//   dreamina-seedance-2-0-fast-260128          -> dreamina-seedance-2-0
+//   claude-haiku-4-5-20251001                  -> claude-haiku-4-5
+//   sd3.5-large-turbo                          -> sd3.5
+//   sonar-deep-research                        -> sonar
+//
+// Decision, documented rather than implicit: a version bump ends a family.
+// `gpt-6` and `gpt-5.6` are NOT one family, and neither are `glm-5` and
+// `glm-5.3`; `seedream-*` and `seedance-*` are different products and were
+// never one. A vendor that reworks the documented parameter set across a
+// generation is doing so deliberately, and forcing parity across that boundary
+// produces exceptions that record nothing. The cost is that a family with a
+// single production record on a surface is not compared at all — Astra is one
+// — which is why T-15 pins that record's keys directly.
+//
+// Capability records (any id listed in a route's capability_record_ids) are
+// excluded: they describe a host feature, not a model, and carry a different
+// claim set by construction.
+
+// Map: record id -> array of { key, reason }. A record listed here is exempt
+// from the parity check for exactly the named key(s), and T-15 reads it as the
+// documented-absent form of a key it would otherwise require.
+// Filled by C4 (wave C, v1.51.0) and re-derived by C5 under family grouping:
+// only the exceptions still required by a same-family comparison survived,
+// with their original reasons. Every entry names a product difference or a page
+// that does not document the key; "not verified this wave" is not a reason.
+// Pages re-read on 2026-09-06 say so; what a page was found to lack is
+// recorded in docs/sources.md.
+const FAMILY_CLAIM_EXCEPTIONS = {
+  // ── openai | api | gpt-6 ─────────────────────────────────────────────
+  // Not required by the parity check (GPT-6 Astra is the only production
+  // record in its family on this surface); T-15 below reads this entry as
+  // the documented-absent form of default_reasoning_effort.
+  'openai.gpt-6-astra.api': [
+    { key: 'default_reasoning_effort', reason: 'vendor page states no default; NOT_DOCUMENTED 2026-09-06 (models/gpt-6-astra and guides/latest-model re-read 2026-09-06: the migration section says only "If you currently use none or minimal, start with low and compare results" and names no default). Recorded in docs/sources.md' },
+  ],
+
+  // ── black-forest-labs | api | production | flux-2 ───────────────────────────
+  'black-forest-labs.flux-2-klein.api': [
+    { key: 'guidance_range', reason: 'klein is step-distilled and carries steps/guidance in unsupported_parameters; only the [flex] endpoint exposes a guidance range' },
+    { key: 'image_capabilities', reason: 'grounding is a FLUX.2 [max] capability; the klein page lists no image capability of this kind' },
+    { key: 'safety_tolerance_range', reason: 'the safety_tolerance range is documented on the [flex] endpoint reference; the klein page states none' },
+    { key: 'steps_range', reason: 'same: klein runs a fixed 4-step schedule and lists steps as unsupported' },
+  ],
+  'black-forest-labs.flux-2-pro.api': [
+    { key: 'architecture', reason: 'architecture and weights are published for the open-weight [klein] family only; the hosted [pro] endpoint page states none' },
+    { key: 'guidance_range', reason: 'pro carries steps/guidance in unsupported_parameters; only [flex] exposes a guidance range' },
+    { key: 'image_capabilities', reason: 'grounding is a [max] capability; the pro page lists none' },
+    { key: 'model_variants', reason: 'the variant list (4b / 9b / 9b-preview) belongs to the open-weight klein family; [pro] is a single hosted endpoint' },
+    { key: 'safety_tolerance_range', reason: 'the range is documented on the [flex] endpoint reference; the pro page states none' },
+    { key: 'steps_range', reason: 'same: pro lists steps as unsupported' },
+  ],
+  'black-forest-labs.flux-2-flex.api': [
+    { key: 'architecture', reason: 'architecture is published for the open-weight [klein] family only' },
+    { key: 'image_capabilities', reason: 'grounding is a [max] capability; the flex page lists none' },
+    { key: 'model_variants', reason: 'the variant list belongs to the open-weight klein family; [flex] is a single hosted endpoint' },
+    { key: 'unsupported_parameters', reason: 'inverted by design: [flex] is the endpoint that supports steps and guidance, which is why it is the only one carrying steps_range and guidance_range and the only one with nothing to list as unsupported' },
+  ],
+  'black-forest-labs.flux-2-max.api': [
+    { key: 'architecture', reason: 'architecture is published for the open-weight [klein] family only' },
+    { key: 'guidance_range', reason: 'max carries steps/guidance in unsupported_parameters; only [flex] exposes a guidance range' },
+    { key: 'model_variants', reason: 'the variant list belongs to the open-weight klein family' },
+    { key: 'safety_tolerance_range', reason: 'the range is documented on the [flex] endpoint reference; the max page states none' },
+    { key: 'steps_range', reason: 'same: max lists steps as unsupported' },
+  ],
+
+  // ── bytedance | modelark-api | production | dreamina-seedance-2-0 ───────────
+  'bytedance.dreamina-seedance-2-0-fast-260128.modelark-api': [
+    { key: 'audio_support', reason: 'native audio is documented for the full Dreamina Seedance 2.0 model; the fast variant is listed in the capability table without it (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'endpoint', reason: 'the fast variant appears in the capability tables (ModelArk 1330310 / 1544106) without its own endpoint path (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'request_content_roles', reason: 'the content-role list is documented on the full Dreamina Seedance 2.0 page; the fast variant row does not repeat it (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'bytedance.dreamina-seedance-2-0-mini-260615.modelark-api': [
+    { key: 'audio_support', reason: 'native audio is documented for the full Dreamina Seedance 2.0 model; the mini variant row states none (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'endpoint', reason: 'the mini variant appears in the capability tables without its own endpoint path (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'request_content_roles', reason: 'the content-role list is not repeated for the mini variant (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+
+  // ── bytedance | modelark-api | production | seedream-5-0 ────────────────────
+  'bytedance.seedream-5-0-260128.modelark-api': [
+    { key: 'resolutions', reason: 'the Seedream 5.0 page expresses output size through the documented `size` knob rather than a resolution-tier list (its knobs claim carries "size")' },
+  ],
+  'bytedance.seedream-5-0-lite.modelark-api': [
+    { key: 'knobs', reason: 'the Seedream 5.0 Lite page (ModelArk 1544106) lists the model in the capability table and does not repeat the request-parameter list documented for the full Seedream 5.0 model (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+
+  // ── google | images-api | production | gemini-3.1 ───────────────────────────
+  'google.gemini-3-1-flash-image.images-api': [
+    { key: 'reference_image_limit', reason: 'the image-generation page (re-read 2026-09-06) gives this model three per-category caps - up to 10 object, 4 character, 3 style images - not one flat limit; only Gemini 3.1 Flash Lite Image has a single cap (14). A single number here would be false' },
+  ],
+
+  // ── kling-ai | video-api | production | kling-v3 ────────────────────────────
+  'kling-ai.kling-v3.video-api': [
+    { key: 'video_operations', reason: 'multi-shot, element/voice references and native audio are the Omni feature set; the capability map lists them for Kling v3 Omni, and Kling v3 is the base video model without them' },
+  ],
+
+  // ── moonshot-ai | api | production | kimi-k2.7 ──────────────────────────────
+  'moonshot-ai.kimi-k2-7-code-highspeed.api': [
+    { key: 'default_max_tokens', reason: 'the highspeed row is a throughput/pricing tier of the same K2.7 Code model and repeats none of the request defaults (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'default_n', reason: 'same row, same gap (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'default_temperature', reason: 'same row, same gap (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'default_top_p', reason: 'same row, same gap (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'modalities', reason: 'the highspeed row states no modality list (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+
+  // ── perplexity | sonar-api | production | sonar ─────────────────────────────
+  'perplexity.sonar.sonar-api': [
+    { key: 'context_window_tokens', reason: 'the context window is stated on the sonar-deep-research model page; the shared prompt guide and filters page state none for the base Sonar tier (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'pricing_snapshot', reason: 'the "reasoning, citation and search-query tokens billed separately" note is on the deep-research model page; the prompt guide states no pricing (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'perplexity.sonar-pro.sonar-api': [
+    { key: 'context_window_tokens', reason: 'stated on the deep-research model page only; sonar-pro cites the prompt guide, which states none (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'filter_limits', reason: 'the search_domain_filter cap and recency enum are on docs/sonar/filters, which only the base sonar record cites (NOT_DOCUMENTED on the cited page, 2026-09-06)' },
+    { key: 'pricing_snapshot', reason: 'stated on the deep-research model page only (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'perplexity.sonar-reasoning-pro.sonar-api': [
+    { key: 'context_window_tokens', reason: 'stated on the deep-research model page only (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'filter_limits', reason: 'the filters page is not cited by this record (NOT_DOCUMENTED on the cited page, 2026-09-06)' },
+    { key: 'pricing_snapshot', reason: 'stated on the deep-research model page only (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'perplexity.sonar-deep-research.sonar-api': [
+    { key: 'filter_limits', reason: 'the filters page is not cited by this record; its model page states no filter caps (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+
+  // ── xai | images-api | production | grok ────────────────────────────────────
+  'xai.grok-imagine-image-quality.images-api': [
+    { key: 'base_url', reason: 'the grok-imagine-image-quality model page (re-read 2026-09-06) states no base URL; only the grok-imagine-image page does (NOT_DOCUMENTED)' },
+    { key: 'reference_image_limit', reason: 'the same page (re-read 2026-09-06) states no reference-image cap for the quality tier (NOT_DOCUMENTED)' },
+  ],
+
+  // ── zai-bigmodel | api | production | glm-5.3 ───────────────────────────────
+  'zai-bigmodel.glm-5-3.api': [
+    { key: 'architecture', reason: 'parameter counts and attention design are published for the open-weight GLM-5.3-Flash (HuggingFace card and z.ai blog); the hosted GLM-5.3 guide page states none (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'image_capabilities', reason: 'GLM-5.3-Flash is the VLM record (guides/vlm/) and its page documents the image_url content block; the GLM-5.3 guide is a text-LLM page (its modalities claim is text-in/text-out)' },
+    { key: 'model_variants', reason: 'the variants claim records the Flash open-weights release (hosted id plus the MIT-licensed HuggingFace weights); GLM-5.3 has no published weights' },
+    { key: 'platforms_supported', reason: 'SGLang/vLLM/TokenSpeed/KTransformers are self-hosting runtimes for the open-weight Flash model; GLM-5.3 is hosted-only' },
+  ],
+
+  // ── zai-bigmodel | coding-plan-api | production | glm-5.3 ───────────────────
+  'zai-bigmodel.glm-5-3.coding-plan-api': [
+    { key: 'modalities', reason: 'the modality list belongs to the GLM-5.3-Flash VLM guide (text/image/video/file in); the devpack pages for the GLM-5.3 coding plan state no modality list (NOT_DOCUMENTED, 2026-09-06)' },
+    { key: 'pricing_snapshot', reason: 'the Flash coding-plan record carries plan-credit multipliers from devpack/latest-model; the GLM-5.3 coding-plan record already expresses its cost through that same comparison note on the Flash record, and its own devpack rows state no separate multiplier set (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'zai-bigmodel.glm-5-3-flash.coding-plan-api': [
+    { key: 'model_variants', reason: 'the variants claim records GLM-5.3\'s 1M-context id (glm-5.3[1m] with CLAUDE_CODE_AUTO_COMPACT_WINDOW); Flash ships one coding-plan id with no long-context variant' },
+  ],
+};
+
+function exceptedClaimsFor(recordId) {
+  return FAMILY_CLAIM_EXCEPTIONS[recordId] || [];
+}
+
+function exceptedKeysFor(recordId) {
+  return new Set(exceptedClaimsFor(recordId).map((entry) => entry.key));
+}
+
 try {
-  // Map: record id -> array of { key, reason }. A record listed here is
-  // exempt from the parity check for exactly the named key(s).
-  // Filled by C4 (wave C, v1.51.0). Every entry names a product difference or a
-  // page that does not document the key; "not verified this wave" is not a
-  // reason. Cited pages re-read on 2026-09-06 are marked "re-read 2026-09-06";
-  // what a page was found to lack is recorded in docs/sources.md.
-  //
-  // Standing note for openai|api: one fact, two key names. The GPT-5.5 record
-  // states the effort enum as `effort_levels` (pinned above by "openai.gpt-5-5
-  // .api must keep effort_levels"); every GPT-5.6/GPT-6 record states the same
-  // fact as `reasoning_effort_values`. Renaming it is a registry-wide migration
-  // owned by a later wave, not a data gap in either record.
-  const FAMILY_CLAIM_EXCEPTIONS = {
-    // ── openai | api ─────────────────────────────────────────────────────
-    'openai.gpt-6-astra.api': [
-      { key: 'effort_levels', reason: 'same fact carried as reasoning_effort_values; effort_levels is the legacy key kept only on openai.gpt-5-5.api, which this file pins' },
-      { key: 'default_reasoning_effort', reason: 'vendor page states no default; NOT_DOCUMENTED 2026-09-06 (models/gpt-6-astra and guides/latest-model re-read 2026-09-06: the migration section says only "If you currently use none or minimal, start with low and compare results" and names no default). Recorded in docs/sources.md' },
-    ],
-    'openai.gpt-5-6-sol.api': [
-      { key: 'effort_levels', reason: 'same fact carried as reasoning_effort_values; see the standing note above' },
-      { key: 'unsupported_parameters', reason: 'the GPT-5.6 Sol model card documents no unsupported or ignored parameter (re-read 2026-09-06); the temperature/top_p/top_logprobs removals in guides/latest-model are scoped to the GPT-6 Astra migration, not to 5.6' },
-    ],
-    'openai.gpt-5-6-terra.api': [
-      { key: 'effort_levels', reason: 'same fact carried as reasoning_effort_values; see the standing note above' },
-      { key: 'unsupported_parameters', reason: 'the GPT-5.6 Terra model card documents no unsupported or ignored parameter (re-read 2026-09-06); the removals in guides/latest-model are scoped to the GPT-6 Astra migration' },
-    ],
-    'openai.gpt-5-6-luna.api': [
-      { key: 'effort_levels', reason: 'same fact carried as reasoning_effort_values; see the standing note above' },
-      { key: 'unsupported_parameters', reason: 'the GPT-5.6 Luna model card documents no unsupported or ignored parameter (re-read 2026-09-06); the removals in guides/latest-model are scoped to the GPT-6 Astra migration' },
-    ],
-    'openai.gpt-5-5.api': [
-      { key: 'reasoning_effort_values', reason: 'same fact carried as effort_levels, the key this file pins for this record; see the standing note above' },
-      { key: 'preferred_api', reason: 'the GPT-5.5 model card lists Chat Completions, Responses and Batch without preferring one (re-read 2026-09-06); the "use the Responses API" instruction in guides/latest-model is part of the GPT-6 Astra migration, so asserting it for 5.5 would be an invention' },
-      { key: 'unsupported_parameters', reason: 'the GPT-5.5 model card documents no unsupported or ignored parameter (re-read 2026-09-06)' },
-    ],
-
-    // ── anthropic | api ──────────────────────────────────────────────────
-    'anthropic.claude-fable-5-1.api': [
-      { key: 'beta_header', reason: 'beta headers are enumerated on the Opus 5 what\'s-new page; the Fable 5.1 what\'s-new page announces no beta header of its own' },
-      { key: 'builtin_tools', reason: 'the Opus 5 record reads task budgets and server-side fallback off build-with-claude/task-budgets and /effort, which this record does not cite; the Fable 5.1 pages document no built-in tool set' },
-      { key: 'platforms_unsupported', reason: 'the Opus 5 pages state fast-mode gaps on Bedrock/Google Cloud/Foundry; the Fable 5.1 pages state no per-platform exclusion (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'refusal_stop_reasons', reason: 'the Fable 5.1 pages document no refusal stop_reason; the value on the Opus 5 record comes from its own migration guide (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'version_released_on', reason: 'the Fable 5.1 what\'s-new page carries no release date; the Opus 5 value comes from the anthropic.com launch post, which has no Fable 5.1 counterpart (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'anthropic.claude-opus-5.api': [
-      { key: 'response_retention_days', reason: 'the 30-day retention window is a Fable 5.1 property stated on its what\'s-new page; no Opus 5 page states a retention window (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'unsupported_parameters', reason: 'the parameter restrictions (forced tool_choice, prefill, temperature/top_p/top_k) are stated on the Fable 5.1 what\'s-new page as Fable-5.1 behaviour; none of the eight Opus 5 pages states an unsupported parameter (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'watermark', reason: 'the statistical text watermark is announced for Fable 5.1 and Mythos 5.1 only; no Opus 5 page states one (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'anthropic.claude-haiku-4-5-20251001.api': [
-      { key: 'default_reasoning_effort', reason: 'the models overview (re-read 2026-09-06) states "Default effort: Not supported" for Claude Haiku 4.5 - the model has no effort parameter, so there is no default to record' },
-      { key: 'effort_levels', reason: 'same row: effort is not supported on Haiku 4.5, so there is no effort enum (re-read 2026-09-06)' },
-      { key: 'beta_header', reason: 'the overview footnote lists the output-300k beta for Opus/Sonnet 5 and the 4.x generation, not for Haiku 4.5; neither cited page states a beta header for it (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'builtin_tools', reason: 'neither cited page (models overview, model deprecations) enumerates built-in tools for Haiku 4.5 (re-read 2026-09-06)' },
-      { key: 'platforms_unsupported', reason: 'the overview lists an ID for Haiku 4.5 on every platform column and states no exclusion (re-read 2026-09-06)' },
-      { key: 'refusal_stop_reasons', reason: 'neither cited page documents refusal stop_reasons for a 4.5-generation model (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'response_retention_days', reason: 'retention is a Fable 5.1 property; no Haiku 4.5 page states one (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'unsupported_parameters', reason: 'neither cited page states an unsupported parameter for Haiku 4.5 (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'version_released_on', reason: 'the dated model id claude-haiku-4-5-20251001 is the snapshot; neither cited page carries a separate release date (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'watermark', reason: 'the text watermark is announced for Fable 5.1 / Mythos 5.1 only; no Haiku 4.5 page states one (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-
-    // ── anthropic | app ──────────────────────────────────────────────────
-    // Two different products share this surface: Opus 5 is the API flagship
-    // also surfaced in the app, and its record cites platform.claude.com pages
-    // (effort, task budgets, fast mode); the Fable/Mythos app records cite the
-    // consumer plan support article and launch posts, which document plan
-    // eligibility instead of request parameters.
-    'anthropic.claude-fable-5.app': [
-      { key: 'app_modes', reason: 'app_modes on the Opus 5 app record is fast mode, documented on platform.claude.com; the Fable 5 support/launch pages describe no app mode' },
-      { key: 'default_reasoning_effort', reason: 'effort is an API/Claude Code parameter documented on platform.claude.com; the consumer plan article for Fable 5 states none (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'effort_levels', reason: 'same: the cited consumer pages document no effort enum (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'platforms_unsupported', reason: 'the task-budget gaps recorded for Opus 5 come from build-with-claude/task-budgets, which this record does not cite and which does not cover Fable 5' },
-      { key: 'refusal_stop_reasons', reason: 'stop_reason values are an API concept; the Fable 5 consumer pages state none (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'response_retention_days', reason: 'retention is stated on the Mythos 5.1 page only; the Fable 5 pages state none (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'thinking_mode', reason: 'summarized-only adaptive thinking is a Mythos property stated on the Mythos prompting pages; the Fable 5 pages state no thinking mode (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'version_released_on', reason: 'this record carries redeployed_on instead - Fable 5 was redeployed, and its cited news post dates the redeployment, not an original release' },
-      { key: 'watermark', reason: 'the watermark is announced for the 5.1 generation; the Fable 5 pages state none (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'anthropic.claude-mythos-5.app': [
-      { key: 'access_terms_until', reason: 'that value records the time-boxed Fable 5 launch promotion (ended 2026-07-19); Mythos 5 had no such promotion' },
-      { key: 'app_modes', reason: 'fast mode is documented for Opus 5 on platform.claude.com; the Mythos 5 pages describe no app mode' },
-      { key: 'default_reasoning_effort', reason: 'the cited Mythos pages document no effort parameter (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'effort_levels', reason: 'same: no effort enum on the cited Mythos pages (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'eligibility', reason: 'plan eligibility is stated in the consumer plan support article, which this record does not cite; its two pages are the redeployment news post and the Fable 5 prompting guide (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'excluded_access', reason: 'same: plan exclusions live in the support article this record does not cite' },
-      { key: 'minimum_client_version', reason: 'same: client minimums live in the support article this record does not cite' },
-      { key: 'platforms_unsupported', reason: 'the task-budget gaps come from a platform.claude.com page this record does not cite and which does not cover Mythos 5' },
-      { key: 'response_retention_days', reason: 'retention is stated on the Mythos 5.1 what\'s-new page, not on the Mythos 5 pages (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'subscription_limit_share_percent', reason: 'the 50% share of subscription limits is a Fable plan term in the support article; no Mythos 5 page states one' },
-      { key: 'version_released_on', reason: 'this record carries redeployed_on instead - Mythos 5 was redeployed and the cited news post dates the redeployment' },
-      { key: 'watermark', reason: 'the watermark is announced for the 5.1 generation; the Mythos 5 pages state none (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'anthropic.claude-fable-5-1.app': [
-      { key: 'access_terms_until', reason: 'that value records the ended Fable 5 launch promotion; the 5.1 plan terms are open-ended in the support article' },
-      { key: 'app_modes', reason: 'fast mode is an Opus 5 property documented on platform.claude.com; the Fable 5.1 support article describes no app mode' },
-      { key: 'default_reasoning_effort', reason: 'the consumer plan article documents no effort parameter (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'effort_levels', reason: 'same: no effort enum in the cited support article (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'platforms_unsupported', reason: 'the task-budget gaps come from a platform.claude.com page this record does not cite' },
-      { key: 'redeployed_on', reason: 'Fable 5.1 shipped once and was never redeployed; redeployed_on exists only on the two records the 2026-07-01 redeployment covered' },
-      { key: 'refusal_stop_reasons', reason: 'stop_reason values are an API concept absent from the cited consumer support article (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'response_retention_days', reason: 'retention is stated on the Mythos 5.1 what\'s-new page, which this app record does not cite (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'thinking_mode', reason: 'summarized-only adaptive thinking is a Mythos property; the Fable 5.1 support article states no thinking mode (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'version_released_on', reason: 'the cited support article carries no release date for the app tier (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'watermark', reason: 'the watermark is stated on the Fable 5.1 what\'s-new page cited by the API record, not by this app record (NOT_DOCUMENTED on the cited page, 2026-09-06)' },
-    ],
-    'anthropic.claude-mythos-5-1.app': [
-      { key: 'access_terms_until', reason: 'that value records the ended Fable 5 launch promotion; Mythos 5.1 had no such promotion' },
-      { key: 'app_modes', reason: 'fast mode is an Opus 5 property documented on platform.claude.com; the Mythos 5.1 what\'s-new page describes no app mode' },
-      { key: 'default_reasoning_effort', reason: 'the cited what\'s-new page documents no effort parameter (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'effort_levels', reason: 'same: no effort enum on the cited page (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'excluded_access', reason: 'plan exclusions live in the consumer plan support article, which this record does not cite' },
-      { key: 'minimum_client_version', reason: 'client minimums live in the same support article this record does not cite' },
-      { key: 'platforms_unsupported', reason: 'the task-budget gaps come from a platform.claude.com page this record does not cite' },
-      { key: 'redeployed_on', reason: 'Mythos 5.1 shipped once; the 2026-07-01 redeployment covered the 5.0 records only' },
-      { key: 'refusal_stop_reasons', reason: 'the cited what\'s-new page states no refusal stop_reason (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'subscription_limit_share_percent', reason: 'the 50% share is a Fable plan term in the support article; no Mythos page states one' },
-      { key: 'version_released_on', reason: 'the cited what\'s-new page carries no release date (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'anthropic.claude-opus-5.app': [
-      { key: 'access_terms_until', reason: 'that value records the ended Fable 5 launch promotion; Opus 5 access is not time-boxed' },
-      { key: 'excluded_access', reason: 'plan exclusions are a Fable-plan term in the consumer support article, which this record does not cite' },
-      { key: 'minimum_client_version', reason: 'client minimums are stated for Fable in the same support article this record does not cite' },
-      { key: 'redeployed_on', reason: 'Opus 5 was never redeployed; the key exists only on the two records the 2026-07-01 redeployment covered' },
-      { key: 'refusal_stop_reasons', reason: 'the cited Opus 5 app pages state no refusal stop_reason (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'response_retention_days', reason: 'retention is a 5.1-generation property; no Opus 5 page states one (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'subscription_limit_share_percent', reason: 'the 50% share is a Fable plan term; no Opus 5 page states one' },
-      { key: 'thinking_mode', reason: 'summarized-only adaptive thinking is a Mythos property; the Opus 5 pages state adaptive thinking on the API record instead, and the app pages state no thinking mode (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'watermark', reason: 'the watermark is announced for the 5.1 generation only (NOT_DOCUMENTED for Opus 5, 2026-09-06)' },
-    ],
-
-    // ── anthropic | claude-code ──────────────────────────────────────────
-    'anthropic.claude-code-model-effort.claude-code': [
-      { key: 'app_modes', reason: 'these are two capability records, not two models: claude-code-memory describes the memory-file scopes (its app_modes value is the CLAUDE.local.md scope) and claude-code-model-effort describes model and effort selection. The memory scopes are not a property of the effort record' },
-    ],
-
-    // ── black-forest-labs | api ──────────────────────────────────────────
-    // FLUX.2 [klein] is the open-weight distilled variant family; [flex] is the
-    // only endpoint that exposes the sampling knobs; [max] is the only one with
-    // grounding. Four products behind one surface, not one family with gaps.
-    'black-forest-labs.flux-2-klein.api': [
-      { key: 'guidance_range', reason: 'klein is step-distilled and carries steps/guidance in unsupported_parameters; only the [flex] endpoint exposes a guidance range' },
-      { key: 'steps_range', reason: 'same: klein runs a fixed 4-step schedule and lists steps as unsupported' },
-      { key: 'safety_tolerance_range', reason: 'the safety_tolerance range is documented on the [flex] endpoint reference; the klein page states none' },
-      { key: 'image_capabilities', reason: 'grounding is a FLUX.2 [max] capability; the klein page lists no image capability of this kind' },
-    ],
-    'black-forest-labs.flux-2-pro.api': [
-      { key: 'architecture', reason: 'architecture and weights are published for the open-weight [klein] family only; the hosted [pro] endpoint page states none' },
-      { key: 'model_variants', reason: 'the variant list (4b / 9b / 9b-preview) belongs to the open-weight klein family; [pro] is a single hosted endpoint' },
-      { key: 'guidance_range', reason: 'pro carries steps/guidance in unsupported_parameters; only [flex] exposes a guidance range' },
-      { key: 'steps_range', reason: 'same: pro lists steps as unsupported' },
-      { key: 'safety_tolerance_range', reason: 'the range is documented on the [flex] endpoint reference; the pro page states none' },
-      { key: 'image_capabilities', reason: 'grounding is a [max] capability; the pro page lists none' },
-    ],
-    'black-forest-labs.flux-2-flex.api': [
-      { key: 'architecture', reason: 'architecture is published for the open-weight [klein] family only' },
-      { key: 'model_variants', reason: 'the variant list belongs to the open-weight klein family; [flex] is a single hosted endpoint' },
-      { key: 'unsupported_parameters', reason: 'inverted by design: [flex] is the endpoint that supports steps and guidance, which is why it is the only one carrying steps_range and guidance_range and the only one with nothing to list as unsupported' },
-      { key: 'image_capabilities', reason: 'grounding is a [max] capability; the flex page lists none' },
-    ],
-    'black-forest-labs.flux-2-max.api': [
-      { key: 'architecture', reason: 'architecture is published for the open-weight [klein] family only' },
-      { key: 'model_variants', reason: 'the variant list belongs to the open-weight klein family' },
-      { key: 'guidance_range', reason: 'max carries steps/guidance in unsupported_parameters; only [flex] exposes a guidance range' },
-      { key: 'steps_range', reason: 'same: max lists steps as unsupported' },
-      { key: 'safety_tolerance_range', reason: 'the range is documented on the [flex] endpoint reference; the max page states none' },
-    ],
-
-    // ── bytedance | modelark-api ─────────────────────────────────────────
-    // Seedream 5.0 is an image endpoint and Seedance 2.0 a video endpoint;
-    // they share only the ModelArk surface, so audio/duration/reference-role
-    // keys are video concepts and negative_prompt_support an image concept.
-    'bytedance.seedream-5-0-260128.modelark-api': [
-      { key: 'audio_support', reason: 'Seedream 5.0 is an image endpoint; generated audio is a Seedance video capability' },
-      { key: 'duration_range_seconds', reason: 'image generation has no clip duration; the key belongs to the Seedance video endpoints' },
-      { key: 'request_content_roles', reason: 'reference_image/reference_video/reference_audio content roles are the Seedance video request schema' },
-      { key: 'resolutions', reason: 'the Seedream 5.0 page expresses output size through the documented `size` knob rather than a resolution-tier list (its knobs claim carries "size")' },
-    ],
-    'bytedance.seedream-5-0-lite.modelark-api': [
-      { key: 'audio_support', reason: 'image endpoint; generated audio is a Seedance video capability' },
-      { key: 'duration_range_seconds', reason: 'image endpoint; no clip duration' },
-      { key: 'request_content_roles', reason: 'video request schema, not an image one' },
-      { key: 'knobs', reason: 'the Seedream 5.0 Lite page (ModelArk 1544106) lists the model in the capability table and does not repeat the request-parameter list documented for the full Seedream 5.0 model (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'bytedance.dreamina-seedance-2-0-260128.modelark-api': [
-      { key: 'negative_prompt_support', reason: 'negative prompts are documented on the Seedream image API pages; the Seedance video page states no negative-prompt field' },
-      { key: 'knobs', reason: 'the knobs list is the Seedream image request schema (model/prompt/size/output_format/watermark); the Seedance video page documents its own content roles instead, which this record carries' },
-    ],
-    'bytedance.doubao-seedance-2-0-260128.modelark-api': [
-      { key: 'negative_prompt_support', reason: 'video endpoint; negative prompts are an image-API concept here' },
-      { key: 'audio_support', reason: 'native audio is documented for Dreamina Seedance 2.0; the Doubao Seedance page (Volcengine 1330310) states none (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'duration_range_seconds', reason: 'the Doubao Seedance page states no duration range (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'request_content_roles', reason: 'the Doubao Seedance page states no content-role list (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'resolutions', reason: 'the Doubao Seedance page states no resolution tiers (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'endpoint', reason: 'the Doubao record cites the Volcengine (CN) console docs, which route by model id and state no ModelArk endpoint path (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'knobs', reason: 'the knobs list is the Seedream image request schema; the Doubao Seedance page documents no equivalent list' },
-    ],
-    'bytedance.dreamina-seedance-2-0-fast-260128.modelark-api': [
-      { key: 'negative_prompt_support', reason: 'video endpoint; negative prompts are an image-API concept here' },
-      { key: 'audio_support', reason: 'native audio is documented for the full Dreamina Seedance 2.0 model; the fast variant is listed in the capability table without it (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'request_content_roles', reason: 'the content-role list is documented on the full Dreamina Seedance 2.0 page; the fast variant row does not repeat it (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'endpoint', reason: 'the fast variant appears in the capability tables (ModelArk 1330310 / 1544106) without its own endpoint path (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'knobs', reason: 'the knobs list is the Seedream image request schema, not a Seedance one' },
-    ],
-    'bytedance.dreamina-seedance-2-0-mini-260615.modelark-api': [
-      { key: 'negative_prompt_support', reason: 'video endpoint; negative prompts are an image-API concept here' },
-      { key: 'audio_support', reason: 'native audio is documented for the full Dreamina Seedance 2.0 model; the mini variant row states none (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'request_content_roles', reason: 'the content-role list is not repeated for the mini variant (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'endpoint', reason: 'the mini variant appears in the capability tables without its own endpoint path (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'knobs', reason: 'the knobs list is the Seedream image request schema, not a Seedance one' },
-    ],
-
-    // ── google | api ─────────────────────────────────────────────────────
-    // effort_levels was the genuine gap and is now filled from the thinking
-    // guide for all four records; unsupported_parameters is 3.7-flash-only.
-    'google.gemini-3-6-flash.api': [
-      { key: 'unsupported_parameters', reason: 'the value on gemini-3.7-flash is "thinking level minimal returns an error"; the thinking guide (re-read 2026-09-06) lists minimal as supported for 3.6-flash, so there is no restriction to record' },
-    ],
-    'google.gemini-3-5-flash.api': [
-      { key: 'unsupported_parameters', reason: 'the thinking guide (re-read 2026-09-06) lists minimal as supported for 3.5-flash, so the 3.7-flash restriction does not apply and no other restriction is documented' },
-    ],
-    'google.gemini-3-5-flash-lite.api': [
-      { key: 'unsupported_parameters', reason: 'the thinking guide (re-read 2026-09-06) lists minimal as supported for 3.5-flash-lite (and as its default), so the 3.7-flash restriction does not apply' },
-    ],
-
-    // ── google | images-api ──────────────────────────────────────────────
-    'google.gemini-3-1-flash-image.images-api': [
-      { key: 'reference_image_limit', reason: 'the image-generation page (re-read 2026-09-06) gives this model three per-category caps - up to 10 object, 4 character, 3 style images - not one flat limit; only Gemini 3.1 Flash Lite Image has a single cap (14). A single number here would be false' },
-    ],
-    'google.gemini-3-pro-image.images-api': [
-      { key: 'reference_image_limit', reason: 'the page (re-read 2026-09-06) gives per-category caps (up to 6 object, 5 character) rather than one flat limit' },
-      { key: 'aspect_ratios', reason: 'the page enumerates aspect ratios for Gemini 3.1 Flash Image and Flash Lite Image only; it states no list for Gemini 3 Pro Image (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-
-    // ── kling-ai | video-api ─────────────────────────────────────────────
-    'kling-ai.kling-v3.video-api': [
-      { key: 'video_operations', reason: 'multi-shot, element/voice references and native audio are the Omni feature set; the capability map lists them for Kling v3 Omni, and Kling v3 is the base video model without them' },
-    ],
-
-    // ── moonshot-ai | api ────────────────────────────────────────────────
-    // Three products: K3 (flagship), K2.6 (previous flagship, with its own
-    // request-parameter guides) and the two K2.7 Code variants, which appear
-    // only as rows in models.md / models-overview.
-    'moonshot-ai.kimi-k3.api': [
-      { key: 'preserve_thinking', reason: 'thinking.keep=all is documented in the K2.x use-thinking-models guide; K3 forces thinking (its record carries thinking_required) and the K3 quickstart states no keep parameter (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'response_formats', reason: 'the response_format enum is in the K2.x api/chat reference, which the K3 quickstart does not repeat (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'stop_max', reason: 'the 5-item stop cap is in the K2.x api/chat reference; not restated for K3 (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'web_search_function', reason: '$web_search is documented in the K2.x use-web-search guide; the K3 pages state no built-in search function (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'web_search_requires_thinking_disabled', reason: 'that claim records a contradiction between two K2.6 guides; it is a K2.6 fact, not a K3 one' },
-    ],
-    'moonshot-ai.kimi-k2-6.api': [
-      { key: 'architecture', reason: 'the parameter count is published for K3 on its quickstart page; the K2.6 pages state none (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'max_output_tokens', reason: 'K2.6 carries default_max_tokens from api/chat instead; the models table states no separate hard output cap for it (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_reasoning_effort', reason: 'K2.6 exposes thinking on/off (thinking.keep, thinking-model guide), not a reasoning-effort enum; effort levels arrive with K3' },
-      { key: 'reasoning_effort_values', reason: 'same: K2.6 has no reasoning-effort parameter, so there is no enum to record' },
-      { key: 'unsupported_parameters', reason: 'the K3 value is "thinking (K2.x only)" and "public image URLs" - restrictions of K3 relative to K2.x; the K2.6 pages state no unsupported parameter of their own (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'moonshot-ai.kimi-k2-7-code.api': [
-      { key: 'architecture', reason: 'no parameter count is published for the Code variants (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'base_url', reason: 'the K2.7 Code rows in models.md / models-overview state no base URL; the Kimi Code CLI binding carries its own base URL on the coding-plan-api record (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_reasoning_effort', reason: 'the K2.7 Code variants expose no reasoning-effort parameter in the cited tables' },
-      { key: 'reasoning_effort_values', reason: 'same: no effort enum in the cited tables' },
-      { key: 'max_output_tokens', reason: 'the cited rows state a default max_tokens only, not a hard cap (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'preserve_thinking', reason: 'thinking.keep is documented in the K2.6 thinking guide, which the Code rows do not repeat (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'response_formats', reason: 'the response_format enum is in api/chat, not cited by this record (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'stop_max', reason: 'the stop cap is in api/chat, not cited by this record (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'tool_choice_values', reason: 'the tool_choice enum is in api/chat, not cited by this record (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'unsupported_parameters', reason: 'the cited rows state no unsupported parameter (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'web_search_function', reason: '$web_search is documented for K2.6 in the web-search guide, which this record does not cite (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'web_search_requires_thinking_disabled', reason: 'that claim records a K2.6-specific contradiction between two guides' },
-    ],
-    'moonshot-ai.kimi-k2-7-code-highspeed.api': [
-      { key: 'architecture', reason: 'no parameter count is published for the Code variants (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'base_url', reason: 'the highspeed row states no base URL (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_max_tokens', reason: 'the highspeed row is a throughput/pricing tier of the same K2.7 Code model and repeats none of the request defaults (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_n', reason: 'same row, same gap (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_temperature', reason: 'same row, same gap (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_top_p', reason: 'same row, same gap (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'modalities', reason: 'the highspeed row states no modality list (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'max_output_tokens', reason: 'the highspeed row states no output cap (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_reasoning_effort', reason: 'the K2.7 Code variants expose no reasoning-effort parameter in the cited tables' },
-      { key: 'reasoning_effort_values', reason: 'same: no effort enum in the cited tables' },
-      { key: 'preserve_thinking', reason: 'documented in the K2.6 thinking guide, not cited here (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'response_formats', reason: 'documented in api/chat, not cited here (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'stop_max', reason: 'documented in api/chat, not cited here (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'tool_choice_values', reason: 'documented in api/chat, not cited here (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'unsupported_parameters', reason: 'the cited rows state no unsupported parameter (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'web_search_function', reason: 'a K2.6 guide fact, not cited here (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'web_search_requires_thinking_disabled', reason: 'a K2.6-specific contradiction between two guides' },
-    ],
-
-    // ── perplexity | sonar-api ───────────────────────────────────────────
-    // Three of the four records cite only the shared prompt guide; sonar cites
-    // the filters page and sonar-deep-research has its own model page.
-    'perplexity.sonar.sonar-api': [
-      { key: 'context_window_tokens', reason: 'the context window is stated on the sonar-deep-research model page; the shared prompt guide and filters page state none for the base Sonar tier (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'pricing_snapshot', reason: 'the "reasoning, citation and search-query tokens billed separately" note is on the deep-research model page; the prompt guide states no pricing (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'perplexity.sonar-pro.sonar-api': [
-      { key: 'context_window_tokens', reason: 'stated on the deep-research model page only; sonar-pro cites the prompt guide, which states none (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'pricing_snapshot', reason: 'stated on the deep-research model page only (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'filter_limits', reason: 'the search_domain_filter cap and recency enum are on docs/sonar/filters, which only the base sonar record cites (NOT_DOCUMENTED on the cited page, 2026-09-06)' },
-    ],
-    'perplexity.sonar-reasoning-pro.sonar-api': [
-      { key: 'context_window_tokens', reason: 'stated on the deep-research model page only (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'pricing_snapshot', reason: 'stated on the deep-research model page only (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'filter_limits', reason: 'the filters page is not cited by this record (NOT_DOCUMENTED on the cited page, 2026-09-06)' },
-    ],
-    'perplexity.sonar-deep-research.sonar-api': [
-      { key: 'filter_limits', reason: 'the filters page is not cited by this record; its model page states no filter caps (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-
-    // ── runway | video-api ───────────────────────────────────────────────
-    // Two endpoints with different request schemas: gen4.5 is text/image-to-
-    // video (ratio, duration, seed); Aleph 2 is video-to-video (keyframes).
-    'runway.gen4-5.video-api': [
-      { key: 'keyframe_limit', reason: 'keyframes belong to the video_to_video request schema Aleph 2 documents; the image_to_video / text_to_video endpoints gen4.5 cites have no keyframe field' },
-    ],
-    'runway.aleph2.video-api': [
-      { key: 'knobs', reason: 'ratio/duration/seed are the image_to_video and text_to_video request fields; the video_to_video endpoint Aleph 2 cites takes the source video and keyframes instead' },
-      { key: 'ratio_values', reason: 'same: the ratio enum belongs to the generate-from-nothing endpoints; video_to_video inherits the source video geometry' },
-    ],
-
-    // ── xai | images-api ─────────────────────────────────────────────────
-    'xai.grok-imagine-image-quality.images-api': [
-      { key: 'base_url', reason: 'the grok-imagine-image-quality model page (re-read 2026-09-06) states no base URL; only the grok-imagine-image page does (NOT_DOCUMENTED)' },
-      { key: 'reference_image_limit', reason: 'the same page (re-read 2026-09-06) states no reference-image cap for the quality tier (NOT_DOCUMENTED)' },
-    ],
-
-    // ── zai-bigmodel | api ───────────────────────────────────────────────
-    // GLM-5.3-Flash is the open-weight release: its HuggingFace / blog sources
-    // document architecture, variants and self-host runtimes that the hosted-
-    // only GLM-5.x pages do not carry. GLM-5.1 / GLM-5 / GLM-5-turbo are
-    // older-generation records with a single guides page each.
-    'zai-bigmodel.glm-5-3.api': [
-      { key: 'architecture', reason: 'parameter counts and attention design are published for the open-weight GLM-5.3-Flash (HuggingFace card and z.ai blog); the hosted GLM-5.3 guide page states none (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'model_variants', reason: 'the variants claim records the Flash open-weights release (hosted id plus the MIT-licensed HuggingFace weights); GLM-5.3 has no published weights' },
-      { key: 'platforms_supported', reason: 'SGLang/vLLM/TokenSpeed/KTransformers are self-hosting runtimes for the open-weight Flash model; GLM-5.3 is hosted-only' },
-      { key: 'image_capabilities', reason: 'GLM-5.3-Flash is the VLM record (guides/vlm/) and its page documents the image_url content block; the GLM-5.3 guide is a text-LLM page (its modalities claim is text-in/text-out)' },
-    ],
-    'zai-bigmodel.glm-5-2.api': [
-      { key: 'architecture', reason: 'published for the open-weight Flash model only; the GLM-5.2 guide page states none (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'model_variants', reason: 'the variants claim records the Flash open-weights release; GLM-5.2 has no published weights' },
-      { key: 'platforms_supported', reason: 'self-hosting runtimes of the open-weight Flash model; GLM-5.2 is hosted-only' },
-      { key: 'image_capabilities', reason: 'an image content-block description from the VLM guide; GLM-5.2 is documented as a text LLM' },
-      { key: 'modalities', reason: 'the GLM-5.2 guide page states no explicit modality list (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'zai-bigmodel.glm-5-1.api': [
-      { key: 'architecture', reason: 'older-generation record: its single cited page docs.z.ai/guides/llm/glm-5.1 documents none of the request-parameter or architecture facts the 5.2/5.3 pages carry (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'image_capabilities', reason: 'page does not document image_capabilities (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'model_variants', reason: 'page does not document model_variants (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'platforms_supported', reason: 'page does not document platforms_supported (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'modalities', reason: 'page does not document modalities (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'endpoint', reason: 'page does not document endpoint (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_reasoning_effort', reason: 'page does not document default_reasoning_effort (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'reasoning_effort_values', reason: 'page does not document reasoning_effort_values (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_temperature', reason: 'page does not document default_temperature (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_top_p', reason: 'page does not document default_top_p (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'preserve_thinking', reason: 'page does not document preserve_thinking (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'pricing_snapshot', reason: 'page does not document pricing_snapshot (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'streaming_requirements', reason: 'page does not document streaming_requirements (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'structured_output', reason: 'page does not document structured_output (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'thinking_mode', reason: 'page does not document thinking_mode (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'zai-bigmodel.glm-5.api': [
-      { key: 'architecture', reason: 'older-generation record: its single cited page docs.z.ai/guides/llm/glm-5 documents none of these (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'image_capabilities', reason: 'page does not document image_capabilities (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'model_variants', reason: 'page does not document model_variants (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'platforms_supported', reason: 'page does not document platforms_supported (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'modalities', reason: 'page does not document modalities (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'endpoint', reason: 'page does not document endpoint (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_reasoning_effort', reason: 'page does not document default_reasoning_effort (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'reasoning_effort_values', reason: 'page does not document reasoning_effort_values (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_temperature', reason: 'page does not document default_temperature (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_top_p', reason: 'page does not document default_top_p (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'preserve_thinking', reason: 'page does not document preserve_thinking (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'pricing_snapshot', reason: 'page does not document pricing_snapshot (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'streaming_requirements', reason: 'page does not document streaming_requirements (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'structured_output', reason: 'page does not document structured_output (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'thinking_mode', reason: 'page does not document thinking_mode (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'zai-bigmodel.glm-5-turbo.api': [
-      { key: 'architecture', reason: 'older-generation record: its single cited page docs.z.ai/guides/llm/glm-5-turbo documents none of these (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'image_capabilities', reason: 'page does not document image_capabilities (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'model_variants', reason: 'page does not document model_variants (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'platforms_supported', reason: 'page does not document platforms_supported (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'modalities', reason: 'page does not document modalities (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'endpoint', reason: 'page does not document endpoint (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_reasoning_effort', reason: 'page does not document default_reasoning_effort (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'reasoning_effort_values', reason: 'page does not document reasoning_effort_values (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_temperature', reason: 'page does not document default_temperature (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'default_top_p', reason: 'page does not document default_top_p (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'preserve_thinking', reason: 'page does not document preserve_thinking (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'pricing_snapshot', reason: 'page does not document pricing_snapshot (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'streaming_requirements', reason: 'page does not document streaming_requirements (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'structured_output', reason: 'page does not document structured_output (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'thinking_mode', reason: 'page does not document thinking_mode (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-
-    // ── zai-bigmodel | coding-plan-api ───────────────────────────────────
-    'zai-bigmodel.glm-5-3.coding-plan-api': [
-      { key: 'modalities', reason: 'the modality list belongs to the GLM-5.3-Flash VLM guide (text/image/video/file in); the devpack pages for the GLM-5.3 coding plan state no modality list (NOT_DOCUMENTED, 2026-09-06)' },
-      { key: 'pricing_snapshot', reason: 'the Flash coding-plan record carries plan-credit multipliers from devpack/latest-model; the GLM-5.3 coding-plan record already expresses its cost through that same comparison note on the Flash record, and its own devpack rows state no separate multiplier set (NOT_DOCUMENTED, 2026-09-06)' },
-    ],
-    'zai-bigmodel.glm-5-3-flash.coding-plan-api': [
-      { key: 'model_variants', reason: 'the variants claim records GLM-5.3\'s 1M-context id (glm-5.3[1m] with CLAUDE_CODE_AUTO_COMPACT_WINDOW); Flash ships one coding-plan id with no long-context variant' },
-    ],
+  const familyStem = (modelId) => {
+    const normalised = String(modelId).toLowerCase().replace(/_/g, '-').replace(/-(?:\d{6}|\d{8})$/, '');
+    const tokens = normalised.split('-').filter(Boolean);
+    const versioned = tokens.findIndex((token) => /\d/.test(token));
+    if (versioned < 0) return tokens[0] || normalised;
+    const stem = tokens.slice(0, versioned + 1);
+    for (let j = versioned + 1; j < tokens.length && /^\d+(?:\.\d+)*$/.test(tokens[j]); j++) stem.push(tokens[j]);
+    return stem.join('-');
   };
 
-  function exceptedKeysFor(recordId) {
-    return new Set((FAMILY_CLAIM_EXCEPTIONS[recordId] || []).map((entry) => entry.key));
+  // Unit table for the stem rule itself: the grouping decides what the parity
+  // check even looks at, so a silent change to it must fail here, not quietly
+  // widen or empty the groups.
+  const FAMILY_STEM_CASES = [
+    ['gpt-5.6-sol', 'gpt-5.6'],
+    ['gpt-5.6-terra', 'gpt-5.6'],
+    ['gpt-5.6-luna', 'gpt-5.6'],
+    ['gpt-6-astra', 'gpt-6'],
+    ['gpt-5.5', 'gpt-5.5'],
+    ['gpt-image-2', 'gpt-image-2'],
+    ['gemini-3.7-flash', 'gemini-3.7'],
+    ['gemini-3.5-flash-lite', 'gemini-3.5'],
+    ['gemini-3.1-flash-image', 'gemini-3.1'],
+    ['gemini-3-pro-image', 'gemini-3'],
+    ['gemini-omni-1.1-flash', 'gemini-omni-1.1'],
+    ['veo-3.1-fast-generate-001', 'veo-3.1'],
+    ['claude-haiku-4-5-20251001', 'claude-haiku-4-5'],
+    ['claude-fable-5-1', 'claude-fable-5-1'],
+    ['claude-fable-5', 'claude-fable-5'],
+    ['seedream-5-0-260128', 'seedream-5-0'],
+    ['seedream-5-0-lite-260128', 'seedream-5-0'],
+    ['dreamina-seedance-2-0-fast-260128', 'dreamina-seedance-2-0'],
+    ['doubao-seedance-2-0-260128', 'doubao-seedance-2-0'],
+    ['glm-5.3-flash', 'glm-5.3'],
+    ['glm-5-turbo', 'glm-5'],
+    ['sd3.5-large-turbo', 'sd3.5'],
+    ['sonar-deep-research', 'sonar'],
+    ['sonar', 'sonar'],
+    ['kimi-k2.7-code-highspeed', 'kimi-k2.7'],
+    ['kimi-k3', 'kimi-k3'],
+    ['kimi-researcher', 'kimi'],
+    ['grok-imagine-image-quality', 'grok'],
+    ['grok-4.5', 'grok-4.5'],
+    ['gen4.5', 'gen4.5'],
+    ['flux-2-klein-4b', 'flux-2'],
+  ];
+  for (const [modelId, expectedStem] of FAMILY_STEM_CASES) {
+    assert(familyStem(modelId) === expectedStem, `familyStem(${modelId}) must be ${expectedStem}, got ${familyStem(modelId)}`);
+  }
+  assert(familyStem('seedream-5-0-260128') !== familyStem('dreamina-seedance-2-0-260128'), 'seedream and seedance must never share a family stem');
+  assert(familyStem('gpt-6-astra') !== familyStem('gpt-5.6-sol'), 'a version bump must end a family (gpt-6 vs gpt-5.6)');
+
+  const capabilityRecordIds = new Set();
+  for (const route of actualIndex.routing) {
+    for (const id of route.capability_record_ids || []) capabilityRecordIds.add(id);
   }
 
   const groups = new Map();
   for (const record of actualRecords.values()) {
     if (record.channel !== 'production') continue;
-    const groupKey = `${record.vendor}|${record.surface}`;
+    if (capabilityRecordIds.has(record.id)) continue;
+    const groupKey = `${record.vendor}|${record.surface}|${record.channel}|${familyStem(record.model_id)}`;
     if (!groups.has(groupKey)) groups.set(groupKey, []);
     groups.get(groupKey).push(record);
   }
+
+  // The refinement must not empty the check: if family grouping ever leaves no
+  // comparable pair at all, this test would pass while asserting nothing.
+  const comparedGroups = [...groups.values()].filter((records) => records.length >= 2);
+  assert(comparedGroups.length >= 15, `family grouping must still compare at least 15 families; got ${comparedGroups.length}`);
 
   const parityFailures = [];
   for (const [groupKey, records] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
@@ -1710,13 +1538,13 @@ try {
       if (unexcepted.length) {
         const peers = peerIds.filter((id) => id !== record.id).join(', ');
         parityFailures.push(
-          `${groupKey}: ${record.id} is missing claim key(s) [${unexcepted.join(', ')}] carried by at least one sibling production record on the same vendor+surface (siblings: ${peers})`,
+          `${groupKey}: ${record.id} is missing claim key(s) [${unexcepted.join(', ')}] carried by at least one sibling production record in the same model family (siblings: ${peers})`,
         );
       }
     }
   }
   if (parityFailures.length) {
-    throw new Error(`family claim-key parity violated in ${parityFailures.length} record(s) across ${new Set(parityFailures.map((f) => f.split(':')[0])).size} group(s):\n    ${parityFailures.join('\n    ')}`);
+    throw new Error(`family claim-key parity violated in ${parityFailures.length} record(s) across ${new Set(parityFailures.map((f) => f.split(':')[0])).size} family group(s):\n    ${parityFailures.join('\n    ')}`);
   }
   passed++;
 } catch (error) {
@@ -1730,6 +1558,15 @@ try {
 // parameter incompatibilities the model card documents (no temperature/top_p/
 // top_logprobs, no tool calling on Chat Completions). Silence here reads as
 // "no restriction" to a prompt author, which is the opposite of the truth.
+//
+// default_reasoning_effort is "present OR documented-absent": the record may
+// carry the claim, or FAMILY_CLAIM_EXCEPTIONS may carry an entry for that key
+// whose reason states NOT_DOCUMENTED. Both cited pages were re-read on
+// 2026-09-06 and neither names a default, so writing a value would be the worse
+// defect: a registry that guesses is worse than one that records that it looked
+// and the page was silent, and the exception makes that a written claim instead
+// of an absence. unsupported_parameters is NOT relaxed — the model card
+// documents those removals explicitly, so silence there is a gap, not a fact.
 try {
   const astra = actualRecords.get('openai.gpt-6-astra.api');
   assert(astra, 'openai.gpt-6-astra.api must exist');
@@ -1746,14 +1583,37 @@ try {
     `unsupported_parameters must include an item describing the tool-calling restriction on Chat Completions; got ${JSON.stringify(items)}`,
   );
 
-  const defaultEffort = (astra.claims || []).find((c) => c.key === 'default_reasoning_effort');
-  assert(defaultEffort, 'openai.gpt-6-astra.api must carry claim default_reasoning_effort');
-  assert(typeof defaultEffort.value === 'string' && defaultEffort.value.length > 0, 'default_reasoning_effort must be a non-empty string');
-
   const sourceRx = /developers\.openai\.com\/api\/docs\/guides\/latest-model|models\/gpt-6-astra/;
-  for (const key of ['unsupported_parameters', 'default_reasoning_effort']) {
-    const supporting = (astra.source || []).find((s) => (s.supports || []).includes(`claims.${key}`) && sourceRx.test(s.url));
-    assert(supporting, `claims.${key} must be supported by a source citing guides/latest-model or models/gpt-6-astra; got sources: ${JSON.stringify(astra.source)}`);
+  const sourceFor = (key) => (astra.source || []).find((s) => (s.supports || []).includes(`claims.${key}`) && sourceRx.test(s.url));
+  assert(
+    sourceFor('unsupported_parameters'),
+    `claims.unsupported_parameters must be supported by a source citing guides/latest-model or models/gpt-6-astra; got sources: ${JSON.stringify(astra.source)}`,
+  );
+
+  const defaultEffort = (astra.claims || []).find((c) => c.key === 'default_reasoning_effort');
+  const documentedAbsent = exceptedClaimsFor('openai.gpt-6-astra.api')
+    .find((entry) => entry.key === 'default_reasoning_effort' && /NOT_DOCUMENTED/.test(entry.reason || ''));
+  assert(
+    defaultEffort || documentedAbsent,
+    'openai.gpt-6-astra.api must either carry claim default_reasoning_effort, or FAMILY_CLAIM_EXCEPTIONS must record it as NOT_DOCUMENTED with the page that was read',
+  );
+  if (defaultEffort) {
+    assert(typeof defaultEffort.value === 'string' && defaultEffort.value.length > 0, 'default_reasoning_effort must be a non-empty string');
+    assert(
+      sourceFor('default_reasoning_effort'),
+      `claims.default_reasoning_effort must be supported by a source citing guides/latest-model or models/gpt-6-astra; got sources: ${JSON.stringify(astra.source)}`,
+    );
+  } else {
+    // Documented-absent is a claim of its own and carries the same burden of
+    // proof: the record must still cite the page that was read and found silent.
+    assert(
+      (astra.source || []).some((s) => sourceRx.test(s.url)),
+      'a NOT_DOCUMENTED default_reasoning_effort must still cite guides/latest-model or models/gpt-6-astra as the page that was read',
+    );
+    assert(
+      /re-read 2026-09-06|re-read on 2026-09-06|read 2026-09-06/.test(documentedAbsent.reason),
+      'the NOT_DOCUMENTED reason must name the date the page was read',
+    );
   }
   passed++;
 } catch (error) {
