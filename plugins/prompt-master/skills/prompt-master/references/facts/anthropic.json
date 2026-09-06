@@ -90,11 +90,13 @@
         { "key": "unsupported_parameters", "value": ["tool_choice forced tool use", "assistant response prefill", "temperature", "top_p", "top_k"] },
         { "key": "watermark", "value": "statistical text watermark on every platform where the model is available; adds no tokens or hidden characters and needs no changes to requests or responses" },
         { "key": "response_retention_days", "value": 30 },
-        { "key": "pricing_snapshot", "value": "input $10/MTok, output $50/MTok; cache reads $0.25/MTok (2.5% of base input price, vs 10% on other Claude models); 5m cache writes $12.5/MTok, 1h cache writes $20/MTok; batch $5/MTok input, $25/MTok output" }
+        { "key": "pricing_snapshot", "value": "input $10/MTok, output $50/MTok; cache reads $0.25/MTok (2.5% of base input price, vs 10% on other Claude models); 5m cache writes $12.5/MTok, 1h cache writes $20/MTok; batch $5/MTok input, $25/MTok output" },
+        { "key": "modalities", "value": ["text-in", "image-in", "text-out"] },
+        { "key": "platforms_supported", "value": ["Claude API", "Amazon Bedrock", "Google Cloud", "Microsoft Foundry", "Claude Platform on AWS"] }
       ],
       "last_verified": "2026-09-06",
       "source": [
-        { "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.thinking_mode", "claims.default_reasoning_effort"] },
+        { "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.thinking_mode", "claims.default_reasoning_effort", "claims.modalities", "claims.platforms_supported"] },
         { "url": "https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1", "kind": "official_docs", "supports": ["availability", "recommended_for", "claims.unsupported_parameters", "claims.watermark", "claims.response_retention_days", "claims.pricing_snapshot"] },
         { "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1", "kind": "official_docs", "supports": ["prompting_constraints", "claims.effort_levels"] }
       ]
@@ -257,9 +259,9 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy"],
       "prompting_constraints": ["no_cot"],
-      "claims": [],
+      "claims": [{ "key": "context_window_tokens", "value": 200000 }, { "key": "max_output_tokens", "value": 64000 }, { "key": "knowledge_cutoff", "value": "2025-02" }, { "key": "modalities", "value": ["text-in", "image-in", "text-out"] }, { "key": "thinking_mode", "value": "Extended (the manual thinking.type enabled + budget_tokens mode); the effort parameter is not supported on this model" }, { "key": "pricing_snapshot", "value": "input $1 / MTok, output $5 / MTok; Batch API 50% off; prompt cache reads 10% of the base input price" }, { "key": "platforms_supported", "value": ["Claude API", "Amazon Bedrock", "Google Cloud", "Microsoft Foundry", "Claude Platform on AWS"] }],
       "last_verified": "2026-09-02",
-      "source": [{ "url": "https://platform.claude.com/docs/en/models/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints"] }, { "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations", "kind": "official_docs", "supports": ["availability"] }]
+      "source": [{ "url": "https://platform.claude.com/docs/en/models/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.modalities", "claims.thinking_mode", "claims.pricing_snapshot", "claims.platforms_supported"] }, { "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations", "kind": "official_docs", "supports": ["availability"] }]
     },
     {
       "id": "anthropic.advisor-tool-2026-03-01.api",

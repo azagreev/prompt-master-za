@@ -94,11 +94,10 @@ lone samurai standing in heavy rain at night, traditional armor,
 neon reflections on wet cobblestone street, cinematic lighting,
 dramatic shadows, fog, ultra detailed, photorealistic,
 shallow depth of field --ar 16:9 --v 8.1 --raw
-
-negative: blurry, low quality, watermark, cartoon, anime, extra limbs
+--no blurry, low quality, watermark, cartoon, anime, extra limbs
 ```
 
-🎯 **Target:** Midjourney · 💡 comma-separated descriptors instead of prose, lighting and mood anchored early, aspect ratio and version locked, negative prompt against style drift.
+🎯 **Target:** Midjourney · 💡 comma-separated descriptors instead of prose, lighting and mood anchored early, aspect ratio and version locked, banned terms in the `--no` flag the model actually reads instead of a prose negative block.
 **Assumed settings:** aspect ratio 16:9 and version 8.1 — change either in the prompt suffix.
 
 <details>
