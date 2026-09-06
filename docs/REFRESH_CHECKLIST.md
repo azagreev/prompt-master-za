@@ -317,3 +317,11 @@
   restriction — record which page supports `availability` and set a recheck
   date, а не брать за основание первую найденную фразу о доступности.
   Прецедент: Astra `.app`/`.codex` в этом релизе (D5, выше).
+
+## Уроки refresh — v1.50.0 (внесено 2026-09-06)
+
+- **Шаблон, на который маршрутизируют профили, создаётся и цитируется в
+  одной волне.** A template routed from profiles must be created and
+  referenced in the same wave, or lint and reachability fail in opposite
+  worktrees — профиль без шаблона роняет reachability, шаблон без ссылки
+  роняет ToC/lint, и ни один агент не видит обе половины.

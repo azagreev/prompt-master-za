@@ -262,6 +262,11 @@ check('template resolves a letter and a name to the same section', () => {
   assert(!found, found || '');
 });
 
+check('template P resolves to the multi-agent developer message section', () => {
+  const found = diff(loader.template('P'), loader.section('references/templates.md', 'Template P — Multi-Agent Developer Message'));
+  assert(!found, found || '');
+});
+
 // ---- pattern ids resolve through the index ---------------------------------
 
 const patternIndex = readJson(skillRoot, 'references/patterns/index.json');
