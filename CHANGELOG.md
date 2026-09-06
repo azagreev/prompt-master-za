@@ -38,9 +38,11 @@ does not depend on this one.
   as candidates, not defaults.
 - **`claude-frontier` gets its first default**, `anthropic.claude-fable-5-1.api`.
   Bare `claude` is unchanged and still resolves to Opus 5.
-- **Sol/Terra/Luna `.app` records refreshed** against the current
-  `learn.chatgpt.com/docs/models` (effort levels, app modes) — one page, one
-  set of values, closing the drift flagged as an open question after v1.45.0.
+- **Sol/Terra/Luna `.app` and `.codex` records re-verified** against the current
+  `learn.chatgpt.com/docs/models`: effort levels and app modes matched the
+  registry verbatim, so only `last_verified` moved to 2026-09-06 — the drift a
+  planning pass had reported turned out to be a rendering difference (Light in
+  the apps, Low in the CLI), not a page change.
 - **`scripts/test-registry.js` and `scripts/test-contracts.js` re-anchored** to
   the new defaults: the assertion that `claude-frontier` carries no default is
   narrowed to the `fable`/`mythos` family aliases and replaced with a positive

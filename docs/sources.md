@@ -155,13 +155,16 @@ every `claims.*` value plus `context_window_tokens` / `max_output_tokens` /
 `whats-new-fable-5-1`, while the overview table supplies the numeric and
 lifecycle fields.
 
-#### learn.chatgpt.com drift, fixed
+#### learn.chatgpt.com drift — checked, not found
 
-The Sol/Terra/Luna `.app` records still cited a snapshot of
-`learn.chatgpt.com/docs/models` taken before this release; the live page has
-since reworded several model descriptions and app-mode labels. All three
-records are re-read against the live page and re-dated `2026-09-06` in this
-release — the open question the plan carried as O2 is closed.
+A planning pass reported that `learn.chatgpt.com/docs/models` now shows
+`Low / Medium (default) / High / Extra high / Max`; the verbatim re-read shows
+the page names the levels **Light** "in the ChatGPT desktop app, ChatGPT Work
+on the web, and IDE extension, or **Low** in the CLI", then Medium, High and
+Extra High, with `Max` and `Ultra` as modes and Power/Smarter/Faster/Advanced
+as presets — exactly what the Sol/Terra/Luna `.app`/`.codex` records already
+held. Values unchanged; `last_verified` moved to `2026-09-06` on all six. The
+plan's O2 closes as a false alarm: a summary is not evidence, the substring is.
 
 #### Open question: the multi-agent page contradicts the model page
 
