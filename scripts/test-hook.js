@@ -80,7 +80,7 @@ const FIXTURES = [
   ['I need a prompt to coordinate 5 agents', true, 'false negative today: leading "I" pronoun blocked the anchored prompt-for/to pattern'],
   ['fix the multi-agent prompt template in templates.md', false, 'false positive today: "prompt template" is a doc-editing object, not a request to author a prompt'],
   // --- wave B4 fixtures (Execution Mode / Template P follow-up) ---
-  ['write a developer message for a root agent that spawns subagents', false, 'coverage gap: Class B (subagent) matches but Class A requires the literal word "prompt"/"промпт" — "developer message" phrasing (what Template P actually produces) does not fire the hook today; flagged for the hook owner, not fixed here'],
+  ['write a developer message for a root agent that spawns subagents', true, 'EN root-agent developer message: Template P (v1.50.0) is a developer message, so the object regex accepts it'],
   ['set multi_agent.enabled in my API client', false, 'API knob without prompt-authoring verb'],
 ];
 
