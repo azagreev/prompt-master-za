@@ -5,6 +5,95 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.49.0] - 2026-09-06
+
+Wave A of the Astra/Fable registry plan: two new frontier models enter the
+registry — GPT-6 Astra and Claude Fable 5.1 — and every OpenAI-surface default
+plus the first `claude-frontier` default move onto them. Wave B (execution
+mode, Template P, chat rules) is a separate release tracked for v1.50.0 and
+does not depend on this one.
+
+### Added
+
+- **Six new registry records** (`last_verified: "2026-09-06"`):
+  `openai.gpt-6-astra.api`, `openai.gpt-6-astra.app`, `openai.gpt-6-astra.codex`,
+  `anthropic.claude-fable-5-1.api`, `anthropic.claude-fable-5-1.app`,
+  `anthropic.claude-mythos-5-1.app`. Mythos 5.1 is account-gated to Project
+  Glasswing participants and has no route of its own; it is reachable through
+  the `mythos` and `claude-frontier` aliases.
+- **Three new routing aliases** — `astra`, `gpt-6`, `gpt-6-astra` — family
+  aliases with no default, matching the existing convention for a name that
+  spans more than one surface until the chat/agentic split is resolved.
+- **Six new `prompting_constraints` tags** added to the schema enum so wave B
+  can write chat and agentic rules by tag instead of by model name:
+  `prose_default`, `anti_slop`, `positive_formatting`, `ask_when_material`,
+  `implied_action`, `tool_applicability_required`.
+
+### Changed
+
+- **`openai-api`, `openai-reasoning`, `responses-multi-agent`,
+  `openai-multi-agent`, `chatgpt`, `chatgpt work`, `codex`** now default to
+  GPT-6 Astra (the `.api` record for the four API-surface aliases, `.app`/`.codex`
+  for the ChatGPT and Codex ones). GPT-5.6 Sol/Terra/Luna stay in the registry
+  as candidates, not defaults.
+- **`claude-frontier` gets its first default**, `anthropic.claude-fable-5-1.api`.
+  Bare `claude` is unchanged and still resolves to Opus 5.
+- **Sol/Terra/Luna `.app` and `.codex` records re-verified** against the current
+  `learn.chatgpt.com/docs/models`: effort levels and app modes matched the
+  registry verbatim, so only `last_verified` moved to 2026-09-06 — the drift a
+  planning pass had reported turned out to be a rendering difference (Light in
+  the apps, Low in the CLI), not a page change.
+- **`scripts/test-registry.js` and `scripts/test-contracts.js` re-anchored** to
+  the new defaults: the assertion that `claude-frontier` carries no default is
+  narrowed to the `fable`/`mythos` family aliases and replaced with a positive
+  pin on `anthropic.claude-fable-5-1.api`; the model-name leak regex now also
+  matches `gpt-6-astra`.
+- **Repo Codex agent configuration (`.codex/agents/*.toml`) moved to
+  `gpt-6-astra`** (agent A5, decision D8). The SHA-256 freeze test now reads a
+  new `docs/release-evidence/v1.49.0/orchestration/` evidence file instead of
+  the historical v1.38.0 one, which is left untouched.
+- **`marketplace.json` version aligned to 1.49.0** — it had been left at
+  1.45.1 since before the skill-optimization releases.
+
+### Notes
+
+- **Astra `.app`/`.codex` are recorded `public`** on the strength of
+  `learn.chatgpt.com/docs/models`, which lists Astra with no restricting
+  sentence, even though the launch post still reads "rolling out today to a
+  limited set of organizations". Owner decision (D5); recheck 2026-09-20 and
+  roll the default back on a patch release if a restricting sentence appears
+  on either page.
+- **The multi-agent guide contradicts the model page.**
+  `guides/responses-multi-agent` says multi-agent is "available as a beta
+  feature with all GPT-5.6 models", while the Astra model page lists
+  multi-agent orchestration among its retained capabilities and ships a
+  subagent-delegation prompt. Left unresolved and recorded in
+  `docs/sources.md`; the beta capability record is not defaulted either way.
+- **Claude Mythos 5.1 is absent from Anthropic's overview and deprecation
+  tables.** The record carries `sunset_on: null`; add a real date the day a row
+  for it appears.
+- **Two gate scripts were pinned to a past release and broke on this one.**
+  `scripts/w1-harness/t0-static-gate.js` read its ground truth from
+  `docs/release-evidence/v1.38.0/orchestration/g0b-smoke.json` by literal path,
+  so re-binding the Codex agents made T0 report nine mismatches while
+  `validate-codex-agents` and `test-codex-agents` had already moved to the
+  v1.49.0 envelope; it now picks the newest `orchestration/g0b-*.json`, the
+  rule `v142-binding-audit.js` adopted in v1.43.0 for the same reason. The
+  binding-audit artefact itself was regenerated as
+  `docs/release-evidence/v1.49.0/binding-audit.json` (73 aliases; the v1.45.0
+  artefact said 70). Historical evidence files are byte-identical.
+- **The whats-new source URL was corrected before merge**: the record cited
+  `about-claude/models/whats-new-fable-5-1`, which answers 404; the page lives
+  at `models/fable-5-1/whats-new-fable-5-1`. A citation that does not resolve
+  is not a citation — the integrator now curls every new source URL.
+- Gate: lint 0 errors; `test-safe --strict` 25/25; registry validator 0 errors
+  (130 records, 73 routes); T0 9/9; T2 and the v1.43 harness pass. Live
+  `run-golden.js` not run (authorization-gated).
+- **`scripts/w1-harness/*` has no anchors on any of these six records**
+  (checked before this release) — nothing there needed re-anchoring.
+- **Gate is offline only.** `run-golden.js` was not run (authorization-gated
+  per `AGENTS.md`); first action on a reported behavioural regression.
+
 ## [1.48.0] - 2026-09-03
 
 Wave 3 of the skill-optimization plan: the rules that were restated in several
@@ -1712,6 +1801,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.49.0]: https://github.com/azagreev/prompt-master-za/compare/v1.48.0...v1.49.0
 [1.48.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.48.0
 [1.47.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.47.0
 [1.46.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.46.0

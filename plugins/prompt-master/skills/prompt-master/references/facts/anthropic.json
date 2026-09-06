@@ -72,6 +72,74 @@
       ]
     },
     {
+      "id": "anthropic.claude-fable-5-1.api",
+      "vendor": "anthropic",
+      "model_id": "claude-fable-5-1",
+      "surface": "api",
+      "channel": "production",
+      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["frontier", "general", "coding", "agentic", "research", "long_context"],
+      "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "temperature_fixed", "preserve_reasoning_content", "prose_default", "positive_formatting", "ask_when_material", "tool_applicability_required"],
+      "claims": [
+        { "key": "context_window_tokens", "value": 1000000 },
+        { "key": "max_output_tokens", "value": 128000 },
+        { "key": "knowledge_cutoff", "value": "2026-06" },
+        { "key": "thinking_mode", "value": "Adaptive (always on)" },
+        { "key": "default_reasoning_effort", "value": "high" },
+        { "key": "effort_levels", "value": ["low", "medium", "high", "xhigh", "max"] },
+        { "key": "unsupported_parameters", "value": ["tool_choice forced tool use", "assistant response prefill", "temperature", "top_p", "top_k"] },
+        { "key": "watermark", "value": "statistical text watermark on every platform where the model is available; adds no tokens or hidden characters and needs no changes to requests or responses" },
+        { "key": "response_retention_days", "value": 30 },
+        { "key": "pricing_snapshot", "value": "input $10/MTok, output $50/MTok; cache reads $0.25/MTok (2.5% of base input price, vs 10% on other Claude models); 5m cache writes $12.5/MTok, 1h cache writes $20/MTok; batch $5/MTok input, $25/MTok output" }
+      ],
+      "last_verified": "2026-09-06",
+      "source": [
+        { "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.thinking_mode", "claims.default_reasoning_effort"] },
+        { "url": "https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1", "kind": "official_docs", "supports": ["availability", "recommended_for", "claims.unsupported_parameters", "claims.watermark", "claims.response_retention_days", "claims.pricing_snapshot"] },
+        { "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1", "kind": "official_docs", "supports": ["prompting_constraints", "claims.effort_levels"] }
+      ]
+    },
+    {
+      "id": "anthropic.claude-fable-5-1.app",
+      "vendor": "anthropic",
+      "model_id": "claude-fable-5-1",
+      "surface": "app",
+      "channel": "production",
+      "availability": { "status": "account_gated", "scope": ["app", "claude-ai", "claude-code", "cowork"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["frontier", "general", "coding", "agentic", "research", "long_context"],
+      "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "prose_default", "positive_formatting", "ask_when_material", "tool_applicability_required"],
+      "claims": [
+        { "key": "eligibility", "value": ["Pro", "Max", "Team", "Enterprise"] },
+        { "key": "subscription_limit_share_percent", "value": 50 },
+        { "key": "excluded_access", "value": ["Pro and standard Team/Enterprise seats: not included in weekly usage limits, usable via usage credits"] },
+        { "key": "minimum_client_version", "value": { "claude-code": "2.1.255", "cowork": "latest Claude Desktop" } }
+      ],
+      "last_verified": "2026-09-06",
+      "source": [
+        { "url": "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan", "kind": "official_support", "supports": ["model_id", "surface", "channel", "availability", "claims.eligibility", "claims.subscription_limit_share_percent", "claims.excluded_access", "claims.minimum_client_version"] }
+      ]
+    },
+    {
+      "id": "anthropic.claude-mythos-5-1.app",
+      "vendor": "anthropic",
+      "model_id": "claude-mythos-5-1",
+      "surface": "app",
+      "channel": "production",
+      "availability": { "status": "account_gated", "scope": ["app"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["frontier", "general"],
+      "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning"],
+      "claims": [
+        { "key": "eligibility", "value": ["Project Glasswing participants only"] },
+        { "key": "thinking_mode", "value": "Adaptive (always on)" },
+        { "key": "watermark", "value": "statistical text watermark on every platform where the model is available" },
+        { "key": "response_retention_days", "value": 30 }
+      ],
+      "last_verified": "2026-09-06",
+      "source": [
+        { "url": "https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "claims.eligibility", "claims.thinking_mode", "claims.watermark", "claims.response_retention_days"] }
+      ]
+    },
+    {
       "id": "anthropic.claude-opus-5.api",
       "vendor": "anthropic",
       "model_id": "claude-opus-5",

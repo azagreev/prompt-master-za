@@ -9,15 +9,15 @@ const crypto = require('crypto');
 const repoRoot = path.join(__dirname, '..');
 
 const expectedRoles = {
-  adversarial_reviewer: { model: 'gpt-5.6-sol', effort: 'high', sandbox: 'read-only' },
-  docs_author: { model: 'gpt-5.6-terra', effort: 'medium', sandbox: 'read-only' },
-  docs_reviewer: { model: 'gpt-5.6-terra', effort: 'high', sandbox: 'read-only' },
-  eval_architect: { model: 'gpt-5.6-sol', effort: 'high', sandbox: 'read-only' },
-  package_checker: { model: 'gpt-5.6-luna', effort: 'low', sandbox: 'read-only' },
-  repo_explorer: { model: 'gpt-5.6-terra', effort: 'medium', sandbox: 'read-only' },
-  runtime_author: { model: 'gpt-5.6-sol', effort: 'high', sandbox: null },
-  test_author: { model: 'gpt-5.6-sol', effort: 'high', sandbox: null },
-  test_runner: { model: 'gpt-5.6-luna', effort: 'low', sandbox: 'read-only' },
+  adversarial_reviewer: { model: 'gpt-6-astra', effort: 'high', sandbox: 'read-only' },
+  docs_author: { model: 'gpt-6-astra', effort: 'medium', sandbox: 'read-only' },
+  docs_reviewer: { model: 'gpt-6-astra', effort: 'high', sandbox: 'read-only' },
+  eval_architect: { model: 'gpt-6-astra', effort: 'high', sandbox: 'read-only' },
+  package_checker: { model: 'gpt-6-astra', effort: 'low', sandbox: 'read-only' },
+  repo_explorer: { model: 'gpt-6-astra', effort: 'medium', sandbox: 'read-only' },
+  runtime_author: { model: 'gpt-6-astra', effort: 'high', sandbox: null },
+  test_author: { model: 'gpt-6-astra', effort: 'high', sandbox: null },
+  test_runner: { model: 'gpt-6-astra', effort: 'low', sandbox: 'read-only' },
 };
 
 const allowedAgentKeys = new Set([
@@ -273,7 +273,7 @@ function sha256Hex(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex');
 }
 
-// Fail-closed structural/hash validation of the g0b-smoke execution envelopes.
+// Fail-closed structural/hash validation of the Codex role-binding envelopes.
 // Offline only: recomputes the two offline-reproducible digests (raw role-profile
 // file SHA-256 and canonical TOML-decoded developer_instructions SHA-256) and
 // checks structural facts. The raw-rollout and argv digests are NOT recomputable
@@ -390,14 +390,14 @@ function validateEnvelopes(evidence, root = repoRoot) {
 
 if (require.main === module) {
   const result = validateCodexAgents();
-  const evidencePath = path.join(repoRoot, 'docs', 'release-evidence', 'v1.38.0', 'orchestration', 'g0b-smoke.json');
+  const evidencePath = path.join(repoRoot, 'docs', 'release-evidence', 'v1.49.0', 'orchestration', 'g0b-static-rebind.json');
   let envelopes;
   try {
     envelopes = validateEnvelopes(JSON.parse(fs.readFileSync(evidencePath, 'utf8')));
   } catch (error) {
     envelopes = {
       ok: false,
-      errors: [{ code: 'E-ENVKEY', envelope: '(root)', message: `cannot read g0b-smoke.json: ${error.message}` }],
+      errors: [{ code: 'E-ENVKEY', envelope: '(root)', message: `cannot read g0b-static-rebind.json: ${error.message}` }],
       codes: ['E-ENVKEY'],
       summary: { envelopes: 0, roles: 0, probe: 0 },
     };

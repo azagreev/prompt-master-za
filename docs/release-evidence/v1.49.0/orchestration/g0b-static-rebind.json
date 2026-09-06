@@ -1,0 +1,404 @@
+{
+  "schema_version": "codex-exec-evidence/v1",
+  "artefact_kind": "static-rebind",
+  "gate": "G0B-REBIND",
+  "status": "PASS",
+  "date": "2026-09-06",
+  "release": "v1.49.0",
+  "input_commit": "b9c215ccb177f199dc34a248b359d79c90567b61",
+  "transport": "static-rebind",
+  "cli_version": null,
+  "decision": "D8 — the repository-scoped Codex role profiles move off the GPT-5.6 family (Sol / Terra / Luna) onto GPT-6 Astra (gpt-6-astra), the successor of GPT-5.6 Sol.",
+  "what_this_artefact_is": "A static re-freeze of the nine .codex/agents/*.toml role profiles after the GPT-6 Astra re-pin. It replaces docs/release-evidence/v1.38.0/orchestration/g0b-smoke.json ONLY as the hash-freeze source read by scripts/test-codex-agents.js and scripts/validate-codex-agents.js. It is NOT a new codex-exec run and makes no execution claim; the v1.38.0 artefact remains the sole record of the 2026-07-13 G0B execution smoke and is unchanged.",
+  "effort_support": {
+    "model": "gpt-6-astra",
+    "supported_reasoning_efforts": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "unsupported": [
+      "none",
+      "minimal"
+    ],
+    "note": "Every profile already used low, medium or high, all of which Astra supports, so no model_reasoning_effort value changed. The vendor guidance \"if you are using none or minimal effort, start with low\" did not apply to any profile."
+  },
+  "binding_verification": {
+    "role_profile": "SHA-256 over the raw bytes of .codex/agents/<role>.toml, recomputed offline by validateEnvelopes().",
+    "developer_instructions": "SHA-256 over the UTF-8 bytes of the TOML-decoded developer_instructions string, decoded with the validator's own parseFlatAgentToml(). Unchanged from v1.38.0 for all nine roles: this re-freeze touched only model pins and three stale descriptions, never an instruction body.",
+    "snapshot": "git_before.snapshot_sha256 === git_after.snapshot_sha256 is a profile-surface digest, NOT the whole-worktree snapshot used in the v1.38.0 run evidence: SHA-256 over the newline-terminated, path-sorted \"<sha256>  <path>\" lines of .codex/config.toml and the nine .codex/agents/*.toml files."
+  },
+  "hash_method": {
+    "algorithm": "sha256",
+    "encoding": "hex",
+    "normalisation": "none — raw file bytes for role_profile_sha256, UTF-8 bytes of the decoded string for developer_instructions_sha256. LF-only line endings are enforced by the parser.",
+    "recomputed_by": "node scripts/validate-codex-agents.js (validateEnvelopes)"
+  },
+  "profile_surface": {
+    "files": [
+      ".codex/agents/adversarial_reviewer.toml",
+      ".codex/agents/docs_author.toml",
+      ".codex/agents/docs_reviewer.toml",
+      ".codex/agents/eval_architect.toml",
+      ".codex/agents/package_checker.toml",
+      ".codex/agents/repo_explorer.toml",
+      ".codex/agents/runtime_author.toml",
+      ".codex/agents/test_author.toml",
+      ".codex/agents/test_runner.toml",
+      ".codex/config.toml"
+    ],
+    "digest_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+  },
+  "static_validation": {
+    "profiles_expected": 9,
+    "profiles_validated": 9,
+    "mutations_expected": 8,
+    "mutations_passed": 8,
+    "commands": [
+      {
+        "command": "node scripts/validate-codex-agents.js",
+        "exit_code": 0
+      },
+      {
+        "command": "node scripts/test-codex-agents.js",
+        "exit_code": 0
+      }
+    ]
+  },
+  "roles": [
+    {
+      "transport": "static-rebind",
+      "binding_source": "static_profile_declaration",
+      "logical_role": "repo_explorer",
+      "thread_id": null,
+      "cli_version": null,
+      "role_profile_sha256": "8f53864ff37575126b37b950728d9606d1c1b35257b494f14752b24cb1066c30",
+      "developer_instructions_sha256": "e94815f56bbcdd0eea2d810bb4a2807bb93f18247002e7ed7a2a8738b7b73e62",
+      "task_packet_sha256": null,
+      "requested_model": "gpt-6-astra",
+      "effective_model": "gpt-6-astra",
+      "requested_effort": "medium",
+      "effective_effort": "medium",
+      "requested_sandbox": "read-only",
+      "effective_sandbox": "read-only",
+      "argv_sha256": null,
+      "started_at": null,
+      "ended_at": null,
+      "exit_code": null,
+      "timed_out": null,
+      "timeout_seconds": null,
+      "sanitized_rollout_projection_sha256": null,
+      "collaboration_tool_calls": 0,
+      "nested_thread_count": 0,
+      "max_observed_worker_overlap": 0,
+      "git_before": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "git_after": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "changed_paths": [],
+      "verdict": "STATIC_REBIND"
+    },
+    {
+      "transport": "static-rebind",
+      "binding_source": "static_profile_declaration",
+      "logical_role": "eval_architect",
+      "thread_id": null,
+      "cli_version": null,
+      "role_profile_sha256": "e48d71076cfa0747d3647c7795dd0fa9fb2c8c0e3f2b899532aae5d0fb709b64",
+      "developer_instructions_sha256": "6932c9bbb2e272b9d03f7508da128c6e1e0d39c75d88c8e77d2ad00d5cf9ec01",
+      "task_packet_sha256": null,
+      "requested_model": "gpt-6-astra",
+      "effective_model": "gpt-6-astra",
+      "requested_effort": "high",
+      "effective_effort": "high",
+      "requested_sandbox": "read-only",
+      "effective_sandbox": "read-only",
+      "argv_sha256": null,
+      "started_at": null,
+      "ended_at": null,
+      "exit_code": null,
+      "timed_out": null,
+      "timeout_seconds": null,
+      "sanitized_rollout_projection_sha256": null,
+      "collaboration_tool_calls": 0,
+      "nested_thread_count": 0,
+      "max_observed_worker_overlap": 0,
+      "git_before": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "git_after": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "changed_paths": [],
+      "verdict": "STATIC_REBIND"
+    },
+    {
+      "transport": "static-rebind",
+      "binding_source": "static_profile_declaration",
+      "logical_role": "runtime_author",
+      "thread_id": null,
+      "cli_version": null,
+      "role_profile_sha256": "94f832ea067014dff3891da4feb92611b1866c7d39bab67bc15a6ef8d8a14ab2",
+      "developer_instructions_sha256": "719171a543be47c27f9c624dd185ca4a8132692af711d52f8f3b73f83160ec3d",
+      "task_packet_sha256": null,
+      "requested_model": "gpt-6-astra",
+      "effective_model": "gpt-6-astra",
+      "requested_effort": "high",
+      "effective_effort": "high",
+      "requested_sandbox": "inherited",
+      "effective_sandbox": "inherited",
+      "argv_sha256": null,
+      "started_at": null,
+      "ended_at": null,
+      "exit_code": null,
+      "timed_out": null,
+      "timeout_seconds": null,
+      "sanitized_rollout_projection_sha256": null,
+      "collaboration_tool_calls": 0,
+      "nested_thread_count": 0,
+      "max_observed_worker_overlap": 0,
+      "git_before": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "git_after": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "changed_paths": [],
+      "verdict": "STATIC_REBIND"
+    },
+    {
+      "transport": "static-rebind",
+      "binding_source": "static_profile_declaration",
+      "logical_role": "test_author",
+      "thread_id": null,
+      "cli_version": null,
+      "role_profile_sha256": "ee5248a90ab5863766ab4f3e6dbfa241798fe1b6b8f3e0ae87bf5aeb99467d2c",
+      "developer_instructions_sha256": "fadeae672ae6e9ec62eaa2c2ca813403b7d1baf9b48818821f9264f9b3c82258",
+      "task_packet_sha256": null,
+      "requested_model": "gpt-6-astra",
+      "effective_model": "gpt-6-astra",
+      "requested_effort": "high",
+      "effective_effort": "high",
+      "requested_sandbox": "inherited",
+      "effective_sandbox": "inherited",
+      "argv_sha256": null,
+      "started_at": null,
+      "ended_at": null,
+      "exit_code": null,
+      "timed_out": null,
+      "timeout_seconds": null,
+      "sanitized_rollout_projection_sha256": null,
+      "collaboration_tool_calls": 0,
+      "nested_thread_count": 0,
+      "max_observed_worker_overlap": 0,
+      "git_before": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "git_after": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "changed_paths": [],
+      "verdict": "STATIC_REBIND"
+    },
+    {
+      "transport": "static-rebind",
+      "binding_source": "static_profile_declaration",
+      "logical_role": "docs_author",
+      "thread_id": null,
+      "cli_version": null,
+      "role_profile_sha256": "ead1522187ca42e6d7e62d7667b114e5420c301fef6ce007eff845a2bf1fd480",
+      "developer_instructions_sha256": "47c2fcf3ff11dd90b070ff506604ff8649e9e740434bbe814ebb062e6b3915b4",
+      "task_packet_sha256": null,
+      "requested_model": "gpt-6-astra",
+      "effective_model": "gpt-6-astra",
+      "requested_effort": "medium",
+      "effective_effort": "medium",
+      "requested_sandbox": "read-only",
+      "effective_sandbox": "read-only",
+      "argv_sha256": null,
+      "started_at": null,
+      "ended_at": null,
+      "exit_code": null,
+      "timed_out": null,
+      "timeout_seconds": null,
+      "sanitized_rollout_projection_sha256": null,
+      "collaboration_tool_calls": 0,
+      "nested_thread_count": 0,
+      "max_observed_worker_overlap": 0,
+      "git_before": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "git_after": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "changed_paths": [],
+      "verdict": "STATIC_REBIND"
+    },
+    {
+      "transport": "static-rebind",
+      "binding_source": "static_profile_declaration",
+      "logical_role": "adversarial_reviewer",
+      "thread_id": null,
+      "cli_version": null,
+      "role_profile_sha256": "97b0a09f131e214f3c0375759bd8fb8f28fa85af908a0f809ae03f3783643f04",
+      "developer_instructions_sha256": "e8a2247dcb41de8a35cb4ccd4090c3de1c4aaafdcf85900592135acd3589f955",
+      "task_packet_sha256": null,
+      "requested_model": "gpt-6-astra",
+      "effective_model": "gpt-6-astra",
+      "requested_effort": "high",
+      "effective_effort": "high",
+      "requested_sandbox": "read-only",
+      "effective_sandbox": "read-only",
+      "argv_sha256": null,
+      "started_at": null,
+      "ended_at": null,
+      "exit_code": null,
+      "timed_out": null,
+      "timeout_seconds": null,
+      "sanitized_rollout_projection_sha256": null,
+      "collaboration_tool_calls": 0,
+      "nested_thread_count": 0,
+      "max_observed_worker_overlap": 0,
+      "git_before": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "git_after": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "changed_paths": [],
+      "verdict": "STATIC_REBIND"
+    },
+    {
+      "transport": "static-rebind",
+      "binding_source": "static_profile_declaration",
+      "logical_role": "test_runner",
+      "thread_id": null,
+      "cli_version": null,
+      "role_profile_sha256": "31ff3c0532cf08a2ec2b8cb4b4e8404d533fda9b5b63f9a25f57853250cf60b4",
+      "developer_instructions_sha256": "a7bf007f839d1c1d1114f46ea1f7835c1ed0d5cd8ec59a7443a31b2b0036eab6",
+      "task_packet_sha256": null,
+      "requested_model": "gpt-6-astra",
+      "effective_model": "gpt-6-astra",
+      "requested_effort": "low",
+      "effective_effort": "low",
+      "requested_sandbox": "read-only",
+      "effective_sandbox": "read-only",
+      "argv_sha256": null,
+      "started_at": null,
+      "ended_at": null,
+      "exit_code": null,
+      "timed_out": null,
+      "timeout_seconds": null,
+      "sanitized_rollout_projection_sha256": null,
+      "collaboration_tool_calls": 0,
+      "nested_thread_count": 0,
+      "max_observed_worker_overlap": 0,
+      "git_before": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "git_after": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "changed_paths": [],
+      "verdict": "STATIC_REBIND"
+    },
+    {
+      "transport": "static-rebind",
+      "binding_source": "static_profile_declaration",
+      "logical_role": "package_checker",
+      "thread_id": null,
+      "cli_version": null,
+      "role_profile_sha256": "5592bde893229cdc1898593a3269fd5832e4e511a860e12ea6b2d308cf9cb7d2",
+      "developer_instructions_sha256": "f156b3809619ff2f91c73f0dbdb5fc7e922c8d718c7181ddd00e4e3fa8347819",
+      "task_packet_sha256": null,
+      "requested_model": "gpt-6-astra",
+      "effective_model": "gpt-6-astra",
+      "requested_effort": "low",
+      "effective_effort": "low",
+      "requested_sandbox": "read-only",
+      "effective_sandbox": "read-only",
+      "argv_sha256": null,
+      "started_at": null,
+      "ended_at": null,
+      "exit_code": null,
+      "timed_out": null,
+      "timeout_seconds": null,
+      "sanitized_rollout_projection_sha256": null,
+      "collaboration_tool_calls": 0,
+      "nested_thread_count": 0,
+      "max_observed_worker_overlap": 0,
+      "git_before": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "git_after": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "changed_paths": [],
+      "verdict": "STATIC_REBIND"
+    },
+    {
+      "transport": "static-rebind",
+      "binding_source": "static_profile_declaration",
+      "logical_role": "docs_reviewer",
+      "thread_id": null,
+      "cli_version": null,
+      "role_profile_sha256": "0f811c32c87c09b01b496e80422a47a47d6c0a193de7745e56ff6ac87a350682",
+      "developer_instructions_sha256": "8c2e4e2abcb96ddd65019a765dd16ef243a224689e2950204f3b35b60cee9bb7",
+      "task_packet_sha256": null,
+      "requested_model": "gpt-6-astra",
+      "effective_model": "gpt-6-astra",
+      "requested_effort": "high",
+      "effective_effort": "high",
+      "requested_sandbox": "read-only",
+      "effective_sandbox": "read-only",
+      "argv_sha256": null,
+      "started_at": null,
+      "ended_at": null,
+      "exit_code": null,
+      "timed_out": null,
+      "timeout_seconds": null,
+      "sanitized_rollout_projection_sha256": null,
+      "collaboration_tool_calls": 0,
+      "nested_thread_count": 0,
+      "max_observed_worker_overlap": 0,
+      "git_before": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "git_after": {
+        "head": "b9c215ccb177f199dc34a248b359d79c90567b61",
+        "snapshot_sha256": "8e65d55d383d58f563a66a2b1ab6b813d8be17b1f2a47a84213511a8d304395e"
+      },
+      "changed_paths": [],
+      "verdict": "STATIC_REBIND"
+    }
+  ],
+  "raw_rollouts_tracked": false,
+  "limitations": [
+    "No codex-exec process was launched for v1.49.0. Every execution-only envelope field (thread_id, cli_version, task_packet_sha256, argv_sha256, started_at, ended_at, exit_code, timed_out, timeout_seconds, sanitized_rollout_projection_sha256) is null on purpose, and each verdict is STATIC_REBIND rather than PASS, so no envelope here claims a run that did not happen.",
+    "requested_* and effective_* are equal because both are read from the same profile text; they are a declared binding, not an observed one (binding_source: static_profile_declaration).",
+    "collaboration_tool_calls, nested_thread_count, max_observed_worker_overlap and changed_paths are 0 / empty because nothing executed, not because a run was observed to be clean.",
+    "There is no non_recursion_probe envelope: the probe is a run artefact and cannot be re-derived statically. The v1.38.0 artefact keeps that evidence.",
+    "This artefact verifies the static Codex role-profile binding only; it is not Claude behavioral evidence and does not verify that gpt-6-astra is selectable by the installed Codex CLI."
+  ]
+}
