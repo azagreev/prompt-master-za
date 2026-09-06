@@ -158,6 +158,15 @@ ERROR: T-17 [F12][RC-7] README.md Midjourney example uses "negative:" prose
   15/15, `v143-prove-assertions-bite` 41/41, `v151-prove-review-tests-bite`
   17/17; `test-registry` 69/69, `test-loader` 418/418, `test-release-tooling`
   8/8, `test-traceability` 59/59.
+- **The bite harness runs one test per mutation.** A mutation reverts one defect,
+  but each of the eight `test-release-tooling` mutations re-ran all eight tests —
+  each of which builds real git repositories — which cancelled
+  `strict-safe (windows-2025)` at its 10-minute budget. `test-release-tooling.js`
+  now takes `--only <id>[,<id>…]` (unknown id, empty selection or unknown
+  argument: exit 1, never a silent zero-test pass) and the harness passes the
+  mutation's own test id; controls still run every file whole. Measured here:
+  harness 284.7s → 83–108s, `test-safe --strict` 28/28 in 5m42s → 2m16s–2m42s
+  (the 6m09s above is the pre-fix figure); check budgets cut to 180s and 420s.
 - **The CHANGELOG footer link is derived from `homepage` in `plugin.json`, not
   from `remote.origin.url`.** In every C:/ clone and worktree the origin is a
   local path, so each release since v1.45.1 wrote `[x.y.z]: Z:/…/releases/tag/…`

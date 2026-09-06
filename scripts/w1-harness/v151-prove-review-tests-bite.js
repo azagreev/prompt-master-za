@@ -21,6 +21,14 @@
 // skip: v1.42 shipped 29/31 with two anchors quietly unmatchable, and the count
 // was the only thing that said so.
 //
+// A mutation reverts one defect, so only the one test written for it has to be
+// run. Where the test file supports it (scripts/test-release-tooling.js, whose
+// every case builds real git repositories) the mutation run is narrowed with
+// --only <test id>; running its other seven tests to observe one is what pushed
+// strict-safe (windows-2025) past its 10-minute CI budget. Nothing is skipped:
+// each test carries its own controls, the unmutated control below still runs the
+// whole file, and a run that did not honour --only is a harness failure here.
+//
 //   node scripts/w1-harness/v151-prove-review-tests-bite.js [--jobs N]
 
 const fs = require('fs');
@@ -178,9 +186,20 @@ function applyMutation(root, mutation) {
 // running one test file in a copy
 // ---------------------------------------------------------------------------
 
-function runTest(cwd, testFile) {
+// Test files whose runner accepts `--only <test id>`. Everything else (registry,
+// loader, lint) costs seconds and keeps running whole.
+const ONLY_CAPABLE = new Set(['scripts/test-release-tooling.js']);
+
+// The line scripts/test-release-tooling.js prints when it honours a selection.
+// The harness reads it back so an ignored flag — an older copy of the file, a
+// typo in the id — is a loud failure instead of a slow, silent whole-file run.
+function selectionEcho(testId) {
+  return `selection: --only ${testId}`;
+}
+
+function runTest(cwd, testFile, args = []) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [testFile], {
+    const child = spawn(process.execPath, [testFile, ...args], {
       cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, GITHUB_ACTIONS: '' },
     });
@@ -224,12 +243,14 @@ for (const entry of live) {
 for (const file of testFiles) {
   cases.push({ label: `control ${file}`, kind: 'control', file });
 }
-// The slow ones first: scripts/test-release-tooling.js builds git repositories
-// per case and takes tens of seconds, so it sets the wall clock. A pool that
-// starts those last idles at the end waiting for one of them.
+// The slow ones first: they set the wall clock, and a pool that starts them last
+// idles at the end waiting for one. Since mutations of
+// scripts/test-release-tooling.js run a single test, the case that still runs
+// every one of them — its unmutated control — is now the slowest of all.
 const SLOW = 'scripts/test-release-tooling.js';
 const fileOf = (item) => (item.kind === 'control' ? item.file : item.entry.file);
-cases.sort((a, b) => Number(fileOf(b) === SLOW) - Number(fileOf(a) === SLOW));
+const weightOf = (item) => (fileOf(item) === SLOW ? (item.kind === 'control' ? 2 : 1) : 0);
+cases.sort((a, b) => weightOf(b) - weightOf(a));
 
 async function runCase(item, index) {
   const started = Date.now();
@@ -252,11 +273,21 @@ async function runCase(item, index) {
 
     const { entry } = item;
     applyMutation(root, entry.mutation);
-    const result = await runTest(root, entry.file);
+    const selects = ONLY_CAPABLE.has(entry.file);
+    const result = await runTest(root, entry.file, selects ? ['--only', entry.test_id] : []);
     const seconds = ((Date.now() - started) / 1000).toFixed(1);
     const marker = entry.failure_marker || entry.assertion_tag;
     const failedAsRequired = result.status !== 0 && result.status !== null;
     const named = result.output.includes(marker);
+    // An ignored --only would still run the right test, but it would run seven
+    // others with it and quietly cost the budget this flag exists to save.
+    if (selects && !result.output.includes(selectionEcho(entry.test_id))) {
+      return {
+        ok: false,
+        line: `HARNESS     ${item.label} (${seconds}s): ${entry.file} did not echo ${JSON.stringify(selectionEcho(entry.test_id))}, so --only was not honoured`,
+        detail: tailOf(result.output),
+      };
+    }
     if (failedAsRequired && named) {
       return { ok: true, line: `BITES       ${item.label} ${entry.mutation.description} (${seconds}s)` };
     }
@@ -291,7 +322,9 @@ async function main() {
     if (argv[i] === '--jobs') jobs = Math.max(1, Number(argv[++i]) || DEFAULT_JOBS);
     else if (argv[i].startsWith('--jobs=')) jobs = Math.max(1, Number(argv[i].slice(7)) || DEFAULT_JOBS);
   }
+  const narrowed = live.filter((entry) => ONLY_CAPABLE.has(entry.file)).length;
   console.log(`v151 mutation harness: ${live.length} mutation(s) + ${testFiles.length} control(s), jobs=${jobs}`);
+  console.log(`${narrowed} mutation(s) run one test via --only; every control runs its file whole`);
   console.log(`matrix: ${MATRIX}`);
   console.log(`temporary root: ${TMP_ROOT}\n`);
 

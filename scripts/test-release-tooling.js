@@ -25,6 +25,16 @@
 //
 // A missing pwsh is reported as a failure, never as a skip: a skipped test is a
 // hole in the gate (v1.42 RC-3).
+//
+//   node scripts/test-release-tooling.js                 all eight tests
+//   node scripts/test-release-tooling.js --only T-04      one of them, whole
+//   node scripts/test-release-tooling.js --only T-04,G-01 two of them
+//
+// --only exists for the mutation harness: one mutation reverts one defect, and
+// re-running the seven tests that defect does not touch is what pushed the
+// strict gate past its CI budget. It narrows which tests run and nothing else --
+// each test builds and asserts its own controls inside its own function, so a
+// selected test is exactly as strict as it is in a whole-file run.
 
 const fs = require('fs');
 const os = require('os');
@@ -705,15 +715,70 @@ const tests = [
 ];
 
 // ---------------------------------------------------------------------------
+// selection
+// ---------------------------------------------------------------------------
+
+// A usage error is reported as one line, without a stack, and still unwinds
+// through the cleanup below.
+function usageError(message) {
+  return Object.assign(new Error(`${message}
+${usage()}`), { usage: true });
+}
+
+function usage() {
+  return `usage: node scripts/test-release-tooling.js [--only <id>[,<id>...]]  ids: ${tests.map((test) => test.id).join(', ')}`;
+}
+
+// Returns null when no selection was asked for (run everything), otherwise the
+// requested ids. An id that names no test, a --only with nothing after it, an
+// unrecognised argument and a selection that would run nothing are all errors:
+// a run that quietly executes zero tests and exits 0 is the skip this suite
+// refuses to have (v1.42 RC-3).
+function parseSelection(argv) {
+  const requested = [];
+  let sawOnly = false;
+  const take = (value) => {
+    if (value === undefined) throw usageError('--only needs a comma-separated list of test ids');
+    sawOnly = true;
+    for (const part of String(value).split(',')) {
+      const id = part.trim();
+      if (id) requested.push(id);
+    }
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--only') take(argv[++i]);
+    else if (arg.startsWith('--only=')) take(arg.slice('--only='.length));
+    else throw usageError(`unknown argument ${JSON.stringify(arg)}`);
+  }
+  if (!sawOnly) return null;
+  const known = new Set(tests.map((test) => test.id));
+  const unknown = requested.filter((id) => !known.has(id));
+  if (unknown.length) throw usageError(`--only names no such test: ${unknown.join(', ')}`);
+  if (requested.length === 0) throw usageError('--only selected no test at all');
+  return [...new Set(requested)];
+}
+
+// ---------------------------------------------------------------------------
 // runner
 // ---------------------------------------------------------------------------
 
 function main() {
   const started = Date.now();
+  const only = parseSelection(process.argv.slice(2));
+  const selected = only ? tests.filter((test) => only.includes(test.id)) : tests;
+  if (selected.length === 0) throw usageError('the selection matched no test at all');
+
   console.log(`release tooling: node=${process.version} git=${GIT || '(missing)'} pwsh=${PWSH || '(missing)'} ssh-keygen=${SSH_KEYGEN || '(missing)'}`);
+  // The mutation harness reads this line back: it is how a run proves the flag
+  // was understood rather than ignored by an older copy of this file.
+  if (only) console.log(`selection: --only ${only.join(',')} (${selected.length} of ${tests.length} tests)`);
   console.log(`temporary root: ${TMP_ROOT}`);
+
   let failed = 0;
-  for (const test of tests) {
+  let ran = 0;
+  for (const test of selected) {
+    ran++;
     try {
       test.fn();
       console.log(`ok   ${test.id} ${test.tags} ${test.title}`);
@@ -724,11 +789,15 @@ function main() {
   }
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   console.log('');
-  if (failed) {
-    console.error(`FAILED: ${failed}/${tests.length} release tooling tests failed (${seconds}s)`);
+  if (ran !== selected.length || ran === 0) {
+    console.error(`FAILED: ${ran} release tooling test(s) ran, ${selected.length} were selected (${seconds}s)`);
     return 1;
   }
-  console.log(`OK: ${tests.length}/${tests.length} release tooling tests passed (${seconds}s)`);
+  if (failed) {
+    console.error(`FAILED: ${failed}/${selected.length} release tooling tests failed (${seconds}s)`);
+    return 1;
+  }
+  console.log(`OK: ${ran}/${selected.length} release tooling tests passed (${seconds}s)`);
   return 0;
 }
 
@@ -736,7 +805,7 @@ let exitCode = 1;
 try {
   exitCode = main();
 } catch (error) {
-  console.error(`FAIL harness [RC-1] ${error.stack || error.message}`);
+  console.error(`FAIL harness [RC-1] ${error && error.usage ? error.message : (error.stack || error.message)}`);
   exitCode = 1;
 } finally {
   if (!rmrf(TMP_ROOT)) console.error(`WARN: could not fully remove ${TMP_ROOT}`);

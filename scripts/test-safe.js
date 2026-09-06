@@ -81,8 +81,9 @@ const DEFAULT_CHECKS = [
   // worktree reported a released version as untagged, and an unreadable
   // repository reported every version as tagged. test-release-tooling builds a
   // real git repository per case (tens of seconds; hence its own budget) and
-  // exercises the procedure end to end instead of the pieces.
-  { command: process.execPath, args: ['scripts/test-release-tooling.js'], timeoutMs: 600000, toolchain: true },
+  // exercises the procedure end to end instead of the pieces. Budget: 36s here,
+  // 67s on a two-core windows-2025 runner, so 180s leaves well over 2x headroom.
+  { command: process.execPath, args: ['scripts/test-release-tooling.js'], timeoutMs: 180000, toolchain: true },
   // RC-0: the matrix that says which test holds which finding down is only worth
   // something if the tests it names exist, print the tag they claim, and carry a
   // mutation. This is the cheap half of that proof.
@@ -91,7 +92,9 @@ const DEFAULT_CHECKS = [
   // it was written for, in a throwaway copy of the tree, and must fail there
   // with its own tag. F08 and F10 were both green gates over real defects; a
   // suite that has never been shown to bite says nothing when it is green.
-  { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 900000, toolchain: true },
+  // Budget: 83-108s here (jobs=6, and jobs=2 — a two-core runner's job count);
+  // doubled again for a runner assumed twice as slow, 420s keeps ~2x headroom.
+  { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 420000, toolchain: true },
 ];
 
 function createClaudeDenyGuard(options = {}) {
