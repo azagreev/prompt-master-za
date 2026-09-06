@@ -176,11 +176,17 @@ if (-not $NoChangelog -and $changelogMd) {
             if ($m.Success) { $clText = $clText.Insert($m.Index, $stub) }
             else            { $clText = $clText.TrimEnd() + "`n`n" + $stub }
 
-            # 3b. Footer-ссылка [X.Y.Z]: <repo>/releases/tag/vX.Y.Z (newest сверху)
-            $repoUrl = (git -C $repoRoot config --get remote.origin.url 2>$null)
+            # 3b. Footer-ссылка [X.Y.Z]: <homepage>/compare/vPREV...vX.Y.Z (newest сверху).
+            # Источник URL — поле homepage в plugin.json (публикуемый манифест), а не
+            # remote.origin.url: в клонах и worktree origin — локальный путь, и до
+            # v1.51.0 каждый релиз получал ложный footer, который правили руками.
+            $repoUrl = $null
+            try {
+                $pluginJson = Get-Content -LiteralPath (Join-Path $repoRoot 'plugins/prompt-master/.claude-plugin/plugin.json') -Raw | ConvertFrom-Json
+                if ($pluginJson.homepage) { $repoUrl = ([string]$pluginJson.homepage).Trim().TrimEnd('/') }
+            } catch { $repoUrl = $null }
             if ($repoUrl) {
-                $repoUrl = $repoUrl.Trim() -replace '\.git$', '' -replace '^git@github\.com:', 'https://github.com/'
-                $footer  = "[$new]: $repoUrl/releases/tag/v$new"
+                $footer  = "[$new]: $repoUrl/compare/v$current...v$new"
                 if ($clText -notmatch "(?m)^\[$([regex]::Escape($new))\]:") {
                     $fm = [regex]::Match($clText, '(?m)^\[\d+\.\d+\.\d+\]:\s')
                     if ($fm.Success) { $clText = $clText.Insert($fm.Index, "$footer`n") }

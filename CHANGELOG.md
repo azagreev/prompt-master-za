@@ -158,6 +158,18 @@ ERROR: T-17 [F12][RC-7] README.md Midjourney example uses "negative:" prose
   15/15, `v143-prove-assertions-bite` 41/41, `v151-prove-review-tests-bite`
   17/17; `test-registry` 69/69, `test-loader` 418/418, `test-release-tooling`
   8/8, `test-traceability` 59/59.
+- **The CHANGELOG footer link is derived from `homepage` in `plugin.json`, not
+  from `remote.origin.url`.** In every C:/ clone and worktree the origin is a
+  local path, so each release since v1.45.1 wrote `[x.y.z]: Z:/…/releases/tag/…`
+  and the integrator corrected it by hand — the same "state read from the wrong
+  source" class as RC-1. The footer is now `<homepage>/compare/vPREV...vNEW`.
+- **Two gate checks run with a real toolchain on PATH.** `test-release-tooling`
+  and the v151 bite harness need `git`, `pwsh` and `node`; for exactly these two,
+  `test-safe.js` prepends the Claude deny-guard directory to the inherited PATH
+  instead of replacing PATH with it. The `claude` shim still resolves first and
+  the `fake-claude` preload stays, so a real model invocation still fails the
+  gate. The gate now takes about six minutes; per-check `timeoutMs` was added
+  (600 s / 900 s for these two).
 
 ## [1.50.0] - 2026-09-06
 
