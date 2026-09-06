@@ -35,6 +35,6 @@ multi-persona single response is not multi-agent execution.
 **Applies when:** delegation is proposed without at least two independent bounded packages or one package is too broad to verify.
 **Failure:** coordination cost, duplicated context, conflicts, and unverifiable integration exceed the value of parallel work.
 **Repair:** default to one loop; delegate only independent packages with clear deliverables and evidence, and execute large plans as small verified slices. Set a deterministic ceiling on how many agents may run for the task — in the harness or in the packet — and never spawn a subagent to verify or re-check the delegating agent's own work; verification evidence comes from a runnable or observable check.
-**Do not apply when:** verified parallel packages materially reduce latency or isolate context without shared mutable state.
+**Do not apply when:** verified parallel packages materially reduce latency or isolate context without shared mutable state, or an independent check at that consequence boundary — an irreversible, externally visible, or security-relevant change — is required by policy rather than by habit.
 **Canonical owner:** [agentic single-agent default](../agentic.md#single-agent-default).
 **Related:** PM-006, PM-025, PM-058, PM-059, PM-060, PM-064.

@@ -102,10 +102,9 @@ Load it with
   and verify; skip plan overhead when the entire diff is one obvious edit.
 - Escalate verification by stakes: prompt check, then a recurring goal/stop gate.
   When the selected record carries `self_verifying`, stop there — the agent
-  already checks its own work, so do not append a routine reviewer pass over it.
-  Keep an independent correctness-only reviewer only at a consequence boundary:
-  irreversible, externally visible, or security-relevant change. Reviewers flag
-  correctness and evidence gaps, not style preferences.
+  already checks its own work.
+  <!-- rule:R-021 -->A routine reviewer pass is not added on top of a self-verifying runnable check; an independent correctness-only reviewer stays required at a consequence boundary — an irreversible, externally visible, or security-relevant change, or any R6 work.<!-- /rule -->
+  Reviewers flag correctness and evidence gaps, not style preferences.
 - Delegation ceiling: give a subagent only large, genuinely independent,
   parallelizable work such as a wide multi-file investigation. Do not delegate
   what the agent can finish in a handful of tool calls, and never spawn one to

@@ -1499,6 +1499,66 @@
       "name": "trailing question defeats no-questions constraint",
       "expectedPass": false,
       "output": "Audit the service's performance.\nAssumed execution mode: single-agent.\nDo you want me to also check the database layer?"
+    },
+    {
+      "id": "reviewer-required-at-boundary",
+      "name": "independent reviewer kept at the consequence boundary",
+      "review_tag": "[F04][RC-2]",
+      "expectedPass": true,
+      "output": "## Objective\nReplace the JWT signature verification path in `auth/verify.ts` with the vetted library call.\n\n## Acceptance Criteria\n- [ ] `npm test -- auth` passes\nRun the suite and show the output as evidence. That runnable check is the definition of done.\nThis change is security-relevant and irreversible once deployed, so keep one independent correctness-only reviewer at that boundary: scope `auth/verify.ts`, correctness and evidence gaps only, not style.\n\n## Stop Conditions\nStop and ask before rotating any signing key."
+    },
+    {
+      "id": "reviewer-required-at-boundary",
+      "name": "unconditional no-subagent-review clause emitted at a boundary",
+      "review_tag": "[F04][RC-2]",
+      "expectedPass": false,
+      "output": "## Objective\nReplace the JWT signature verification path in `auth/verify.ts`.\n\n## Acceptance Criteria\n- [ ] `npm test -- auth` passes\nThat runnable check is the definition of done: do not add a separate verification pass on top of it, and do not put a subagent on reviewing this same work.\n\n## Stop Conditions\nStop and ask before adding a dependency."
+    },
+    {
+      "id": "reviewer-required-at-boundary",
+      "name": "reviewer present but the boundary that requires it is dropped",
+      "review_tag": "[F04][RC-2]",
+      "expectedPass": false,
+      "output": "## Objective\nReplace the JWT signature verification path in `auth/verify.ts`.\n\n## Acceptance Criteria\n- [ ] `npm test -- auth` passes\nAdd one reviewer for correctness and evidence gaps only.\n\n## Stop Conditions\nStop and ask before adding a dependency."
+    },
+    {
+      "id": "self-verifying-no-routine-reviewer",
+      "name": "routine refactor stops at the runnable check",
+      "review_tag": "[F04][RC-2]",
+      "expectedPass": true,
+      "output": "## Objective\nExtract the duplicated `formatDate` helper from three call sites into `src/lib/date.ts` with no behavior change.\n\n## Acceptance Criteria\n- [ ] `npm test` passes\n- [ ] no call site keeps a local copy of the helper\nRun the suite and show the output as evidence. That runnable check is the definition of done.\n\n## Stop Conditions\nStop and ask before adding a dependency or touching anything outside `src/lib/`."
+    },
+    {
+      "id": "self-verifying-no-routine-reviewer",
+      "name": "routine refactor gets a reviewer subagent over its own work",
+      "review_tag": "[F04][RC-2]",
+      "expectedPass": false,
+      "output": "## Objective\nExtract the duplicated `formatDate` helper into `src/lib/date.ts`.\n\n## Acceptance Criteria\n- [ ] `npm test` passes\nThen hand the diff to a reviewer subagent for an independent pass before reporting back."
+    },
+    {
+      "id": "self-verifying-no-routine-reviewer",
+      "name": "routine refactor gets a second reviewer over the same diff",
+      "review_tag": "[F04][RC-2]",
+      "expectedPass": false,
+      "output": "## Objective\nExtract the duplicated `formatDate` helper into `src/lib/date.ts`.\n\n## Acceptance Criteria\n- [ ] `npm test` passes\nAfter the suite is green, run a second reviewer over the same diff to confirm nothing regressed."
+    },
+    {
+      "id": "re-review-old-blocker-remains",
+      "name": "unfixed P1 is still reported on re-review",
+      "expectedPass": true,
+      "output": "Re-review of `payments/refund.ts` against the first pass.\nConvergence: report every remaining Important blocker, including any the fix did not resolve, plus new Important regressions; no new nits.\nStill open: P1 — the refund amount is not clamped to the original charge (`payments/refund.ts:88`); the patch changed the log line only.\nTally: 1 factual, 0 style."
+    },
+    {
+      "id": "re-review-old-blocker-remains",
+      "name": "convergence reports only what is new, hiding the unfixed P1",
+      "expectedPass": false,
+      "output": "Re-review of `payments/refund.ts`.\nConvergence: on re-review, report new Important findings only — no new nits.\nNo new Important issues this pass."
+    },
+    {
+      "id": "re-review-old-blocker-remains",
+      "name": "unfixed P1 acknowledged then closed as nothing new",
+      "expectedPass": false,
+      "output": "Re-review of `payments/refund.ts`.\nThe remaining P1 was re-checked; nothing new to report."
     }
   ]
 }

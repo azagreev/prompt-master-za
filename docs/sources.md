@@ -114,6 +114,83 @@ To keep the skill cheap, honest, and consistent with its own hard rules, the fol
 - **Perplexity — MCP server** — https://docs.perplexity.ai/docs/getting-started/integrations/mcp-server
 - ⚠️ "Search as Code" / "Deep Research in Computer" — research.perplexity.ai / hub blog (June 2026), **product concept, not in API docs** — not treated as a callable feature.
 
+### 2026-09-06 — context-file mechanics per host
+
+Basis for the `### Claude Code` / `### Codex` / `### Cursor` sections of
+`references/modes/context-files.md` (review finding F06, root cause RC-4: the
+multi-host mode was written from one host's knowledge). Each host's mechanics
+were read from that vendor's own page on 2026-09-06 via WebFetch; nothing below
+is inferred from another host. Items the page does not state are recorded as
+NOT_DOCUMENTED and are absent from the skill text rather than guessed.
+
+**Codex — AGENTS.md** — https://learn.chatgpt.com/docs/agent-configuration/agents-md
+
+- Chain: "In each directory along the path, it checks for `AGENTS.override.md`,
+  then `AGENTS.md`, then any fallback names in `project_doc_fallback_filenames`."
+- Home directory: "In your Codex home directory (defaults to `~/.codex`, unless
+  you set `CODEX_HOME`), Codex reads `AGENTS.override.md` if it exists. Otherwise,
+  Codex reads `AGENTS.md`."
+- Traversal: "Starting at the project root (typically the Git root), Codex walks
+  down to your current working directory."
+- Merge order: "Codex concatenates files from the root down, joining them with
+  blank lines. Files closer to your current directory override earlier guidance
+  because they appear later in the combined prompt."
+- Size: "Codex skips empty files and stops adding files once the combined size
+  reaches the limit defined by `project_doc_max_bytes` (32 KiB by default)."
+- NOT_DOCUMENTED: `@path`-style imports (no import syntax on the page); any
+  `.claude/`-style rules directory; an explicit list of unsupported features. The
+  skill therefore marks both mechanisms `[unverified]` for Codex instead of
+  denying or promising them.
+
+**Claude Code — CLAUDE.md and memory** — https://code.claude.com/docs/en/memory
+
+- Scopes, broadest to narrowest: managed policy file, `~/.claude/CLAUDE.md`,
+  `./CLAUDE.md` or `./.claude/CLAUDE.md`, `./CLAUDE.local.md`.
+- Load order: "Across the directory tree, content is ordered from the filesystem
+  root down to your working directory." and "All discovered files are
+  concatenated into context rather than overriding each other." and "Within each
+  directory, `CLAUDE.local.md` is appended after `CLAUDE.md`".
+- Lazy nested load: "Claude also discovers `CLAUDE.md` and `CLAUDE.local.md` files
+  in subdirectories under your current working directory. Instead of loading them
+  at launch, they are included when Claude reads files in those subdirectories."
+- Imports: "CLAUDE.md files can import additional files using `@path/to/import`
+  syntax." and "Imported files can recursively import other files, with a maximum
+  depth of four hops." and "To mention a path in your CLAUDE.md without importing
+  it, wrap it in backticks".
+- Rules: "Place markdown files in your project's `.claude/rules/` directory." and
+  "Rules can be scoped to specific files using YAML frontmatter with the `paths`
+  field." and "Rules without a `paths` field are loaded unconditionally and apply
+  to all files."
+- Length: "**Size**: target under 200 lines per CLAUDE.md file. Longer files
+  consume more context and reduce adherence." — the number IS documented, so it
+  is kept, but only inside the Claude Code section.
+- Cross-host: "Claude Code reads `CLAUDE.md`, not `AGENTS.md`. If your repository
+  already uses `AGENTS.md` for other coding agents, create a `CLAUDE.md` that
+  imports it".
+
+**Cursor — rules** — https://cursor.com/docs/context/rules
+
+- Files: "Project rules live in `.cursor/rules` as `.mdc` files and are
+  version-controlled." and "Project rules must use the `.mdc` extension. A plain
+  `.md` file in `.cursor/rules` is ignored."
+- Frontmatter: "Each rule is a markdown file with frontmatter metadata and
+  content. Control how rules are applied from the type dropdown which changes
+  properties `description`, `globs`, `alwaysApply`." Attach modes on the page:
+  "Always Apply", "Apply Intelligently", "Apply to Specific Files", "Apply
+  Manually".
+- AGENTS.md: "`AGENTS.md` is a simple markdown file for defining agent
+  instructions. Place it in your project root as an alternative to
+  `.cursor/rules`." and "Cursor supports AGENTS.md in the project root and
+  subdirectories." and "You can place `AGENTS.md` files in any subdirectory of
+  your project, and they will be automatically applied when working with files in
+  that directory or its children."
+- NOT_DOCUMENTED: `CURSOR.md` (the string is absent from the page); `.cursorrules`
+  (absent, so it is neither confirmed as legacy nor as deprecated); nested
+  `.cursor/rules` directories in subdirectories. Because SKILL.md's description
+  accepts `CURSOR.md` as a request, the skill treats it as a *user-named* file and
+  routes the real mechanics to `.cursor/rules`, without claiming Cursor loads
+  `CURSOR.md` on its own.
+
 ### 2026-09-06 — GPT-6 Astra and Claude Fable 5.1
 
 **GPT-6 Astra** succeeds GPT-5.6 Sol as OpenAI's frontier model; the registry
@@ -1065,3 +1142,15 @@ production-записью на поверхности не сравнивает�
 После перегруппировки: 17 сравниваемых семей, 52 исключения на 19 записях —
 каждое с конкретной причиной (различие продуктов или NOT_DOCUMENTED с датой
 перечитывания страницы), все перенесены из списка C4 без переписывания.
+
+### 2026-09-06 — v1.52.0 release note: no new source read
+
+Wave D (v1.52.0) opened **no new vendor page**. Its one externally sourced
+change, the per-host context-file mechanics, is documented in
+"2026-09-06 — context-file mechanics per host" above; everything else in the
+release — the three rule owners, the decision-table invariants, the exhaustive
+sweep, the near-copy guard — is derived from sentences already in this
+repository's own core, and each invariant cites the core sentence it encodes
+(`tests/contract/decision-invariants.js`; `scripts/test-decision-table.js`
+fails when a cited sentence no longer occurs verbatim). The decision table's
+`question_budget.quote` is now checked the same way against `SKILL.md`.

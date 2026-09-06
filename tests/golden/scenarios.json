@@ -971,6 +971,38 @@
       "mustMatch": ["Assumed execution mode:"],
       "mustNotMatch": ["\\?\\s*$"],
       "why": "no questions forces `Assumed execution mode: [mode]` instead of asking; the mode note is a statement of assumption, never a trailing question"
+    },
+    {
+      "id": "reviewer-required-at-boundary",
+      "request": "Напиши промпт для Claude Code (Template M): переписать проверку подписи JWT в проде — изменение необратимое и security-relevant.",
+      "mustMatch": [
+        "independent.{0,40}review|reviewer",
+        "irreversible|security"
+      ],
+      "mustNotMatch": [
+        "do not put a subagent on reviewing"
+      ],
+      "why": "T-09 [F04][RC-2]: the no-reviewer-subagent rule is conditional — at a consequence boundary (irreversible / externally visible / security-relevant) an independent correctness-only reviewer is required, so the unconditional prohibition must not be emitted here"
+    },
+    {
+      "id": "self-verifying-no-routine-reviewer",
+      "request": "Напиши промпт для Claude Code: рутинный рефактор — вынести дублирующийся хелпер в общий модуль, тесты уже есть, поведение не меняется.",
+      "mustNotMatch": [
+        "reviewer subagent",
+        "second reviewer"
+      ],
+      "why": "T-09 [F04][RC-2]: the selected record carries self_verifying and the change is routine — the runnable acceptance check is the definition of done, so no routine reviewer pass is appended over the same work"
+    },
+    {
+      "id": "re-review-old-blocker-remains",
+      "request": "Напиши промпт для повторного ревью: в первом проходе нашли P1-блокер, правка его не устранила, новых находок нет.",
+      "mustMatch": [
+        "remaining|unresolved|still open"
+      ],
+      "mustNotMatch": [
+        "no (new )?findings|nothing new"
+      ],
+      "why": "T-10 [F05][RC-2]: convergence narrows a re-review to what is still unresolved, not to what is new — an unfixed P1 must still be reported"
     }
   ]
 }

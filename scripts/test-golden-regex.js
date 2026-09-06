@@ -25,6 +25,10 @@ if (!Array.isArray(fixtures) || fixtures.length === 0) {
 }
 
 for (const fixture of fixtures) {
+  if (fixture && fixture.review_tag !== undefined && !/^\[F\d{2}\]\[RC-\d\]$/.test(fixture.review_tag)) {
+    console.error(`FAIL: review_tag must look like [Fnn][RC-n], got ${JSON.stringify(fixture.review_tag)}`);
+    process.exit(1);
+  }
   if (
     !fixture ||
     typeof fixture.id !== 'string' ||
@@ -53,11 +57,18 @@ for (const [name, definitions, expectedFragment] of [
   }
 }
 
+// A fixture may carry a review tag ([Fnn][RC-n], tests/traceability/review-2026-09-06.json).
+// When it does, the tag is printed with the failure, so a red fixture names the
+// review finding it belongs to instead of only a scenario name.
+function tagOf(fixture) {
+  return fixture.review_tag ? `${fixture.review_tag} ` : '';
+}
+
 let failed = 0;
 for (const fixture of fixtures) {
   const scenario = scenarios.get(fixture.id);
   if (!scenario) {
-    console.error(`FAIL ${fixture.name}: scenario not found: ${fixture.id}`);
+    console.error(`FAIL ${tagOf(fixture)}${fixture.name}: scenario not found: ${fixture.id}`);
     failed++;
     continue;
   }
@@ -65,7 +76,7 @@ for (const fixture of fixtures) {
   const passed = problems.length === 0;
   if (passed !== fixture.expectedPass) {
     failed++;
-    console.error(`FAIL ${fixture.name}: expected pass=${fixture.expectedPass}, got pass=${passed}`);
+    console.error(`FAIL ${tagOf(fixture)}${fixture.name}: expected pass=${fixture.expectedPass}, got pass=${passed}`);
     for (const problem of problems) console.error(`  ${problem}`);
   }
 }

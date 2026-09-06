@@ -1,5 +1,5 @@
 {
-  "_comment": "Negative fixture: the two historical rule collisions, encoded as pairs of rows with IDENTICAL match criteria but different outputs. scripts/test-decision-table.js must run its consistency check against this file and report both collisions (not just detect \"a\" failure).",
+  "_comment": "Negative fixture for scripts/test-decision-table.js. Rows 1-4 encode the two historical rule collisions as pairs with IDENTICAL match criteria but different outputs; the consistency check must report both (not just detect \"a\" failure). Rows 4-5 additionally break the core invariants in tests/contract/decision-invariants.js: neg-suppress-b-alternate-wording carries a non-canonical suppression token, and neg-r6-emits-variants is an R6 row that emits variants with no suppression token at all - the exact defect class F08 found in the shipped table. The invariant check must flag exactly the rows declared in the checker, so a checker that stops noticing meaning fails loudly.",
   "fields": [
     "target_named",
     "surface_named",
@@ -140,6 +140,38 @@
         "refuse_or_note": null
       },
       "why": "historical alternate wording — a second, differently-worded suppression token for the exact same suppressed input"
+    },
+    {
+      "id": "neg-r6-emits-variants",
+      "match": {
+        "target_named": "*",
+        "surface_named": "*",
+        "format_known": "*",
+        "ordinary_text": "*",
+        "questions_remaining": "*",
+        "risk_tier": "R6",
+        "taste_task": false,
+        "variants_requested": 2,
+        "split_requested": "*",
+        "pasted_prompt": "*",
+        "route_resolved": "*",
+        "hard_incompatibility": false,
+        "user_constraint_conflicts": "*"
+      },
+      "output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [
+          "R4-R6 boundary"
+        ],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 2,
+        "refuse_or_note": null
+      },
+      "why": "historical bug class F08: an R6 row that honours the variant request instead of suppressing it - SKILL.md:24 forbids variants for R5/R6 work and SKILL.md:27 says the high-risk suppression wins over variant cardinality. Form, single-winner and reachability checks all pass on this row; only the invariant oracle rejects it."
     }
   ]
 }

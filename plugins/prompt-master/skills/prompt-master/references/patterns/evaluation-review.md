@@ -34,7 +34,7 @@ self-check, or a bounded review contract.
 ## PM-055 — Unbounded review request
 **Applies when:** a reviewer is asked to find all issues without severity, evidence, scope, or convergence rules.
 **Failure:** review expands indefinitely, rewards speculative nits, and triggers costly re-review loops.
-**Repair:** bound scope and convergence, require the reviewer to report every finding it observes, then filter that full report in a separate pass against a stated materiality threshold; require artifact evidence for behavior claims and narrow re-review to unresolved material findings. Do not cap the review with instructions such as report only high-severity issues or be conservative: they are executed literally and suppress findings the filtering pass would have kept.
+**Repair:** bound scope and convergence, require the reviewer to report every finding it observes, then filter that full report in a separate pass against a stated materiality threshold; require artifact evidence for behavior claims and narrow re-review to unresolved material findings. Do not cap the review with instructions such as report only high-severity issues or be conservative: they are executed literally and suppress findings the filtering pass would have kept. On re-review, report every remaining Important finding and any new Important regression, and no new nits; a full pass happens only when explicitly requested.
 **Do not apply when:** exhaustive compliance review is explicitly required and its authority, corpus, and budget are defined.
 **Canonical owner:** patterns.
 **Related:** PM-015, PM-041, PM-043, PM-052, PM-060, PM-064.
