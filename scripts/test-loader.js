@@ -171,8 +171,13 @@ function expectedRoute(row, recordId) {
       model_id: record.model_id || null,
       surface: record.surface || null,
       channel: record.channel || null,
+      // v1.51.0 T-16 [F09][RC-6]: the loader returns the whole availability
+      // object (Q2), not just status+sunset_on — scope and regions matter for
+      // gated records (e.g. anthropic.claude-mythos-5.app's us-organizations).
       availability: {
         status: (record.availability || {}).status || null,
+        scope: (record.availability || {}).scope || null,
+        regions: (record.availability || {}).regions || null,
         sunset_on: (record.availability || {}).sunset_on === undefined ? null : record.availability.sunset_on,
       },
       prompting_constraints: record.prompting_constraints || [],
@@ -315,6 +320,57 @@ for (const [name, args] of errorCases) {
     assert(typeof payload.fallback === 'string' && payload.fallback.length > 0, 'error needs a fallback');
   });
 }
+
+// ---- T-16 [F09][RC-6]: the loader must expose the whole availability object
+
+function reachingRoute(recordId) {
+  for (const row of factsIndex.routing) {
+    if (row.default_record_id === recordId) return { alias: row.alias, arg: undefined };
+    if ((row.candidate_record_ids || []).includes(recordId) || (row.capability_record_ids || []).includes(recordId)) {
+      return { alias: row.alias, arg: recordId };
+    }
+  }
+  return null;
+}
+
+function shardAvailabilityOf(record) {
+  const availability = record.availability || {};
+  return {
+    status: availability.status || null,
+    scope: availability.scope || null,
+    regions: availability.regions || null,
+    sunset_on: availability.sunset_on === undefined ? null : availability.sunset_on,
+  };
+}
+
+check('T-16 [F09][RC-6] route claude-frontier --record anthropic.claude-mythos-5.app carries scope+regions', () => {
+  const result = loader.route('claude-frontier', 'anthropic.claude-mythos-5.app');
+  assert(result.selected, 'route claude-frontier --record anthropic.claude-mythos-5.app must resolve a record');
+  const availability = result.selected.availability;
+  assert(Array.isArray(availability.scope), `availability.scope must be an array, got ${JSON.stringify(availability.scope)}`);
+  assert(Array.isArray(availability.regions), `availability.regions must be an array, got ${JSON.stringify(availability.regions)}`);
+  assert(availability.regions.includes('us-organizations'), `availability.regions must include "us-organizations"; got ${JSON.stringify(availability.regions)}`);
+});
+
+check('T-16 [F09][RC-6] every record: loader availability deep-equals the shard availability object', () => {
+  const mismatches = [];
+  const seen = new Set();
+  for (const [id, { record }] of recordsById) {
+    const reach = reachingRoute(id);
+    if (!reach) { mismatches.push(`${id}: not reachable through any routing row (default/candidate/capability)`); continue; }
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const result = reach.arg ? loader.route(reach.alias, reach.arg) : loader.route(reach.alias);
+    const actual = result.selected ? result.selected.availability : null;
+    const expected = shardAvailabilityOf(record);
+    const found = diff(actual, expected);
+    if (found) mismatches.push(`${id} (via route ${reach.alias}${reach.arg ? ` --record ${reach.arg}` : ''}): ${found}`);
+  }
+  assert(
+    mismatches.length === 0,
+    `availability mismatches for ${mismatches.length} record(s):\n  ${mismatches.slice(0, 25).join('\n  ')}${mismatches.length > 25 ? `\n  ... and ${mismatches.length - 25} more` : ''}`,
+  );
+});
 
 check('the CLI prints the same JSON the module returns', () => {
   const result = runCli(['route', 'claude-code']);

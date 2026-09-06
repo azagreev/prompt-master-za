@@ -1264,6 +1264,100 @@ try {
   console.error(`FAIL v146-policy-thresholds: ${error.message}`);
 }
 
+// ── v1.51.0 T-14 / G-06 (RC-5): family claim-key parity ─────────────────────
+// A production record's claim-key SET must match its siblings on the same
+// vendor + surface. Astra shipped without default_reasoning_effort/knobs that
+// every other GPT-5.6-tier .api record carries (F07); nothing enforced that
+// two records answering the same "which fields does this surface carry"
+// question actually agree. This check runs over every vendor (G-06), not only
+// OpenAI, and prints every group that disagrees so C4 can choose fix vs.
+// exception for each one. FAMILY_CLAIM_EXCEPTIONS starts empty on purpose:
+// only a human (C4) may decide a difference is genuine, and only by naming it
+// here with a reason.
+try {
+  // Map: record id -> array of { key, reason }. A record listed here is
+  // exempt from the parity check for exactly the named key(s).
+  const FAMILY_CLAIM_EXCEPTIONS = {
+    // 'vendor.model-id.surface': [{ key: 'some_claim_key', reason: 'why this record legitimately differs' }],
+  };
+
+  function exceptedKeysFor(recordId) {
+    return new Set((FAMILY_CLAIM_EXCEPTIONS[recordId] || []).map((entry) => entry.key));
+  }
+
+  const groups = new Map();
+  for (const record of actualRecords.values()) {
+    if (record.channel !== 'production') continue;
+    const groupKey = `${record.vendor}|${record.surface}`;
+    if (!groups.has(groupKey)) groups.set(groupKey, []);
+    groups.get(groupKey).push(record);
+  }
+
+  const parityFailures = [];
+  for (const [groupKey, records] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    if (records.length < 2) continue;
+    const keySetById = new Map(records.map((r) => [r.id, new Set((r.claims || []).map((c) => c.key))]));
+    const unionKeys = new Set();
+    for (const keySet of keySetById.values()) for (const key of keySet) unionKeys.add(key);
+    const peerIds = records.map((r) => r.id);
+    for (const record of records) {
+      const own = keySetById.get(record.id);
+      const missing = [...unionKeys].filter((key) => !own.has(key)).sort();
+      const unexcepted = missing.filter((key) => !exceptedKeysFor(record.id).has(key));
+      if (unexcepted.length) {
+        const peers = peerIds.filter((id) => id !== record.id).join(', ');
+        parityFailures.push(
+          `${groupKey}: ${record.id} is missing claim key(s) [${unexcepted.join(', ')}] carried by at least one sibling production record on the same vendor+surface (siblings: ${peers})`,
+        );
+      }
+    }
+  }
+  if (parityFailures.length) {
+    throw new Error(`family claim-key parity violated in ${parityFailures.length} record(s) across ${new Set(parityFailures.map((f) => f.split(':')[0])).size} group(s):\n    ${parityFailures.join('\n    ')}`);
+  }
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL T-14 [F07][RC-5][G-06] family-claim-key-parity: ${error.message}`);
+}
+
+// ── v1.51.0 T-15 (RC-5): openai.gpt-6-astra.api documented limits ──────────
+// hosted-text.md tells the skill to read default_reasoning_effort and knobs
+// off the record; Astra's record carries neither, and never states the
+// parameter incompatibilities the model card documents (no temperature/top_p/
+// top_logprobs, no tool calling on Chat Completions). Silence here reads as
+// "no restriction" to a prompt author, which is the opposite of the truth.
+try {
+  const astra = actualRecords.get('openai.gpt-6-astra.api');
+  assert(astra, 'openai.gpt-6-astra.api must exist');
+
+  const unsupported = (astra.claims || []).find((c) => c.key === 'unsupported_parameters');
+  assert(unsupported, 'openai.gpt-6-astra.api must carry claim unsupported_parameters');
+  assert(Array.isArray(unsupported.value), 'unsupported_parameters must be an array');
+  const items = unsupported.value.map((item) => String(item));
+  for (const rx of [/temperature/i, /top_p/i, /top_logprobs/i]) {
+    assert(items.some((item) => rx.test(item)), `unsupported_parameters must include an item matching ${rx}; got ${JSON.stringify(items)}`);
+  }
+  assert(
+    items.some((item) => /tool calling.*chat completions|chat completions.*tool/i.test(item)),
+    `unsupported_parameters must include an item describing the tool-calling restriction on Chat Completions; got ${JSON.stringify(items)}`,
+  );
+
+  const defaultEffort = (astra.claims || []).find((c) => c.key === 'default_reasoning_effort');
+  assert(defaultEffort, 'openai.gpt-6-astra.api must carry claim default_reasoning_effort');
+  assert(typeof defaultEffort.value === 'string' && defaultEffort.value.length > 0, 'default_reasoning_effort must be a non-empty string');
+
+  const sourceRx = /developers\.openai\.com\/api\/docs\/guides\/latest-model|models\/gpt-6-astra/;
+  for (const key of ['unsupported_parameters', 'default_reasoning_effort']) {
+    const supporting = (astra.source || []).find((s) => (s.supports || []).includes(`claims.${key}`) && sourceRx.test(s.url));
+    assert(supporting, `claims.${key} must be supported by a source citing guides/latest-model or models/gpt-6-astra; got sources: ${JSON.stringify(astra.source)}`);
+  }
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL T-15 [F07][RC-5] astra-api-documented-limits: ${error.message}`);
+}
+
 if (failed) {
   console.error(`\n${failed}/${passed + failed} registry mutation tests failed`);
   process.exitCode = 1;
