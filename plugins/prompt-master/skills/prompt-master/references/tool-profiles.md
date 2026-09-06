@@ -20,6 +20,8 @@ Resolve the receiving surface before selecting an OpenAI-family row. ChatGPT,
 OpenAI, GPT, or a model name alone does not distinguish Chat, Work, Codex, and
 API. Use the surface question/fallback contract in `SKILL.md`; never cross from
 a user-facing prompt to Codex configuration or API request syntax silently.
+The execution mode is resolved after the surface, not with it: see
+`## Execution Mode` in [agentic.md](agentic.md).
 
 ## Routing index
 

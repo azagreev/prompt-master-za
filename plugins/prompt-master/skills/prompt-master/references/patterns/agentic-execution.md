@@ -61,7 +61,7 @@ continue asynchronously. Runtime authority remains canonical in `agentic.md`.
 ## PM-065 — Unbounded agent narration and correction commentary
 **Applies when:** an agentic run produces many intermediate steps, or the target may restate and explain its own earlier slips while working.
 **Failure:** per-step commentary and self-correction narration inflate the transcript, bury the outcome, and add cost without changing what the reader does next.
-**Repair:** set the narration cadence — one sentence before the first action, an update only on a material finding or a change of direction, the outcome first at the end — and require silent repair of slips that change nothing for the user; state a correction only when the earlier claim would change the user's code, conclusions, or decisions.
+**Repair:** set the narration cadence — one sentence before the first action, an update only on a material finding or a change of direction, the outcome first at the end — and require silent repair of slips that change nothing for the user; state a correction only when the earlier claim would change the user's code, conclusions, or decisions. When rewriting an inherited prompt, delete the lines that make the target hold every finding until the final response and any anti-formatting ban with them, and put the positive formatting rule in [hosted-text.md](../profiles/hosted-text.md) in their place.
 **Do not apply when:** the run is one short response, or a step-by-step audit trail is an explicit deliverable.
 **Canonical owner:** [agentic.md](../agentic.md).
 **Related:** PM-022, PM-033, PM-066.
