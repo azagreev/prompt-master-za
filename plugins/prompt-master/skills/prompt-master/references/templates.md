@@ -18,6 +18,7 @@ Full template library for Prompt Master. Read the relevant template when the use
 | [M — Agentic Task Brief](#template-m--agentic-task-brief) | Complex, multi-step, or agentic task |
 | [N — Research Brief](#template-n--research-brief) | Deep-research / cited-report tools |
 | [Agentic Prompt Fragments](#agentic-prompt-fragments) | Prompts for orchestrators, fan-out, sub-agents, agent teams |
+| [P — Multi-Agent Developer Message](#template-p--multi-agent-developer-message) | Root/orchestrator developer message for a real multi-agent runtime |
 | [O — Deck / Presentation Brief](#template-o--deck--presentation-brief) | Text-to-deck tools (Gamma) |
 
 ---
@@ -620,6 +621,58 @@ Verify: the user can restate the task with at least 3 newly-surfaced constraints
 - **Budgets are enforced, not just logged:** declare and hard-stop on `max_packets · max_parallel_workers · max_model_turns · max_tool_calls · max_wall_time · max_cost`.
 - **Parallelize only independent, read-only, concurrency-safe calls** (search, read, classify, summarize). Serialize writes, sends, deletes, payments, and permission changes.
 - **Cache-aware ordering** (cuts cost on a strong-orchestrator + cheap-worker split): stable prefix first (tool defs, static instructions), volatile content last; append-only history; deterministic tool/JSON ordering; compact only at explicit boundaries.
+
+**Autonomy opener** *(use when the run is unattended — batch, scheduled, or headless — and nobody can answer mid-task):*
+```
+You are operating autonomously. The user is not watching in real time and cannot answer questions mid-task.
+```
+The same block lowers the model's readiness to ask about an ambiguous request, so check that trade-off before shipping it: leave it out when a wrong guess costs more than a paused run.
+
+**Last-paragraph check** *(use when the agent ends turns by describing work instead of doing it):*
+```
+Before ending your turn, check your last paragraph. If it is a plan, an analysis, a question, or a list of next steps, do that work now with tool calls.
+```
+
+**Batch independent tool calls** *(use in any tool loop where one-call-per-turn round trips dominate the wall clock):*
+```
+First privately list what you need next; then request every item that doesn't depend on another's result in this one response.
+```
+Bounded by the parallelization rule above: only independent, read-only, concurrency-safe calls may share a turn.
+
+**Compaction preserve** *(use when the runtime compacts or summarizes history mid-run):*
+```
+When you compact the conversation, preserve the difficulties and dead ends that came up, the decisions taken and why, and the specific details that would be hard to reconstruct (identifiers, paths, commands, exact values). Keep what the user said closer to their own words; your own explanations and reasoning can be condensed much further.
+```
+
+**Progress updates** *(use when the prompt needs user-visible progress — pointer, not a new fragment):* take the cadence from Template M's `## Progress` block and the long-run progress guidance in the selected hosted-text profile; do not write a competing statement here.
+
+---
+
+## Template P — Multi-Agent Developer Message
+
+*Use for the root/orchestrator developer message of a real multi-agent runtime. Reach for it only after the gate in [agentic.md](agentic.md#single-agent-default) admits delegation; if that gate says no, the task is one loop on the Canonical Prompt Structure. Subagent bodies use #27 Sub-agent role, not this template.*
+
+```
+Execution mode: multi-agent root
+Scope: [goal] — ending condition: [the state beyond which you stop and wait for a new scope]
+Spawn policy: [one line — when to delegate and when not]
+Subagent scope: [what every subagent inherits; changes and stop-work propagate]
+Workstream packets: [one per independent stream — see the worker-contract fragment]
+Legibility: [messages to other agents and the final answer are read by a human]
+Evidence contract: [what each return must cite]
+Final synthesis: [the root, and only the root, writes it]
+Stop-work: [what halts the whole team, and who may authorize a restart]
+```
+
+**Fill rules**
+- **Spawn policy** — exactly one of these two lines, never both: `Do not spawn subagents unless the user explicitly asks for subagents, delegation, or parallel agent work.` or `Use subagents when parallel work would materially improve speed or quality.`
+- **Scope** — Every scope must include an ending condition, beyond which the assistant ceases actions until a new scope is confirmed. State it as an observable end state, not a step count.
+- **Legibility** — Messages that you send to other agents and your final answer may be read by a human, so ensure they are legible.
+- **Subagent scope** — every subagent, and any agent it creates in turn, runs under this same scope and honors later scope changes and stop-work requests.
+- **Workstream packets** — fill each from the **Managed Agents worker contract** fragment above, after **Premise verification before fan-out**; point at the fragments, do not copy them in.
+- **Evidence contract** — reuse **#24 Evidence-required review clause**; Stop-work escalations pick a level from **#29 HITL gates**, blocking for anything irreversible.
+- **Trust boundary** — carry `Canonical Trust Boundary` from [agentic.md](agentic.md#canonical-trust-boundary) into the root and every packet; never restate it here.
+- **Mechanism stays out of the body** — enable flags, beta headers, concurrency caps, and effort are runtime setup and belong in the `Recommended setup:` note outside the fence.
 
 ---
 
