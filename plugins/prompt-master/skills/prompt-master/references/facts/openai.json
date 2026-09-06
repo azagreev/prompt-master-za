@@ -22,11 +22,13 @@
         { "key": "reasoning_effort_values", "value": ["none", "low", "medium", "high", "xhigh", "max"] },
         { "key": "default_reasoning_effort", "value": "medium" },
         { "key": "structured_output", "value": true },
-        { "key": "knobs", "value": { "reasoning.mode": ["standard", "pro"], "reasoning.context": ["auto", "current_turn", "all_turns"], "text.verbosity": ["low", "medium", "high"], "image.detail": ["original", "auto"] } }
+        { "key": "knobs", "value": { "reasoning.mode": ["standard", "pro"], "reasoning.context": ["auto", "current_turn", "all_turns"], "text.verbosity": ["low", "medium", "high"], "image.detail": ["original", "auto"] } },
+        { "key": "builtin_tools", "value": ["web_search", "file_search", "image_generation", "code_interpreter", "hosted_shell", "apply_patch", "skills", "computer_use", "mcp", "tool_search"] },
+        { "key": "pricing_snapshot", "value": "input $4 / 1M, cached input $0.4 / 1M, output $20 / 1M" }
       ],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-09-06",
       "source": [
-        { "url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output"] },
+        { "url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot"] },
         { "url": "https://developers.openai.com/api/docs/guides/latest-model", "kind": "official_docs", "supports": ["recommended_for", "prompting_constraints", "claims.preferred_api", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.knobs"] }
       ]
     },
@@ -49,12 +51,14 @@
         { "key": "reasoning_effort_values", "value": ["low", "medium", "high", "xhigh", "max"] },
         { "key": "structured_output", "value": true },
         { "key": "builtin_tools", "value": ["web_search", "file_search", "image_generation", "code_interpreter", "hosted_shell", "apply_patch", "skills", "computer_use", "mcp", "tool_search"] },
-        { "key": "pricing_snapshot", "value": "input $10 / 1M, cached input $1 / 1M, cache writes $12.5 / 1M, output $50 / 1M; prompts over 272K input tokens billed at 2x input and cache rates and 1.5x output; Fast mode 2x price" }
+        { "key": "pricing_snapshot", "value": "input $10 / 1M, cached input $1 / 1M, cache writes $12.5 / 1M, output $50 / 1M; prompts over 272K input tokens billed at 2x input and cache rates and 1.5x output; Fast mode 2x price" },
+        { "key": "unsupported_parameters", "value": ["temperature", "top_p", "top_logprobs", "logprobs (Chat Completions)", "message.output_text.logprobs in include (Responses)", "tool calling on Chat Completions (the model accepts Chat Completions, but tool calling requires Responses)", "service_tier \"fast\" and service_tier \"priority\" with EU data residency"] },
+        { "key": "knobs", "value": { "reasoning.effort": "Responses; reasoning_effort in Chat Completions. Migrating from none or minimal: start with low and compare results", "prompt_cache_options.ttl": "\"30m\"; replaces prompt_cache_retention when migrating from GPT-5.5 or earlier", "configuration_update": "items in standard, single-agent requests, to change effort between responses; keep request-level reasoning.effort unchanged to preserve the prompt prefix for caching", "service_tier": "Standard processing for EU data residency; \"fast\" and \"priority\" are unsupported there and Fast mode carries no latency SLA" } }
       ],
       "last_verified": "2026-09-06",
       "source": [
         { "url": "https://developers.openai.com/api/docs/models/gpt-6-astra", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.reasoning_effort_values", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot"] },
-        { "url": "https://developers.openai.com/api/docs/guides/latest-model", "kind": "official_docs", "supports": ["recommended_for", "prompting_constraints", "claims.preferred_api"] }
+        { "url": "https://developers.openai.com/api/docs/guides/latest-model", "kind": "official_docs", "supports": ["recommended_for", "prompting_constraints", "claims.preferred_api", "claims.unsupported_parameters", "claims.knobs"] }
       ]
     },
     {
@@ -76,11 +80,13 @@
         { "key": "reasoning_effort_values", "value": ["none", "low", "medium", "high", "xhigh", "max"] },
         { "key": "default_reasoning_effort", "value": "medium" },
         { "key": "structured_output", "value": true },
-        { "key": "knobs", "value": { "reasoning.mode": ["standard", "pro"], "reasoning.context": ["auto", "current_turn", "all_turns"], "text.verbosity": ["low", "medium", "high"], "image.detail": ["original", "auto"] } }
+        { "key": "knobs", "value": { "reasoning.mode": ["standard", "pro"], "reasoning.context": ["auto", "current_turn", "all_turns"], "text.verbosity": ["low", "medium", "high"], "image.detail": ["original", "auto"] } },
+        { "key": "builtin_tools", "value": ["web_search", "file_search", "image_generation", "code_interpreter", "hosted_shell", "apply_patch", "skills", "computer_use", "mcp", "tool_search"] },
+        { "key": "pricing_snapshot", "value": "input $2 / 1M, cached input $0.2 / 1M, output $12 / 1M" }
       ],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-09-06",
       "source": [
-        { "url": "https://developers.openai.com/api/docs/models/gpt-5.6-terra", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output"] },
+        { "url": "https://developers.openai.com/api/docs/models/gpt-5.6-terra", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot"] },
         { "url": "https://developers.openai.com/api/docs/guides/latest-model", "kind": "official_docs", "supports": ["recommended_for", "prompting_constraints", "claims.preferred_api", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.knobs"] }
       ]
     },
@@ -103,11 +109,13 @@
         { "key": "reasoning_effort_values", "value": ["none", "low", "medium", "high", "xhigh", "max"] },
         { "key": "default_reasoning_effort", "value": "medium" },
         { "key": "structured_output", "value": true },
-        { "key": "knobs", "value": { "reasoning.mode": ["standard", "pro"], "reasoning.context": ["auto", "current_turn", "all_turns"], "text.verbosity": ["low", "medium", "high"], "image.detail": ["original", "auto"] } }
+        { "key": "knobs", "value": { "reasoning.mode": ["standard", "pro"], "reasoning.context": ["auto", "current_turn", "all_turns"], "text.verbosity": ["low", "medium", "high"], "image.detail": ["original", "auto"] } },
+        { "key": "builtin_tools", "value": ["web_search", "file_search", "image_generation", "code_interpreter", "hosted_shell", "apply_patch", "skills", "computer_use", "mcp", "tool_search"] },
+        { "key": "pricing_snapshot", "value": "input $0.2 / 1M, cached input $0.02 / 1M, output $1.2 / 1M" }
       ],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-09-06",
       "source": [
-        { "url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output"] },
+        { "url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot"] },
         { "url": "https://developers.openai.com/api/docs/guides/latest-model", "kind": "official_docs", "supports": ["recommended_for", "prompting_constraints", "claims.preferred_api", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.knobs"] }
       ]
     },
@@ -274,11 +282,19 @@
       "claims": [
         { "key": "effort_levels", "value": ["none", "low", "medium", "high", "xhigh"] },
         { "key": "default_reasoning_effort", "value": "medium" },
-        { "key": "knobs", "value": { "text.verbosity": ["low", "medium", "high"] } }
+        { "key": "knobs", "value": { "text.verbosity": ["low", "medium", "high"] } },
+        { "key": "context_window_tokens", "value": 1050000 },
+        { "key": "max_output_tokens", "value": 128000 },
+        { "key": "modalities", "value": { "input": ["text", "image"], "output": ["text"] } },
+        { "key": "knowledge_cutoff", "value": "2025-12-01" },
+        { "key": "endpoint", "value": ["responses", "chat_completions", "batch"] },
+        { "key": "structured_output", "value": true },
+        { "key": "builtin_tools", "value": ["function_calling", "web_search", "file_search", "tool_search", "image_generation", "code_interpreter", "hosted_shell", "apply_patch", "skills", "computer_use", "mcp"] },
+        { "key": "pricing_snapshot", "value": "input $5 / 1M, cached input $0.5 / 1M, output $30 / 1M" }
       ],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-09-06",
       "source": [
-        { "url": "https://developers.openai.com/api/docs/models/gpt-5.5", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.effort_levels", "claims.default_reasoning_effort"] },
+        { "url": "https://developers.openai.com/api/docs/models/gpt-5.5", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.effort_levels", "claims.default_reasoning_effort", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot"] },
         { "url": "https://developers.openai.com/api/docs/guides/latest-model", "kind": "official_docs", "supports": ["recommended_for", "prompting_constraints", "claims.knobs"] }
       ]
     },

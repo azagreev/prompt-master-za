@@ -168,8 +168,17 @@ function shardFor(index, recordId) {
   return `references/facts/${shard.path}`;
 }
 
-// Only the fields a prompt actually routes on. Sources, scope and vendor stay
-// in the shard; the loader exists to keep them out of context.
+// Only the fields a prompt actually routes on. Sources, vendor and last_verified
+// stay in the shard; the loader exists to keep them out of context.
+//
+// Q2 (RC-6): availability is passed through whole -- status, scope, regions and
+// sunset_on -- rather than status + sunset_on alone. The three stripped fields
+// were dropped by an ad hoc whitelist, but scope and regions are the CONDITION
+// on the status: a gated status without its condition is unusable, because
+// "limited" or "public" on its own cannot say that the record is app-only or
+// reachable only from us-organizations. Without them the skill has to ask the
+// user a question the registry already answers. The cost is a few dozen bytes;
+// the heavy fields (source, last_verified, vendor) stay stripped.
 function runtimeRecord(record) {
   const availability = record.availability || {};
   return {
@@ -179,6 +188,8 @@ function runtimeRecord(record) {
     channel: record.channel || null,
     availability: {
       status: availability.status || null,
+      scope: availability.scope || [],
+      regions: availability.regions || [],
       sunset_on: availability.sunset_on === undefined ? null : availability.sunset_on,
     },
     prompting_constraints: record.prompting_constraints || [],

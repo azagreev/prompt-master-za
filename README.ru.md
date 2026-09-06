@@ -115,11 +115,10 @@ lone samurai standing in heavy rain at night, traditional armor,
 neon reflections on wet cobblestone street, cinematic lighting,
 dramatic shadows, fog, ultra detailed, photorealistic,
 shallow depth of field --ar 16:9 --v 8.1 --raw
-
-negative: blurry, low quality, watermark, cartoon, anime, extra limbs
+--no blurry, low quality, watermark, cartoon, anime, extra limbs
 ```
 
-🎯 **Target:** Midjourney · 💡 описания через запятую вместо связного текста, свет и настроение закреплены в начале, соотношение сторон и версия зафиксированы, список запретов против сползания стиля.
+🎯 **Target:** Midjourney · 💡 описания через запятую вместо связного текста, свет и настроение закреплены в начале, соотношение сторон и версия зафиксированы, запреты вынесены во флаг `--no`, который модель действительно читает, а не в прозаический блок negative.
 **Assumed settings:** соотношение сторон 16:9 и версия 8.1 — меняются в хвосте промпта.
 
 Сам промпт английский намеренно: модели изображений учились в основном на английских подписях, и на русском результат заметно хуже.

@@ -691,6 +691,35 @@ for (const [name, text] of publicDocs) {
   }
 }
 
+// v1.51.0 T-17 [F12][RC-7]: README image-generation examples are handwritten
+// and never checked against the registry's own knobs. facts/midjourney.json
+// documents the negative-prompt control as the flag `--no`
+// (references/profiles/media.md: "Style and negative terms belong in their
+// supported flag form, not prose emulation."), so a README example that
+// fakes it with a "negative:" prose line teaches the opposite of what the
+// record and the profile both say.
+const midjourneyKnobValues = registry.records
+  .filter((record) => record.vendor === 'midjourney')
+  .flatMap((record) => (record.claims || []).filter((claim) => claim.key === 'knobs'))
+  .flatMap((claim) => (Array.isArray(claim.value) ? claim.value : []))
+  .map((value) => String(value));
+const midjourneyHasNoFlag = midjourneyKnobValues.some((knob) => /--no\b/.test(knob));
+if (midjourneyHasNoFlag) {
+  for (const [name, text] of [['README.md', readmeText], ['README.ru.md', readmeRuText]]) {
+    const fences = [...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map((match) => match[1]);
+    for (const block of fences) {
+      if (!/--ar\b|--v\s|midjourney/i.test(block)) continue;
+      for (const line of block.split('\n')) {
+        if (/^\s*negative\s*:/i.test(line)) {
+          errors.push(
+            `T-17 [F12][RC-7] ${name} Midjourney example uses "negative:" prose; the record's negative knob is --no (profiles/media.md: flag form, not prose emulation): "${line.trim()}"`,
+          );
+        }
+      }
+    }
+  }
+}
+
 log('live Claude runner exclusion from safe gates');
 function collectFilesByExt(dir, exts) {
   if (!fs.existsSync(dir)) return [];
