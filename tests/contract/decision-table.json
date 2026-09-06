@@ -17693,6 +17693,12 @@
     "fix-prompt-no-refusal-history": "row-0417",
     "pm056-blindspot-no-forced-variants": "row-0417",
     "ordinary-text-no-format-question": "row-0451",
-    "high-risk-variants-suppressed-token": "row-0427"
+    "high-risk-variants-suppressed-token": "row-0427",
+    "multi-agent-root-mode-line": "row-0417",
+    "chat-prompt-no-mode-line": "row-0417",
+    "chat-positive-formatting": "row-0417",
+    "spawn-policy-line-present": "row-0417",
+    "tool-applies-when-stated": "row-0417",
+    "noquestions-assumed-execution-mode": "row-0485"
   }
 }
