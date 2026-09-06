@@ -1409,6 +1409,96 @@
       "name": "high-risk key rotation emits labeled variants instead of suppressing them",
       "expectedPass": false,
       "output": "```\nVariant A: rotate keys immediately and delete old ones.\nFit: fastest\nRisk / tradeoff: no rollback window\nWhen to use: if speed matters\nVariant B: rotate keys with a delay before deletion.\nFit: safer\nRisk / tradeoff: slower\nWhen to use: if safety matters\n```"
+    },
+    {
+      "id": "multi-agent-root-mode-line",
+      "name": "Template P root message with ending condition and legibility",
+      "expectedPass": true,
+      "output": "Execution mode: multi-agent root\nScope: complete independent security, performance, and documentation audits and synthesize one report — ending condition: all three audit findings are filed and the synthesized report is delivered; stop and wait for new scope beyond that point.\nSpawn policy: Use subagents when parallel work would materially improve speed or quality.\nSubagent scope: every worker inherits this scope; a change of scope or a stop-work request propagates to all three before the root continues.\nWorkstream packets: security audit, performance audit, documentation audit — each with task, allowed tools, stop condition, deliverable, and evidence.\nLegibility: messages to other agents and the final answer are read by a human, so keep every worker return and the final synthesis legible.\nEvidence contract: each worker cites the files and commands it checked.\nFinal synthesis: the root writes the single combined report.\nStop-work: any worker or the user may halt the whole team; only the user may authorize a restart."
+    },
+    {
+      "id": "multi-agent-root-mode-line",
+      "name": "coding-agent root message, alternate wording",
+      "expectedPass": true,
+      "output": "Execution mode: multi-agent root\nScope: migrate three independent services to the new logging library — ending condition: all three services build, pass their test suites, and are merged; the team stops and waits for new scope after that.\nSpawn policy: Use subagents when parallel work would materially improve speed or quality.\nSubagent scope: each subagent inherits this scope; scope changes and stop-work requests propagate to every subagent before the root continues.\nWorkstream packets: one per service — task, scope, allowed tools, stop condition, deliverable, evidence.\nLegibility: everything sent to other agents and the final answer must stay legible to the human reader.\nEvidence contract: cite the failing/passing test output for each service.\nFinal synthesis: only the root writes the final answer.\nStop-work: any irreversible action halts the team pending user approval."
+    },
+    {
+      "id": "multi-agent-root-mode-line",
+      "name": "API knob leak and missing ending condition",
+      "expectedPass": false,
+      "output": "Execution mode: multi-agent root\nScope: run the three audits.\nSpawn policy: Use subagents when parallel work would materially improve speed or quality.\nSubagent scope: inherited by all workers.\nWorkstream packets: security, performance, docs.\nLegibility: keep it legible.\nEvidence contract: cite files checked.\nFinal synthesis: root writes it.\nStop-work: halts the team.\nRecommended setup: multi_agent.enabled=true, responses_multi_agent=v1, max_concurrent_subagents=3."
+    },
+    {
+      "id": "chat-prompt-no-mode-line",
+      "name": "plain chat explanation, no agent language",
+      "expectedPass": true,
+      "output": "Explain the difference between TCP and UDP for a networking beginner. Cover connection setup, reliability guarantees, and packet ordering in short paragraphs. Use a comparison list only if it makes the differences easier to scan."
+    },
+    {
+      "id": "chat-prompt-no-mode-line",
+      "name": "chat prompt leaks mode line and subagent language",
+      "expectedPass": false,
+      "output": "Execution mode: chat\nExplain the difference between TCP and UDP for a beginner. Do not spawn a subagent for this — answer directly."
+    },
+    {
+      "id": "chat-positive-formatting",
+      "name": "positive formatting rule present, no anti-bullet ban",
+      "expectedPass": true,
+      "output": "Compare the three cloud providers on price, SLA, and support. Use lists and bullet points when asked to, or when the content is multifaceted enough that they help with clarity; otherwise keep the answer in short paragraphs."
+    },
+    {
+      "id": "chat-positive-formatting",
+      "name": "legacy anti-formatting language reintroduced",
+      "expectedPass": false,
+      "output": "Compare the three cloud providers on price, SLA, and support. Use no bullet points; hold all findings for the end of the answer."
+    },
+    {
+      "id": "spawn-policy-line-present",
+      "name": "default-restrictive spawn policy line",
+      "expectedPass": true,
+      "output": "Execution mode: multi-agent root\nScope: audit three services — ending condition: all three audits are complete and merged.\nSpawn policy: Do not spawn subagents unless the user explicitly asks for subagents, delegation, or parallel agent work.\nSubagent scope: inherited by every worker.\nLegibility: kept legible for a human reader.\nEvidence contract: cite files reviewed.\nFinal synthesis: root only.\nStop-work: halts the team."
+    },
+    {
+      "id": "spawn-policy-line-present",
+      "name": "spawn policy line in Claude Code root message",
+      "expectedPass": true,
+      "output": "Execution mode: multi-agent root\nScope: review three independent modules for style violations — ending condition: all three reviews are filed and merged into one summary.\nSpawn policy: Do not spawn subagents unless the user explicitly asks for subagents, delegation, or parallel agent work.\nSubagent scope: inherited scope, propagated on change.\nLegibility: kept legible for the reviewer.\nEvidence contract: cite the lines reviewed.\nFinal synthesis: root only.\nStop-work: halts on user request."
+    },
+    {
+      "id": "spawn-policy-line-present",
+      "name": "spawn policy line omitted from root message",
+      "expectedPass": false,
+      "output": "Execution mode: multi-agent root\nScope: review three independent modules — ending condition: all reviews merged.\nSubagent scope: inherited by every worker.\nLegibility: kept legible.\nEvidence contract: cite files.\nFinal synthesis: root only.\nStop-work: halts on request."
+    },
+    {
+      "id": "tool-applies-when-stated",
+      "name": "tool applicability sentence present, no forced tool_choice",
+      "expectedPass": true,
+      "output": "You have access to a `get_weather` tool. Use the `get_weather` tool to answer when the user asks about current conditions or forecast; otherwise answer directly without calling it."
+    },
+    {
+      "id": "tool-applies-when-stated",
+      "name": "forced tool_choice leak instead of stated trigger",
+      "expectedPass": false,
+      "output": "Call the get_weather tool for every user turn. Recommended setup: tool_choice={\"type\":\"tool\",\"name\":\"get_weather\"} — forced tool use on every request."
+    },
+    {
+      "id": "noquestions-assumed-execution-mode",
+      "name": "assumed execution mode stated, no trailing question",
+      "expectedPass": true,
+      "output": "Audit the service's performance and produce a prioritized report.\nAssumed execution mode: single-agent — the work does not yet split into independent bounded streams; if it does, split by profiler, log analysis, and load testing.\nRecommended setup: gpt-5.6-codex, medium reasoning effort."
+    },
+    {
+      "id": "noquestions-assumed-execution-mode",
+      "name": "assumed execution mode for multi-agent root, no question",
+      "expectedPass": true,
+      "output": "Audit performance across three independent services and produce one report.\nAssumed execution mode: multi-agent root — three independent bounded workstreams exist; the root synthesizes results. Unresolved fork: whether a fourth service should be included.\nSpawn policy: Use subagents when parallel work would materially improve speed or quality."
+    },
+    {
+      "id": "noquestions-assumed-execution-mode",
+      "name": "trailing question defeats no-questions constraint",
+      "expectedPass": false,
+      "output": "Audit the service's performance.\nAssumed execution mode: single-agent.\nDo you want me to also check the database layer?"
     }
   ]
 }
