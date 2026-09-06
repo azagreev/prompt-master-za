@@ -79,6 +79,9 @@ const FIXTURES = [
   // --- regression cases added for the note-shrink pass ---
   ['I need a prompt to coordinate 5 agents', true, 'false negative today: leading "I" pronoun blocked the anchored prompt-for/to pattern'],
   ['fix the multi-agent prompt template in templates.md', false, 'false positive today: "prompt template" is a doc-editing object, not a request to author a prompt'],
+  // --- wave B4 fixtures (Execution Mode / Template P follow-up) ---
+  ['write a developer message for a root agent that spawns subagents', true, 'EN root-agent developer message: Template P (v1.50.0) is a developer message, so the object regex accepts it'],
+  ['set multi_agent.enabled in my API client', false, 'API knob without prompt-authoring verb'],
 ];
 
 let failed = failedEarly;

@@ -199,6 +199,45 @@ The same "no legal claim key" rule covers the 2.5% Fable 5.1/Mythos 5.1
 prompt-cache discount rate (folded into the pricing claim's prose, matching
 how the flagship's cache-read rate is already stored).
 
+#### Wave B (v1.50.0) — prompting guidance adopted, and what was left on the page
+
+Wave B turns vendor guidance into short, skill-owned fragments. Wording is
+verbatim only where the vendor states an exact formulation; everything else is
+paraphrased, so the skill keeps one voice and `references/rules/index.json`
+keeps one owner per rule.
+
+- **GPT-6 Astra prompting / behaviour guide** —
+  https://developers.openai.com/api/docs/guides/latest-model — the two mutually
+  exclusive spawn-policy lines (verbatim), the decomposition gate for parallel
+  work, and the effort-floor / Responses-API-for-tools notes, which land in
+  `Recommended setup:` rather than in the prompt body.
+- **OpenAI Model Spec, 2026-08-18 (CC0)** —
+  https://model-spec.openai.com/2026-08-18.html — the ending-condition sentence
+  (R-017) and the inter-agent legibility sentence (R-018), both verbatim; the
+  scope and stop-work propagation rule (R-019) is a paraphrase, not a quote.
+- **Prompting Claude Fable 5.1** —
+  https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1
+  — the positive-formatting sentence ("Use lists and bullet points when asked
+  to, or when the content is multifaceted enough that they help with clarity."),
+  "Please remove all mannered prose.", the batching, autonomy-opener and
+  last-paragraph-check fragments, the tool-applicability rule (R-020), and the
+  no-unrequested-tests and targeted-edits lines for coding agents.
+- **claude.ai system prompt release notes, heading "September 1, 2026"** —
+  https://platform.claude.com/docs/en/release-notes/system-prompts — prose
+  default, ask-only-when-it-changes-the-result, and implied action. All three
+  are written against record tags (`prose_default`, `ask_when_material`,
+  `implied_action`), never against a model name.
+
+**Deliberately NOT adopted.**
+
+- **The ~1,200-word verbatim prompt blocks** both vendors publish as worked
+  examples. Copying them would spend the byte budget on text that duplicates
+  guidance the skill already owns and that no rule in the registry would own.
+  Only single sentences carrying an exact vendor formulation are quoted.
+- **The leaked Codex system prompt** circulating alongside these releases. It is
+  not published by the vendor and cannot be re-verified at a URL, so it is not a
+  source and nothing in this release rests on it.
+
 ### Registry refresh — 67 records against the pages they cite (v1.45.1 — verified 2026-09-02)
 
 The validator went red on 2026-08-30: 34 image and video records had crossed

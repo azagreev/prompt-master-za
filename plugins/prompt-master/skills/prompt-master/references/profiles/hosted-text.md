@@ -38,6 +38,30 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   of the request would lead to materially different work. If the request looks
   mistaken or a better approach exists, say so in one sentence and continue as
   asked, rather than quietly narrowing, widening, or transforming it.
+- Mode: this route is `chat` — no tools, delegation, or mode line in the prompt
+  body. Resolve it after the surface per `## Execution Mode` in
+  [agentic.md](../agentic.md).
+- When the selected record carries `prose_default`, keep the answer in short
+  paragraphs, one idea each; use a list only where the content is genuinely
+  parallel, sequential, or easier to compare.
+- When it carries `positive_formatting`, replace any inherited anti-formatting
+  line with a rule that says when formatting helps: "Use lists and bullet points
+  when asked to, or when the content is multifaceted enough that they help with
+  clarity."
+- When it carries `anti_slop`, name the filler to remove instead of asking for
+  good writing; "Please remove all mannered prose." is the short form.
+- When it carries `ask_when_material`, ask only where the missing input could
+  materially change the result; otherwise answer the most reasonable reading and
+  say which one you took.
+- When it carries `implied_action`, read `can you…`, `I want to…`, and
+  `help me…` as instructions to do the work, not capability questions.
+- When it carries `tool_applicability_required`, the prompt itself names the
+  trigger. When the record forbids forced tool use, state in the prompt when the
+  tool applies (for example, "Use the `get_weather` tool to answer") instead of
+  relying on a request-side control.
+- Append-only history — each assistant turn returned to the next request as it
+  arrived, thinking blocks included — is API-side transport and belongs in
+  `Recommended setup:`, not the body.
 
 ## Claude frontier long-horizon profile
 
@@ -62,6 +86,10 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 - Never ask the model to reproduce hidden reasoning. Use short user-visible
   progress updates for long runs.
 - Give the larger purpose: who needs the result and what it enables.
+- Mode: `single-agent`, or `multi-agent root` via
+  `Template P — Multi-Agent Developer Message` in [templates.md](../templates.md)
+  when the work splits into independent bounded workstreams; resolve it after the
+  surface per `## Execution Mode` in [agentic.md](../agentic.md).
 
 ## Claude Advisor Tool
 
@@ -95,14 +123,18 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   `done`/`blocked`; important claims are rechecked before integration.
 - Reserve a late correctness/diagnostic review for risky work. Treat hosted
   session topology and built-in tool names as registry-owned facts.
+- Mode: `multi-agent root`; the coordinator's message follows Template P in
+  [templates.md](../templates.md), resolved after the surface per
+  `## Execution Mode` in [agentic.md](../agentic.md).
 
 ## OpenAI shared prompt body
 
 - Use the smallest outcome-first prompt that reaches the goal: relevant context,
   result, success criteria, hard constraints, evidence, and stop condition once.
 - Keep task-specific length, structure, tone, and required content in the prompt.
-  Keep model, runtime depth, execution mode, caching, transport, and tool setup
-  outside it.
+  Keep the execution mechanism outside it: model, runtime depth, concurrency,
+  caching, transport, beta headers, and tool setup. The body may carry only the
+  role contract the mode implies — one loop, or the root of a team.
 - Define confirmation only for external, destructive, costly, or scope-expanding
   action; do not repeat approval language for safe in-scope work.
 - Do not request hidden reasoning. Request the result, required evidence, and an
@@ -125,6 +157,21 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 - Choose a `frontier` candidate for ambiguous, difficult, high-value, or polished
   work; a `general` candidate for everyday work; and a `fast`/`economy` candidate
   for clear repeatable work. Use only registry-eligible candidates and defaults.
+- Mode: Chat is `chat`; Work is `single-agent` when deep and sequential and
+  `multi-agent root` when parallel, which takes Template P in
+  [templates.md](../templates.md); resolve it after the surface per
+  `## Execution Mode` in [agentic.md](../agentic.md).
+- When the selected record carries `prose_default`, ask for connected paragraphs,
+  one idea each; allow a list only for genuinely parallel or sequential content.
+- When it carries `positive_formatting`, write no anti-formatting line: say when
+  formatting is appropriate, reusing the positive formatting sentence in
+  `## Claude (claude.ai and Claude API)` above.
+- When it carries `anti_slop`, ban the filler by name rather than asking for good
+  writing: no `Bottom Line:` header, no `delve`, no `X, not Y` framing.
+- When it carries `ask_when_material`, ask only where the answer could materially
+  change the result; otherwise take the most reasonable reading and say so.
+- When it carries `implied_action`, treat `can you…`, `I want to…`, and
+  `help me…` as instructions to do the work, not capability questions.
 
 ## OpenAI API
 
@@ -135,6 +182,12 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   target.
 - `Recommended setup:` may summarize the selected record and controls. Do not
   generate client code or request schemas unless the user explicitly asks.
+- Take the preferred endpoint and the effort level from the selected record — tool
+  loops and long agentic runs start above its lowest effort value — and keep both
+  in `Recommended setup:`, outside the body.
+- Mode: `single-agent` or `multi-agent root`; a root developer message uses
+  Template P in [templates.md](../templates.md), resolved after the surface per
+  `## Execution Mode` in [agentic.md](../agentic.md).
 
 ## OpenAI Responses Multi-agent (beta)
 
@@ -147,6 +200,9 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 - Keep the beta header and request fields in registry-backed setup, outside the
   prompt. Agents in one request share its selected model and tools; do not promise
   heterogeneous workers.
+- Mode: `multi-agent root` only; write the root developer message with Template P
+  in [templates.md](../templates.md), resolved after the surface per
+  `## Execution Mode` in [agentic.md](../agentic.md).
 
 ## OpenAI reasoning models
 

@@ -5,6 +5,136 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.50.0] - 2026-09-06
+
+Wave B of the Astra/Fable plan. The skill now resolves an **execution mode**
+after the surface and before the template, and carries a root/orchestrator
+template for runtimes that really do delegate. No new surface and no new
+registry record: wave A (v1.49.0) owns the registry side of this plan.
+
+### Added
+
+- **Execution mode** — a new `## Execution Mode` section in
+  `references/agentic.md`, resolved after the surface and before the template,
+  with exactly three values: `chat` (a human reads the reply, nothing is
+  executed), `single-agent` (one loop runs tools or changes state), and
+  `multi-agent root` (a root delegates independent workstreams). It is not a
+  fifth surface — ChatGPT Chat, ChatGPT Work, Codex, and Responses API remain
+  four separate surface choices — and it never consumes a question slot: it is
+  derived from the resolved surface and the requested work, and under
+  `no questions` it is declared as `Assumed execution mode: [mode]` with the
+  unresolved fork listed. A surface → mode table maps the seven routed
+  surfaces. The cost in the always-loaded core is one 87-byte sentence in
+  `SKILL.md`: body **23,763 → 23,850 bytes** against the 24,000-byte budget.
+- **`Template P — Multi-Agent Developer Message`** in `references/templates.md`
+  — the root/orchestrator developer message: mode line, scope with an ending
+  condition, spawn policy, inherited subagent scope, workstream packets,
+  legibility, evidence contract, root-only final synthesis, and stop-work. It
+  points at existing fragments instead of copying them, and it is reachable
+  from `hosted-text.md` (Responses Multi-agent, ChatGPT Work, Managed Agents)
+  and `coding-agents.md` (Codex, Claude Code). Mechanism — enable flags, beta
+  headers, concurrency caps, effort — stays in `Recommended setup:` outside the
+  fence.
+- **Five new agentic prompt fragments** in `references/templates.md`: autonomy
+  opener, last-paragraph check, batch independent tool calls, compaction
+  preserve, and progress updates (a pointer to Template M's cadence rather than
+  a competing statement).
+- **Tag-driven chat rules** in `references/profiles/hosted-text.md` for records
+  carrying `prose_default`, `anti_slop`, `positive_formatting`,
+  `ask_when_material`, `implied_action`, or `tool_applicability_required`. The
+  rules key off the tags wave A added to the schema, so a new record inherits
+  them through its own tags and not through a branch keyed by model name.
+- **Coding-agent hygiene lines** for Codex and Claude Code in
+  `references/profiles/coding-agents.md`: no tests nobody asked for, targeted
+  edits over whole-file rewrites, an audit of the agent/skill/memory files the
+  run will load, and a re-sweep of the effort level whenever the model changes
+  (effort names do not carry the same amount of thinking across models).
+  Precedence stays a pointer to `SKILL.md`, not a restatement.
+- **A repair clause on PM-065** (`references/patterns/agentic-execution.md`):
+  when rewriting an inherited prompt, delete the lines that make the target hold
+  every finding until the final response, delete the anti-formatting bans with
+  them, and put the positive formatting rule in their place.
+- **Five new rules, registry 15 → 20** (`references/rules/index.json`,
+  `validate-rules` 20/20):
+  - `R-016` execution mode resolves after the surface — owner
+    `references/agentic.md`
+  - `R-017` every scope carries an ending condition — owner
+    `references/templates.md`
+  - `R-018` agent messages and the final answer stay legible — owner
+    `references/templates.md`
+  - `R-019` subagents inherit scope, ending condition, and stop-work — owner
+    `references/agentic.md`
+  - `R-020` tool applicability belongs in the prompt — owner
+    `references/profiles/hosted-text.md`
+- **`executionModeAndMultiAgentTemplateContract()`** in
+  `scripts/test-contracts.js` (10 → 11 source contract tests): Template P
+  exists and carries the mode line and the ending-condition sentence;
+  `agentic.md` carries the three mode values and the R-016 sentence;
+  `hosted-text.md` states the R-020 sentence exactly once; the ChatGPT profile
+  section carries no `Execution mode:` line, because that line belongs to
+  Template P; and no runtime markdown leaks `gpt-6-astra`,
+  `claude-fable-5-1`, or `claude-mythos-5-1`.
+- **A loader case** in `scripts/test-loader.js` pinning that `template P`
+  resolves to the same bytes as the `Template P — Multi-Agent Developer
+  Message` section of `templates.md` (415 → 416 loader tests).
+- **Six golden scenarios** covering the mode line, its contractual absence in
+  chat, the positive formatting rule, the spawn-policy line, tool
+  applicability, and `Assumed execution mode:` under `no questions` — 118 → 124
+  scenarios, 235 → 250 offline fixtures (at least one `expectedPass: false`
+  per scenario), every new scenario mapped to an existing decision-table row.
+- **The multi-agent hook accepts "developer message" and "system message" as
+  the prompt object.** Template P is a developer message, and "write a
+  developer message for a root agent that spawns subagents" stayed silent
+  because Class A required the literal word "prompt"; a bare "message" still
+  does not fire, and the doc-editing false positive stays silent (27 → 29 hook
+  fixtures).
+
+### Changed
+
+- **`SKILL.md` gains one sentence** at the end of the "Surface before model or
+  mode" rule: the execution mode is resolved in `references/agentic.md` before
+  a template is chosen. The two pinned surface regexes are unchanged — the
+  sentence is inserted after the last anchor either of them reads.
+- **The ChatGPT profile forbid-list** in `test-contracts.js` now also rejects
+  `multi_agent.enabled`, `max_concurrent_subagents`, and `spawn_agent`: the
+  multi-agent mechanism is API-side and must not migrate into a chat profile.
+- **`references/quality-gate.md`** gains one failure mode — a chat request
+  mixed with multi-agent mechanics, or a missing execution mode where the
+  runtime needs one.
+- **`references/tool-profiles.md`** states that the mode is resolved after the
+  surface, not with it, and points at `## Execution Mode`.
+- **The decision table is unchanged in shape.** The mode does not become a
+  column: its 13 fields model the question/fallback core, and an agentic column
+  would have to be filled on all 546 rows for zero gain in what the table
+  decides; the new scenarios are registered in `scenario_rows` instead.
+- **`marketplace.json`, both `plugin.json` files** move to 1.50.0.
+
+### Notes
+
+- **Vendor guidance is reused as short skill-owned fragments, verbatim only
+  where the vendor gives an exact formulation.** The two pages this release
+  draws on are the OpenAI **Model Spec (2026-08-18, CC0)** — the ending
+  condition and inter-agent legibility sentences — and Anthropic's **Prompting
+  Claude Fable 5.1** guide — the positive formatting sentence, the
+  mannered-prose line, batching, the autonomy opener, and tool applicability.
+  Everything else is paraphrased under a skill-owned rule id. The leaked Codex
+  system prompt is not a source and nothing here rests on it; `docs/sources.md`
+  records both the adoption list and the exclusions.
+- **The live half of the golden suite was not run.** `run-golden.js` is
+  authorization-gated and stays that way; the offline regex half and the whole
+  static gate cover this release, the same precedent as 1.47.0 and 1.48.0. What
+  a live run would check: the model prints the mode line for a root prompt,
+  never prints it for a chat prompt, and does not drag API handles into the
+  body. That run is the first action on any regression report against this
+  release.
+- **Byte deltas** — `agentic.md` +1,963; `templates.md` +4,383;
+  `hosted-text.md` +3,909; `coding-agents.md` +2,100; `tool-profiles.md` +116;
+  `agentic-execution.md` +258; `quality-gate.md` +161. Only `SKILL.md` has a
+  per-file budget in lint, and it ends 150 bytes below it.
+- Gate: `lint` 0 errors; `validate-rules` 20/20; `test-reachability` 11/11 (50
+  runtime files, 50 reachable); `test-contracts` 11/11; `test-loader` 416/416;
+  `test-safe --strict` 25/25.
+
 ## [1.49.0] - 2026-09-06
 
 Wave A of the Astra/Fable registry plan: two new frontier models enter the
@@ -1801,6 +1931,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.50.0]: https://github.com/azagreev/prompt-master-za/compare/v1.49.0...v1.50.0
 [1.49.0]: https://github.com/azagreev/prompt-master-za/compare/v1.48.0...v1.49.0
 [1.48.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.48.0
 [1.47.0]: https://github.com/azagreev/prompt-master-za/releases/tag/v1.47.0

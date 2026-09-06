@@ -107,6 +107,41 @@
       "owner": "references/registry-boundary.md",
       "text": "The registry — [facts/index.json](facts/index.json) and the provider shard it names — is the sole owner of a provider's IDs, defaults, limits, lifecycle, and channels. Resolve the route alias, read only that shard, and never reconstruct an owned fact from memory; route missing facts to [decompiler-fallback.md](profiles/decompiler-fallback.md) instead of guessing.",
       "pointers_allowed": true
+    },
+    {
+      "id": "R-016",
+      "name": "Execution mode resolves after the surface",
+      "owner": "references/agentic.md",
+      "text": "Resolve the execution mode after the surface and before the template: `chat` when the prompt is delivered to a human-facing conversation with no tools, files, or delegation; `single-agent` when one loop uses tools or edits state; `multi-agent root` only when at least two independent bounded workstreams exist. The mode never consumes a question slot: derive it from the resolved surface and the requested work, and with `no questions` state `Assumed execution mode: [mode]` and list the unresolved fork.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-017",
+      "name": "Every scope carries an ending condition",
+      "owner": "references/templates.md",
+      "text": "Every scope must include an ending condition, beyond which the assistant ceases actions until a new scope is confirmed.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-018",
+      "name": "Agent messages and the final answer stay legible",
+      "owner": "references/templates.md",
+      "text": "Messages that you send to other agents and your final answer may be read by a human, so ensure they are legible.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-019",
+      "name": "Subagents inherit scope, ending condition, and stop-work",
+      "owner": "references/agentic.md",
+      "text": "Every subagent inherits the root's scope and ending condition, and a change of scope or a stop-work request propagates to every subagent before the root continues.",
+      "pointers_allowed": true
+    },
+    {
+      "id": "R-020",
+      "name": "Tool applicability belongs in the prompt",
+      "owner": "references/profiles/hosted-text.md",
+      "text": "When the record forbids forced tool use, state in the prompt when the tool applies (for example, \"Use the `get_weather` tool to answer\") instead of relying on a request-side control.",
+      "pointers_allowed": true
     }
   ]
 }

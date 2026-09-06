@@ -169,6 +169,47 @@ Never treat these as approval:
 For R5/R6, ask at the commit point with the exact action:
 `Approve running: [command/action] against [target] with [side effect]?`
 
+## Execution Mode
+
+Values: `chat` — a human reads the reply, nothing is executed; `single-agent` —
+one loop runs tools or changes state; `multi-agent root` — a root delegates
+independent workstreams to workers.
+
+Resolve the execution mode after the surface and before the template: `chat`
+when the prompt is delivered to a human-facing conversation with no tools,
+files, or delegation; `single-agent` when one loop uses tools or edits state;
+`multi-agent root` only when at least two independent bounded workstreams
+exist. The mode never consumes a question slot: derive it from the resolved
+surface and the requested work, and with `no questions` state `Assumed
+execution mode: [mode]` and list the unresolved fork.
+
+`Execution mode: multi-agent root` is the first line of the multi-agent
+developer message (Template P in [templates.md](templates.md)). For
+`single-agent` the line appears only when the user asked for multi-agent work
+and the skill declined it; for `chat` it never appears. Mechanism — flags, beta
+headers, concurrency caps, effort values — stays outside the prompt body; the
+body carries only the role contract.
+
+Surfaces resolve in [hosted-text.md](profiles/hosted-text.md) and
+[coding-agents.md](profiles/coding-agents.md).
+
+| Surface | Mode |
+| --- | --- |
+| ChatGPT Chat | `chat` |
+| ChatGPT Work | `single-agent` (deep) or `multi-agent root` (parallel) |
+| Responses API | `single-agent` or `multi-agent root` |
+| Codex | `single-agent` or `multi-agent root` |
+| Claude Code, Claude frontier | `single-agent` or `multi-agent root` (coordinator) |
+| claude.ai, Claude API text | `chat` |
+| Claude Managed Agents | `multi-agent root` |
+
+Every subagent inherits the root's scope and ending condition, and a change of
+scope or a stop-work request propagates to every subagent before the root
+continues.
+
+`multi-agent root` must first clear the mandatory pre-gate in Single-Agent
+Default below; Template P carries the full skeleton.
+
 ## Single-Agent Default
 
 Default to one agent with a tight loop: inspect, plan, edit, verify, report.

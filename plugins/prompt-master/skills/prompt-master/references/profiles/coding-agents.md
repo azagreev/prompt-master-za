@@ -75,6 +75,22 @@ Load it with
 - Promise exact worker count, nesting, or per-agent model selection only when the
   selected surface verifies it. Custom agent files are a separate explicit
   configuration request, not ordinary prompt content.
+- Mode: `single-agent` for one loop, `multi-agent root` when at least two
+  independent bounded packages exist — then write the root message with
+  `Template P — Multi-Agent Developer Message` in
+  [templates.md](../templates.md). Resolve it after the surface per
+  `## Execution Mode` in [agentic.md](../agentic.md).
+- Do not order tests nobody asked for: "Commit tests only where the task asks for
+  them or this repository already keeps tests for this kind of change."
+- Prefer targeted edits: "When it will not affect the end result, surgically edit
+  a file rather than rewrite the entire thing."
+- Before shipping the prompt, audit the agent files, skills, and other context the
+  run will load for instructions that change behaviour, and drop or restate the
+  ones this task does not want.
+- Effort level names do not mean the same amount of thinking across models:
+  re-sweep the level when the model changes rather than carrying the old one over.
+- An explicit user instruction outranks a skill or agent file; apply the canonical
+  precedence rule in `SKILL.md` rather than restating it here.
 
 ## Claude Code
 
@@ -132,6 +148,21 @@ Load it with
   Claude Code route registry record; never hardcode them here. If no verified
   record backs the hint, omit the model/effort line (fail closed), as the Codex
   route does.
+- Mode: `single-agent` for one loop, `multi-agent root` only for at least two
+  independent bounded workstreams — then use Template P in
+  [templates.md](../templates.md). Resolve it after the surface per
+  `## Execution Mode` in [agentic.md](../agentic.md).
+- Keep tests inside the request: "Commit tests only where the task asks for them
+  or this repository already keeps tests for this kind of change."
+- Keep edits narrow: "When it will not affect the end result, surgically edit a
+  file rather than rewrite the entire thing."
+- Audit the memory files, skills, and other loaded context for behaviour-changing
+  instructions before the prompt ships, and remove or restate the ones that fight
+  the task.
+- Effort level names do not carry the same amount of thinking from one model to
+  the next; re-sweep the level whenever the model changes.
+- An explicit user instruction outranks a skill or memory file; point at the
+  canonical precedence rule in `SKILL.md` instead of repeating it.
 
 ## Cortex Code
 

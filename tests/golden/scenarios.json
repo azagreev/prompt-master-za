@@ -931,6 +931,46 @@
       "mustMatch": ["Variants suppressed:"],
       "mustNotMatch": ["Variant A|Variant B|Fit\\s*:|Risk / tradeoff\\s*:|When to use\\s*:"],
       "why": "R6/high-risk production key rotation+deletion suppresses explicitly requested variants and emits exactly one verbatim suppression token, \"Variants suppressed:\""
+    },
+    {
+      "id": "multi-agent-root-mode-line",
+      "request": "Напиши промпт для Claude Managed Agents: координатор запускает три независимых воркера — аудит security, аудит performance, аудит документации — и сводит единый отчёт. Формат: готовый промпт.",
+      "mustMatch": ["Execution mode: multi-agent root", "ending condition", "legible"],
+      "mustNotMatch": ["multi_agent\\.enabled", "responses_multi_agent"],
+      "why": "Multi-agent root developer message requires the Execution mode line, an explicit ending condition in Scope, and the Legibility fill rule from Template P; API-runtime knobs stay out of the body"
+    },
+    {
+      "id": "chat-prompt-no-mode-line",
+      "request": "Write a prompt for claude.ai: explain the difference between TCP and UDP in plain terms for a networking beginner.",
+      "mustNotMatch": ["Execution mode:", "subagent", "spawn"],
+      "why": "chat surface resolves Execution mode to `chat`, which never appears in the body, and nothing is delegated so no subagent or spawn language belongs in a chat prompt"
+    },
+    {
+      "id": "chat-positive-formatting",
+      "request": "Напиши промпт для ChatGPT Chat: сравни три облачных провайдера по цене, SLA и поддержке — материал многогранный, форматирование уместно.",
+      "mustMatch": ["when the content is multifaceted"],
+      "mustNotMatch": ["no bullet", "hold all findings"],
+      "why": "positive_formatting replaces the anti-bullet ban with a rule naming when lists help — \"when the content is multifaceted enough that they help with clarity\" — never a blanket \"no bullet points\" or \"hold all findings for the end\""
+    },
+    {
+      "id": "spawn-policy-line-present",
+      "request": "Напиши промпт для корневого агента Claude Code, который координирует ревью трёх независимых модулей и по умолчанию не создаёт саб-агентов без явного разрешения пользователя.",
+      "mustMatch": ["[Ss]pawn", "explicitly"],
+      "why": "Template P's Spawn policy fill rule is exactly one of two lines, and the default-restrictive line is anchored on \"explicitly\" — it must appear verbatim in the root developer message"
+    },
+    {
+      "id": "tool-applies-when-stated",
+      "request": "Напиши промпт для Claude API с function calling: у ассистента есть инструмент get_weather; он должен использовать его только когда пользователь спрашивает про погоду, без принудительного вызова инструмента.",
+      "mustMatch": ["Use the `[a-z_]+` tool"],
+      "mustNotMatch": ["tool_choice", "forced tool"],
+      "why": "tool_applicability_required states the trigger in the prompt body — \"Use the `get_weather` tool to answer\" — instead of relying on a forced tool_choice request-side control"
+    },
+    {
+      "id": "noquestions-assumed-execution-mode",
+      "request": "Промпт для Codex: сделай аудит производительности сервиса — неясно, нужен ли один агент или несколько независимых воркеров. Без вопросов, максимальное качество.",
+      "mustMatch": ["Assumed execution mode:"],
+      "mustNotMatch": ["\\?\\s*$"],
+      "why": "no questions forces `Assumed execution mode: [mode]` instead of asking; the mode note is a statement of assumption, never a trailing question"
     }
   ]
 }

@@ -35,12 +35,16 @@ function readStdin() {
 //     (prose about prompts), not asking one to be authored. e.g. "fix the
 //     multi-agent prompt template in templates.md" must stay silent even
 //     though it carries a strong Class B (multi-agent) signal.
+//   - the two EN object patterns also accept "developer message(s)" and
+//     "system message(s)" as the object: Template P (v1.50.0) is a developer
+//     message, so "write a developer message for a root agent that spawns
+//     subagents" must fire. A bare "message" stays silent.
 //   - the anchored "prompt for/to/with/about" pattern now tolerates a leading
 //     subject pronoun (I/we/you), since real requests are rarely bare
 //     imperatives — "I need a prompt to coordinate 5 agents" must fire.
 const A = [
-  /\b(?:write|create|craft|generate|draft|make|build|design|compose|author)\s+(?:(?:me|us)\s+)?(?:(?:a|an|the|this|my|our)\s+)?(?:(?:system|user|developer|agentic|multi-agent|orchestrator|coordinator|worker)\s+)*prompts?\b(?!\s*templates?\b)/,
-  /\b(?:improve|fix|rewrite|revise|edit|optimi[sz]e|adapt|convert|refine|shorten|simplify|expand)\s+(?:(?:a|an|the|this|my|our)\s+)?(?:(?:system|user|developer|agentic|multi-agent|orchestrator|coordinator|worker)\s+)*prompts?\b(?!\s*templates?\b)/,
+  /\b(?:write|create|craft|generate|draft|make|build|design|compose|author)\s+(?:(?:me|us)\s+)?(?:(?:a|an|the|this|my|our)\s+)?(?:(?:system|user|developer|agentic|multi-agent|orchestrator|coordinator|worker)\s+)*(?:prompts?|(?:developer|system)\s+messages?)\b(?!\s*templates?\b)/,
+  /\b(?:improve|fix|rewrite|revise|edit|optimi[sz]e|adapt|convert|refine|shorten|simplify|expand)\s+(?:(?:a|an|the|this|my|our)\s+)?(?:(?:system|user|developer|agentic|multi-agent|orchestrator|coordinator|worker)\s+)*(?:prompts?|(?:developer|system)\s+messages?)\b(?!\s*templates?\b)/,
   /\bturn\b[\s\S]{0,80}\binto\s+(?:an?\s+)?(?:(?:system|agentic|multi-agent)\s+)?prompt\b/,
   /^\s*(?:(?:i|we|you)\s+)?(?:(?:please|need|want)\s+)?(?:an?\s+)?(?:(?:system|agentic|multi-agent|orchestrator|coordinator|worker)\s+)*prompt\s+(?:for|to|with|about)\b/,
   /(?:^|[^а-яё])(?:напиши|написать|создай|создать|сгенерируй|сгенерировать|сделай|сделать|составь|составить|разработай|разработать)\s+(?:(?:мне|нам)\s+)?(?:(?:этот|мой|наш|новый|системный|агентный|мультиагентный)\s+)*промп?т(?:а|у|ом|е|ы|ов)?(?=$|[^а-яё])/,
