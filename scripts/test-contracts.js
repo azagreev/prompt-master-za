@@ -447,25 +447,26 @@ const cases = [
       assert(claim(record, 'platforms_supported').every((platform) => !/ChatGPT/i.test(platform)), `${record.id} must not absorb ChatGPT platforms`);
     }
     const routes = new Map(factsIndex.routing.map((route) => [route.alias, route]));
+    const surfaceOf = new Map(factRecords.map((record) => [record.id, record.surface]));
     for (const alias of ['openai-api', 'openai-reasoning']) {
-      assert(routes.get(alias)?.default_record_id === 'openai.gpt-5-6-sol.api', `${alias} must default to GPT-5.6 Sol API`);
+      assert(routes.get(alias)?.default_record_id === 'openai.gpt-6-astra.api', `${alias} must default to GPT-6 Astra API`);
     }
-    for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna']) {
+    for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra']) {
       assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must not pick a surface prematurely`);
     }
     for (const alias of ['chatgpt', 'chatgpt work']) {
       const route = routes.get(alias);
-      assert(route?.default_record_id === 'openai.gpt-5-6-sol.app', `${alias} must default to GPT-5.6 Sol app`);
-      assert(route.candidate_record_ids.every((id) => appIds.has(id)), `${alias} must stay app-only`);
+      assert(route?.default_record_id === 'openai.gpt-6-astra.app', `${alias} must default to the GPT-6 Astra app record`);
+      assert(route.candidate_record_ids.every((id) => surfaceOf.get(id) === 'app'), `${alias} must stay app-only`);
     }
-    assert(routes.get('codex')?.default_record_id === 'openai.gpt-5-6-sol.codex', 'codex must default to GPT-5.6 Sol Codex record');
-    assert(routes.get('codex').candidate_record_ids.every((id) => codexIds.has(id)), 'codex must stay codex-only');
+    assert(routes.get('codex')?.default_record_id === 'openai.gpt-6-astra.codex', 'codex must default to the GPT-6 Astra Codex record');
+    assert(routes.get('codex').candidate_record_ids.every((id) => surfaceOf.get(id) === 'codex'), 'codex must stay codex-only');
     assert(routes.get('gpt').candidate_record_ids.includes('openai.gpt-5-5.api'), 'GPT-5.5 compatibility candidate must remain reachable');
     const betaRecords = factRecords.filter((record) => record.id === 'openai.responses-multi-agent-v1.api');
     assert(betaRecords.length === 1 && betaRecords[0].channel === 'beta', 'Responses Multi-agent must be one beta capability record');
     assert(!factsIndex.routing.some((route) => route.default_record_id === betaRecords[0].id), 'Responses Multi-agent beta must never be a default');
     const multiRoute = routes.get('responses-multi-agent');
-    assert(multiRoute?.default_record_id === 'openai.gpt-5-6-sol.api', 'Responses Multi-agent must separately select a production model');
+    assert(multiRoute?.default_record_id === 'openai.gpt-6-astra.api', 'Responses Multi-agent must separately select the GPT-6 Astra production model');
     assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([betaRecords[0].id]), 'Responses Multi-agent route must attach its beta capability record');
 
     const chatgpt = markdownSection(profileBundles['hosted-text.md'], 'ChatGPT Chat and Work');
@@ -486,7 +487,7 @@ const cases = [
     requireMatch(codex, /independent bounded packages/i, 'Codex needs bounded subagent packets');
     requireMatch(codex, /deeper single-agent[\s\S]{0,80}hard sequential/i, 'Codex must preserve the single-agent fallback');
     requireMatch(codex, /community benchmark snapshot[\s\S]{0,80}universal ranking/i, 'Codex economy guidance must stay benchmark-scoped');
-    assert(!/gpt-5\.6-(?:sol|terra|luna)/i.test(`${sources.skill}\n${sources.profileIndex}\n${sources.profiles}`), 'GPT-5.6 model IDs must remain registry-owned');
+    assert(!/gpt-5\.6-(?:sol|terra|luna)|gpt-6-astra/i.test(`${sources.skill}\n${sources.profileIndex}\n${sources.profiles}`), 'OpenAI model IDs must remain registry-owned');
     assert(!/gpt-5\.6-pro/i.test(`${sources.skill}\n${sources.profileIndex}\n${sources.profiles}`), 'runtime must not invent a GPT-5.6 Pro slug');
     requireMatch(sources.profileIndex, /ChatGPT Chat \/ Work[\s\S]{0,240}route: `chatgpt`/i, 'profile index missing ChatGPT route');
     requireMatch(sources.profileIndex, /OpenAI API[\s\S]{0,240}route: `openai-api`/i, 'profile index missing OpenAI API route');

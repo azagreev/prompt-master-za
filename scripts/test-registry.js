@@ -336,18 +336,32 @@ try {
   assert(apiIds.every((id) => actualRecords.get(id).surface === 'api'), 'GPT-5.6 API records must stay on api surface');
   assert(appIds.every((id) => actualRecords.get(id).surface === 'app'), 'GPT-5.6 ChatGPT records must stay on app surface');
   assert(codexIds.every((id) => actualRecords.get(id).surface === 'codex'), 'GPT-5.6 Codex records must stay on codex surface');
-  for (const alias of ['openai-api', 'openai-reasoning']) {
-    assert(routes.get(alias)?.default_record_id === apiIds[0], `${alias} must default to GPT-5.6 Sol API`);
+  // v1.49.0: GPT-6 Astra takes the OpenAI route defaults; the GPT-5.6 tier
+  // above stays reachable as candidates. One record per surface, same split.
+  const astraIds = {
+    api: 'openai.gpt-6-astra.api',
+    app: 'openai.gpt-6-astra.app',
+    codex: 'openai.gpt-6-astra.codex',
+  };
+  for (const [surface, id] of Object.entries(astraIds)) {
+    assert(actualRecords.has(id), `missing GPT-6 Astra record ${id}`);
+    assert(actualRecords.get(id).surface === surface, `${id} must stay on the ${surface} surface`);
+    assert(actualRecords.get(id).channel === 'production', `${id} must be channel production`);
+    assert(actualRecords.get(id).availability.status === 'public', `${id} must read public; no cited page gates GPT-6 Astra on this surface`);
+    assert(actualRecords.get(id).model_id === 'gpt-6-astra', `${id} must carry model_id gpt-6-astra`);
   }
-  for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna']) {
+  for (const alias of ['openai-api', 'openai-reasoning']) {
+    assert(routes.get(alias)?.default_record_id === astraIds.api, `${alias} must default to GPT-6 Astra API`);
+  }
+  for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra']) {
     assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must require surface resolution`);
   }
   for (const alias of ['chatgpt', 'chatgpt work']) {
     const route = routes.get(alias);
-    assert(route?.default_record_id === appIds[0], `${alias} must default to GPT-5.6 Sol app record`);
+    assert(route?.default_record_id === astraIds.app, `${alias} must default to the GPT-6 Astra app record`);
     assert(route.candidate_record_ids.every((id) => actualRecords.get(id)?.surface === 'app'), `${alias} must contain only app records`);
   }
-  assert(routes.get('codex')?.default_record_id === codexIds[0], 'codex must default to GPT-5.6 Sol Codex record');
+  assert(routes.get('codex')?.default_record_id === astraIds.codex, 'codex must default to the GPT-6 Astra Codex record');
   assert(routes.get('codex').candidate_record_ids.every((id) => actualRecords.get(id)?.surface === 'codex'), 'codex must contain only codex records');
   assert(routes.get('gpt').candidate_record_ids.includes('openai.gpt-5-5.api'), 'GPT-5.5 must remain reachable for compatibility');
   assert(!['gpt', 'openai', 'openai-api', 'openai-reasoning'].some((alias) => routes.get(alias)?.default_record_id === 'openai.gpt-5-5.api'), 'GPT-5.5 must not remain a generic default');
@@ -355,13 +369,13 @@ try {
   assert(multiAgent?.channel === 'beta', 'Responses Multi-agent capability must remain beta');
   assert(!actualIndex.routing.some((route) => route.default_record_id === multiAgent.id), 'Responses Multi-agent beta must never be a default');
   const multiRoute = routes.get('responses-multi-agent');
-  assert(multiRoute?.default_record_id === apiIds[0], 'Responses Multi-agent must select a production model separately');
+  assert(multiRoute?.default_record_id === astraIds.api, 'Responses Multi-agent must separately select the GPT-6 Astra production model');
   assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([multiAgent.id]), 'Responses Multi-agent route must load its beta capability record');
   assert(![...actualRecords.values()].some((record) => record.model_id === 'gpt-5.6-pro'), 'gpt-5.6-pro is not a valid model slug');
   passed++;
 } catch (error) {
   failed++;
-  console.error(`FAIL gpt-5.6-production-routing: ${error.message}`);
+  console.error(`FAIL openai-production-routing: ${error.message}`);
 }
 
 try {
@@ -377,10 +391,20 @@ try {
     assert(route?.default_record_id === opus5Api, `${alias} must default to Claude Opus 5 API`);
     assert(route.candidate_record_ids.includes(opus5Api), `${alias} must list Claude Opus 5 API as a candidate`);
   }
-  for (const alias of ['fable', 'mythos', 'claude-frontier']) {
+  // fable/mythos stay family aliases whose surface fork is unresolved. The
+  // explicit frontier route does resolve, to Fable 5.1 on the API surface,
+  // while bare "claude" stays on Opus 5 (pinned in the loop above).
+  for (const alias of ['fable', 'mythos']) {
     const route = routesAnthropic.get(alias);
     assert(route && !route.default_record_id, `${alias} must not carry an implicit default`);
   }
+  const fable51Api = 'anthropic.claude-fable-5-1.api';
+  const mythos51App = 'anthropic.claude-mythos-5-1.app';
+  const frontier = routesAnthropic.get('claude-frontier');
+  assert(frontier?.default_record_id === fable51Api, `claude-frontier must default to ${fable51Api}, not ${frontier?.default_record_id}`);
+  assert(frontier.candidate_record_ids.includes(fable51Api), 'claude-frontier must list the Fable 5.1 API record as a candidate');
+  assert(routesAnthropic.get('fable').candidate_record_ids.includes(fable51Api), 'fable must reach the Fable 5.1 API record');
+  assert(frontier.candidate_record_ids.includes(mythos51App) || routesAnthropic.get('mythos').candidate_record_ids.includes(mythos51App), 'Mythos 5.1 has no route of its own and must stay reachable through mythos or claude-frontier');
   for (const id of ['anthropic.claude-opus-4-8.api', 'anthropic.claude-opus-4-7.api']) {
     assert(actualRecords.get(id)?.channel === 'legacy', `${id} must be channel legacy after Claude Opus 5`);
     assert(!actualIndex.routing.some((route) => route.default_record_id === id), `${id} must not remain a default`);
@@ -394,6 +418,37 @@ try {
 } catch (error) {
   failed++;
   console.error(`FAIL anthropic-opus5-routing: ${error.message}`);
+}
+
+try {
+  // v1.49.0. Wave B's chat rules are tag-driven, so they can name behaviour
+  // without naming models. That only holds while each tag stays on exactly
+  // the records it was written for — same shape as the Opus 5 guard above.
+  const ASTRA_TAGGED = ['openai.gpt-6-astra.api', 'openai.gpt-6-astra.app', 'openai.gpt-6-astra.codex'];
+  const FABLE_TAGGED = ['anthropic.claude-fable-5-1.api', 'anthropic.claude-fable-5-1.app'];
+  const TAG_OWNERS = {
+    prose_default: [...ASTRA_TAGGED, ...FABLE_TAGGED],
+    positive_formatting: [...ASTRA_TAGGED, ...FABLE_TAGGED],
+    ask_when_material: [...ASTRA_TAGGED, ...FABLE_TAGGED],
+    anti_slop: ASTRA_TAGGED,
+    implied_action: ASTRA_TAGGED,
+    tool_applicability_required: FABLE_TAGGED,
+  };
+  for (const [tag, owners] of Object.entries(TAG_OWNERS)) {
+    for (const id of owners) {
+      assert(actualRecords.has(id), `missing record ${id}, which must carry ${tag}`);
+      assert((actualRecords.get(id).prompting_constraints || []).includes(tag), `${id} must carry ${tag}`);
+    }
+    const carriers = [...actualRecords.values()].filter((r) => (r.prompting_constraints || []).includes(tag)).map((r) => r.id).sort();
+    assert(
+      JSON.stringify(carriers) === JSON.stringify([...owners].sort()),
+      `${tag} must be carried by exactly [${[...owners].sort().join(', ')}]; found [${carriers.join(', ')}]`,
+    );
+  }
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL wave-b-prompting-tags: ${error.message}`);
 }
 
 try {
@@ -447,14 +502,15 @@ try {
     'anthropic': 'anthropic.claude-opus-5.api',
     'antigravity': 'google.gemini-3-7-flash.api',
     'bigmodel': 'zai-bigmodel.glm-5-3.api',
-    'chatgpt': 'openai.gpt-5-6-sol.app',
-    'chatgpt work': 'openai.gpt-5-6-sol.app',
+    'chatgpt': 'openai.gpt-6-astra.app',
+    'chatgpt work': 'openai.gpt-6-astra.app',
     'claude': 'anthropic.claude-opus-5.api',
     'claude code': 'anthropic.claude-opus-5.api',
     'claude opus 5': 'anthropic.claude-opus-5.api',
     'claude-code': 'anthropic.claude-opus-5.api',
+    'claude-frontier': 'anthropic.claude-fable-5-1.api',
     'claude-opus-5': 'anthropic.claude-opus-5.api',
-    'codex': 'openai.gpt-5-6-sol.codex',
+    'codex': 'openai.gpt-6-astra.codex',
     'gamma': 'gamma.gamma-app.app',
     'gemini': 'google.gemini-3-7-flash.api',
     'glm': 'zai-bigmodel.glm-5-3.api',
@@ -464,13 +520,13 @@ try {
     'kimi': 'moonshot-ai.kimi-k3.api',
     'moonshot': 'moonshot-ai.kimi-k3.api',
     'nano banana': 'google.gemini-3-1-flash-image.images-api',
-    'openai-api': 'openai.gpt-5-6-sol.api',
-    'openai-multi-agent': 'openai.gpt-5-6-sol.api',
-    'openai-reasoning': 'openai.gpt-5-6-sol.api',
+    'openai-api': 'openai.gpt-6-astra.api',
+    'openai-multi-agent': 'openai.gpt-6-astra.api',
+    'openai-reasoning': 'openai.gpt-6-astra.api',
     'opus': 'anthropic.claude-opus-5.api',
     'opus 5': 'anthropic.claude-opus-5.api',
     'perplexity': 'perplexity.agent-api.agent-api',
-    'responses-multi-agent': 'openai.gpt-5-6-sol.api',
+    'responses-multi-agent': 'openai.gpt-6-astra.api',
     'runway': 'runway.gen4-5.video-api',
     'sonar': 'perplexity.sonar.sonar-api',
     'stability ai': 'stability-ai.sd3-5-large.api',
@@ -1085,6 +1141,9 @@ try {
     assert(actualRecords.get(id).channel === 'legacy', `${id} is under "Legacy models (still available)" on the models overview and must read legacy`);
     assert(actualRecords.get(id).availability.status === 'public', `${id} is still served (deprecations table: Active) and must stay public`);
   }
+  const fable51 = actualRecords.get('anthropic.claude-fable-5-1.api');
+  assert(fable51?.channel === 'production', 'anthropic.claude-fable-5-1.api is the current frontier record and must read production, not legacy like Fable 5');
+  assert(fable51.availability.status === 'public', 'Fable 5.1 is on the Claude API for all customers, so its API record must read public');
   const haiku = actualRecords.get('anthropic.claude-haiku-4-5-20251001.api');
   assert(!haiku.prompting_constraints.includes('adaptive_thinking') && !haiku.prompting_constraints.includes('fixed_thinking_budget_forbidden'), 'Haiku 4.5 has Extended thinking with effort "Not supported" per the models overview; it must not carry the adaptive-thinking tags');
 
