@@ -59,7 +59,9 @@
         "structured_output_requires_prompt_contract",
         "request_parameters_for_search", "citation_fields_client_side",
         "negative_prompt_unsupported", "positive_constraints_only",
-        "deprecated_do_not_default", "preview_reverify", "surface_specific"
+        "deprecated_do_not_default", "preview_reverify", "surface_specific",
+        "prose_default", "anti_slop", "positive_formatting",
+        "ask_when_material", "implied_action", "tool_applicability_required"
       ]
     },
     "claim_key": {
