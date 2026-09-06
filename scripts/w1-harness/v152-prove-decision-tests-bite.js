@@ -22,6 +22,12 @@
 // "29/31 with two skipped" and the two skips were unmatched anchors — nothing
 // was being tested and the line read like a rounding error.
 //
+// The matrix is one file across both waves. Every row of it declares the
+// harness that proves its mutation, and this harness refuses to run unless every
+// case below is claimed by exactly one row and every case a row claims exists
+// here: a mutation with no traced test, and a traced test with no mutation, are
+// both failures. The v151 harness holds the other half of the same partition.
+//
 //   node scripts/w1-harness/v152-prove-decision-tests-bite.js
 
 const fs = require('fs');
@@ -34,9 +40,13 @@ const SKILL = 'plugins/prompt-master/skills/prompt-master';
 const TABLE = 'tests/contract/decision-table.json';
 const RULES = `${SKILL}/references/rules/index.json`;
 
+const MATRIX = 'tests/traceability/review-2026-09-06.json';
+
 const CONTRACTS = 'scripts/test-contracts.js';
 const RULES_CHECK = 'scripts/validate-rules.js';
 const TABLE_CHECK = 'scripts/test-decision-table.js';
+const GOLDEN_CHECK = 'scripts/test-golden-regex.js';
+const FIXTURES = 'tests/golden/offline-fixtures.json';
 
 // Directories that are either enormous, generated, or irrelevant to the checks.
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
@@ -82,6 +92,24 @@ const MUTATIONS = [
     replace: 'A routine reviewer pass is not added on top of a self-verifying runnable check; an independent correctness-only reviewer stays required at a consequence boundary — an irreversible, externally visible, or security-relevant change, or any R6 work.',
     run: RULES_CHECK,
     expect: ['R-021', 'restates the rule owned by references/agentic.md'],
+  },
+  {
+    id: 'T-09',
+    name: 'a golden fixture that must fail its scenario is marked as passing',
+    file: FIXTURES,
+    editJson: (doc) => {
+      const fixture = (doc.fixtures || []).find((candidate) => candidate.id === 'reviewer-required-at-boundary'
+        && candidate.name === 'reviewer present but the boundary that requires it is dropped');
+      if (!fixture) throw new Error('the reviewer-boundary negative fixture is gone');
+      if (fixture.expectedPass !== false) throw new Error('that fixture no longer expects a failing output');
+      // The tag is the point: a red fixture has to name the review finding.
+      if (fixture.review_tag !== '[F04][RC-2]') {
+        throw new Error(`that fixture carries no [F04][RC-2] review tag (${JSON.stringify(fixture.review_tag)})`);
+      }
+      fixture.expectedPass = true;
+    },
+    run: GOLDEN_CHECK,
+    expect: ['[F04][RC-2]', 'expected pass=true'],
   },
   {
     id: 'T-10',
@@ -198,7 +226,7 @@ const MUTATIONS = [
     replace: '## Stop Conditions\n\nUnder `no_visible_reasoning`, never ask the target to echo, transcribe,'
       + ' reproduce, or show its reasoning; for visible progress on long runs use a send-to-user tool.\n',
     run: RULES_CHECK,
-    expect: ['G-03 unregistered near-copy'],
+    expect: ['ERROR: G-03 [F03][RC-2] unregistered near-copy'],
   },
   {
     id: 'G-03c',
@@ -212,9 +240,67 @@ const MUTATIONS = [
       list[0].text = 'this exemption text never occurs anywhere in any runtime markdown file of this skill';
     },
     run: RULES_CHECK,
-    expect: ['matches no shared phrase any more'],
+    expect: ['ERROR: G-03 [F03][RC-2]', 'matches no shared phrase any more'],
   },
 ];
+
+// ---------------------------------------------------------------------------
+// The matrix cross-check.
+//
+// The two harnesses of this repository partition one matrix
+// (tests/traceability/review-2026-09-06.json): every row declares the harness
+// that proves it. This is the half that keeps the partition honest from here —
+// every case above must be claimed by exactly one row, and every case a row
+// claims must exist above. Without it a case can be added that no test traces,
+// or a row can name a mutation nobody runs, and both read as green.
+// ---------------------------------------------------------------------------
+function crossCheckMatrix() {
+  const matrix = JSON.parse(fs.readFileSync(path.join(ROOT, MATRIX), 'utf8'));
+  const problems = [];
+
+  const defined = new Map();
+  for (const mutation of MUTATIONS) {
+    if (defined.has(mutation.id)) problems.push(`case ${mutation.id} is defined twice in this harness`);
+    defined.set(mutation.id, mutation);
+  }
+
+  const claimedBy = new Map();
+  let rows = 0;
+  for (const entry of matrix.entries) {
+    if (entry.harness !== 'v152') continue;
+    rows += 1;
+    const cases = (entry.mutation && entry.mutation.cases) || [];
+    if (!cases.length) problems.push(`${entry.test_id} declares harness v152 but names no case: it is traced by nothing`);
+    for (const id of cases) {
+      if (!claimedBy.has(id)) claimedBy.set(id, []);
+      claimedBy.get(id).push(entry.test_id);
+    }
+  }
+
+  for (const mutation of MUTATIONS) {
+    const owners = claimedBy.get(mutation.id) || [];
+    if (owners.length === 0) {
+      problems.push(`case ${mutation.id} is named by no row of ${MATRIX}: a mutation with no traced test`);
+    } else if (owners.length > 1) {
+      problems.push(`case ${mutation.id} is claimed by ${owners.join(' and ')}; exactly one row must own it`);
+    }
+  }
+  for (const [id, owners] of claimedBy) {
+    if (!defined.has(id)) {
+      problems.push(`${owners.join(' and ')} names case ${id}, which this harness does not define: a traced test with no mutation`);
+    }
+  }
+  for (const mutation of MUTATIONS) {
+    const owner = (claimedBy.get(mutation.id) || [])[0];
+    const entry = matrix.entries.find((candidate) => candidate.test_id === owner);
+    if (!entry) continue;
+    const allowed = [entry.file, ...(entry.also_runs || [])];
+    if (!allowed.includes(mutation.run)) {
+      problems.push(`case ${mutation.id} runs ${mutation.run}, which ${entry.test_id} declares neither as its file nor in also_runs`);
+    }
+  }
+  return { problems, rows };
+}
 
 // ---------------------------------------------------------------------------
 // Temp copy of the tree
@@ -244,12 +330,26 @@ function runCheck(sandbox, script, extraEnv = {}) {
   };
 }
 
+// Exported so scripts/test-traceability.js can check the matrix against the real
+// case list rather than a second copy of it. Required as a module this file
+// defines its cases and stops; run directly it proves them.
+module.exports = { MUTATIONS };
+if (require.main !== module) return;
+
 const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-v152-bite-'));
 process.on('exit', () => {
   try { fs.rmSync(sandbox, { recursive: true, force: true }); } catch { /* leaving a temp dir is not a failure */ }
 });
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) {
   process.on(signal, () => { process.exit(130); });
+}
+
+const cross = crossCheckMatrix();
+if (cross.problems.length) {
+  console.log(`CROSS-CHECK FAIL ${MATRIX}`);
+  for (const problem of cross.problems) console.log(`    ${problem}`);
+} else {
+  console.log(`cross-check OK: ${cross.rows} matrix row(s) delegate all ${MUTATIONS.length} case(s) of this harness, each to exactly one row`);
 }
 
 const copyStart = Date.now();
@@ -348,4 +448,7 @@ if (notApplied) {
 if (baselineFailures) {
   console.error(`${baselineFailures} check(s) failed on the unmutated copy — fix the tree before reading the mutation results`);
 }
-if (bit !== MUTATIONS.length || notApplied || baselineFailures) process.exitCode = 1;
+if (cross.problems.length) {
+  console.error(`the matrix cross-check found ${cross.problems.length} problem(s) — a case with no traced test, or a test with no case`);
+}
+if (bit !== MUTATIONS.length || notApplied || baselineFailures || cross.problems.length) process.exitCode = 1;

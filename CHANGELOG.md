@@ -68,13 +68,12 @@ Tests were written first and were red on `2f93fc5`:
   produces a note.
 - **`scripts/w1-harness/v152-prove-decision-tests-bite.js`**, in the gate
   (`test-safe` 28 → 29.
-  Fifteen reverse mutations against a temp copy of the tree — the repository is
+  Sixteen reverse mutations against a temp copy of the tree — the repository is
   never written to — each of which must make its named test fail with its own
   tag. An unmatched anchor is a failure, never a skip.
-- **`tests/traceability/review-2026-09-06.wave-d.json`** — finding → root cause
-  → test → mutation for T-07…T-13, G-03, G-04 and G-05. Kept separate from
-  wave C's matrix so the two waves merge without a conflict; the final
-  integrator folds it in.
+- **Ten rows in `tests/traceability/review-2026-09-06.json`** — finding → root
+  cause → test → mutation for T-07…T-13, G-03, G-04 and G-05, in wave C's
+  matrix and to its schema.
 - **G-03 in `scripts/validate-rules.js`** — unregistered near-copies. The
   registry could only police text somebody had thought to register; a decision
   restated in a second file in slightly different words was invisible to it,
@@ -118,6 +117,18 @@ Tests were written first and were red on `2f93fc5`:
 
 ### Notes
 
+- **One traceability matrix across both waves, and each harness cross-checks
+  it.** `tests/traceability/review-2026-09-06.json` now carries its own
+  `schema` and one row shape for waves C and D: a single test file that prints
+  the tag, an `assertion_tag` of exactly `[Fnn][RC-n]`, one `rc`, and a
+  `harness` field naming which harness proves the row's mutation —
+  `v151` rows carry an anchor, `v152` rows name cases in
+  `v152-prove-decision-tests-bite.js`. Each harness then checks the matrix
+  back: v151 prints the number of rows it delegates and fails on a row that
+  belongs to neither harness or is delegated without naming a case, and v152
+  refuses to run unless every one of its sixteen cases is claimed by exactly one
+  row. So a mutation cannot exist without a traced test, nor a traced test
+  without a mutation, and a row cannot be quietly skipped by both.
 - **CHANGELOG 1.47.0 claimed the decision table was total over all 114,688
   input combinations. The claim was true and unproven**: the checker drew 3,000
   random inputs and checked shape, single-winner and reachability, never

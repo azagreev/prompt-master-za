@@ -357,32 +357,35 @@ function validateRules(options = {}) {
   // An allowlist entry that matches nothing is an error either way: a stale
   // exemption is a checker that has quietly stopped checking.
 
+  // Every G-03 error carries the review tag so a failing gate names the finding
+  // (F03/F04/F05 are one root cause, RC-2: a decision restated without an owner).
+  const G03_TAG = '[F03][RC-2]';
   const warnings = [];
   const allowlist = Array.isArray(registry.known_shared_phrases) ? registry.known_shared_phrases : [];
   if (registry.known_shared_phrases !== undefined && !Array.isArray(registry.known_shared_phrases)) {
-    errors.push('ERROR: G-03 known_shared_phrases must be an array of { text, kind, reason }');
+    errors.push(`ERROR: G-03 ${G03_TAG} known_shared_phrases must be an array of { text, kind, reason }`);
   }
   allowlist.forEach((entry, position) => {
     const at = `known_shared_phrases[${position}]`;
     if (!entry || typeof entry.text !== 'string' || !entry.text.trim()) {
-      errors.push(`ERROR: G-03 ${at} text must be a non-empty string`);
+      errors.push(`ERROR: G-03 ${G03_TAG} ${at} text must be a non-empty string`);
       return;
     }
     if (!NEAR_COPY_KINDS.has(entry.kind)) {
-      errors.push(`ERROR: G-03 ${at} kind must be one of ${[...NEAR_COPY_KINDS].join(' | ')}, found ${JSON.stringify(entry.kind)}`);
+      errors.push(`ERROR: G-03 ${G03_TAG} ${at} kind must be one of ${[...NEAR_COPY_KINDS].join(' | ')}, found ${JSON.stringify(entry.kind)}`);
     }
     if (typeof entry.reason !== 'string' || !entry.reason.trim()) {
-      errors.push(`ERROR: G-03 ${at} reason must be a non-empty string; an exemption without a reason is not reviewable`);
+      errors.push(`ERROR: G-03 ${G03_TAG} ${at} reason must be a non-empty string; an exemption without a reason is not reviewable`);
     }
     if (nearCopyWords(entry.text).length < NEAR_COPY_WORDS) {
-      errors.push(`ERROR: G-03 ${at} text is shorter than ${NEAR_COPY_WORDS} words and can never match`);
+      errors.push(`ERROR: G-03 ${G03_TAG} ${at} text is shorter than ${NEAR_COPY_WORDS} words and can never match`);
     }
   });
 
   const nearCopies = findNearCopies(bodies, rules, allowlist);
   for (const finding of nearCopies.findings) {
     errors.push(
-      `ERROR: G-03 unregistered near-copy in ${finding.files.join(' and ')}: "${finding.text}"`
+      `ERROR: G-03 ${G03_TAG} unregistered near-copy in ${finding.files.join(' and ')}: "${finding.text}"`
       + ' - register it in references/rules/index.json with an owner (and mark the copies),'
       + ' replace the copy with a pointer, or list it in known_shared_phrases with a kind and a reason'
     );
@@ -391,7 +394,7 @@ function validateRules(options = {}) {
     if (!entry || typeof entry.text !== 'string') return;
     const at = `known_shared_phrases[${position}]`;
     if (!nearCopies.allowlistHits.has(position)) {
-      errors.push(`ERROR: G-03 ${at} matches no shared phrase any more; remove the stale exemption`);
+      errors.push(`ERROR: G-03 ${G03_TAG} ${at} matches no shared phrase any more; remove the stale exemption`);
       return;
     }
     if (entry.kind === 'open_decision_restatement') {

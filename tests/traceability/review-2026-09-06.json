@@ -1,9 +1,9 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "title": "Traceability matrix for docs/PROJECT_REVIEW_2026-09-06.md",
   "plan": "docs/PLAN_review-fixes_2026-09-06.md §2",
   "baseline": "2f93fc5",
-  "note": "Twelve review findings (F01..F12) are symptoms of seven root causes (RC-1..RC-7). Every acceptance test carries its [Fnn][RC-n] tag in the string it prints on failure, so a failing gate names the review item it belongs to. scripts/test-traceability.js checks this file against the tree; scripts/w1-harness/v151-prove-review-tests-bite.js applies each mutation below to a temporary copy of the repository and requires the named test to fail with its tag. A mutation whose anchor is not found is a harness FAILURE, never a skip (v1.42 RC-3).",
+  "note": "Twelve review findings (F01..F12) are symptoms of seven root causes (RC-1..RC-7). Every acceptance test carries its [Fnn][RC-n] tag in the string it prints on failure, so a failing gate names the review item it belongs to. One matrix, one schema, across both waves: each row declares the harness that proves its mutation (\"harness\"), and each harness cross-checks this file — v151 processes its own rows and prints how many it delegates to v152, v152 requires every one of its cases to be referenced by exactly one row here. So a mutation cannot exist without a traced test, and a traced test cannot exist without a mutation. A mutation whose anchor is not found is a harness FAILURE, never a skip (v1.42 RC-3). scripts/test-traceability.js checks this file against the tree.",
   "root_causes": {
     "RC-1": "release state is derived from files and the working tree instead of from git",
     "RC-2": "policy decisions have no single owner; restated rules drift",
@@ -51,12 +51,11 @@
       "test_id": "T-01",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F01"
       ],
-      "rcs": [
-        "RC-1"
-      ],
+      "rc": "RC-1",
       "file": "scripts/test-release-tooling.js",
       "assertion_tag": "[F01][RC-1]",
       "failure_marker": "FAIL T-01 [F01][RC-1]",
@@ -74,12 +73,11 @@
       "test_id": "T-02",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F01"
       ],
-      "rcs": [
-        "RC-1"
-      ],
+      "rc": "RC-1",
       "file": "scripts/test-release-tooling.js",
       "assertion_tag": "[F01][RC-1]",
       "failure_marker": "FAIL T-02 [F01][RC-1]",
@@ -97,12 +95,11 @@
       "test_id": "T-03",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F10"
       ],
-      "rcs": [
-        "RC-1"
-      ],
+      "rc": "RC-1",
       "file": "scripts/test-release-tooling.js",
       "assertion_tag": "[F10][RC-1]",
       "failure_marker": "FAIL T-03 [F10][RC-1]",
@@ -120,12 +117,11 @@
       "test_id": "T-04",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F11"
       ],
-      "rcs": [
-        "RC-1"
-      ],
+      "rc": "RC-1",
       "file": "scripts/test-release-tooling.js",
       "assertion_tag": "[F11][RC-1]",
       "failure_marker": "FAIL T-04 [F11][RC-1]",
@@ -143,12 +139,11 @@
       "test_id": "T-05",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F11"
       ],
-      "rcs": [
-        "RC-1"
-      ],
+      "rc": "RC-1",
       "file": "scripts/test-release-tooling.js",
       "assertion_tag": "[F11][RC-1]",
       "failure_marker": "FAIL T-05 [F11][RC-1]",
@@ -166,12 +161,11 @@
       "test_id": "T-06",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F02"
       ],
-      "rcs": [
-        "RC-1"
-      ],
+      "rc": "RC-1",
       "file": "scripts/test-release-tooling.js",
       "assertion_tag": "[F02][RC-1]",
       "failure_marker": "FAIL T-06 [F02][RC-1]",
@@ -196,15 +190,14 @@
       "test_id": "G-01",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F10"
       ],
-      "rcs": [
-        "RC-1"
-      ],
+      "rc": "RC-1",
       "file": "scripts/test-release-tooling.js",
-      "assertion_tag": "[RC-1]",
-      "failure_marker": "FAIL G-01 [RC-1]",
+      "assertion_tag": "[F10][RC-1]",
+      "failure_marker": "FAIL G-01 [F10][RC-1]",
       "asserts": "every shipped JSON file carrying the plugin version is owned by VERSION_FILES",
       "mutation": {
         "description": "ship a new JSON manifest that carries the plugin version without registering it as a version carrier — the way marketplace.json first drifted",
@@ -217,15 +210,14 @@
       "test_id": "G-02",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F11"
       ],
-      "rcs": [
-        "RC-1"
-      ],
+      "rc": "RC-1",
       "file": "scripts/test-release-tooling.js",
-      "assertion_tag": "[RC-1]",
-      "failure_marker": "FAIL G-02 [RC-1]",
+      "assertion_tag": "[F11][RC-1]",
+      "failure_marker": "FAIL G-02 [F11][RC-1]",
       "asserts": "no release script reads git's ref storage by hand",
       "mutation": {
         "description": "reintroduce a hand-rolled read of git's ref storage in lint.js",
@@ -240,12 +232,11 @@
       "test_id": "T-14",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F07"
       ],
-      "rcs": [
-        "RC-5"
-      ],
+      "rc": "RC-5",
       "file": "scripts/test-registry.js",
       "assertion_tag": "[F07][RC-5]",
       "failure_marker": "FAIL T-14 [F07][RC-5][G-06]",
@@ -262,14 +253,13 @@
       "test_id": "G-06",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F07"
       ],
-      "rcs": [
-        "RC-5"
-      ],
+      "rc": "RC-5",
       "file": "scripts/test-registry.js",
-      "assertion_tag": "[RC-5][G-06]",
+      "assertion_tag": "[F07][RC-5]",
       "failure_marker": "FAIL T-14 [F07][RC-5][G-06]",
       "asserts": "family parity applies to every vendor, not only OpenAI",
       "mutation": {
@@ -284,12 +274,11 @@
       "test_id": "T-15",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F07"
       ],
-      "rcs": [
-        "RC-5"
-      ],
+      "rc": "RC-5",
       "file": "scripts/test-registry.js",
       "assertion_tag": "[F07][RC-5]",
       "failure_marker": "FAIL T-15 [F07][RC-5]",
@@ -306,12 +295,11 @@
       "test_id": "T-16",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F09"
       ],
-      "rcs": [
-        "RC-6"
-      ],
+      "rc": "RC-6",
       "file": "scripts/test-loader.js",
       "assertion_tag": "[F09][RC-6]",
       "failure_marker": "FAIL T-16 [F09][RC-6]",
@@ -329,12 +317,11 @@
       "test_id": "T-17",
       "wave": "C",
       "status": "active",
+      "harness": "v151",
       "findings": [
         "F12"
       ],
-      "rcs": [
-        "RC-7"
-      ],
+      "rc": "RC-7",
       "file": "scripts/lint.js",
       "assertion_tag": "[F12][RC-7]",
       "failure_marker": "T-17 [F12][RC-7]",
@@ -350,163 +337,166 @@
     },
     {
       "test_id": "T-07",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
       "findings": [
         "F03"
       ],
       "rc": "RC-2",
-      "file": "scripts/test-contracts.js#precedenceExceptionIsOwnedAndReferenced",
-      "assertion_tag": "[T-07][F03][RC-2]",
+      "file": "scripts/test-contracts.js",
+      "assertion_tag": "[F03][RC-2]",
+      "failure_marker": "[T-07][F03][RC-2]",
       "red_on_base": true,
       "asserts": "SKILL.md's canonical-precedence bullet may not state an absolute 'only the top tier ... survives an explicit user instruction' without naming the hard-incompatibility exception, and that exception has an owner (R-023) in references/rules/index.json.",
       "mutation": {
-        "description": "Restore the absolutist wording the review found on :16, so the bullet contradicts :17 again.",
-        "kind": "text",
-        "anchor": {
-          "file": "plugins/prompt-master/skills/prompt-master/SKILL.md",
-          "find": "the top tier — security, approval, credentials, trust boundary — and a hard incompatibility (next rule) outrank an explicit user instruction; below them the instruction wins.",
-          "replace": "only the top tier — security, approval, credentials, trust boundary — survives an explicit user instruction to the contrary; below it the instruction wins."
-        }
+        "description": "Restore the absolutist wording the review found on SKILL.md:16, so the bullet contradicts the hard-incompatibility rule on the next line again.",
+        "cases": [
+          "T-07"
+        ]
       }
     },
     {
       "test_id": "T-08",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
       "findings": [
         "F04"
       ],
       "rc": "RC-2",
-      "file": "scripts/test-contracts.js#reviewerBoundaryIsConditionalAndOwned + scripts/validate-rules.js",
-      "assertion_tag": "[T-08][F04][RC-2]",
+      "file": "scripts/test-contracts.js",
+      "also_runs": [
+        "scripts/validate-rules.js"
+      ],
+      "assertion_tag": "[F04][RC-2]",
+      "failure_marker": "[T-08][F04][RC-2]",
       "red_on_base": true,
       "asserts": "The ban on a reviewer subagent is conditional wherever it is stated: Template M and PM-061 carry the consequence boundary (irreversible / externally visible / security-relevant), R-021 owns the sentence in references/agentic.md, and the copy in coding-agents.md declares itself with transclusion markers.",
       "mutation": {
         "description": "Three independent reversals, each of which must fail on its own: delete the boundary sentence appended to Template M; strip the policy carve-out from PM-061's Do-not-apply clause; strip the R-021 markers from the coding-agents.md copy so validate-rules sees an undeclared restatement.",
-        "kind": "text",
-        "anchor": {
-          "file": "plugins/prompt-master/skills/prompt-master/references/templates.md",
-          "find": "do not put a subagent on reviewing this same work. At a\nconsequence boundary — an irreversible, externally visible, or security-relevant\nchange — one independent correctness-only reviewer stays required.",
-          "replace": "do not put a subagent on reviewing this same work."
-        },
-        "additional_anchors": [
-          {
-            "file": "plugins/prompt-master/skills/prompt-master/references/patterns/orchestration.md",
-            "find": "without shared mutable state, or an independent check at that consequence boundary — an irreversible, externally visible, or security-relevant change — is required by policy rather than by habit.",
-            "replace": "without shared mutable state.",
-            "expects": "[T-08][F04][RC-2]"
-          },
-          {
-            "file": "plugins/prompt-master/skills/prompt-master/references/profiles/coding-agents.md",
-            "find": "<!-- rule:R-021 -->A routine reviewer pass is not added on top of a self-verifying runnable check; an independent correctness-only reviewer stays required at a consequence boundary — an irreversible, externally visible, or security-relevant change, or any R6 work.<!-- /rule -->",
-            "replace": "A routine reviewer pass is not added on top of a self-verifying runnable check; an independent correctness-only reviewer stays required at a consequence boundary — an irreversible, externally visible, or security-relevant change, or any R6 work.",
-            "expects": "R-021 ... restates the rule owned by references/agentic.md (scripts/validate-rules.js)"
-          }
+        "cases": [
+          "T-08a",
+          "T-08b",
+          "T-08c"
         ]
       }
     },
     {
       "test_id": "T-09",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
       "findings": [
         "F04"
       ],
       "rc": "RC-2",
-      "file": "tests/golden/scenarios.json + tests/golden/offline-fixtures.json (reviewer-required-at-boundary, self-verifying-no-routine-reviewer)",
-      "assertion_tag": "[T-09][F04][RC-2]",
+      "file": "scripts/test-golden-regex.js",
+      "assertion_tag": "[F04][RC-2]",
+      "tag_in": "tests/golden/offline-fixtures.json",
+      "failure_marker": "[F04][RC-2] reviewer present but the boundary that requires it is dropped",
       "red_on_base": false,
-      "red_on_base_note": "Offline fixtures are hand-written outputs and pass by construction on any tree; the red half of F04 is T-08. The fixtures prove the assertions bite (each expectedPass:false fixture fails on exactly one named assertion) and arm the live run-golden scenario, which was not run for this release.",
+      "red_on_base_note": "Offline fixtures are hand-written outputs and pass by construction on any tree; the red half of F04 is T-08. The fixtures prove the assertions bite (each expectedPass:false fixture fails on exactly one named assertion) and arm the live run-golden scenario, which was not run for this release. The six fixtures of the two scenarios carry review_tag [F04][RC-2], which scripts/test-golden-regex.js prints with the failure, so a red fixture names the finding.",
       "asserts": "A Claude Code, security-relevant Template M scenario must match an independent reviewer at the boundary; the routine self_verifying scenario must not.",
       "mutation": {
-        "description": "Flip the expectedPass flag of the fixture 'reviewer present but the boundary that requires it is dropped' (and of 'routine refactor gets a reviewer subagent over its own work') to true; scripts/test-golden-regex.js must fail.",
-        "kind": "json",
-        "anchor": {
-          "file": "tests/golden/offline-fixtures.json",
-          "find": "the fixture for reviewer-required-at-boundary with expectedPass:false",
-          "replace": "the same fixture with expectedPass:true"
-        }
+        "description": "Flip the expectedPass flag of the fixture 'reviewer present but the boundary that requires it is dropped' to true; scripts/test-golden-regex.js must fail and must print the fixture's review tag.",
+        "cases": [
+          "T-09"
+        ]
       }
     },
     {
       "test_id": "T-10",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
       "findings": [
         "F05"
       ],
       "rc": "RC-2",
-      "file": "scripts/test-contracts.js#reReviewConvergenceHasOneOwner",
-      "assertion_tag": "[T-10][F05][RC-2]",
+      "file": "scripts/test-contracts.js",
+      "assertion_tag": "[F05][RC-2]",
+      "failure_marker": "[T-10][F05][RC-2]",
       "red_on_base": true,
       "asserts": "Every Convergence sentence in references/templates.md and references/agentic.md speaks of what remains unresolved rather than 'new findings only', and R-022 owns the rule in references/patterns/evaluation-review.md.",
       "mutation": {
         "description": "Restore the review template's 'report new Important findings only', the wording that disagreed with agentic.md and PM-055.",
-        "kind": "text",
-        "anchor": {
-          "file": "plugins/prompt-master/skills/prompt-master/references/templates.md",
-          "find": "Convergence: on re-review, report what is still unresolved plus any new\nImportant regression; no new nits.",
-          "replace": "Convergence: on re-review, report new Important findings only — no new nits."
-        }
+        "cases": [
+          "T-10"
+        ]
       }
     },
     {
       "test_id": "T-11",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
       "findings": [
         "F06"
       ],
       "rc": "RC-4",
-      "file": "scripts/test-contracts.js#contextFilesCarryPerHostMechanics",
-      "assertion_tag": "[T-11][F06][RC-4]",
+      "file": "scripts/test-contracts.js",
+      "assertion_tag": "[F06][RC-4]",
+      "failure_marker": "[T-11][F06][RC-4]",
       "red_on_base": true,
       "asserts": "references/modes/context-files.md carries '### Claude Code', '### Codex' and '### Cursor'; Claude-only tokens (CLAUDE.local.md, @path, .claude/rules, ~200 lines) appear only inside the Claude Code section; the Codex section carries AGENTS.override.md, project_doc_max_bytes / 32 KiB, and the root-to-cwd traversal.",
       "mutation": {
-        "description": "Rename the '### Codex' heading so the host loses its section while the description still promises the host.",
-        "kind": "text",
-        "anchor": {
-          "file": "plugins/prompt-master/skills/prompt-master/references/modes/context-files.md",
-          "find": "### Codex\n",
-          "replace": "### OpenAI Codex CLI\n"
-        }
+        "description": "Rename the '### Codex' heading so the host loses its section while the skill description still promises the host.",
+        "cases": [
+          "T-11"
+        ]
       }
     },
     {
       "test_id": "T-12",
-      "findings": [
-        "F08"
-      ],
-      "rc": "RC-3",
-      "file": "scripts/test-decision-table.js (invariants from tests/contract/decision-invariants.js)",
-      "assertion_tag": "FAIL T-12 [F08][RC-3]",
-      "red_on_base": true,
-      "red_on_base_detail": "INV-R56-NO-VARIANTS violated on 11,264 inputs across 128 rows; INV-VARIANTS-REQUESTED on 5,120 inputs across 32 rows.",
-      "asserts": "Six invariants, each quoting a core sentence, hold on all 114,688 inputs of the declared domain product — an exhaustive sweep replacing the 3,000-input random sample.",
-      "mutation": {
-        "description": "Revert one suppressed row so an R5 input emits a variant again, and address the mutated table through PM_DECISION_TABLE so the shipped file is never edited.",
-        "kind": "json",
-        "anchor": {
-          "file": "tests/contract/decision-table.json",
-          "find": "rows[id=row-0423].output: variants_emitted 0 with tokens containing \"Variants suppressed:\"",
-          "replace": "variants_emitted 1 with the \"Variants suppressed:\" token removed"
-        }
-      }
-    },
-    {
-      "test_id": "T-13",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
       "findings": [
         "F08"
       ],
       "rc": "RC-3",
       "file": "scripts/test-decision-table.js",
-      "assertion_tag": "T-13 [F08][RC-3]",
+      "assertion_tag": "[F08][RC-3]",
+      "failure_marker": "FAIL T-12 [F08][RC-3]",
+      "red_on_base": true,
+      "red_on_base_detail": "INV-R56-NO-VARIANTS violated on 11,264 inputs across 128 rows; INV-VARIANTS-REQUESTED on 5,120 inputs across 32 rows.",
+      "asserts": "Six invariants, each quoting a core sentence, hold on all 114,688 inputs of the declared domain product — an exhaustive sweep replacing the 3,000-input random sample.",
+      "mutation": {
+        "description": "Revert one suppressed row (row-0423) so an R5 input emits a variant again, and address the mutated table through PM_DECISION_TABLE so the shipped file is never edited.",
+        "cases": [
+          "T-12"
+        ]
+      }
+    },
+    {
+      "test_id": "T-13",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
+      "findings": [
+        "F08"
+      ],
+      "rc": "RC-3",
+      "file": "scripts/test-decision-table.js",
+      "assertion_tag": "[F08][RC-3]",
+      "failure_marker": "T-13 [F08][RC-3]",
       "red_on_base": true,
       "red_on_base_detail": "124 of 124 scenario_rows entries lacked expected_output.",
       "asserts": "Every scenario_rows entry carries an expected_output that deep-equals the output of the row it names, so the mapping is checked against a value and not against a row id that merely exists.",
       "mutation": {
         "description": "Two independent reversals: turn one entry back into a bare row-id string (no expected output at all), and change one field inside an expected_output so it disagrees with its row.",
-        "kind": "json",
-        "anchor": {
-          "file": "tests/contract/decision-table.json",
-          "find": "scenario_rows[<first entry with expected_output>] = { row, expected_output }",
-          "replace": "scenario_rows[<same entry>] = \"<row id>\" (bare string); and separately expected_output.variants_emitted 0 -> 3"
-        }
+        "cases": [
+          "T-13a",
+          "T-13b"
+        ]
       }
     },
     {
       "test_id": "G-03",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
       "findings": [
         "F03",
         "F04",
@@ -514,82 +504,78 @@
       ],
       "rc": "RC-2",
       "file": "scripts/validate-rules.js",
-      "assertion_tag": "ERROR: G-03 unregistered near-copy",
+      "assertion_tag": "[F03][RC-2]",
+      "failure_marker": "ERROR: G-03 [F03][RC-2]",
       "red_on_base": false,
       "red_on_base_note": "A class regress-test, not an acceptance test: it is green on the fixed tree and exists so the next unowned restatement cannot arrive unnoticed. Its first run on this tree found seven shared phrases — two boilerplate, five real decision restatements now listed as open findings.",
       "asserts": "Any sentence carrying a modal (never / always / must / do not / only) that shares twelve consecutive words with a sentence in another runtime markdown file is either a registered rule's text, a declared transclusion, or listed in references/rules/index.json's known_shared_phrases with a kind and a reason. An exemption that matches nothing is an error.",
       "mutation": {
         "description": "Three independent reversals: paste a registered rule into a second file with no markers; restate an unregistered decision sentence in a second file; rewrite one known_shared_phrases entry so the exemption goes stale.",
-        "kind": "text",
-        "anchor": {
-          "file": "plugins/prompt-master/skills/prompt-master/references/templates.md",
-          "find": "## Stop Conditions\n",
-          "replace": "## Stop Conditions\n\nUnder `no_visible_reasoning`, never ask the target to echo, transcribe, reproduce, or show its reasoning; for visible progress on long runs use a send-to-user tool.\n"
-        },
-        "additional_anchors": [
-          {
-            "file": "plugins/prompt-master/skills/prompt-master/references/templates.md",
-            "find": "## Stop Conditions\n",
-            "replace": "## Stop Conditions\n\nHard incompatibility wins; a soft preference does not.\n",
-            "expects": "R-023 ... restates the rule owned by SKILL.md"
-          },
-          {
-            "file": "plugins/prompt-master/skills/prompt-master/references/rules/index.json",
-            "find": "known_shared_phrases[0].text",
-            "replace": "a phrase that occurs in no runtime markdown file",
-            "expects": "matches no shared phrase any more"
-          }
+        "cases": [
+          "G-03a",
+          "G-03b",
+          "G-03c"
         ]
       }
     },
     {
       "test_id": "G-04",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
       "findings": [
         "F08"
       ],
       "rc": "RC-3",
       "file": "scripts/test-decision-table.js",
-      "assertion_tag": "G-04 [F08][RC-3]",
+      "assertion_tag": "[F08][RC-3]",
+      "failure_marker": "G-04 [F08][RC-3]",
       "red_on_base": false,
       "red_on_base_note": "Green when written (6 invariants, 13 core citations all resolved) — it guards the invariants against outliving the rules they encode. The question_budget half of it was red in effect: nothing compared the quote with the file it cited.",
       "asserts": "Every invariant's source.sentence and every also_derived_from sentence occurs verbatim in the core file it names; a scenario_rows entry that is neither a row-id string nor { row, expected_output } is rejected; and question_budget.quote is a verbatim substring of the file question_budget.source names and states the default_ceiling it claims to evidence.",
       "mutation": {
         "description": "Two independent reversals: reword a cited core sentence in SKILL.md without touching the invariant; and change question_budget.quote so it describes a ceiling the core file never wrote.",
-        "kind": "text",
-        "anchor": {
-          "file": "plugins/prompt-master/skills/prompt-master/SKILL.md",
-          "find": "That is the only suppression token.",
-          "replace": "That is the sole suppression token."
-        },
-        "additional_anchors": [
-          {
-            "file": "tests/contract/decision-table.json",
-            "find": "question_budget.quote containing \"at most 3 clarifying questions\"",
-            "replace": "the same quote with \"at most 5 clarifying questions\"",
-            "expects": "question_budget.quote ... not a verbatim substring"
-          }
+        "cases": [
+          "G-04a",
+          "G-04b"
         ]
       }
     },
     {
       "test_id": "G-05",
+      "wave": "D",
+      "status": "active",
+      "harness": "v152",
       "findings": [
         "F06"
       ],
       "rc": "RC-4",
-      "file": "scripts/test-contracts.js#contextFilesCarryPerHostMechanics",
-      "assertion_tag": "[G-05][F06][RC-4]",
+      "file": "scripts/test-contracts.js",
+      "assertion_tag": "[F06][RC-4]",
+      "failure_marker": "[G-05][F06][RC-4]",
       "red_on_base": true,
       "asserts": "Every context file named in SKILL.md's frontmatter description (CLAUDE.md, AGENTS.md, CURSOR.md) has a section in references/modes/context-files.md whose body names that file.",
       "mutation": {
         "description": "Remove the literal AGENTS.md from the Codex section body while leaving the heading in place, so the description still promises a host the file no longer describes.",
-        "kind": "text",
-        "anchor": {
-          "file": "plugins/prompt-master/skills/prompt-master/references/modes/context-files.md",
-          "find": "`AGENTS.md`, then any fallback names in `project_doc_fallback_filenames`",
-          "replace": "the project document, then any fallback names in `project_doc_fallback_filenames`"
-        }
+        "cases": [
+          "G-05"
+        ]
       }
     }
-  ]
+  ],
+  "schema": {
+    "test_id": "unique id of the acceptance test or guard row (T-nn / G-nn).",
+    "wave": "\"C\" (v1.51.0) or \"D\" (v1.52.0) — the release that wrote the test.",
+    "status": "\"active\", or \"pending\" while the test genuinely is not written yet.",
+    "harness": "\"v151\" or \"v152\" — which harness proves this row's mutation. Every live row declares one; the two harnesses partition the matrix and each cross-checks it.",
+    "findings": "non-empty array of review findings (Fnn) this row holds down.",
+    "rc": "the single root cause (RC-n) the findings belong to; must equal findings[*] -> root cause in \"findings\" above.",
+    "file": "ONE repository-relative path: the test file that prints the tag. Never a list, never a path#function.",
+    "also_runs": "optional array of further test files this row's harness cases run (a row whose defect shows up in two checkers).",
+    "assertion_tag": "exactly \"[Fnn][RC-n]\" — the finding+root-cause pair the test prints on failure. A test printing \"[T-07][F03][RC-2]\" carries \"[F03][RC-2]\" as a substring, which is the tag.",
+    "tag_in": "optional: the data file that carries the tag literal, when the test file prints a tag it reads from data (golden fixtures). Accepted only if that file contains the tag AND \"file\" names that data file.",
+    "failure_marker": "optional: the literal line fragment the failing test prints; must contain assertion_tag.",
+    "asserts": "what the test claims, in prose.",
+    "mutation": "harness \"v151\": { description, anchor {file,find,replace} | anchors [...] | kind create-file|delete-file|remove-claim|env } — applied by scripts/w1-harness/v151-prove-review-tests-bite.js to a throwaway copy. harness \"v152\": { description, cases: [ids of MUTATIONS[] in scripts/w1-harness/v152-prove-decision-tests-bite.js] } — every v152 case is referenced by exactly one row, and every row names at least one case that runs \"file\"."
+  }
 }

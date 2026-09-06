@@ -621,7 +621,7 @@ const tests = [
 
   {
     id: 'G-01',
-    tags: '[RC-1]',
+    tags: '[F10][RC-1]',
     title: 'every JSON file carrying the plugin version is owned by VERSION_FILES',
     fn() {
       const statePath = path.join(repoRoot, 'scripts/lib/release-state.js');
@@ -679,7 +679,7 @@ const tests = [
 
   {
     id: 'G-02',
-    tags: '[RC-1]',
+    tags: '[F11][RC-1]',
     title: 'no release script parses git\'s ref files by hand',
     fn() {
       // Patterns are assembled from fragments so this file never contains the

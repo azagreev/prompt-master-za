@@ -29,6 +29,13 @@
 // each test carries its own controls, the unmutated control below still runs the
 // whole file, and a run that did not honour --only is a harness failure here.
 //
+// One matrix, two harnesses. Every row of
+// tests/traceability/review-2026-09-06.json declares the harness that proves its
+// mutation; this one runs the rows that say "v151" and the wave-D rows that say
+// "v152" are proven by scripts/w1-harness/v152-prove-decision-tests-bite.js.
+// That delegation is stated and counted below, never silent: a row belonging to
+// neither harness, or a delegated row that names no case over there, fails here.
+//
 //   node scripts/w1-harness/v151-prove-review-tests-bite.js [--jobs N]
 
 const fs = require('fs');
@@ -225,15 +232,39 @@ function runTest(cwd, testFile, args = []) {
 
 const matrix = JSON.parse(fs.readFileSync(path.join(ROOT, MATRIX), 'utf8'));
 const live = matrix.entries.filter((entry) => entry.status !== 'pending');
-if (live.length === 0) {
-  console.error(`${MATRIX} lists no live test: there is nothing to prove`);
+
+// The rows this harness owns, and the rows it hands to v152. Skipping a row
+// because it belongs to the other harness is only honest if the handover is
+// counted and the other harness really carries it, so both are checked here.
+const V152 = 'scripts/w1-harness/v152-prove-decision-tests-bite.js';
+const mine = live.filter((entry) => entry.harness === 'v151');
+const delegated = live.filter((entry) => entry.harness === 'v152');
+const orphans = live.filter((entry) => entry.harness !== 'v151' && entry.harness !== 'v152');
+const delegationProblems = [];
+if (orphans.length) {
+  delegationProblems.push(`${orphans.map((entry) => entry.test_id).join(', ')} declare no known harness: nothing proves them`);
+}
+if (mine.length + delegated.length !== live.length) {
+  delegationProblems.push(`${live.length} live row(s) but ${mine.length} mine + ${delegated.length} delegated`);
+}
+if (delegated.length && !fs.existsSync(path.join(ROOT, V152))) {
+  delegationProblems.push(`${delegated.length} row(s) are delegated to ${V152}, which does not exist`);
+}
+for (const entry of delegated) {
+  const named = (entry.mutation && entry.mutation.cases) || [];
+  if (!named.length) delegationProblems.push(`${entry.test_id} is delegated to v152 but names no case there`);
+}
+const delegatedCases = delegated.reduce((total, entry) => total + ((entry.mutation && entry.mutation.cases) || []).length, 0);
+
+if (mine.length === 0) {
+  console.error(`${MATRIX} lists no live v151 test: there is nothing to prove`);
   process.exit(1);
 }
 
-const testFiles = [...new Set(live.map((entry) => entry.file))].sort();
+const testFiles = [...new Set(mine.map((entry) => entry.file))].sort();
 
 const cases = [];
-for (const entry of live) {
+for (const entry of mine) {
   cases.push({
     label: `${entry.test_id} ${entry.assertion_tag}`,
     kind: 'mutation',
@@ -322,8 +353,10 @@ async function main() {
     if (argv[i] === '--jobs') jobs = Math.max(1, Number(argv[++i]) || DEFAULT_JOBS);
     else if (argv[i].startsWith('--jobs=')) jobs = Math.max(1, Number(argv[i].slice(7)) || DEFAULT_JOBS);
   }
-  const narrowed = live.filter((entry) => ONLY_CAPABLE.has(entry.file)).length;
-  console.log(`v151 mutation harness: ${live.length} mutation(s) + ${testFiles.length} control(s), jobs=${jobs}`);
+  const narrowed = mine.filter((entry) => ONLY_CAPABLE.has(entry.file)).length;
+  console.log(`v151 mutation harness: ${mine.length} mutation(s) + ${testFiles.length} control(s), jobs=${jobs}`);
+  console.log(`delegated to v152: ${delegated.length} entries (${delegatedCases} case(s) in ${V152})`);
+  for (const problem of delegationProblems) console.log(`DELEGATION  ${problem}`);
   console.log(`${narrowed} mutation(s) run one test via --only; every control runs its file whole`);
   console.log(`matrix: ${MATRIX}`);
   console.log(`temporary root: ${TMP_ROOT}\n`);
@@ -345,8 +378,13 @@ async function main() {
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   const bit = results.filter((result) => result.ok).length;
   console.log('');
+  if (delegationProblems.length) {
+    console.error(`FAILED: ${delegationProblems.length} delegation problem(s); ${bit}/${cases.length} case(s) held (${seconds}s)`);
+    for (const problem of delegationProblems) console.error(`    ${problem}`);
+    return 1;
+  }
   if (bit === cases.length) {
-    console.log(`OK: ${bit}/${cases.length} review-test mutations bite (${seconds}s)`);
+    console.log(`OK: ${bit}/${cases.length} review-test mutations bite, ${delegated.length} entries proven by v152 (${seconds}s)`);
     return 0;
   }
   console.error(`FAILED: ${cases.length - bit}/${cases.length} case(s) did not hold (${seconds}s)`);
