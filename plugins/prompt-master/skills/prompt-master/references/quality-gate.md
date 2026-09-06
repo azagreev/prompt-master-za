@@ -46,6 +46,8 @@ the route is agentic.
 - Taste-based or new-domain ask → the drainability check in the SKILL.md Intent
   Extraction section (PM-056).
 - Delegation split per file → one package/one job packets.
+- Chat request mixed with multi-agent mechanics, or no execution mode where the
+  runtime needs one → resolve the mode, move mechanism fields out of the body.
 - "Multi-agent" without at least two independently executable work packages → do
   not simulate personas, offer a sequential specialist chain, or force fan-out;
   ask for or derive bounded independent workstreams, or recommend a deeper
