@@ -49,6 +49,7 @@ const sources = {
   patternsTest: read('scripts/test-patterns.js'),
   patternRoutingTest: read('scripts/test-pattern-routing.js'),
   patternPackageTest: read('scripts/test-pattern-package.js'),
+  packageSmokeTest: read('scripts/test-package-smoke.js'),
 };
 
 function recordsFor(vendor) {
@@ -518,9 +519,12 @@ const cases = [
     const betaRecords = factRecords.filter((record) => record.id === 'openai.responses-multi-agent-v1.api');
     assert(betaRecords.length === 1 && betaRecords[0].channel === 'beta', 'Responses Multi-agent must be one beta capability record');
     assert(!factsIndex.routing.some((route) => route.default_record_id === betaRecords[0].id), 'Responses Multi-agent beta must never be a default');
-    const multiRoute = routes.get('responses-multi-agent');
-    assert(multiRoute?.default_record_id === 'openai.gpt-6-astra.api', 'Responses Multi-agent must separately select the GPT-6 Astra production model');
-    assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([betaRecords[0].id]), 'Responses Multi-agent route must attach its beta capability record');
+    for (const alias of ['openai-multi-agent', 'responses-multi-agent']) {
+      const multiRoute = routes.get(alias);
+      assert(multiRoute?.default_record_id === 'openai.gpt-5-6-sol.api', `${alias} must select a documented GPT-5.6 production model`);
+      assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only documented GPT-5.6 API models`);
+      assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([betaRecords[0].id]), `${alias} must attach its beta capability record`);
+    }
 
     const chatgpt = markdownSection(profileBundles['hosted-text.md'], 'ChatGPT Chat and Work');
     const api = markdownSection(profileBundles['hosted-text.md'], 'OpenAI API');
@@ -663,7 +667,9 @@ const cases = [
     requireMatch(sources.patternsValidator, /expected exactly one Markdown section/, 'pattern validator must enforce index-to-anchor traceability');
     requireMatch(sources.patternsTest, /duplicate-id[\s\S]{0,160}duplicate-legacy-id|duplicateId[\s\S]{0,160}duplicateLegacyId/, 'pattern tests must mutate duplicate canonical and legacy IDs');
     requireMatch(sources.patternRoutingTest, /everyLegacyIdResolvesAndLoads/, 'pattern routing test must resolve and load every legacy ID');
-    requireMatch(sources.patternPackageTest, /stagedBytesMatchSources/, 'pattern package test must compare staged and source bytes');
+    requireMatch(sources.ci, /node scripts\/test-package-smoke\.js/, 'CI must build and verify the real ZIP');
+    requireMatch(sources.packageSmokeTest, /parseZipEntries\(bytes\)/, 'package smoke must inspect actual ZIP entries');
+    requireMatch(sources.packageSmokeTest, /entries\.get\(relative\)\.equals\(fs\.readFileSync/, 'package smoke must compare ZIP entry bytes with source files');
     requireMatch(sources.registryValidator, /explicitAnchors[\s\S]{0,240}<a\\s\+\(\?:id\|name\)/, 'Markdown link validation must recognize explicit id/name anchors');
     requireMatch(sources.registryValidator, /runtimeManifest\?\.files \|\| \[\]\)\.filter\(\(item\) => item\.endsWith\('\.md'\)\)/, 'Markdown link inventory must be derived from the runtime manifest, not enumerated');
     requireMatch(sources.registryValidator, /defaultPolicyFile = path\.join\(defaultSkillDir, 'references\/policy\.json'\)/, 'staleness thresholds must live in references/policy.json');

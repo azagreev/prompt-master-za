@@ -1154,3 +1154,16 @@ repository's own core, and each invariant cites the core sentence it encodes
 (`tests/contract/decision-invariants.js`; `scripts/test-decision-table.js`
 fails when a cited sentence no longer occurs verbatim). The decision table's
 `question_budget.quote` is now checked the same way against `SKILL.md`.
+
+### 2026-09-24 — scheduled registry freshness review
+
+The 15 records that had exceeded their 14- or 60-day windows were checked
+against the official URLs recorded on each fact. Changed claims and replacement
+URLs are attached to the individual records. Two additional Sora records reached
+their announced shutdown date during this review.
+
+- Anthropic: [Advisor Tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool), [Managed Agents overview](https://platform.claude.com/docs/en/managed-agents/overview), [multiagent orchestration](https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration), and [Claude Code memory](https://code.claude.com/docs/en/memory) were re-read for the beta headers, platform reach, and current memory commands.
+- DeepSeek: the later [model catalog](https://api-docs.deepseek.com/quick_start/pricing/) and [change log](https://api-docs.deepseek.com/updates/) show V4 Pro as a production model and `deepseek-flash` as V4.1 Flash; `deepseek-v4-flash` remains a compatibility alias. [Thinking Mode](https://api-docs.deepseek.com/guides/thinking_mode) now documents `top_p` in thinking mode, so the ignored-parameter claim has explicit thinking and non-thinking branches.
+- Google: [Gemini 3.1 Pro](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview), [thinking](https://ai.google.dev/gemini-api/docs/thinking), [Veo on Gemini API](https://ai.google.dev/gemini-api/docs/veo), and [Veo on Google Cloud](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate) were checked separately by surface; the Cloud Veo Lite `-001` record now names `us-central1`.
+- Moonshot, Stability, and xAI: current [Agent Swarm](https://www.kimi.com/en/help/agent/agent-swarm), [Deep Research](https://www.kimi.com/help/deep-research/deep-research-overview), [SD3 API deprecation](https://platform.stability.ai/docs/release-notes#api-deprecation-notice), and [Grok multi-agent](https://docs.x.ai/developers/model-capabilities/text/multi-agent) pages replaced or supplemented stale source pointers. Swarm tool-call counts are distinguished from sequential steps and from the newer K3 limits.
+- OpenAI: the [Responses API Multi-agent beta guide](https://developers.openai.com/api/docs/guides/responses-multi-agent) explicitly documents all GPT-5.6 models. The separate [Agents API multi-agent guide](https://developers.openai.com/api/docs/guides/agents-api/multi-agent) demonstrates GPT-6 Astra. Neither establishes whether GPT-6 is accepted by the specific Responses beta flag. The `responses-multi-agent` route therefore selects the documented GPT-5.6 Sol while keeping that GPT-6 question open. The [API deprecations table](https://developers.openai.com/api/docs/deprecations) dates removal of `sora-2` and `sora-2-pro` to 2026-09-24; their records are retired on that date.

@@ -199,11 +199,16 @@
       "recommended_for": ["agentic", "research"],
       "prompting_constraints": ["surface_specific"],
       "claims": [
-        { "key": "agent_swarm_limits", "value": { "kimi-k2.5": { "subagents": 100, "steps": 1500 } } },
+        { "key": "agent_swarm_limits", "value": { "current_model": "kimi-k3", "subagents_up_to": 300, "tool_calls_more_than": 4000, "historical_kimi_k2.5": { "subagents_up_to": 100, "tool_calls_more_than": 1500 } } },
         { "key": "subscription_gated", "value": true }
       ],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://www.kimi.ai/blog/agent-swarm", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.agent_swarm_limits", "claims.subscription_gated"] }]
+      "last_verified": "2026-09-24",
+      "source": [
+        { "url": "https://www.kimi.ai/blog/agent-swarm", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.agent_swarm_limits", "claims.subscription_gated"] },
+        { "url": "https://www.kimi.com/en/help/agent/agent-swarm", "kind": "official_docs", "supports": ["model_id", "recommended_for", "claims.agent_swarm_limits"] },
+        { "url": "https://www.kimi.com/en/help/new-user-guide/overview", "kind": "official_docs", "supports": ["claims.agent_swarm_limits"] },
+        { "url": "https://www.kimi.com/en/help/membership/membership-overview", "kind": "official_docs", "supports": ["availability", "claims.subscription_gated"] }
+      ]
     },
     {
       "id": "moonshot-ai.kimi-researcher.app",
@@ -211,12 +216,16 @@
       "model_id": "kimi-researcher",
       "surface": "app",
       "channel": "production",
-      "availability": { "status": "limited", "scope": ["app"], "regions": ["global"], "sunset_on": null },
+      "availability": { "status": "account_gated", "scope": ["app"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["research", "deep_research"],
       "prompting_constraints": ["surface_specific"],
       "claims": [],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://moonshotai.github.io/Kimi-Researcher/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] }]
+      "last_verified": "2026-09-24",
+      "source": [
+        { "url": "https://moonshotai.github.io/Kimi-Researcher/", "kind": "official_docs", "supports": ["model_id", "recommended_for"] },
+        { "url": "https://www.kimi.com/help/deep-research/deep-research-overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
+        { "url": "https://www.kimi.com/en/help/membership/membership-overview", "kind": "official_docs", "supports": ["availability"] }
+      ]
     }
   ]
 }

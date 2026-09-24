@@ -21,6 +21,23 @@ function assert(condition, message) {
 }
 
 const cases = [
+  function scheduleRunsOnlyTheFreshnessJob() {
+    const jobs = [...sources.ci.matchAll(/^  ([a-z][a-z0-9-]*):\r?\n([\s\S]*?)(?=^  [a-z][a-z0-9-]*:|$(?![\s\S]))/gm)]
+      .filter((match) => /^    runs-on:|^    strategy:/m.test(match[2]));
+    assert(jobs.length === 4, 'CI must retain all four verification jobs');
+    for (const [, name, body] of jobs) {
+      const condition = body.match(/^    if:\s*(.+)$/m)?.[1].trim();
+      if (name === 'registry-freshness') assert(!condition, 'registry freshness must remain available on every event');
+      else assert(condition === "github.event_name != 'schedule'", `${name} must skip the scheduled run`);
+    }
+    assert(/group:.*github\.event_name/.test(sources.ci), 'a scheduled run must not cancel push or PR verification');
+  },
+
+  function ciBuildsAndVerifiesARealPackage() {
+    assert(/run:\s*node scripts\/test-package-smoke\.js/.test(sources.ci), 'CI must execute the ZIP smoke test');
+    assert(!/run:.*package-skill\.ps1.*-DryRun/.test(sources.ci), 'a dry run cannot replace ZIP verification');
+  },
+
   function sameStrictGateOnUbuntuAndWindows() {
     assert(/os:\s*\[ubuntu-24\.04, windows-2025\]/.test(sources.ci), 'strict CI matrix must contain Ubuntu and Windows');
     const runs = sources.ci.match(/run:\s*node scripts\/test-safe\.js --strict/g) || [];

@@ -3,9 +3,7 @@
 
 'use strict';
 
-const crypto = require('crypto');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { FAMILIES, validatePatterns } = require('./validate-patterns');
 const { validateRuntimeInventory } = require('./validate-runtime-inventory');
@@ -23,10 +21,6 @@ function requireMatch(text, expression, message) {
   assert(expression.test(text), message);
 }
 
-function sha256(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-}
-
 const checks = [
   function exactPatternInventory() {
     const validation = validatePatterns({ skillDir });
@@ -41,20 +35,6 @@ const checks = [
     assert(controlledShards.every((file) => expected.includes(file)), 'semantic fixture must inventory all controlled shards');
     const actual = manifest.files.filter((file) => file === 'references/patterns.md' || file.startsWith('references/patterns/')).sort();
     assert(JSON.stringify(actual) === JSON.stringify(expected), `manifest pattern inventory mismatch: ${actual.join(', ')}`);
-  },
-
-  function stagedBytesMatchSources() {
-    const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
-    const patternFiles = manifest.files.filter((file) => file === 'references/patterns.md' || file.startsWith('references/patterns/'));
-    const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'prompt-master-pattern-package-'));
-    for (const relative of patternFiles) {
-      const source = path.join(skillDir, relative);
-      const destination = path.join(staging, relative);
-      fs.mkdirSync(path.dirname(destination), { recursive: true });
-      fs.copyFileSync(source, destination);
-      assert(fs.readFileSync(source).equals(fs.readFileSync(destination)), `${relative}: staged bytes differ`);
-      assert(sha256(source) === sha256(destination), `${relative}: staged SHA-256 differs`);
-    }
   },
 
   function recordedBudgetsMatchValidatorConstants() {

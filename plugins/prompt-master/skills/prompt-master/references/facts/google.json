@@ -121,7 +121,7 @@
         { "key": "modalities", "value": ["text", "image", "audio", "video", "pdf"] },
         { "key": "structured_output", "value": "supported" }
       ],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-09-24",
       "source": [
         { "url": "https://ai.google.dev/gemini-api/docs/thinking", "kind": "official_docs", "supports": ["prompting_constraints"] },{ "url": "https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.structured_output"] }]
     },
@@ -243,8 +243,11 @@
         { "key": "audio_support", "value": "synchronized audio" },
         { "key": "video_operations", "value": ["extend"] }
       ],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://ai.google.dev/gemini-api/docs/veo", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.clip_durations", "claims.resolutions", "claims.aspect_ratios", "claims.reference_subject_limit", "claims.audio_support", "claims.video_operations"] }]
+      "last_verified": "2026-09-24",
+      "source": [
+        { "url": "https://ai.google.dev/gemini-api/docs/veo", "kind": "official_docs", "supports": ["model_id", "channel", "claims.clip_durations", "claims.resolutions", "claims.aspect_ratios", "claims.reference_subject_limit", "claims.audio_support", "claims.video_operations"] },
+        { "url": "https://ai.google.dev/gemini-api/docs/pricing", "kind": "official_docs", "supports": ["availability"] }
+      ]
     },
     {
       "id": "google.veo-3-1-fast-generate-preview.video-api",
@@ -256,8 +259,11 @@
       "recommended_for": ["video_generation", "fast"],
       "prompting_constraints": ["preview_reverify"],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p", "4K"] }],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://ai.google.dev/gemini-api/docs/veo", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.clip_durations", "claims.resolutions"] }]
+      "last_verified": "2026-09-24",
+      "source": [
+        { "url": "https://ai.google.dev/gemini-api/docs/veo", "kind": "official_docs", "supports": ["model_id", "channel", "claims.clip_durations", "claims.resolutions"] },
+        { "url": "https://ai.google.dev/gemini-api/docs/pricing", "kind": "official_docs", "supports": ["availability"] }
+      ]
     },
     {
       "id": "google.veo-3-1-lite-generate-preview.video-api",
@@ -269,8 +275,11 @@
       "recommended_for": ["video_generation", "economy"],
       "prompting_constraints": ["preview_reverify"],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p"] }],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://ai.google.dev/gemini-api/docs/veo", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.clip_durations", "claims.resolutions"] }]
+      "last_verified": "2026-09-24",
+      "source": [
+        { "url": "https://ai.google.dev/gemini-api/docs/veo", "kind": "official_docs", "supports": ["model_id", "channel", "claims.clip_durations", "claims.resolutions"] },
+        { "url": "https://ai.google.dev/gemini-api/docs/pricing", "kind": "official_docs", "supports": ["availability"] }
+      ]
     },
     {
       "id": "google.veo-3-1-generate-001.video-api",
@@ -304,11 +313,11 @@
       "model_id": "veo-3.1-lite-generate-001",
       "surface": "video-api",
       "channel": "preview",
-      "availability": { "status": "limited", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
+      "availability": { "status": "limited", "scope": ["video-api"], "regions": ["us-central1"], "sunset_on": null },
       "recommended_for": ["video_generation", "economy"],
       "prompting_constraints": ["preview_reverify"],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p"] }, { "key": "platforms_supported", "value": ["Vertex AI (Gemini Enterprise Agent Platform)"] }, { "key": "model_variants", "value": "Vertex AI launch stage Preview (released 2026-04-02), no retirement line; the Gemini API documents only the -preview ids" }],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-09-24",
       "source": [{ "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.clip_durations", "claims.resolutions", "claims.platforms_supported", "claims.model_variants"] }]
     },
     {

@@ -70,7 +70,7 @@
         "redeployed_on", "access_terms_until", "subscription_limit_share_percent",
         "eligibility", "excluded_access", "minimum_client_version",
         "thinking_mode", "effort_levels", "refusal_stop_reasons",
-        "refusal_domains", "beta_header", "tool_type", "tool_name",
+        "refusal_domains", "beta_header", "supported_model_family", "tool_type", "tool_name",
         "min_advisor_model", "min_max_tokens", "knobs", "platforms_supported",
         "platforms_unsupported", "agent_tools", "temperature_range",
         "default_temperature", "default_top_p", "default_max_tokens",

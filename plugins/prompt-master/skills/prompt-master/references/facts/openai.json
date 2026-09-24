@@ -262,13 +262,14 @@
       "prompting_constraints": ["surface_specific", "preview_reverify"],
       "claims": [
         { "key": "beta_header", "value": "responses_multi_agent=v1" },
+        { "key": "supported_model_family", "value": "documented for all GPT-5.6 models; check the model page before enabling" },
         { "key": "agent_tools", "value": { "collaboration": ["spawn_agent", "send_message", "followup_task", "wait_agent", "interrupt_agent", "list_agents"], "output_items": ["multi_agent_call", "multi_agent_call_output", "agent_message"] } },
         { "key": "knobs", "value": ["multi_agent.enabled", "multi_agent.max_concurrent_subagents"] },
         { "key": "endpoint", "value": "Responses API — client.beta.responses.create (HTTP) or client.beta.responses.connect (WebSocket)" },
         { "key": "platforms_supported", "value": ["Responses API beta"] }
       ],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://developers.openai.com/api/docs/guides/responses-multi-agent", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.beta_header", "claims.agent_tools", "claims.knobs", "claims.endpoint", "claims.platforms_supported"] }]
+      "last_verified": "2026-09-24",
+      "source": [{ "url": "https://developers.openai.com/api/docs/guides/responses-multi-agent", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.beta_header", "claims.supported_model_family", "claims.agent_tools", "claims.knobs", "claims.endpoint", "claims.platforms_supported"] }]
     },
     {
       "id": "openai.gpt-5-5.api",
@@ -403,14 +404,14 @@
       "vendor": "openai",
       "model_id": "sora-2",
       "surface": "video-api",
-      "channel": "deprecated",
-      "availability": { "status": "sunset_scheduled", "scope": ["video-api"], "regions": ["global"], "sunset_on": "2026-09-24" },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["video-api"], "regions": ["global"], "sunset_on": "2026-09-24" },
       "recommended_for": ["video_generation", "legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [
         { "key": "shutdown_on", "value": "2026-09-24" }
       ],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-09-24",
       "source": [{ "url": "https://developers.openai.com/api/docs/models", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -418,14 +419,14 @@
       "vendor": "openai",
       "model_id": "sora-2-pro",
       "surface": "video-api",
-      "channel": "deprecated",
-      "availability": { "status": "sunset_scheduled", "scope": ["video-api"], "regions": ["global"], "sunset_on": "2026-09-24" },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["video-api"], "regions": ["global"], "sunset_on": "2026-09-24" },
       "recommended_for": ["video_generation", "legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [
         { "key": "shutdown_on", "value": "2026-09-24" }
       ],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-09-24",
       "source": [{ "url": "https://developers.openai.com/api/docs/models", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["channel", "availability", "claims.shutdown_on"] }]
     }
   ]
