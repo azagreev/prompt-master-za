@@ -368,9 +368,12 @@ try {
   const multiAgent = actualRecords.get('openai.responses-multi-agent-v1.api');
   assert(multiAgent?.channel === 'beta', 'Responses Multi-agent capability must remain beta');
   assert(!actualIndex.routing.some((route) => route.default_record_id === multiAgent.id), 'Responses Multi-agent beta must never be a default');
-  const multiRoute = routes.get('responses-multi-agent');
-  assert(multiRoute?.default_record_id === astraIds.api, 'Responses Multi-agent must separately select the GPT-6 Astra production model');
-  assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([multiAgent.id]), 'Responses Multi-agent route must load its beta capability record');
+  for (const alias of ['openai-multi-agent', 'responses-multi-agent']) {
+    const multiRoute = routes.get(alias);
+    assert(multiRoute?.default_record_id === 'openai.gpt-5-6-sol.api', `${alias} must select a documented GPT-5.6 production model`);
+    assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only GPT-5.6 API models supported by the beta`);
+    assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([multiAgent.id]), `${alias} must load its beta capability record`);
+  }
   assert(![...actualRecords.values()].some((record) => record.model_id === 'gpt-5.6-pro'), 'gpt-5.6-pro is not a valid model slug');
   passed++;
 } catch (error) {
@@ -521,12 +524,12 @@ try {
     'moonshot': 'moonshot-ai.kimi-k3.api',
     'nano banana': 'google.gemini-3-1-flash-image.images-api',
     'openai-api': 'openai.gpt-6-astra.api',
-    'openai-multi-agent': 'openai.gpt-6-astra.api',
+    'openai-multi-agent': 'openai.gpt-5-6-sol.api',
     'openai-reasoning': 'openai.gpt-6-astra.api',
     'opus': 'anthropic.claude-opus-5.api',
     'opus 5': 'anthropic.claude-opus-5.api',
     'perplexity': 'perplexity.agent-api.agent-api',
-    'responses-multi-agent': 'openai.gpt-6-astra.api',
+    'responses-multi-agent': 'openai.gpt-5-6-sol.api',
     'runway': 'runway.gen4-5.video-api',
     'sonar': 'perplexity.sonar.sonar-api',
     'stability ai': 'stability-ai.sd3-5-large.api',
@@ -584,7 +587,7 @@ try {
   assert(/use-web-search/.test(k26urls) && /benchmark/i.test(k26urls), 'both conflicting pages must stay cited on the record');
 
   // deepseek preserve_thinking must not re-narrow to "only after tool calls".
-  for (const id of ['deepseek.deepseek-v4-pro.api', 'deepseek.deepseek-v4-flash.api']) {
+  for (const id of ['deepseek.deepseek-v4-pro.api', 'deepseek.deepseek-flash.api', 'deepseek.deepseek-v4-flash.api']) {
     const claim = (actualRecords.get(id)?.claims || []).find((c) => c.key === 'preserve_thinking');
     assert(claim, `${id} must keep a preserve_thinking claim`);
     assert(!/after assistant tool calls/i.test(String(claim.value)), `${id}: preserve_thinking is unconditional upstream and must not be scoped to tool calls`);
@@ -884,16 +887,18 @@ try {
     );
   }
 
-  // The swarm's only substantive claim is keyed to a model that is being shut
-  // down on the API platform. The blog still states these figures for K2.5, and
-  // the app is a separate product from the API, so the value stands — but it is
-  // pinned so the coupling cannot be edited away silently.
+  // Keep historical K2.5 figures separate from the current K3 limits. The
+  // original 1,500 figure counts tool calls, not sequential steps.
   const swarm = actualRecords.get('moonshot-ai.kimi-agent-swarm.app');
   const limits = swarm.claims.find((c) => c.key === 'agent_swarm_limits');
   assert(limits, 'the swarm record must keep agent_swarm_limits');
   assert(
-    limits.value['kimi-k2.5'] && limits.value['kimi-k2.5'].subagents === 100 && limits.value['kimi-k2.5'].steps === 1500,
-    'the swarm blog states 100 sub-agents and over 1,500 tool calls for Kimi K2.5; the record must say exactly that',
+    limits.value['historical_kimi_k2.5']?.subagents_up_to === 100
+      && limits.value['historical_kimi_k2.5']?.tool_calls_more_than === 1500
+      && limits.value.current_model === 'kimi-k3'
+      && limits.value.subagents_up_to === 300
+      && limits.value.tool_calls_more_than === 4000,
+    'the swarm record must distinguish documented K2.5 and K3 subagent and tool-call limits',
   );
 
   // The parameter reference no longer lists any of the four, so none of them
@@ -1130,10 +1135,16 @@ try {
   assert(!(claimOf('xai.grok-4-5.api', 'reasoning_effort_values') || []).includes('none'), 'grok-4.5 reasoning cannot be disabled, so "none" is not an effort value');
 
   // DeepSeek: the preserve rule has two branches and the models are public.
-  for (const id of ['deepseek.deepseek-v4-pro.api', 'deepseek.deepseek-v4-flash.api']) {
+  for (const id of ['deepseek.deepseek-v4-pro.api', 'deepseek.deepseek-flash.api', 'deepseek.deepseek-v4-flash.api']) {
     const rule = String(claimOf(id, 'preserve_thinking'));
     assert(/with the tools parameter/i.test(rule) && /without tools/i.test(rule), `${id}: preserve_thinking must state both branches — required with tools, not required without`);
     assert(actualRecords.get(id).availability.status === 'public', `${id}: no cited page gates the model ("API is updated & available today!"), so it must read public`);
+    const ignored = claimOf(id, 'ignored_parameters');
+    assert(
+      JSON.stringify(ignored?.thinking) === JSON.stringify(['temperature', 'presence_penalty', 'frequency_penalty'])
+        && JSON.stringify(ignored?.non_thinking) === JSON.stringify(['top_p']),
+      `${id}: ignored parameters must be scoped to thinking and non-thinking modes`,
+    );
   }
 
   // Anthropic: two API records are legacy; Haiku 4.5 uses extended, not adaptive, thinking.

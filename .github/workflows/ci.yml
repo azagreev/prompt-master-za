@@ -15,11 +15,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   strict-safe:
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
@@ -45,6 +46,7 @@ jobs:
         run: node scripts/test-safe.js --strict
 
   codex-layout-portable:
+    if: github.event_name != 'schedule'
     runs-on: macos-15
     timeout-minutes: 10
     steps:
@@ -85,7 +87,9 @@ jobs:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/validate-registry.js --horizon 14
 
+  # Keep the historical job ID for any external required-check rule.
   package-dry:
+    if: github.event_name != 'schedule'
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
@@ -94,5 +98,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Package dry run (offline)
-        run: pwsh -NoProfile -File scripts/package-skill.ps1 -DryRun
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.17.0
+
+      - name: Build and verify ZIP in a temporary checkout (offline)
+        env:
+          NO_LIVE_MODEL_CALLS: '1'
+        run: node scripts/test-package-smoke.js
