@@ -24,6 +24,12 @@ when impact, reversibility, tool breadth, or uncertainty increases.
 | R5 | Irreversible or external side effects: delete, deploy, spend, publish, push, email, database writes | External approval required immediately before the action. |
 | R6 | Regulated, safety-critical, legal/medical/financial/security-sensitive, identity/access control, secrets, production data | Policy/owner reviewer required. Prefer draft/analysis unless explicit approval and authority exist. |
 
+Executor models cannot self-approve R4-R6 deploy/delete/apply work. Continue
+autonomously only for reversible, in-scope, below-threshold choices; require
+human/owner/external approval before any irreversible action and before any
+expansion of authority, scope, cost, risk, policy/security exposure, or external
+impact. Gate exactly there.
+
 Escalators:
 - Unknown repo, unclear owner, stale docs, missing tests, or conflicting
   instructions raise one level.

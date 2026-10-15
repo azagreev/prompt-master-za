@@ -1,0 +1,180 @@
+{
+  "version": "1.53.1",
+  "status": "VERIFIED_SOURCE_READY_FOR_RELEASE",
+  "base_release": "v1.53.0",
+  "base_commit": "e6008711c677646fffc1963d36c9fd4fff8ead4f",
+  "runtime": {
+    "files": 51,
+    "core_body_bytes_before": 23944,
+    "core_body_bytes_after": 23187,
+    "bytes_saved": 757,
+    "body_budget_bytes": 24000,
+    "registry_records": 143,
+    "preserved_legacy_lifecycle_records": 23,
+    "registry_json_files_byte_identical": 20
+  },
+  "source_contracts": {
+    "passed": 16,
+    "total": 16,
+    "shortening_mutations_rejected": 42
+  },
+  "installed_plugin_validation": {
+    "command": "node scripts/test-codex-layout.js --plugin-root <actual-plugin-directory>",
+    "installation_regressions": 10,
+    "shared_body_budget_guard": true,
+    "checks": [
+      "plugin metadata",
+      "skill frontmatter",
+      "exact manifest inventory and ordering",
+      "UTF-8 body byte budget"
+    ],
+    "personalization_not_shipped_in_canonical_zip": true
+  },
+  "review": {
+    "initial": {
+      "model": "gpt-6-astra",
+      "effort": "max",
+      "history": "none",
+      "findings": {
+        "P2": 2
+      },
+      "report": "astra-initial-review.md"
+    },
+    "final": {
+      "model": "gpt-6-astra",
+      "effort": "max",
+      "history": "none",
+      "actionable_findings": 0,
+      "report": "astra-final-review.md"
+    },
+    "reviewed_files": [
+      {
+        "path": "docs/installation.md",
+        "sha256": "54444cd429acfe8a4b49c0c61abbedfbe958a919ac45b5dc12f55c88409de14f"
+      },
+      {
+        "path": "docs/installation.ru.md",
+        "sha256": "545c5a650e372f8a7fdc262b89cab64853d0478ed6fa5cd6c85d29fa7fea1178"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/SKILL.md",
+        "sha256": "7f5ef9d67475754a7cc11461f9f016399172a7818d2a5aef933d7ec9e48b8022"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/agentic.md",
+        "sha256": "eb76a3ea4963982bc30ab53fd5f3500d6fbabc592ceb6d9f22e4950327602bee"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/quality-gate.md",
+        "sha256": "24512a7f0dcdb91f07b824ba59dfb51a942fd3db28a9c546bca13cc4e1dd257f"
+      },
+      {
+        "path": "plugins/prompt-master/skills/prompt-master/references/rules/index.json",
+        "sha256": "94d9fe7684d77ef98a04c1a1bb07c24ce3a5f807342124fd4387623ed3dcc133"
+      },
+      {
+        "path": "scripts/lib/skill-body-budget.js",
+        "sha256": "a50a3ebdaf432b7bb638645cc44e74cdef4dc5bfb817379be6aa0499ee658cd0"
+      },
+      {
+        "path": "scripts/lint.js",
+        "sha256": "c645d3cc1c82ec5961f3b68fef3ad6928297d3da51ad011d4afa9d0064f58245"
+      },
+      {
+        "path": "scripts/test-codex-layout.js",
+        "sha256": "fbe54491cf341b08b95341d1e8fd58b0a627a6d9ca3ad2dfc4cf722033dea26c"
+      },
+      {
+        "path": "scripts/test-contracts.js",
+        "sha256": "b835edb144647de119202bf72366dec59a216943b085543847af4ebfdc50c968"
+      },
+      {
+        "path": "tests/contract/decision-invariants.js",
+        "sha256": "1a6e002aaca520faa077d85172f2a9adfb8d32778b115f08937a6a25be01f8a2"
+      }
+    ],
+    "reviewed_file_hashes_still_match": true,
+    "scope_note": "Reviews cover the runtime and validation implementation. Subsequent release preparation changes version carriers, release pointers and evidence only."
+  },
+  "registry_preservation": "registry-preservation.json",
+  "safe_gate": {
+    "command": "node scripts/test-safe.js --strict --jobs 4",
+    "expected": 29,
+    "executed": 29,
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "log": "release-safe-gate.log",
+    "log_sha256": "521985a09fe409cd3f01ee9d88f486663914a7566f59c278de46737de04c9f33",
+    "real_claude_invoked": false
+  },
+  "known_remaining_warnings": {
+    "count": 2,
+    "kind": "pre-existing open G-03 near-copy findings",
+    "details": [
+      "source hierarchy",
+      "continuation sentence copies in templates/profiles"
+    ],
+    "newSuppressionsAdded": false
+  },
+  "acceptance": [
+    {
+      "id": "C1",
+      "requirement": "Short core risk boundary retains mandatory owner and complete pre-approval rule",
+      "evidence": "scripts/test-contracts.js: selected Risk Ladder and approval-timing mutations",
+      "status": "PASS"
+    },
+    {
+      "id": "C2",
+      "requirement": "All trust categories and flow scopes remain under mandatory owner loading",
+      "evidence": "scripts/test-contracts.js: actual href, command file/heading, redaction and authority mutations",
+      "status": "PASS"
+    },
+    {
+      "id": "C3",
+      "requirement": "Five-dimension internal critique, readiness evidence and post-prompt note retained",
+      "evidence": "scripts/test-contracts.js; R-024/R-025 rules",
+      "status": "PASS"
+    },
+    {
+      "id": "C4",
+      "requirement": "Selective section/template loading retained without whole-file blanket ban",
+      "evidence": "scripts/test-contracts.js: loader mutations",
+      "status": "PASS"
+    },
+    {
+      "id": "C5",
+      "requirement": "Every model record and legacy route preserved",
+      "evidence": "registry-preservation.json; registry/loader gate checks",
+      "status": "PASS"
+    },
+    {
+      "id": "C6",
+      "requirement": "Personalized installed artifacts must respect the same body guard",
+      "evidence": "scripts/test-codex-layout.js: 10 installation regressions",
+      "status": "PASS"
+    },
+    {
+      "id": "C7",
+      "requirement": "29/29 offline checks with no real Claude runner",
+      "evidence": "release-safe-gate.log",
+      "status": "PASS"
+    },
+    {
+      "id": "C8",
+      "requirement": "Independent Astra Max clean-context review accepted after both P2 fixes",
+      "evidence": "astra-final-review.md",
+      "status": "PASS"
+    }
+  ],
+  "package": {
+    "name": "prompt-master-1.53.1.zip",
+    "entries": 51,
+    "bytes": 152177,
+    "sha256": "25385edbe6502e6396a211e829dbb47b9bdd86fdb9ca28a8bb9971adb015834f",
+    "smoke": "PASS exact inventory, source bytes, sidecar and reproducible ZIP",
+    "smoke_log": "package-smoke.log",
+    "smoke_log_sha256": "5074d66d10bac2fe3bb5c99fcebe12b7db19e72afc2b7d7640efbae52e5e9028"
+  }
+}

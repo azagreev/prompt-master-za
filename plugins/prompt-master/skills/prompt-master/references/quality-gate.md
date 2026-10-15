@@ -55,11 +55,10 @@ the route is agentic.
 
 ## Extended Self-Critique
 
-The single internal pass named in the SKILL.md RECENCY zone, dimension by
-dimension. Still one pass, still internal: do not show the critique, do not
-split it into personas, do not loop. Default verdict is NEEDS REVISION; upgrade
-to READY only with cited evidence per dimension. Fix issues silently, then
-deliver.
+This expands the [SKILL.md RECENCY pass](../SKILL.md#recency-zone--self-critique-and-success-lock),
+dimension by dimension. Apply its internal single-pass controls and the
+[readiness evidence gate](../SKILL.md#intent-extraction); this section adds detail,
+not another pass or a separate verdict.
 
 1. **Clarity & Scope** — one unambiguous operation; scope bounded; no
    two-tasks-in-one; the most critical constraints sit in the first 30%;
@@ -72,8 +71,8 @@ deliver.
    adjectives, padding, or restated instructions. Use the minimum sufficient
    scope, retrieval breadth, regeneration, review, and agent/model effort;
    exhaustive scans, fan-out, or heavier resources require task-specific
-   justification. **Surface, don't smuggle** — out-of-scope observations go in a
-   note AFTER the prompt, never inside the prompt body.
+   justification. Apply the post-prompt note rule in
+   [SKILL.md](../SKILL.md#recency-zone--self-critique-and-success-lock).
 4. **Model-Aware Fit** — matches the selected profile and fact-record
    constraints; no fabricated capability, stale route, incompatible technique,
    visible reasoning when forbidden, or CoT when `no_cot` applies.

@@ -1,0 +1,132 @@
+{
+  "version": "1.53.1",
+  "status": "READY_TO_PUBLISH",
+  "prepared_at_utc": "2026-10-15T16:58:28.873Z",
+  "prepared_from_base_commit": "e6008711c677646fffc1963d36c9fd4fff8ead4f",
+  "branch": "codex/core-cleanup-v1.53.1",
+  "safe_gate": {
+    "command": "node scripts/test-safe.js --strict --jobs 4",
+    "expected": 29,
+    "executed": 29,
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "log": "release-safe-gate.log",
+    "log_sha256": "521985a09fe409cd3f01ee9d88f486663914a7566f59c278de46737de04c9f33",
+    "real_claude_invoked": false
+  },
+  "package": {
+    "name": "prompt-master-1.53.1.zip",
+    "entries": 51,
+    "bytes": 152177,
+    "sha256": "25385edbe6502e6396a211e829dbb47b9bdd86fdb9ca28a8bb9971adb015834f",
+    "smoke": "PASS exact inventory, source bytes, sidecar and reproducible ZIP",
+    "smoke_log": "package-smoke.log",
+    "smoke_log_sha256": "5074d66d10bac2fe3bb5c99fcebe12b7db19e72afc2b7d7640efbae52e5e9028"
+  },
+  "review": {
+    "model": "gpt-6-astra",
+    "effort": "max",
+    "clean_context": true,
+    "final_actionable_findings": 0,
+    "reviewed_implementation_files": 11,
+    "reviewed_file_hashes_unchanged": true,
+    "report": "astra-final-review.md"
+  },
+  "registry": {
+    "records": 143,
+    "lifecycle_records_preserved": 23,
+    "json_files_preserved": 20
+  },
+  "source_hashes": [
+    {
+      "path": ".claude-plugin/marketplace.json",
+      "sha256": "df87b587c841b12415a404039188a1b76f54945de0bb6bfc281107650cab8b9c"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "sha256": "ac4caf9660f44d135fbbecb2ecc981633debcedd50efd4c34e5b8beb9e55a698"
+    },
+    {
+      "path": "README.md",
+      "sha256": "2610b90aa25555122b59d79d11e168b1e61cef79a8e27d4a8543eca966b23afc"
+    },
+    {
+      "path": "README.ru.md",
+      "sha256": "c59ae3915898de699bfb32b8d2679271d2a0c14d806f34d4a7cb993fb1be47de"
+    },
+    {
+      "path": "docs/REFRESH_CHECKLIST.md",
+      "sha256": "36817fa3d804f8151d6129331f0320522600b48825046060e2c74782127eb94c"
+    },
+    {
+      "path": "docs/installation.md",
+      "sha256": "54444cd429acfe8a4b49c0c61abbedfbe958a919ac45b5dc12f55c88409de14f"
+    },
+    {
+      "path": "docs/installation.ru.md",
+      "sha256": "545c5a650e372f8a7fdc262b89cab64853d0478ed6fa5cd6c85d29fa7fea1178"
+    },
+    {
+      "path": "plugins/prompt-master/.claude-plugin/plugin.json",
+      "sha256": "c55845feda2ba7eff4d9ce28f6ca2090919928faf54677c1533d5b2dbd85b652"
+    },
+    {
+      "path": "plugins/prompt-master/.codex-plugin/plugin.json",
+      "sha256": "4f02bb53bea896582ddfdec0736330ce3a5f918accd2b9cad903c488e216e2b5"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/SKILL.md",
+      "sha256": "7f5ef9d67475754a7cc11461f9f016399172a7818d2a5aef933d7ec9e48b8022"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/agentic.md",
+      "sha256": "eb76a3ea4963982bc30ab53fd5f3500d6fbabc592ceb6d9f22e4950327602bee"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/quality-gate.md",
+      "sha256": "24512a7f0dcdb91f07b824ba59dfb51a942fd3db28a9c546bca13cc4e1dd257f"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/rules/index.json",
+      "sha256": "94d9fe7684d77ef98a04c1a1bb07c24ce3a5f807342124fd4387623ed3dcc133"
+    },
+    {
+      "path": "scripts/lib/skill-body-budget.js",
+      "sha256": "a50a3ebdaf432b7bb638645cc44e74cdef4dc5bfb817379be6aa0499ee658cd0"
+    },
+    {
+      "path": "scripts/lint.js",
+      "sha256": "c645d3cc1c82ec5961f3b68fef3ad6928297d3da51ad011d4afa9d0064f58245"
+    },
+    {
+      "path": "scripts/test-codex-layout.js",
+      "sha256": "fbe54491cf341b08b95341d1e8fd58b0a627a6d9ca3ad2dfc4cf722033dea26c"
+    },
+    {
+      "path": "scripts/test-contracts.js",
+      "sha256": "b835edb144647de119202bf72366dec59a216943b085543847af4ebfdc50c968"
+    },
+    {
+      "path": "tests/contract/decision-invariants.js",
+      "sha256": "1a6e002aaca520faa077d85172f2a9adfb8d32778b115f08937a6a25be01f8a2"
+    }
+  ],
+  "log_hashes": [
+    {
+      "path": "release-safe-gate.log",
+      "sha256": "521985a09fe409cd3f01ee9d88f486663914a7566f59c278de46737de04c9f33"
+    },
+    {
+      "path": "package-smoke.log",
+      "sha256": "5074d66d10bac2fe3bb5c99fcebe12b7db19e72afc2b7d7640efbae52e5e9028"
+    },
+    {
+      "path": "package-preparation.log",
+      "sha256": "db51f4485483a488464b15b137a3747ceb576d11bbd5e7a96297ad493bc6b6aa"
+    }
+  ],
+  "release_asset_provenance": "Must rebuild on merged tagged commit and validate every ZIP entry against tag tree before upload",
+  "real_claude_invoked": false
+}

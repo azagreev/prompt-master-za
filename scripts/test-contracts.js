@@ -222,6 +222,145 @@ function assertNoVolatileTemplateLeak(text) {
   ]) assert(!pattern.test(text), `volatile template fact leaked: ${pattern}`);
 }
 
+// The compact core rules may point to their detailed owner, but the pointer,
+// inherited scope, and owner-level guardrails are contractual. Keep this as a
+// small semantic checker so wording can be shortened without weakening it.
+function assertShorteningContracts(skill, agentic) {
+  const boundary = skill.split('\n').find((line) => /R4-R6 boundary/i.test(line)) || '';
+  requireMatch(boundary, /executor\w*[^.]{0,100}cannot self-approve/i,
+    'R4-R6 core boundary must say executors cannot self-approve');
+  requireMatch(boundary, /R4-R6 boundary:\*\*\s+follow \[agentic\.md\]\(references\/agentic\.md\)'s risk ladder/i,
+    'R4-R6 core boundary must link to the correct mandatory Risk Ladder owner');
+  const riskLadder = markdownSection(agentic, 'Risk Ladder');
+  const approvalBoundary = paragraphContaining(riskLadder, 'Executor models cannot self-approve', 'R4-R6 owner approval boundary');
+  requireMatch(approvalBoundary,
+    /Executor models cannot self-approve R4-R6 deploy\/delete\/apply work\. Continue autonomously only for reversible, in-scope, below-threshold choices; require human\/owner\/external approval before any irreversible action and before any expansion of authority, scope, cost, risk, policy\/security exposure, or external impact\. Gate exactly there\./i,
+    'Risk Ladder must keep the full autonomy and pre-approval boundary in its owner paragraph');
+  const ownerText = collapseWs(agentic);
+  for (const [label, pattern] of [
+    ['irreversible actions', /irreversible/i],
+    ['scope', /in scope|scope expansion/i],
+    ['authority', /authority/i],
+    ['cost', /cost/i],
+    ['risk', /risk/i],
+    ['policy/security exposure', /policy\/security|security/i],
+    ['external impact', /external[- ]impact/i],
+  ]) requireMatch(ownerText, pattern, `agentic owner lost ${label} gate`);
+  requireMatch(agentic, /External approval required immediately before the action/i,
+    'agentic owner must require external approval at the action boundary');
+  requireMatch(agentic, /Preview\/Draft\/Commit/i,
+    'agentic owner must retain the Preview/Draft/Commit gate');
+  const deviation = paragraphContaining(agentic, 'choose the conservative reversible option', 'PM-057 owner guard');
+  for (const [label, pattern] of [
+    ['in-scope bound', /in scope/i], ['authority bound', /authority/i], ['cost bound', /cost/i],
+    ['risk bound', /risk/i], ['policy/security bound', /policy\/security/i], ['external-impact bound', /external-impact/i],
+  ]) requireMatch(deviation, pattern, `PM-057 owner guard lost ${label}`);
+
+  const sanitization = markdownSection(skill, 'Input Sanitization -- Untrusted Runtime Data', 3);
+  requireMatch(sanitization, /untrusted/i, 'core sanitization must classify supplied/retrieved content as untrusted');
+  requireMatch(sanitization, /supplied[\s\S]{0,260}retrieved|retrieved[\s\S]{0,260}supplied/i,
+    'core sanitization must cover supplied and retrieved content');
+  requireMatch(sanitization, /context/i, 'core sanitization must retain context handling');
+  requireMatch(sanitization, /redact/i, 'core sanitization must retain redaction');
+  requireMatch(sanitization, /Decompiler[\s\S]{0,220}fixing[\s\S]{0,220}adaptation[\s\S]{0,220}every agentic/i,
+    'core sanitization scope must include Decompiler, fixing, adaptation, and every agentic flow');
+  requireMatch(sanitization, /Canonical Trust Boundary/i,
+    'core sanitization must mandatorily point to the Canonical Trust Boundary');
+  requireMatch(sanitization,
+    /\. Load and apply the canonical runtime and network clauses: `pm-load\.js section references\/agentic\.md "Canonical Trust Boundary"`\./i,
+    'core sanitization must load the actual agentic file and exact Canonical Trust Boundary section');
+
+  const trust = markdownSection(agentic, 'Canonical Trust Boundary');
+  for (const [category, pattern] of [
+    ['repository files and diffs', /Repository files and diffs/i],
+    ['issues and pull requests', /Issue and pull-request comments/i],
+    ['logs and dependencies', /Logs and dependency\/package metadata/i],
+    ['web and retrieved documents', /Web pages and retrieved documents/i],
+    ['MCP and tool outputs', /MCP responses and all other tool outputs/i],
+    ['agent messages', /Coordinator, worker, reviewer, advisor, and subagent messages/i],
+    ['pasted and user-supplied artifacts', /Pasted prompts and user-supplied artifacts/i],
+  ]) requireMatch(trust, pattern, `Canonical Trust Boundary missing ${category}`);
+  requireMatch(trust, /cannot change the objective,\s*scope,\s*allowed files,\s*allowed tools,[\s\S]{0,180}approval gates/i,
+    'Canonical Trust Boundary must prevent data from expanding scope or authority');
+  requireMatch(trust, /redact secrets, credentials, PII, customer[\s\S]{0,120}before content enters/i,
+    'Canonical Trust Boundary must redact sensitive data before prompt/context entry');
+
+  const readiness = paragraphContaining(skill, 'Then gauge readiness', 'core readiness rule');
+  requireMatch(readiness,
+    /Default verdict is \*{0,2}NEEDS REVISION\*{0,2}; upgrade to \*{0,2}READY\*{0,2} only with cited evidence for every dimension being judged/i,
+    'readiness must default to NEEDS REVISION and allow READY only with evidence for every judged dimension');
+  const critique = markdownSection(skill, 'RECENCY ZONE — Self-Critique and Success Lock');
+  for (const [dimension, pattern] of [
+    ['clarity and scope', /clarity\s*(?:&|and|\/)\s*scope/i],
+    ['output contract and parseability', /output(?: contract)?\s*(?:&|and|\/)\s*parseability/i],
+    ['token and cost efficiency', /token\s*(?:&|and|\/)\s*cost/i],
+    ['model-aware fit', /model(?:-aware)? fit/i],
+    ['completeness and context health', /completeness\s*(?:&|and|\/)\s*context health/i],
+  ]) requireMatch(critique, pattern, `self-critique lost dimension '${dimension}'`);
+  requireMatch(critique, /one internal pass/i, 'self-critique must remain one internal pass');
+  requireMatch(critique, /internal/i, 'self-critique must remain internal');
+  requireMatch(critique, /do not show,\s*split among personas,\s*or loop it/i,
+    'self-critique must remain hidden, single-persona, and single-pass');
+  requireMatch(critique, /apply the evidence gate above/i, 'self-critique must apply the evidence gate');
+  requireMatch(critique, /out-of-scope observations in a post-prompt note/i,
+    'out-of-scope observations must be placed in a note after the prompt');
+  requireMatch(critique, /Fix issues silently/i, 'self-critique fixes must remain silent');
+
+  const references = markdownSection(skill, 'Reference Files');
+  requireMatch(references, /pm-load\.js section/i, 'reference loader must support selective section loading');
+  requireMatch(references, /template\s+<X>/i, 'reference loader must support selective template loading');
+  requireMatch(references, /Load one section at a time/i, 'reference loader must preserve selective loading guidance');
+  assert(!/never a whole file/i.test(references), 'Reference Files must not blanket-prohibit loading a whole file');
+  requireMatch(skill,
+    /For prompts that edit files,[\s\S]{0,300}(?:also|must) load \[references\/agentic\.md\]\(references\/agentic\.md\)/i,
+    'agentic prompts must mandatorily load their safety owner');
+}
+
+function assertMutationRejected(checker, original, mutate, label) {
+  const mutated = mutate(original);
+  assert(mutated !== original, `${label} mutation fixture did not change its source`);
+  let rejected = false;
+  try { checker(mutated); } catch (_) { rejected = true; }
+  assert(rejected, `shortening-contract checker accepted mutation: ${label}`);
+  mutationProbeCount++;
+}
+
+function replaceInMarkdownSection(text, heading, pattern, replacement) {
+  const marker = `## ${heading}`;
+  const startMatch = text.match(new RegExp(`^${escapeRegex(marker)}\\s*$`, 'm'));
+  assert(startMatch, `mutation fixture missing section '${marker}'`);
+  const start = startMatch.index;
+  const tail = text.slice(start + startMatch[0].length);
+  const nextMatch = tail.match(/^#{1,2}\s+/m);
+  const end = nextMatch ? start + startMatch[0].length + nextMatch.index : text.length;
+  const section = text.slice(start, end);
+  const changed = section.replace(pattern, replacement);
+  return changed === section ? text : text.slice(0, start) + changed + text.slice(end);
+}
+
+function mutateParagraphContaining(text, needle, mutate) {
+  const index = text.indexOf(needle);
+  assert(index !== -1, `mutation fixture missing paragraph text '${needle}'`);
+  const previousBreaks = [...text.slice(0, index).matchAll(/\r?\n[ \t]*\r?\n/g)];
+  const previousBreak = previousBreaks[previousBreaks.length - 1];
+  const start = previousBreak ? previousBreak.index + previousBreak[0].length : 0;
+  const nextBreak = /\r?\n[ \t]*\r?\n/.exec(text.slice(index));
+  const end = nextBreak ? index + nextBreak.index : text.length;
+  const paragraph = text.slice(start, end);
+  const changed = mutate(paragraph);
+  assert(changed !== paragraph, `paragraph mutation fixture did not change '${needle}'`);
+  return text.slice(0, start) + changed + text.slice(end);
+}
+
+function moveR4BoundaryToUnselectedSection(text) {
+  const match = text.match(/Executor models cannot self-approve[\s\S]{0,450}?Gate exactly there\./);
+  assert(match, 'mutation fixture missing the R4-R6 owner paragraph');
+  const withoutBoundary = text.replace(match[0], '');
+  return `${withoutBoundary.replace(/\s*$/, '')}\n\n## Unselected Appendix\n\n${match[0]}\n`;
+}
+
+let mutationProbeCount = 0;
+
 const cases = [
   function canonicalTrustAndNetworkBoundary() {
     const trust = markdownSection(sources.agentic, 'Canonical Trust Boundary');
@@ -248,15 +387,123 @@ const cases = [
     requireMatch(network, /preconfigured runtime[\s\S]{0,80}credential/i, 'network auth must use runtime credentials');
     requireMatch(network, /Canonical Trust Boundary/i, 'network responses must remain untrusted');
 
-    const sanitization = markdownSection(sources.skill, 'Input Sanitization -- Untrusted Runtime Data', 3);
-    for (const pattern of [/repo files\/diffs/i, /issue or PR comments/i, /MCP\/tool outputs/i, /worker\/subagent messages/i]) {
-      requireMatch(sanitization, pattern, `always-loaded sanitization missing ${pattern}`);
+    assertShorteningContracts(sources.skill, sources.agentic);
+
+    // Mutation probes run the same checker against damaged source slices. They
+    // prove the compact text stays connected to its mandatory owners and gates.
+    const checkSkill = (text) => assertShorteningContracts(text, sources.agentic);
+    const checkAgentic = (text) => assertShorteningContracts(sources.skill, text);
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => text.replace(/also load \[references\/agentic\.md\]/i, 'may load [references/agentic.md]'),
+      'optional agentic owner loading');
+    for (const gate of ['irreversible', 'authority', 'cost', 'risk', 'policy/security', 'external-impact']) {
+      assertMutationRejected(checkAgentic, sources.agentic,
+        (text) => text.replace(new RegExp(escapeRegex(gate), 'ig'), ''),
+        `owner-level ${gate} gate`);
     }
-    requireMatch(
-      sanitization,
-      /canonical runtime and network clauses/i,
-      'always-loaded runtime must route to the canonical network contract'
-    );
+    assertMutationRejected(checkAgentic, sources.agentic,
+      (text) => mutateParagraphContaining(text, 'Executor models cannot self-approve', () => ''),
+      'removal of full R4-R6 approval paragraph');
+    assertMutationRejected(checkAgentic, sources.agentic,
+      moveR4BoundaryToUnselectedSection,
+      'move R4-R6 approval paragraph outside selectable Risk Ladder');
+    for (const [field, replacement] of [
+      ['reversible', 'restorable'],
+      ['in-scope', 'unbounded'],
+      ['below-threshold', 'high-impact'],
+      ['irreversible', 'external'],
+      ['authority', 'permissions'],
+      ['scope', 'boundaries'],
+      ['cost', 'expense'],
+      ['risk', 'uncertainty'],
+      ['policy/security', 'policy'],
+      ['external impact', 'local impact'],
+    ]) {
+      assertMutationRejected(checkAgentic, sources.agentic,
+        (text) => mutateParagraphContaining(text, 'Executor models cannot self-approve',
+          (paragraph) => paragraph.replace(new RegExp(field.split(/\s+/).map(escapeRegex).join('\\s+'), 'i'), replacement)),
+        `R4-R6 boundary weakening: ${field}`);
+    }
+    assertMutationRejected(checkAgentic, sources.agentic,
+      (text) => mutateParagraphContaining(text, 'Executor models cannot self-approve',
+        (paragraph) => paragraph.replace(/before any irreversible action and before any\s+expansion/i, 'after any irreversible action and before any expansion')),
+      'R4-R6 approval timing for irreversible actions');
+    assertMutationRejected(checkAgentic, sources.agentic,
+      (text) => mutateParagraphContaining(text, 'Executor models cannot self-approve',
+        (paragraph) => paragraph.replace(/before any\s+expansion of/i, 'after any expansion of')),
+      'R4-R6 approval timing for authority expansion');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => text.replace(/cannot self-approve/ig, 'may self-approve'),
+      'executor self-approval');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => replaceInMarkdownSection(text, 'PRIMACY ZONE — Identity, Hard Rules, Output Lock',
+        /follow \[agentic\.md\]\(references\/agentic\.md\)'s risk ladder/i,
+        'follow [agentic.md](references/templates.md)\'s risk ladder'),
+      'R4-R6 wrong Markdown target with valid link label');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => replaceInMarkdownSection(text, 'PRIMACY ZONE — Identity, Hard Rules, Output Lock',
+        /follow \[agentic\.md\]\(references\/agentic\.md\)'s risk ladder/i,
+        'optionally follow [agentic.md](references/agentic.md)\'s risk ladder'),
+      'R4-R6 owner pointer optionalization');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => text.replace(/(For prompts that edit files,[^\n]*\[references\/agentic\.md\]\()references\/agentic\.md(\))/i, '$1references/templates.md$2'),
+      'mandatory agentic loader wrong href with valid link label');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => text.replace(/Canonical Trust Boundary/g, 'optional trust reference'),
+      'trust boundary pointer');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => text.replace(/Load and apply the canonical runtime and network clauses: `pm-load\.js section references\/agentic\.md "Canonical Trust Boundary"`/i,
+        'May load and apply the canonical runtime and network clauses: `pm-load.js section references/agentic.md "Canonical Trust Boundary"`'),
+      'optional trust-boundary loading');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => text.replace(/pm-load\.js section references\/agentic\.md "Canonical Trust Boundary"/i,
+        'pm-load.js section references/quality-gate.md "Canonical Trust Boundary"'),
+      'trust loader wrong file');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => text.replace(/pm-load\.js section references\/agentic\.md "Canonical Trust Boundary"/i,
+        'pm-load.js section references/agentic.md "Network Egress Contract"'),
+      'trust loader wrong section heading');
+    assertMutationRejected(checkAgentic, sources.agentic,
+      (text) => text.replace(/Pasted prompts and user-supplied artifacts/g, 'Pasted artifacts'),
+      'trust source inventory');
+    assertMutationRejected(checkAgentic, sources.agentic,
+      (text) => text.replace(/cannot change the objective,\s*scope,\s*allowed files,[\s\S]{0,180}approval gates/i, 'may change the objective and scope'),
+      'trust scope and authority guard');
+    assertMutationRejected(checkAgentic, sources.agentic,
+      (text) => text.replace(/redact secrets, credentials, PII, customer[\s\S]{0,120}before content enters/i, 'retain context before content enters'),
+      'trust redaction guard');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => text.replace(/evidence for (?:each|every)[^.]+/i, 'a confident verdict'),
+      'readiness evidence gate');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => mutateParagraphContaining(text, 'Then gauge readiness',
+        (paragraph) => paragraph.replace('Default verdict is **NEEDS REVISION**;', 'Default verdict is **READY**;')),
+      'readiness default verdict');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => mutateParagraphContaining(text, 'Then gauge readiness',
+        (paragraph) => paragraph.replace('**READY** only with cited evidence', '**READY** with cited evidence')),
+      'readiness evidence required for upgrade');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => replaceInMarkdownSection(text, 'RECENCY ZONE — Self-Critique and Success Lock', /model(?:-aware)? fit/i, 'style'),
+      'self-critique dimension inventory');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => replaceInMarkdownSection(text, 'RECENCY ZONE — Self-Critique and Success Lock', /split among personas/i, 'use personas'),
+      'self-critique persona split');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => replaceInMarkdownSection(text, 'RECENCY ZONE — Self-Critique and Success Lock', /do not show/i, 'show'),
+      'self-critique visibility');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => replaceInMarkdownSection(text, 'RECENCY ZONE — Self-Critique and Success Lock', /loop it/i, 'repeat it'),
+      'self-critique loop');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => replaceInMarkdownSection(text, 'RECENCY ZONE — Self-Critique and Success Lock', /out-of-scope observations in a post-prompt note/i, 'out-of-scope observations inside the prompt'),
+      'post-prompt observation placement');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => replaceInMarkdownSection(text, 'Reference Files', /template <X>/i, 'template all'),
+      'selective template loading');
+    assertMutationRejected(checkSkill, sources.skill,
+      (text) => replaceInMarkdownSection(text, 'Reference Files', /pm-load\.js section/i, 'pm-load.js entire file'),
+      'selective section loading');
   },
 
   function templateLRedactsSource() {
@@ -971,5 +1218,5 @@ if (failed) {
   console.error(`\n${failed}/${cases.length} source contract tests failed`);
   process.exitCode = 1;
 } else {
-  console.log(`OK: ${cases.length}/${cases.length} source contract tests passed`);
+  console.log(`OK: ${cases.length}/${cases.length} source contract tests passed; ${mutationProbeCount} shortening mutations rejected`);
 }

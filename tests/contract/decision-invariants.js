@@ -91,7 +91,7 @@ const invariants = [
     },
     also_derived_from: [
       { file: SKILL, line: 27, sentence: 'High-risk suppression above wins.' },
-      { file: AGENTIC, line: 36, sentence: 'For R5/R6 work, deterministic safety beats diversity' },
+      { file: AGENTIC, line: 42, sentence: 'For R5/R6 work, deterministic safety beats diversity' },
       PRECEDENCE_CITE,
     ],
     when: (input) => HIGH_RISK_TIERS.has(input.risk_tier),
