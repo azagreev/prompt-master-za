@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.53.0] - 2026-10-15
+
+- Update the English and Russian README with model/surface distinctions,
+  native delegation rules, and linked offline verification and review evidence.
+- Restore Sol 6.1 Codex's supported `ultra` effort and protect it with registry,
+  loader, and deletion-mutation checks; retain separate API and Luna limits.
+- Refresh ChatGPT's goal-first templates and artifact-specific Work acceptance;
+  make Template P resolve native delegation from the receiving runtime and
+  governing instructions, with scoped worker ownership and evidence collection.
+- Distinguish Sol 6.1's settings-dependent Ultra support from model identity,
+  Work delegation triggers, Codex instructions, and API effort values. Record
+  Luna's lack of Ultra without treating it as a lack of native subagent support.
+- Trace this template change through PMO-01..PMO-08 requirements, regression
+  checks, and the unchanged 29-check gate with real-Claude execution blocked.
+- Refresh OpenAI prompting guidance against official sources checked 2026-10-15:
+  add GPT-6.1 Sol, GPT-6 Sol, and GPT-6 Luna records for API, Work, and Codex;
+  recommend Sol 6.1 for Work/Codex while preserving the separate Chat route.
+- Record endpoint-specific reasoning/tool limits, access prerequisites, native
+  subagent triggers, and client-specific Goal activation separately from prompts.
+- Add on-demand guidance for Goals, maintenance, tool descriptions, and prompt
+  evaluation; extend AGENTS.md discovery troubleshooting and source traceability.
+- Include newly declared runtime files in temporary release and mutation-test
+  snapshots without staging unrelated working files.
+- Recheck the remaining 13 stale Anthropic, Google, Kimi, Stability AI, and xAI
+  records against official sources on 2026-10-15. Preserve the current lifecycle,
+  tool restrictions, subscription differences, and regional deployment limits.
+- Move generic Claude/Opus routes to the documented Opus 5.5 API model after
+  Opus 5 became legacy; retain explicit legacy selection. Require Veo deployment
+  selection before recommending its region-gated Vertex models.
+
 ## [1.52.0] - 2026-09-06
 
 Wave D of the 2026-09-06 review plan. Three of that review's seven root causes:
@@ -2254,6 +2286,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.53.0]: https://github.com/azagreev/prompt-master-za/compare/v1.52.0...v1.53.0
 [1.52.0]: https://github.com/azagreev/prompt-master-za/compare/v1.51.0...v1.52.0
 [1.51.0]: https://github.com/azagreev/prompt-master-za/compare/v1.50.0...v1.51.0
 [1.50.0]: https://github.com/azagreev/prompt-master-za/compare/v1.49.0...v1.50.0

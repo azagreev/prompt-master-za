@@ -26,6 +26,7 @@
     "references/facts/xai.json",
     "references/facts/zai-bigmodel.json",
     "references/modes/context-files.md",
+    "references/modes/openai-workflows.md",
     "references/patterns.md",
     "references/patterns/agentic-execution.md",
     "references/patterns/context-state.md",

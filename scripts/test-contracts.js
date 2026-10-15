@@ -392,6 +392,8 @@ const cases = [
     requireMatch(templateL, /Split into \[N\] sequential, self-contained prompts/i, 'Template L split cardinality is missing');
     requireMatch(templateL, /split mode, not variants/i, 'Template L does not distinguish split from variants');
 
+    // [PMO-06] Keep the coding/agentic retry, consequence-review, progress,
+    // narration, and no-self-review guards even when Template M is compacted.
     // Template M's body contains fenced ## headings, which end a markdownSection slice early;
     // the phrases are unique file-wide, so assert on the raw templates source.
     assert(sources.templates.includes('That runnable check is the definition of done'), 'Template M must pin the no-extra-verification clause');
@@ -508,12 +510,13 @@ const cases = [
     for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra']) {
       assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must not pick a surface prematurely`);
     }
-    for (const alias of ['chatgpt', 'chatgpt work']) {
+    for (const alias of ['chatgpt', 'chatgpt chat', 'chatgpt work']) {
       const route = routes.get(alias);
-      assert(route?.default_record_id === 'openai.gpt-6-astra.app', `${alias} must default to the GPT-6 Astra app record`);
+      const expected = alias === 'chatgpt work' ? 'openai.gpt-6-1-sol.app' : 'openai.gpt-6-astra.app';
+      assert(route?.default_record_id === expected, `${alias} must default to ${expected}`);
       assert(route.candidate_record_ids.every((id) => surfaceOf.get(id) === 'app'), `${alias} must stay app-only`);
     }
-    assert(routes.get('codex')?.default_record_id === 'openai.gpt-6-astra.codex', 'codex must default to the GPT-6 Astra Codex record');
+    assert(routes.get('codex')?.default_record_id === 'openai.gpt-6-1-sol.codex', 'codex must default to the documented GPT-6.1 Sol starting point');
     assert(routes.get('codex').candidate_record_ids.every((id) => surfaceOf.get(id) === 'codex'), 'codex must stay codex-only');
     assert(routes.get('gpt').candidate_record_ids.includes('openai.gpt-5-5.api'), 'GPT-5.5 compatibility candidate must remain reachable');
     const betaRecords = factRecords.filter((record) => record.id === 'openai.responses-multi-agent-v1.api');
@@ -521,8 +524,8 @@ const cases = [
     assert(!factsIndex.routing.some((route) => route.default_record_id === betaRecords[0].id), 'Responses Multi-agent beta must never be a default');
     for (const alias of ['openai-multi-agent', 'responses-multi-agent']) {
       const multiRoute = routes.get(alias);
-      assert(multiRoute?.default_record_id === 'openai.gpt-5-6-sol.api', `${alias} must select a documented GPT-5.6 production model`);
-      assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only documented GPT-5.6 API models`);
+      assert(multiRoute?.default_record_id === 'openai.gpt-6-1-sol.api', `${alias} must select the explicitly documented GPT-6.1 Sol`);
+      assert(multiRoute.candidate_record_ids.every((id) => id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
       assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([betaRecords[0].id]), `${alias} must attach its beta capability record`);
     }
 
@@ -551,7 +554,7 @@ const cases = [
     requireMatch(sources.profileIndex, /\| \*\*Codex\*\*[\s\S]{0,240}coding-agents[\s\S]{0,120}route: `codex`/i, 'profile index missing Codex route');
   },
 
-  function executionModeAndMultiAgentTemplateContract() {
+  function PMO_04_surfaceSpecificMultiAgentTemplateContract() {
     // The registered sentences (R-016, R-017, R-020) are wrapped across source
     // lines in their owner files. A line wrap is not a difference, so compare
     // whitespace-collapsed, exactly as scripts/validate-rules.js does.
@@ -561,6 +564,7 @@ const cases = [
     const executionMode = markdownSection(sources.agentic, 'Execution Mode');
     const hostedText = collapse(profileBundles['hosted-text.md']);
     const chatgpt = markdownSection(profileBundles['hosted-text.md'], 'ChatGPT Chat and Work');
+    const codex = markdownSection(profileBundles['coding-agents.md'], 'Codex');
     assert(templateP.includes('Execution mode: multi-agent root'), 'Template P must open on the multi-agent root mode line');
     assert(collapse(templateP).includes('Every scope must include an ending condition, beyond which the assistant ceases actions until a new scope is confirmed.'), 'Template P must carry the R-017 ending-condition sentence verbatim');
     for (const value of ['`chat`', '`single-agent`', '`multi-agent root`']) {
@@ -570,6 +574,71 @@ const cases = [
     assert(countOf(hostedText, 'When the record forbids forced tool use, state in the prompt when the tool applies (for example, "Use the `get_weather` tool to answer") instead of relying on a request-side control.') === 1, 'hosted-text.md must state the R-020 tool-applicability rule exactly once');
     assert(!chatgpt.includes('Execution mode:'), 'the mode line belongs to Template P, not to the ChatGPT profile section');
     assert(!/gpt-6-astra|claude-fable-5-1|claude-mythos-5-1/i.test(`${sources.skill}\n${sources.profiles}\n${sources.templates}\n${sources.agentic}`), 'model IDs must remain registry-owned');
+
+    // Template P is a shape for a confirmed native root runtime, while the
+    // trigger varies by receiving surface. Pin those decision boundaries,
+    // rather than a particular paragraph arrangement or the stale "exactly
+    // two workers" convention.
+    const assertSurfaceDispatch = (text, workProfile, codexProfile) => {
+      const fillRules = text.slice(text.indexOf('**Fill rules**'));
+      requireMatch(text, /^Runtime:\s*\[verified surface and native subagent capability\]/m, 'Template P must identify the receiving surface and native subagent capability');
+      requireMatch(text, /^Delegation trigger:\s*\[applicable trigger for this runtime; see fill rules\]/m, 'Template P must resolve a runtime-specific trigger');
+      requireMatch(fillRules, /trigger by surface and governing instructions/i, 'Template P must select delegation policy by surface and governing instructions');
+      requireMatch(fillRules, /ChatGPT Work[\s\S]{0,180}coding-agents\.md[\s\S]{0,180}Codex/i, 'Template P must route Work and Codex through their own profiles');
+      requireMatch(fillRules, /In ChatGPT Work,[\s\S]{0,300}explicit request[\s\S]{0,300}Ultra/i, 'Template P must resolve the Work explicit/proactive Ultra branch');
+      requireMatch(fillRules, /For Codex,[\s\S]{0,180}direct human request[\s\S]{0,120}AGENTS\.md/i, 'Template P must preserve the distinct Codex trigger');
+      requireMatch(workProfile, /At other Work intelligence levels, ask explicitly for native\s+subagents/i, 'Work must retain an explicit-request trigger outside proactive Ultra');
+      requireMatch(codexProfile, /direct request or applicable `AGENTS\.md`\/skill instructions/i, 'Codex must retain direct-request or applicable-instruction delegation');
+      requireMatch(fillRules, /model name/i, 'Template P must not infer native spawning or proactive delegation from the model name');
+      requireMatch(fillRules, /single-agent prompt/i, 'Template P must fall back to single-agent when capability or trigger is missing');
+      assert(!/exactly\s+2\s+(?:workers|agents|subagents)/i.test(text), 'Template P must not impose a global exact-two worker count');
+    };
+    assertSurfaceDispatch(templateP, chatgpt, codex);
+    const mergedTriggerMutation = templateP.replace(
+      'For Codex, honor a direct human request or applicable `AGENTS.md` / skill instructions.',
+      'For Codex, use the same proactive trigger as Work.'
+    );
+    assert(mergedTriggerMutation !== templateP, 'the Codex-trigger mutation fixture must match current Template P wording');
+    let rejectedMergedTrigger = false;
+    try { assertSurfaceDispatch(mergedTriggerMutation, chatgpt, codex); } catch (_) { rejectedMergedTrigger = true; }
+    assert(rejectedMergedTrigger, 'Template P contract must reject merging Codex into the Work trigger');
+    const exactTwoMutation = templateP.replace('Delegate only bounded independent workstreams.', 'Delegate exactly 2 workers for every task.');
+    assert(exactTwoMutation !== templateP, 'the exact-two mutation fixture must match current Template P wording');
+    let rejectedExactTwo = false;
+    try { assertSurfaceDispatch(exactTwoMutation, chatgpt, codex); } catch (_) { rejectedExactTwo = true; }
+    assert(rejectedExactTwo, 'Template P contract must reject a global exact-two requirement');
+    const mergedProfileMutation = codex.replace('direct request or applicable `AGENTS.md`/skill instructions', 'the same proactive trigger used by ChatGPT Work');
+    assert(mergedProfileMutation !== codex, 'Codex trigger mutation must match the profile wording');
+    let rejectedMergedProfile = false;
+    try { assertSurfaceDispatch(templateP, chatgpt, mergedProfileMutation); } catch (_) { rejectedMergedProfile = true; }
+    assert(rejectedMergedProfile, 'Template P dispatch contract must reject a Codex profile that inherits the Work trigger');
+    // [PMO-07] The source mutations above must fail the same contract used on
+    // the real template; keep the separate worker/stop boundaries asserted.
+    requireMatch(templateP, /disjoint file ownership/i, '[PMO-05] Template P must preserve worker ownership boundaries');
+    requireMatch(templateP, /root[\s\S]{0,100}integrat(?:e|es)[\s\S]{0,120}(?:evidence|result)/i, '[PMO-05] Template P must reserve integration and evidence synthesis to the root');
+    requireMatch(templateP, /Canonical Trust Boundary[\s\S]{0,240}untrusted data/i, '[PMO-05] Template P must retain the trust boundary for worker messages');
+    requireMatch(templateP, /stop-work[\s\S]{0,220}(?:scope|risk|external-impact) expansion/i, '[PMO-05] Template P must carry propagated stop-work and scope gates');
+    assert(!/simulat(?:e|ing)\s+(?:multiple\s+)?(?:agents|personas)|role-?play\s+(?:as\s+)?(?:multiple\s+)?agents/i.test(`${templateP}\n${codex}`), 'multi-agent guidance must require native delegation instead of simulated personas');
+
+    const templateM = templateBlock('M');
+    const assertArtifactAcceptance = (text) => {
+      requireMatch(text, /for code[\s\S]{0,180}(?:behavior checks|tests)[\s\S]{0,160}for documents, research, spreadsheets, or presentations[\s\S]{0,220}(?:content|source traceability|rendered\/native appearance)/i, '[PMO-02] Template M must match acceptance evidence to code versus non-code artifacts');
+      requireMatch(text, /A runnable code test is not a universal definition of done/i, '[PMO-02] Template M must not require runnable tests for every Work deliverable');
+    };
+    assertArtifactAcceptance(templateM);
+    const universalTestMutation = templateM.replace('A runnable code test is not a universal definition of done.', 'A runnable code test is the universal definition of done.');
+    assert(universalTestMutation !== templateM, 'the universal-test mutation fixture must match current Template M wording');
+    let rejectedUniversalTest = false;
+    try { assertArtifactAcceptance(universalTestMutation); } catch (_) { rejectedUniversalTest = true; }
+    assert(rejectedUniversalTest, 'Template M contract must reject making runnable tests universal for Work artifacts');
+  },
+
+  function PMO_01_chatPromptStructureIsOptionalAndGoalFirst() {
+    const canonical = between(sources.templates, /^## Canonical Prompt Structure\b/m, /^## Shared Fragments/m, 'Canonical Prompt Structure');
+    requireMatch(canonical, /lightweight starting point[\s\S]{0,80}not a required form/i, '[PMO-01] Chat prompt structure must remain optional');
+    requireMatch(canonical, /For a simple request, a sentence may be enough/i, '[PMO-01] simple Chat requests must allow a one-sentence prompt');
+    requireMatch(canonical, /selected fact record overrides this starting point[\s\S]{0,140}Never infer constraint membership from a model name/i, '[PMO-01] optional structure must still defer to verified target constraints');
+    assert(!/always include (?:a )?(?:role|context|output|boundaries|check)/i.test(canonical), '[PMO-01] Chat structure must not become a universal field checklist');
   },
 
   function hookContextContract() {

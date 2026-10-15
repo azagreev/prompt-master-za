@@ -1,0 +1,67 @@
+{
+  "status": "PREPARED_ONLY",
+  "verified_on": "2026-10-15",
+  "scope": "Local OpenAI Prompt Master model and workflow refresh; no release or installation",
+  "sources": "docs/sources.md#2026-10-15--openai-models-surfaces-and-prompting-refresh",
+  "live_model_runs": false,
+  "offline_checks": {
+    "skill_validation": "PASS",
+    "registry_tests": {
+      "passed": 69,
+      "total": 69
+    },
+    "loader_tests": {
+      "passed": 431,
+      "total": 431
+    },
+    "source_contracts": {
+      "passed": 15,
+      "total": 15
+    },
+    "decision_mutations": {
+      "caught": 16,
+      "total": 16
+    },
+    "runtime_files": 51,
+    "reachable_runtime_files": 51,
+    "binding_audit_violations": 0,
+    "offline_golden_fixtures": {
+      "passed": 259,
+      "total": 259
+    },
+    "strict_safe_gate": {
+      "expected": 29,
+      "executed": 29,
+      "passed": 26,
+      "failed": 3,
+      "skipped": 0,
+      "failed_checks": [
+        "scripts/lint.js",
+        "scripts/test-release-tooling.js: T-03 lint control",
+        "scripts/w1-harness/v151-prove-review-tests-bite.js: lint and release-tooling controls"
+      ],
+      "cause": "Existing stale provider facts; no OpenAI or non-staleness registry errors"
+    }
+  },
+  "baseline_comparison": {
+    "snapshot": "HEAD before this refresh",
+    "baseline_stale_records": 14,
+    "current_stale_records": 13,
+    "resolved": "openai.responses-multi-agent-v1.api"
+  },
+  "current_registry_errors": [
+    "facts/anthropic.json.records[6]: stale for routing (72 days; maximum 60)",
+    "facts/anthropic.json.records[7]: stale for routing (72 days; maximum 60)",
+    "facts/anthropic.json.records[12]: stale for routing (21 days; maximum 14)",
+    "facts/anthropic.json.records[13]: stale for routing (21 days; maximum 14)",
+    "facts/anthropic.json.records[15]: stale for routing (72 days; maximum 60)",
+    "facts/google.json.records[5]: stale for routing (21 days; maximum 14)",
+    "facts/google.json.records[12]: stale for routing (21 days; maximum 14)",
+    "facts/google.json.records[13]: stale for routing (21 days; maximum 14)",
+    "facts/google.json.records[14]: stale for routing (21 days; maximum 14)",
+    "facts/google.json.records[17]: stale for routing (21 days; maximum 14)",
+    "facts/moonshot-ai.json.records[9]: stale for routing (21 days; maximum 14)",
+    "facts/stability-ai.json.records[4]: stale for routing (21 days; maximum 14)",
+    "facts/xai.json.records[1]: stale for routing (21 days; maximum 14)"
+  ]
+}

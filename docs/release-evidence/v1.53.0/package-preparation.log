@@ -1,0 +1,8 @@
+Package: prompt-master 1.53.0 -> dist/prompt-master-1.53.0.zip
+  ok C:\Users\Lenovo\Documents\GitHub\prompt-master-za\dist\prompt-master-1.53.0.zip
+  верх архива: SKILL.md
+  sha256 8557d1bf0e2ee772a9685a9b57cffe00d37aa7fe6fe0db62f96e4f76f2c90e54
+
+Готово: C:\Users\Lenovo\Documents\GitHub\prompt-master-za\dist\prompt-master-1.53.0.zip
+SHA-256: C:\Users\Lenovo\Documents\GitHub\prompt-master-za\dist\prompt-master-1.53.0.zip.sha256
+  Приложить к релизу: ./scripts/package-skill.ps1 -Upload

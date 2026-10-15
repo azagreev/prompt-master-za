@@ -9,3 +9,7 @@
 *.json text eol=lf
 *.js   text eol=lf
 *.toml text eol=lf
+.gitattributes text eol=lf
+
+# Verification logs are byte-hashed evidence; preserve their original bytes.
+docs/release-evidence/**/*.log -text whitespace=trailing-space,space-before-tab,cr-at-eol

@@ -67,6 +67,8 @@ For a named alias, resolve candidates and any default only from `facts/index.jso
 
 Apply evergreen syntax, routing guards, and tool behavior from the selected bundle; apply IDs, channels, availability, defaults, constraint membership, and version-tied claims only from its fact record. Agentic routes keep scope locks, approval boundaries, runnable verification, and evidence; research routes use the provider-native citation contract; media routes use the provider-native negative/preservation and reference-input mechanisms. Never promote a fact-record value into this core file or a template.
 
+Load attached capabilities with `route <alias> --record <capability-id>`.
+
 ---
 
 ### Credential Safety

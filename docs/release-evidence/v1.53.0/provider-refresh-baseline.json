@@ -1,0 +1,117 @@
+{
+  "status": "BASELINE_BEFORE_PROVIDER_REFRESH",
+  "checked_on": "2026-10-15",
+  "records": [
+    {
+      "id": "anthropic.claude-opus-5.api",
+      "provider": "anthropic",
+      "previous_last_verified": "2026-08-04",
+      "previous_error": "facts/anthropic.json.records[6]: stale for routing (72 days; maximum 60)"
+    },
+    {
+      "id": "anthropic.claude-opus-5.app",
+      "provider": "anthropic",
+      "previous_last_verified": "2026-08-04",
+      "previous_error": "facts/anthropic.json.records[7]: stale for routing (72 days; maximum 60)"
+    },
+    {
+      "id": "anthropic.advisor-tool-2026-03-01.api",
+      "provider": "anthropic",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/anthropic.json.records[12]: stale for routing (21 days; maximum 14)"
+    },
+    {
+      "id": "anthropic.managed-agents-2026-04-01.api",
+      "provider": "anthropic",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/anthropic.json.records[13]: stale for routing (21 days; maximum 14)"
+    },
+    {
+      "id": "anthropic.claude-code-model-effort.claude-code",
+      "provider": "anthropic",
+      "previous_last_verified": "2026-08-04",
+      "previous_error": "facts/anthropic.json.records[15]: stale for routing (72 days; maximum 60)"
+    },
+    {
+      "id": "google.gemini-3-1-pro-preview.api",
+      "provider": "google",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/google.json.records[5]: stale for routing (21 days; maximum 14)"
+    },
+    {
+      "id": "google.veo-3-1-generate-preview.video-api",
+      "provider": "google",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/google.json.records[12]: stale for routing (21 days; maximum 14)"
+    },
+    {
+      "id": "google.veo-3-1-fast-generate-preview.video-api",
+      "provider": "google",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/google.json.records[13]: stale for routing (21 days; maximum 14)"
+    },
+    {
+      "id": "google.veo-3-1-lite-generate-preview.video-api",
+      "provider": "google",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/google.json.records[14]: stale for routing (21 days; maximum 14)"
+    },
+    {
+      "id": "google.veo-3-1-lite-generate-001.video-api",
+      "provider": "google",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/google.json.records[17]: stale for routing (21 days; maximum 14)"
+    },
+    {
+      "id": "moonshot-ai.kimi-agent-swarm.app",
+      "provider": "moonshot-ai",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/moonshot-ai.json.records[9]: stale for routing (21 days; maximum 14)"
+    },
+    {
+      "id": "stability-ai.sd3-0-family.api",
+      "provider": "stability-ai",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/stability-ai.json.records[4]: stale for routing (21 days; maximum 14)"
+    },
+    {
+      "id": "xai.grok-4-20-multi-agent.api",
+      "provider": "xai",
+      "previous_last_verified": "2026-09-24",
+      "previous_error": "facts/xai.json.records[1]: stale for routing (21 days; maximum 14)"
+    }
+  ],
+  "prior_gate": {
+    "expected": 29,
+    "executed": 29,
+    "passed": 26,
+    "failed": 3,
+    "skipped": 0,
+    "failed_checks": [
+      "scripts/lint.js",
+      "scripts/test-release-tooling.js: T-03 lint control",
+      "scripts/w1-harness/v151-prove-review-tests-bite.js: lint and release-tooling controls"
+    ],
+    "cause": "Existing stale provider facts; no OpenAI or non-staleness registry errors"
+  },
+  "requested_parallel_execution": {
+    "model": "gpt-6-luna",
+    "reasoning_effort": "high",
+    "reason": "Verify provider claims, availability and endpoint differences against official sources while keeping edits bounded",
+    "assignments": [
+      {
+        "agent": "refresh_anthropic",
+        "record_count": 5
+      },
+      {
+        "agent": "refresh_google",
+        "record_count": 5
+      },
+      {
+        "agent": "refresh_other_vendors",
+        "record_count": 3
+      }
+    ]
+  },
+  "baseline_state_source": "Provider shards reconstructed from HEAD, unchanged at the start of this provider refresh; original stale errors were captured before agent edits."
+}

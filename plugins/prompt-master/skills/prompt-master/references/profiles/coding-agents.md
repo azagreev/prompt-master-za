@@ -66,6 +66,16 @@ Load it with
 - Use subagents only for independent bounded packages. Give each scope, allowed
   resources, result/evidence schema, and stop condition; the coordinator owns
   dependency order, integration, conflict resolution, and final verification.
+- Use native Codex subagents only when available and triggered by the user's
+  direct request or applicable `AGENTS.md`/skill instructions. A generated prompt
+  cannot override governing instructions or grant a capability. Check the
+  selected runtime record for inheritance and configuration behavior; do not
+  copy ChatGPT Work's intelligence setting into Codex configuration.
+- Assign independent work packages with named ownership. Parallel writes are
+  safe only for disjoint scopes; serialize overlapping edits, integration, and
+  approval. Say which required results the root must wait for and ask workers for
+  compact evidence-backed summaries. Validate each return against the original
+  task before integration.
 - Prefer a deeper single-agent choice for a hard sequential change. Never
   simulate multi-agent work with role-play personas or force fan-out by file.
 - Challenge expensive configurations with a dated workload-relevant comparison:
@@ -91,6 +101,10 @@ Load it with
   re-sweep the level when the model changes rather than carrying the old one over.
 - An explicit user instruction outranks a skill or agent file; apply the canonical
   precedence rule in `SKILL.md` rather than restating it here.
+- For Goals, maintenance, or measured prompt improvements, load the relevant
+  section of [openai-workflows.md](../modes/openai-workflows.md). A broad audit
+  may inspect a named repository, but must establish evidence and bounded change
+  packages before editing; a missing search hit alone never proves code unused.
 
 ## Claude Code
 

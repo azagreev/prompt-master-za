@@ -18,8 +18,8 @@
 //   G-02       no release script parses git's ref files by hand
 //
 // Nothing here touches the repository it is run from. Each case builds its own
-// git repository under os.tmpdir() from the *tracked files of the checkout under
-// test* (so an uncommitted fix is exercised), and every temporary tree is removed
+// git repository under os.tmpdir() from tracked files plus declared runtime
+// files (so an uncommitted addition is exercised), and every temporary tree is removed
 // again at the end. The real Claude CLI is never involved; `gh` is a PATH shim
 // that records its argv, in the style of scripts/test-run-golden-safe.js.
 //
@@ -40,6 +40,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { EXPECTED_ROOT, validateRuntimeInventory } = require('./validate-runtime-inventory');
 
 const repoRoot = path.join(__dirname, '..');
 const TMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-release-tooling-'));
@@ -229,7 +230,10 @@ function seed() {
   fs.mkdirSync(dir, { recursive: true });
   const tracked = mustGit(repoRoot, ['ls-files', '-z']).stdout.split('\0').filter(Boolean);
   if (tracked.length < 50) throw new Error(`refusing to seed from only ${tracked.length} tracked files`);
-  for (const rel of tracked) {
+  const runtime = validateRuntimeInventory();
+  if (!runtime.ok) throw new Error(`cannot seed an invalid runtime: ${runtime.errors.join(' | ')}`);
+  const inputs = new Set([...tracked, ...runtime.files.map((rel) => `${EXPECTED_ROOT}/${rel}`)]);
+  for (const rel of inputs) {
     const src = path.join(repoRoot, rel);
     if (!fs.existsSync(src)) continue; // deleted in the working tree
     const dest = path.join(dir, rel);

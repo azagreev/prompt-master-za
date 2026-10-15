@@ -1,0 +1,10 @@
+COMMAND node scripts/test-registry.js
+FAIL openai-production-routing: GPT-6.1 Sol Codex effort_levels must include ultra
+
+1/69 registry mutation tests failed
+EXIT_CODE 1
+COMMAND node scripts/test-loader.js
+FAIL [PMO-03] OpenAI model, surface, intelligence, and runtime capabilities stay distinct: [P2] Codex routing must expose the supported Sol 6.1 ultra effort to the prompt author
+
+1/432 loader tests failed
+EXIT_CODE 1

@@ -256,10 +256,11 @@ for (const file of markdownFiles) {
 
 check('Template M survives the fenced "## " lines inside it', () => {
   const result = loader.template('M');
-  assert(result.bytes > 4000, `Template M is ${result.bytes} bytes; a naive split returns a few hundred`);
   assert(result.bytes === templateMBytes, `template M (${result.bytes}) != section M (${templateMBytes})`);
   assert(/^## Template M\b/.test(result.text), 'Template M text must start at its own heading');
-  assert(/## Objective/.test(result.text), 'Template M must carry its fenced body');
+  const fencedBody = result.text.slice(result.text.indexOf('```'));
+  assert(/Goal:[\s\S]*Context:[\s\S]*Deliverable:[\s\S]*Boundaries:/i.test(fencedBody), 'Template M must preserve its goal-first fenced brief');
+  assert(/runnable code test is not a universal definition of done/i.test(result.text), 'Template M must preserve artifact-specific acceptance guidance');
 });
 
 check('template resolves a letter and a name to the same section', () => {
@@ -433,6 +434,79 @@ for (const [name, record, verdict, windowDays] of stalenessCases) {
     assert(!found, found || '');
   });
 }
+
+// Surface and endpoint differences that must survive the actual context loader.
+check('[PMO-03] OpenAI model, surface, intelligence, and runtime capabilities stay distinct', () => {
+  const chat = loader.route('chatgpt chat');
+  const work = loader.route('chatgpt work');
+  const codex = loader.route('codex');
+  assert(chat.selected.model_id === 'gpt-6-astra', 'Work defaults must not replace the Chat model');
+  assert(work.selected.model_id === 'gpt-6.1-sol' && work.selected.surface === 'app', 'Work must load its current model binding');
+  assert(codex.selected.model_id === 'gpt-6.1-sol' && codex.selected.surface === 'codex', 'Codex must load its own binding');
+  const getClaim = (record, key) => record.claims.find((item) => item.key === key)?.value;
+  assert(getClaim(work.selected, 'app_modes').unsupported_surfaces.includes('Chat'), 'a Work model must retain its Chat exclusion');
+  assert(getClaim(work.selected, 'eligibility').requires, 'access prerequisites must reach the prompt author');
+  assert(work.selected.model_id && !work.selected.claims.some((item) => item.key === 'model_id'), 'model identity remains a top-level record field, separate from Work mode settings');
+  assert(work.selected.model_id === codex.selected.model_id && work.selected.id !== codex.selected.id, 'the same model identity must remain distinct across app and Codex surfaces');
+  const workModes = getClaim(work.selected, 'app_modes');
+  const codexModes = getClaim(codex.selected, 'app_modes');
+  assert(workModes.ultra_supported === true && /account|client|workspace/i.test(workModes.ultra_access), 'Work Ultra availability must be capability-scoped');
+  assert(codexModes.ultra_supported === true && /client|settings/i.test(codexModes.ultra_access), 'Codex Ultra configuration must stay attached to Codex capability');
+  assert(getClaim(codex.selected, 'effort_levels').includes('ultra'), '[P2] Codex routing must expose the supported Sol 6.1 ultra effort to the prompt author');
+  assert(!getClaim(work.selected, 'effort_levels').includes('Ultra'), 'Work Ultra must not be inserted into the model effort enum');
+  assert(/not an API reasoning\.effort value/i.test(workModes.ultra_access), 'Work Ultra must remain app intelligence rather than an API reasoning value');
+  assert(/Explicit request/.test(workModes.parallel_subagents), 'Sol Work must retain the explicit delegation trigger outside Ultra');
+  assert(/Direct request|Explicit request/i.test(codexModes.parallel_subagents) && /AGENTS\.md|skill/i.test(codexModes.parallel_subagents), 'Codex delegation must follow a user request or applicable instructions');
+  for (const [alias, id, surface] of [
+    ['gpt-6.1-sol', 'openai.gpt-6-1-sol.api', 'api'],
+    ['gpt-6-sol', 'openai.gpt-6-sol.codex', 'codex'],
+    ['gpt-6-luna', 'openai.gpt-6-luna.app', 'app'],
+  ]) {
+    assert(loader.route(alias).selected === null, `${alias} must wait for a surface`);
+    const selected = loader.route(alias, id).selected;
+    assert(selected.id === id && selected.surface === surface, 'explicit older/model-specific targets must survive');
+    assert(!chat.candidates.includes(id), 'new Sol/Luna models must not enter Chat');
+  }
+  const sol = loader.route('openai-api', 'openai.gpt-6-1-sol.api').selected;
+  const luna = loader.route('openai-api', 'openai.gpt-6-luna.api').selected;
+  const lunaWork = loader.route('gpt-6-luna', 'openai.gpt-6-luna.app').selected;
+  const lunaCodex = loader.route('gpt-6-luna', 'openai.gpt-6-luna.codex').selected;
+  assert(!getClaim(sol, 'reasoning_effort_values').includes('none'), 'Sol 6.1 must reject none effort');
+  assert(!getClaim(sol, 'reasoning_effort_values').includes('minimal'), 'Sol 6.1 must reject minimal effort');
+  assert(!getClaim(sol, 'reasoning_effort_values').includes('ultra'), 'Codex Ultra must not leak into API reasoning-effort values');
+  assert(!getClaim(lunaCodex, 'effort_levels').includes('ultra'), 'Luna Codex must not inherit Sol Ultra support');
+  assert(getClaim(luna, 'reasoning_effort_values').includes('none'), 'Luna must preserve its direct mode');
+  for (const [surface, record] of [['Work', lunaWork], ['Codex', lunaCodex]]) {
+    const modes = getClaim(record, 'app_modes');
+    assert(modes.ultra_supported === false, `${surface} Luna record must keep Ultra unavailable`);
+    assert(typeof modes.parallel_subagents === 'string' && modes.parallel_subagents.length > 0, `${surface} Luna must retain its delegation trigger without Ultra`);
+    assert(/does not disable|does not require|not disable|not require/i.test(modes.ultra_access), `${surface} Luna must distinguish no Ultra from no delegation`);
+  }
+  assert(getClaim(sol, 'preferred_api') === 'responses', 'tool workflows must retain Responses routing');
+  for (const [route, capability] of [[work, 'openai.work-runtime.app'], [codex, 'openai.codex-runtime.codex']]) {
+    assert(route.capabilities.includes(capability), 'runtime mechanics must be discoverable');
+    const loaded = loader.route(route.alias, capability).selected;
+    assert(getClaim(loaded, 'agent_tools') && getClaim(loaded, 'mode_values'), 'capability selection must return delegation and Goal controls');
+  }
+  const beta = loader.route('responses-multi-agent');
+  assert(beta.selected.id === 'openai.gpt-6-1-sol.api', 'beta must use its documented Sol 6.1 binding');
+  assert(!beta.candidates.includes('openai.gpt-6-astra.api') && !beta.candidates.includes('openai.gpt-6-luna.api'), 'beta support must not be inferred across the family');
+  assert(loader.section('references/modes/openai-workflows.md', 'Goals and long-running work').text.length > 0, 'conditional Goal guidance must load from the shipped manifest');
+});
+
+check('provider refresh preserves legacy targets and region-gated deployments', () => {
+  const current = loader.route('claude');
+  assert(current.selected.model_id === 'claude-opus-5-5' && current.selected.channel === 'production', 'generic Claude must load the current production Opus');
+  const legacy = loader.route('opus 5');
+  assert(legacy.selected === null, 'an explicit legacy family must not create an eligible generic default');
+  const requested = loader.route('opus 5', 'anthropic.claude-opus-5.api');
+  assert(requested.selected.model_id === 'claude-opus-5' && requested.selected.channel === 'legacy', 'an explicit older API target must remain selectable');
+  const veo = loader.route('veo');
+  assert(veo.selected === null, 'Veo must resolve the receiving deployment before selecting a region-gated model');
+  const vertex = loader.route('veo', 'google.veo-3-1-generate-001.video-api').selected;
+  assert(vertex.channel === 'production' && vertex.availability.status === 'region_gated', 'GA status must not erase regional eligibility');
+  assert(JSON.stringify(vertex.availability.regions) === JSON.stringify(['us-central1']), 'the loader must preserve the documented Vertex region');
+});
 
 // ---- (f) the comparison must be able to bite -------------------------------
 

@@ -145,6 +145,9 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 - Resolve Chat versus Work before model selection. Use Chat for conversation,
   brainstorming, answers, or short drafts; use Work for a substantial non-code
   deliverable using multiple sources, tools, files, or steps.
+- Use the matching `chatgpt chat` or `chatgpt work` registry alias. Check the
+  selected record's supported surfaces and access requirements before suggesting
+  a model; an app record does not establish availability in every app mode.
 - Put model and execution choices only in `Recommended setup:`. The fenced prompt
   contains goal, inputs/sources, output contract, boundaries, and final check,
   never UI labels or API setup.
@@ -152,8 +155,16 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   consolidated synthesis, conflict handling, and a shared evidence contract. Do
   not promise exact worker count, nesting, topology, or per-worker models unless
   the selected record verifies that control.
-- If independent workstreams exist, use the record's verified subagent mode. If
-  the task is hard but sequential, use its deeper single-agent mode instead.
+- Keep model identity, receiving surface, and Work intelligence level separate.
+  Work's `Ultra` is an app intelligence setting that enables proactive
+  delegation when parallel work materially helps; it is not a distinct model
+  and does not establish whether another surface supports an `Ultra` reasoning
+  effort. At other Work intelligence levels, ask explicitly for native
+  subagents. Resolve current eligibility, inheritance, and model/effort controls
+  through the selected runtime capability record. In Codex, delegation follows
+  its direct-request or applicable-instruction trigger independently of whether
+  an `Ultra` reasoning option is available. Effort alone does not enable
+  delegation. For hard but sequential work, prefer the deeper single-agent mode.
 - Choose a `frontier` candidate for ambiguous, difficult, high-value, or polished
   work; a `general` candidate for everyday work; and a `fast`/`economy` candidate
   for clear repeatable work. Use only registry-eligible candidates and defaults.
@@ -172,6 +183,13 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   change the result; otherwise take the most reasonable reading and say so.
 - When it carries `implied_action`, treat `can you…`, `I want to…`, and
   `help me…` as instructions to do the work, not capability questions.
+- For documents, emails, or analysis, name the audience, intended use, supplied
+  evidence, and review criteria. Preserve source terminology, numbers, dates,
+  owners, and deadlines; mark missing facts rather than inventing them. Ask only
+  questions that change the deliverable within the user's question budget.
+- For Goals or persistent work, load `## Goals and long-running work` in
+  [openai-workflows.md](../modes/openai-workflows.md). For requested prompt
+  comparisons, load its `## Evaluating prompt changes` section.
 
 ## OpenAI API
 
@@ -185,6 +203,12 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 - Take the preferred endpoint and the effort level from the selected record — tool
   loops and long agentic runs start above its lowest effort value — and keep both
   in `Recommended setup:`, outside the body.
+- When migrating, preserve an explicitly named model and compare its supported
+  effort levels on representative tasks. Verify endpoint-specific tool support;
+  an accepted endpoint need not accept tools or the same reasoning controls.
+- For tool-description work or prompt evaluation, load only the relevant section
+  of [openai-workflows.md](../modes/openai-workflows.md). Do not assume Codex's
+  instructions, state management, tools, or approvals exist in an API loop.
 - Mode: `single-agent` or `multi-agent root`; a root developer message uses
   Template P in [templates.md](../templates.md), resolved after the surface per
   `## Execution Mode` in [agentic.md](../agentic.md).
@@ -197,6 +221,9 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 - The root owns delegation, conflict resolution, evidence checks, and one final
   synthesis. Parallelize independent reads/analysis; serialize writes,
   integration, approvals, and external effects.
+- Choose the model and reasoning effort independently from the API runtime's
+  verified capabilities and the user's request. Work's `Ultra` intelligence
+  level does not configure an API request.
 - Keep the beta header and request fields in registry-backed setup, outside the
   prompt. Agents in one request share its selected model and tools; do not promise
   heterogeneous workers.

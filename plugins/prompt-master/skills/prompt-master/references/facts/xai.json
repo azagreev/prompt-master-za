@@ -42,13 +42,14 @@
         { "key": "agent_count_values", "value": [4, 16] },
         { "key": "effort_levels", "value": ["low", "medium", "high", "xhigh"] },
         { "key": "builtin_tools", "value": ["web_search", "x_search", "code_execution", "collections_search", "remote MCP"] },
-        { "key": "unsupported_parameters", "value": ["custom function calling", "Chat Completions API", "max_tokens"] }
+        { "key": "unsupported_parameters", "value": ["client-side or custom function calling", "Chat Completions API", "max_tokens"] }
       ],
-      "last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
       "source": [
         { "url": "https://docs.x.ai/developers/model-capabilities/text/multi-agent", "kind": "official_docs", "supports": ["model_id", "channel", "recommended_for", "prompting_constraints", "claims.agent_count_values", "claims.effort_levels", "claims.builtin_tools", "claims.unsupported_parameters"] },
         { "url": "https://docs.x.ai/developers/models/grok-4.20-multi-agent-0309", "kind": "official_model_card", "supports": ["model_id", "channel", "availability"] },
-        { "url": "https://docs.x.ai/developers/rate-limits", "kind": "official_docs", "supports": ["availability"] }
+        { "url": "https://docs.x.ai/developers/rate-limits", "kind": "official_docs", "supports": ["availability"] },
+        { "url": "https://docs.x.ai/developers/tools/remote-mcp", "kind": "official_docs", "supports": ["claims.builtin_tools"] }
       ]
     },
     {
