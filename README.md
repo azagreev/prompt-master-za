@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="https://github.com/azagreev/prompt-master-za/releases/latest"><img alt="Latest release" src="https://img.shields.io/badge/release-latest-E9A63C?style=flat-square&labelColor=15181C"></a>
-  <a href="docs/release-evidence/v1.53.0/chatgpt-multiagent-verification.json"><img alt="Offline checks: 29/29" src="https://img.shields.io/badge/offline%20checks-29%2F29-E9A63C?style=flat-square&labelColor=15181C"></a>
+  <a href="docs/release-evidence/v1.53.1/core-cleanup-verification.json"><img alt="Offline checks: 29/29" src="https://img.shields.io/badge/offline%20checks-29%2F29-E9A63C?style=flat-square&labelColor=15181C"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-868E97?style=flat-square&labelColor=15181C"></a>
 </p>
 
@@ -21,9 +21,11 @@ You know what you want. The model does not — and you usually find that out on 
 **Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Cursor,
 Perplexity, Midjourney and other text, coding, research and media tools.
 
-**New in v1.53.0:** refreshed guidance across six providers, clearer Chat/Work/Codex
-templates, and native-agent contracts. [Supported targets](#supported-targets)
-· [29/29 offline checks](docs/release-evidence/v1.53.0/chatgpt-multiagent-verification.json).
+**New in v1.53.1:** a smaller core with the same safety rules, plus checks for
+personalized Codex installations. All model records are retained.
+[29/29 offline checks](docs/release-evidence/v1.53.1/core-cleanup-verification.json)
+· [Astra/Max review](docs/release-evidence/v1.53.1/astra-final-review.md)
+· [Supported targets](#supported-targets).
 
 ---
 

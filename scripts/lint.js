@@ -7,6 +7,7 @@ const { validateRegistry } = require('./validate-registry');
 const { validateRuntimeInventory } = require('./validate-runtime-inventory');
 const { validatePatterns } = require('./validate-patterns');
 const { checkDistDelivery } = require('./check-dist-delivery');
+const { SKILL_BODY_BUDGET_BYTES, validateSkillBodyBudget } = require('./lib/skill-body-budget');
 const {
   CANONICAL_VERSION_FILE, VERSION_FILES, assertVersionsAgree, readVersions, resolveTag,
 } = require('./lib/release-state');
@@ -38,7 +39,6 @@ const files = {
 
 const errors = [];
 const warnings = [];
-const SKILL_BODY_BUDGET_BYTES = 24000;
 const profileDir = p('plugins/prompt-master/skills/prompt-master/references/profiles');
 const patternDir = p('plugins/prompt-master/skills/prompt-master/references/patterns');
 
@@ -286,21 +286,9 @@ for (const abs of collectTextFiles(repoRoot)) {
 // fewer lines, which is the opposite of the thing being budgeted. Only the body
 // counts - the frontmatter is loaded whether or not the skill is invoked.
 log('SKILL.md body byte budget');
-let skillBodyStart = 0;
-let skillDashes = 0;
-let skillConsumed = 0;
-for (const row of skillText.split('\n')) {
-  skillConsumed += Buffer.byteLength(row, 'utf8') + 1;
-  if (row.trim() === '---' && ++skillDashes === 2) {
-    skillBodyStart = skillConsumed;
-    break;
-  }
-}
-const skillBodyBytes = Buffer.byteLength(skillText, 'utf8') - skillBodyStart;
-console.log(`  SKILL.md body = ${skillBodyBytes} bytes (budget: ${SKILL_BODY_BUDGET_BYTES})`);
-if (skillBodyBytes > SKILL_BODY_BUDGET_BYTES) {
-  errors.push(`SKILL.md body is ${skillBodyBytes} bytes (budget: ${SKILL_BODY_BUDGET_BYTES}) - move conditional material into references/`);
-}
+const skillBodyBudget = validateSkillBodyBudget(files.skillMd);
+console.log(`  SKILL.md body = ${skillBodyBudget.bodyBytes} bytes (budget: ${SKILL_BODY_BUDGET_BYTES})`);
+errors.push(...skillBodyBudget.errors);
 
 log('CHANGELOG footer link');
 if (changelogVersion && !new RegExp(`^\\[${changelogVersion.replace(/\./g, '\\.')}\\]:\\s*https?://`, 'm').test(clText)) {

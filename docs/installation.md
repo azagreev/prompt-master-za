@@ -167,6 +167,14 @@ Official Anthropic marketplaces have auto-update enabled by default. Third-party
 
 - No automatic-update behaviour is claimed here for Codex app/CLI `0.144.1`. Check the installed state with `codex plugin list`.
 
+After reinstalling or adding local preferences, validate the actual plugin directory reported by `codex plugin list`. Run this from the repository clone, first against the staged source and then against the installed cache:
+
+```bash
+node scripts/test-codex-layout.js --plugin-root /absolute/path/to/prompt-master
+```
+
+This checks the selected directory's plugin metadata, runtime inventory, skill frontmatter and the project's 24,000-byte `SKILL.md` body budget. The repository's 29-check safe gate validates tracked source; it does not inspect a separately personalized global cache. A green source gate does not replace this installation check.
+
 ---
 
 ## When a version looks stuck

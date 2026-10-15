@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="https://github.com/azagreev/prompt-master-za/releases/latest"><img alt="Последний релиз" src="https://img.shields.io/badge/release-latest-E9A63C?style=flat-square&labelColor=15181C"></a>
-  <a href="docs/release-evidence/v1.53.0/chatgpt-multiagent-verification.json"><img alt="Офлайн-проверки: 29/29" src="https://img.shields.io/badge/offline%20checks-29%2F29-E9A63C?style=flat-square&labelColor=15181C"></a>
+  <a href="docs/release-evidence/v1.53.1/core-cleanup-verification.json"><img alt="Офлайн-проверки: 29/29" src="https://img.shields.io/badge/offline%20checks-29%2F29-E9A63C?style=flat-square&labelColor=15181C"></a>
   <a href="LICENSE"><img alt="Лицензия MIT" src="https://img.shields.io/badge/licence-MIT-868E97?style=flat-square&labelColor=15181C"></a>
 </p>
 
@@ -21,9 +21,11 @@
 **Для чего писать промпты:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Cursor,
 Perplexity, Midjourney и другие текстовые, кодовые, поисковые и медиаинструменты.
 
-**Новое в v1.53.0:** обновление рекомендаций шести провайдеров, уточнённые шаблоны
-Chat/Work/Codex и правила нативного делегирования. [Поддерживаемые инструменты](#поддерживаемые-инструменты)
-· [29/29 офлайн-проверок](docs/release-evidence/v1.53.0/chatgpt-multiagent-verification.json).
+**Новое в v1.53.1:** компактное ядро с сохранением защитных правил и проверка
+персонализированных установок Codex. Все записи реестра моделей сохранены.
+[29/29 офлайн-проверок](docs/release-evidence/v1.53.1/core-cleanup-verification.json)
+· [Ревью Astra/Max](docs/release-evidence/v1.53.1/astra-final-review.md)
+· [Поддерживаемые инструменты](#поддерживаемые-инструменты).
 
 ---
 

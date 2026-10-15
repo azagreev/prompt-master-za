@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.53.1] - 2026-10-15
+
+- Shorten the always-loaded skill body by 757 UTF-8 bytes, from 23,944 to
+  23,187, while retaining the full approval boundary in the selectable Risk
+  Ladder and mandatory links to trust, redaction, and network safeguards.
+- Share the readiness evidence gate and post-prompt note rules through explicit
+  owners; retain the five-dimension internal critique and selective reference
+  loading. Preserve every registry record and explicit legacy-model route.
+- Add 42 source mutation probes for approval timing, owner-section placement,
+  actual link/loader targets, trust boundaries, critique controls, and loading.
+- Validate personalized Codex source/cache directories with
+  `test-codex-layout.js --plugin-root`, sharing the 24,000-byte body guard with
+  release lint. Add 10 installation cases, including an oversized cache whose
+  unchanged source and inventory checks still pass.
+- Close both P2 findings from an independent Astra/Max review and record a
+  clean-context re-review with no actionable findings. Retain the 29-check
+  offline gate; no real Claude runner was used.
+- Refresh both README release pointers and installation verification guidance.
+
 ## [1.53.0] - 2026-10-15
 
 - Update the English and Russian README with model/surface distinctions,
@@ -2286,6 +2305,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.53.1]: https://github.com/azagreev/prompt-master-za/compare/v1.53.0...v1.53.1
 [1.53.0]: https://github.com/azagreev/prompt-master-za/compare/v1.52.0...v1.53.0
 [1.52.0]: https://github.com/azagreev/prompt-master-za/compare/v1.51.0...v1.52.0
 [1.51.0]: https://github.com/azagreev/prompt-master-za/compare/v1.50.0...v1.51.0

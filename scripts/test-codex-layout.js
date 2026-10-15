@@ -7,6 +7,9 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { spawnSync } = require('child_process');
+const { validateRuntimeInventory } = require('./validate-runtime-inventory');
+const { SKILL_BODY_BUDGET_BYTES, measureSkillBodyBytes, validateSkillBodyBudget } = require('./lib/skill-body-budget');
 
 const defaultRepoRoot = path.join(__dirname, '..');
 const REPO_ENTRY = '.agents/skills/prompt-master';
@@ -58,6 +61,7 @@ function validateCodexSkill(skillDir, errors) {
     return;
   }
   const fields = parseFrontmatter(fs.readFileSync(skillFile, 'utf8'), errors);
+  errors.push(...validateSkillBodyBudget(skillFile).errors);
   const fieldNames = Object.keys(fields).sort();
   if (JSON.stringify(fieldNames) !== JSON.stringify(['description', 'name'])) {
     errors.push(`Codex skill frontmatter: fields must be exactly name and description, got ${fieldNames.join(', ') || '(none)'}`);
@@ -162,8 +166,8 @@ function validateDescriptionParity(repoRoot, errors) {
   }
 }
 
-function validateCodexManifest(repoRoot, errors) {
-  const file = path.join(repoRoot, CODEX_MANIFEST);
+function validateCodexManifest(repoRoot, errors, pluginRoot = path.join(repoRoot, PLUGIN_ROOT)) {
+  const file = path.join(pluginRoot, '.codex-plugin/plugin.json');
   const manifest = readJson(file, 'Codex plugin manifest', errors);
   if (!manifest) return;
   if (manifest.name !== 'prompt-master') errors.push('Codex plugin manifest: name must be prompt-master');
@@ -176,7 +180,7 @@ function validateCodexManifest(repoRoot, errors) {
   if (manifest.skills !== './skills/') {
     errors.push("Codex plugin manifest: skills must be exactly './skills/'");
   } else {
-    const root = path.resolve(repoRoot, PLUGIN_ROOT);
+    const root = path.resolve(pluginRoot);
     const resolved = path.resolve(root, manifest.skills);
     if (resolved !== path.resolve(root, 'skills') || !resolved.startsWith(`${root}${path.sep}`)) {
       errors.push('Codex plugin manifest: skills path escapes the plugin root');
@@ -245,6 +249,23 @@ function validateLayout(options = {}) {
   }
 
   return { ok: errors.length === 0, errors, repoRoot, locatorTarget, canonical, files };
+}
+
+// Repository lint cannot attest to a cache modified after the release. Validate
+// the explicit staged/source/cache directory instead, without invoking Codex.
+function validateInstalledPlugin(pluginDirectory) {
+  const pluginRoot = path.resolve(pluginDirectory);
+  const skillDir = path.join(pluginRoot, 'skills/prompt-master');
+  const errors = [];
+  validateCodexManifest(defaultRepoRoot, errors, pluginRoot);
+  validateCodexSkill(skillDir, errors);
+  const inventory = validateRuntimeInventory({
+    manifestFile: path.join(pluginRoot, 'runtime-manifest.json'),
+    rootDir: skillDir,
+  });
+  errors.push(...inventory.errors);
+  const budget = validateSkillBodyBudget(path.join(skillDir, 'SKILL.md'));
+  return { ok: errors.length === 0, errors, pluginRoot, files: inventory.files, bodyBytes: budget.bodyBytes };
 }
 
 const FIXTURE_DESCRIPTION = 'Use when the user asks to write, fix, improve, adapt, break down, analyze, simplify, or split a prompt, or to create or improve an agent memory or context file (CLAUDE.md, AGENTS.md, CURSOR.md, .cursor/rules, .claude/rules/*).';
@@ -342,20 +363,104 @@ function runAdversarialTests() {
   return { failed, total: cases.length + 1 };
 }
 
+function runInstalledPluginTests() {
+  let failed = 0;
+  let total = 0;
+  const check = (name, run) => {
+    total++;
+    try { run(); }
+    catch (error) { console.error(`FAIL installed-${name}: ${error.message}`); failed++; }
+  };
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const repoRoot = makeFixture();
+  try {
+    const sourceSkill = path.join(repoRoot, PLUGIN_SKILL, 'SKILL.md');
+    const header = fs.readFileSync(sourceSkill, 'utf8').match(/^---\n[\s\S]*?\n---\n/)[0];
+    // Reproduce the installation failure: a 23,944-byte source passes, then
+    // an intentional 181-byte personalization takes the installed copy over.
+    fs.writeFileSync(sourceSkill, `${header}\n${'x'.repeat(23943)}`);
+    const installedRoot = path.join(repoRoot, 'standalone-cache');
+    fs.cpSync(path.join(repoRoot, PLUGIN_ROOT), installedRoot, { recursive: true });
+    const installedSkill = path.join(installedRoot, 'skills/prompt-master/SKILL.md');
+    const longHook = '- For targetless prompt generation, load [references/user-defaults.md](references/user-defaults.md) before target resolution; it does not apply to targetless Decompiler operations.\n';
+    const shortHook = '- Before routing, read references/user-defaults.md.\n';
+    fs.writeFileSync(path.join(installedRoot, 'skills/prompt-master/references/user-defaults.md'), 'Local defaults apply only to targetless prompt generation.\n');
+    const manifestFile = path.join(installedRoot, 'runtime-manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+    manifest.files.push('references/user-defaults.md');
+    manifest.files.sort();
+    fs.writeFileSync(manifestFile, `${JSON.stringify(manifest)}\n`);
+    fs.appendFileSync(installedSkill, longHook);
+
+    check('oversized-cache-with-green-source', () => {
+      assert(validateLayout({ repoRoot }).ok, 'the unchanged source fixture must still pass');
+      assert(validateRuntimeInventory({ manifestFile, rootDir: path.dirname(installedSkill) }).ok, 'inventory alone must still pass the oversized cache fixture');
+      const result = validateInstalledPlugin(installedRoot);
+      assert(!result.ok && result.bodyBytes === 24125, 'the installed copy must fail at exactly 24125 bytes');
+      assert(result.errors.some((error) => error.includes('[SKILL_BODY_BUDGET]') && error.includes(installedSkill)), 'failure must name the installed file and byte-budget guard');
+    });
+    check('oversized-cache-cli', () => {
+      const result = spawnSync(process.execPath, [__filename, '--plugin-root', installedRoot], { encoding: 'utf8' });
+      assert(result.status === 1 && result.stderr.includes('[SKILL_BODY_BUDGET]'), `CLI must reject oversized cache: ${result.error || result.stderr}`);
+    });
+    fs.writeFileSync(installedSkill, fs.readFileSync(sourceSkill, 'utf8') + shortHook);
+    check('repaired-cache', () => {
+      const result = validateInstalledPlugin(installedRoot);
+      assert(result.ok && result.bodyBytes === 23996, `repaired cache must pass at 23996 bytes: ${result.errors.join('; ')}`);
+    });
+    check('repaired-cache-cli', () => {
+      const result = spawnSync(process.execPath, [__filename, '--plugin-root', installedRoot], { encoding: 'utf8' });
+      assert(result.status === 0 && result.stdout.includes('body_bytes=23996/24000'), `CLI must validate the explicit cache: ${result.error || result.stderr}`);
+    });
+    for (const [label, body, expectedOk, newline, bom] of [
+      ['exact-cap', 'x'.repeat(SKILL_BODY_BUDGET_BYTES), true, '\n', ''],
+      ['over-cap', 'x'.repeat(SKILL_BODY_BUDGET_BYTES + 1), false, '\n', ''],
+      ['utf8-over-cap', 'я'.repeat(12000) + 'x', false, '\n', ''],
+      ['crlf-bom-exact-cap', 'x'.repeat(SKILL_BODY_BUDGET_BYTES), true, '\r\n', '\uFEFF'],
+    ]) {
+      check(label, () => {
+        const text = bom + header.replace(/\n/g, newline) + body;
+        fs.writeFileSync(installedSkill, text);
+        const result = validateInstalledPlugin(installedRoot);
+        assert(result.ok === expectedOk, `unexpected budget result: ${result.errors.join('; ')}`);
+        assert(result.bodyBytes === Buffer.byteLength(body, 'utf8'), 'must count body UTF-8 bytes, excluding frontmatter/BOM');
+      });
+    }
+    check('empty-body-without-final-newline', () => {
+      assert(measureSkillBodyBytes('---\nname: prompt-master\n---') === 0, 'empty body must not have negative length');
+    });
+    fs.rmSync(installedSkill);
+    check('missing-cache-skill', () => {
+      assert(!validateInstalledPlugin(installedRoot).ok, 'a missing installed SKILL.md must fail');
+    });
+  } finally {
+    fs.rmSync(repoRoot, { recursive: true, force: true });
+  }
+  return { failed, total };
+}
+
 function main(argv = process.argv.slice(2)) {
+  if (argv[0] === '--plugin-root' && argv.length === 2 && argv[1]) {
+    const installed = validateInstalledPlugin(argv[1]);
+    for (const error of installed.errors) console.error(`ERROR: ${error}`);
+    if (!installed.ok) return 1;
+    console.log(`OK installed Codex plugin: root=${installed.pluginRoot} runtime_files=${installed.files.length} body_bytes=${installed.bodyBytes}/${SKILL_BODY_BUDGET_BYTES}`);
+    return 0;
+  }
   const unknown = argv.filter((arg) => arg !== '--production-only');
   if (unknown.length) { console.error(`Unknown argument: ${unknown[0]}`); return 2; }
   const production = validateLayout();
   for (const error of production.errors) console.error(`ERROR: ${error}`);
   const adversarial = argv.includes('--production-only') ? { failed: 0, total: 0 } : runAdversarialTests();
-  if (!production.ok || adversarial.failed) {
-    console.error(`FAILED Codex layout: production_errors=${production.errors.length} adversarial_failed=${adversarial.failed}`);
+  const installed = argv.includes('--production-only') ? { failed: 0, total: 0 } : runInstalledPluginTests();
+  if (!production.ok || adversarial.failed || installed.failed) {
+    console.error(`FAILED Codex layout: production_errors=${production.errors.length} adversarial_failed=${adversarial.failed} installed_failed=${installed.failed}`);
     return 1;
   }
-  console.log(`OK Codex layout: runtime_files=${production.files.length} adversarial=${adversarial.total}/${adversarial.total}`);
+  console.log(`OK Codex layout: runtime_files=${production.files.length} adversarial=${adversarial.total}/${adversarial.total} installed=${installed.total}/${installed.total}`);
   return 0;
 }
 
 if (require.main === module) process.exitCode = main();
 
-module.exports = { parseFrontmatter, validateCodexSkill, validateLayout };
+module.exports = { parseFrontmatter, validateCodexSkill, validateInstalledPlugin, validateLayout };

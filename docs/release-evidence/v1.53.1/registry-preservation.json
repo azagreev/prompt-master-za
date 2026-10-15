@@ -1,0 +1,210 @@
+{
+  "baseCommit": "e6008711c677646fffc1963d36c9fd4fff8ead4f",
+  "recordCount": 143,
+  "legacyLifecycleRecords": [
+    {
+      "id": "black-forest-labs.flux-2-dev.api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "deepseek.deepseek-chat.api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "deepseek.deepseek-reasoner.api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "google.gemini-3-1-flash-lite.api",
+      "channel": "deprecated",
+      "availabilityStatus": "sunset_scheduled"
+    },
+    {
+      "id": "google.gemini-3-pro.api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "google.veo-2-0-family.video-api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "google.veo-3-0-family.video-api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "moonshot-ai.kimi-k2-5.api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "moonshot-ai.moonshot-v1-8k.api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "moonshot-ai.moonshot-v1-32k.api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "moonshot-ai.moonshot-v1-128k.api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "openai.o3.api",
+      "channel": "deprecated",
+      "availabilityStatus": "public"
+    },
+    {
+      "id": "openai.o4-mini.api",
+      "channel": "deprecated",
+      "availabilityStatus": "public"
+    },
+    {
+      "id": "openai.gpt-image-1-5.images-api",
+      "channel": "deprecated",
+      "availabilityStatus": "sunset_scheduled"
+    },
+    {
+      "id": "openai.gpt-image-1-mini.images-api",
+      "channel": "deprecated",
+      "availabilityStatus": "sunset_scheduled"
+    },
+    {
+      "id": "openai.chatgpt-image-latest.images-api",
+      "channel": "deprecated",
+      "availabilityStatus": "sunset_scheduled"
+    },
+    {
+      "id": "openai.dall-e-2.variations-api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "openai.sora-2.video-api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "openai.sora-2-pro.video-api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "runway.gen4-aleph.video-api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "stability-ai.sd3-0-family.api",
+      "channel": "deprecated",
+      "availabilityStatus": "public"
+    },
+    {
+      "id": "zai-bigmodel.glm-5-2.coding-plan-api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    },
+    {
+      "id": "zai-bigmodel.glm-z1-family.api",
+      "channel": "retired",
+      "availabilityStatus": "unavailable"
+    }
+  ],
+  "registryFilesByteIdentical": 20,
+  "registryHashes": [
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/alibaba.json",
+      "sha256": "bd521d92710008cb0c3810b3f6128fb7650819f037abd2217d07e86e4ac79745"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/anthropic.json",
+      "sha256": "c2f6d13d7f9308281e3fc09a8a860579d3d9168c248bb6c4dd42fef6413921d6"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/black-forest-labs.json",
+      "sha256": "ed820e8294ecd030f307cdf1eed05fc36766223e47fce81ebd50976697e82e6c"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/bytedance.json",
+      "sha256": "04d67e239c989ae2bf9e645adee1ceeb1994c28e98bd30106497f2eda5180210"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/deepseek.json",
+      "sha256": "e4dd0d53ad95d639e7d96e1a24131a7942f7b34533dd6e1b429e99b393a3e65a"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/gamma.json",
+      "sha256": "bc26fd4b454056b189f49dabb68d9c7eea034b80363cb01065326581e5aaa110"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/google.json",
+      "sha256": "56ee9e02e2e165d7525ea95bf5b2840b9a2c6acb9b0d4e0dced8a3bcf5e4be05"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/index.json",
+      "sha256": "e8d0d201d0f384e86b2050e3b628f9c7e24bbd0c4ae14108517199b23da02dbc"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/kling-ai.json",
+      "sha256": "64c4a9651f32aa39f0efd5a9fb39d52f89f4501f537f2387a84bf95a6eb7bc2e"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/lightricks.json",
+      "sha256": "64d039a0f909aa5219444fc9d9cfc081125b57409590842350728d5eb2012ee1"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/luma-ai.json",
+      "sha256": "a406078aea4bc40d54406ff8cd79d25188a551538a3b9578840177b1e88876ba"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/midjourney.json",
+      "sha256": "674fda6c22482f65fd4296a92efd48ccf794ebbe0d8f62025797dff64f7f08b9"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/moonshot-ai.json",
+      "sha256": "3687bf6dc0caddeea8c736d97e93f434b7644fa19e37e9ad6448e7dbcec01563"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/openai.json",
+      "sha256": "f3720e362acfa9dc933083a9b15b9cbfb6e21156ef5cc7e647b34bbc802ffaec"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/perplexity.json",
+      "sha256": "edaa1a277d03049b39ca447df909af282aa4d538ec6e761fb594efc515e09101"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/runway.json",
+      "sha256": "ae2dc5b6a1a4d683f3f268c6c806efeaaf3e060138f7ed13159828fac846b10d"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/schema.json",
+      "sha256": "5734a0d23c09fdc9f2d36b48ec122357d0e609da89deaf23c28acedca37afaf5"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/stability-ai.json",
+      "sha256": "15a112431492c7b8e531b3caa52ff5734909bdda335e48e5c4be8afc07c0f410"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/xai.json",
+      "sha256": "f06c3fff58474f19e56d8c4bbe29625a8cae2ee78e662463adbd8b1590388d88"
+    },
+    {
+      "path": "plugins/prompt-master/skills/prompt-master/references/facts/zai-bigmodel.json",
+      "sha256": "730951169fa8c19ed37d6dbb510563307297e8b940ae0ca96cde322752df095a"
+    }
+  ],
+  "canonicalBodyBytesBefore": 23944,
+  "canonicalBodyBytesAfter": 23187,
+  "canonicalBodyBytesSaved": 757,
+  "personalizedBodyBytesExpected": 23239,
+  "bodyBudgetBytes": 24000,
+  "lifecycleSelection": "channel retired/deprecated OR availability.status sunset_scheduled"
+}
