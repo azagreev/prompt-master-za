@@ -77,6 +77,15 @@ target host's documentation is `[unverified]` there, never a default.
   A file past the budget is simply not loaded; keep the whole chain inside it.
 - **Not documented:** no import syntax and no per-path rules directory for these
   files; treat both as `[unverified]` here rather than carrying them over.
+- **Refresh and diagnose:** discovery happens once per run or launched session.
+  After edits, start a new run/session in the intended directory. Check the
+  actual workspace root and `CODEX_HOME`, empty files, override precedence,
+  fallback spelling, and the combined byte budget before adding stronger wording.
+  Referencing another file does not prove its instructions were loaded. Inspect
+  available instruction-source logs or request a source summary in an authorized
+  session; do not start a live model runner merely to test this artifact.
+
+Source: [Instruction discovery and troubleshooting](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
 
 ### Cursor
 

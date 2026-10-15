@@ -1,0 +1,72 @@
+{
+  "checked_on": "2026-10-15",
+  "records": [
+    {
+      "id": "moonshot-ai.kimi-agent-swarm.app",
+      "checked_on": "2026-10-15",
+      "urls": [
+        "https://www.kimi.ai/blog/agent-swarm",
+        "https://www.kimi.com/en/help/agent/agent-swarm",
+        "https://www.kimi.com/en/help/membership/membership-overview"
+      ],
+      "checked_claims": [
+        "Current powered model: Kimi K3; current help page states up to 300 subagents and more than 4,000 tool calls.",
+        "Historical Kimi K2.5 launch post states up to 100 subagents and over 1,500 tool calls.",
+        "Agent Swarm requires a paid membership; current membership comparison excludes Go and includes Plus, Pro, and Max."
+      ],
+      "changed_claims": [
+        "agent_swarm_limits now distinguishes current K3 limits from K2.5 history and notes the help page attributes the limit upgrade to K2.6.",
+        "last_verified advanced after rechecking current limits and paid-plan gating."
+      ],
+      "conflicts_or_gaps": [
+        "The help page says K2.6 introduced the 300/4,000+ limits and K3 currently powers Swarm; it does not explicitly restate those limits as independently remeasured on K3.",
+        "The Agent Swarm help page names Moderato, Allegretto, and Allegro membership tiers, while the current membership overview names Go, Plus, Pro, and Max. The record retains only the supported paid-membership gate, without encoding tier equivalence.",
+        "The previously listed new-user overview returned no extractable content and was removed from the record's supporting sources; no claim relies on it."
+      ]
+    },
+    {
+      "id": "stability-ai.sd3-0-family.api",
+      "checked_on": "2026-10-15",
+      "urls": [
+        "https://platform.stability.ai/docs/api-reference"
+      ],
+      "checked_claims": [
+        "The API reference says SD3.0 APIs were deprecated on 2025-04-17 and requests for sd3-large, sd3-large-turbo, and sd3-medium are automatically rerouted to corresponding SD3.5 APIs at no extra cost.",
+        "The legacy API names remain documented as rerouted requests; no sunset date is stated."
+      ],
+      "changed_claims": [
+        "model_variants now names the three rerouted model ids and the no-extra-cost condition.",
+        "availability changed from limited to public to reflect documented API-key requests being automatically served through SD3.5 rerouting; no sunset date was inferred.",
+        "source now points to the accessible API reference, which contains the deprecation and rerouting notice."
+      ],
+      "conflicts_or_gaps": [
+        "The linked release-notes page returned no extractable body in this check, so it was not used as evidence; the official API reference independently contains the relevant notice.",
+        "The documentation names corresponding SD3.5 equivalents but does not spell out each model-id mapping in the notice."
+      ]
+    },
+    {
+      "id": "xai.grok-4-20-multi-agent.api",
+      "checked_on": "2026-10-15",
+      "urls": [
+        "https://docs.x.ai/developers/model-capabilities/text/multi-agent",
+        "https://docs.x.ai/developers/models/grok-4.20-multi-agent-0309",
+        "https://docs.x.ai/developers/rate-limits",
+        "https://docs.x.ai/developers/tools/remote-mcp"
+      ],
+      "checked_claims": [
+        "The beta multi-agent guide documents the grok-4.20-multi-agent alias, agent counts 4 and 16, and effort levels low/medium/high/xhigh mapped to those counts.",
+        "Supported tools include web_search, x_search, code_execution, collections_search, and remote MCP tools.",
+        "Client-side/custom function calling, Chat Completions API, and max_tokens are unsupported; the guide directs users to the xAI SDK or Responses API.",
+        "The rate-limit table lists grok-4.20-multi-agent-0309 across API tiers T0-T4."
+      ],
+      "changed_claims": [
+        "unsupported_parameters now says client-side or custom function calling to distinguish those restrictions from supported built-in and remote MCP tools.",
+        "Added the official remote-MCP tools page to substantiate that tool capability.",
+        "last_verified advanced after rechecking counts, efforts, tools, API restrictions, model card, and tiered availability."
+      ],
+      "conflicts_or_gaps": [
+        "The capability guide uses grok-4.20-multi-agent, while the model card and rate-limit table use the versioned grok-4.20-multi-agent-0309 id; both names are preserved as documentation aliases, not claimed to be identical independently beyond the docs' context."
+      ]
+    }
+  ]
+}

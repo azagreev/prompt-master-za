@@ -4,8 +4,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/azagreev/prompt-master-za/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/azagreev/prompt-master-za?style=flat-square&labelColor=15181C&color=E9A63C"></a>
-  <a href="https://github.com/azagreev/prompt-master-za/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/azagreev/prompt-master-za/ci.yml?style=flat-square&label=ci&labelColor=15181C&color=E9A63C"></a>
+  <a href="https://github.com/azagreev/prompt-master-za/releases/latest"><img alt="Latest release" src="https://img.shields.io/badge/release-latest-E9A63C?style=flat-square&labelColor=15181C"></a>
+  <a href="docs/release-evidence/v1.53.0/chatgpt-multiagent-verification.json"><img alt="Offline checks: 29/29" src="https://img.shields.io/badge/offline%20checks-29%2F29-E9A63C?style=flat-square&labelColor=15181C"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-868E97?style=flat-square&labelColor=15181C"></a>
 </p>
 
@@ -17,7 +17,13 @@
 
 You know what you want. The model does not — and you usually find that out on the third attempt. Prompt Master closes the gap before anything is generated: it asks what actually changes the output, resolves which tool will receive the prompt, and hands back one block you paste. Nothing outside that block is part of the prompt.
 
-It runs as a skill inside Claude Code, Cowork, claude.ai and Codex.
+**Run the skill in:** Claude Code, Cowork, claude.ai or Codex.
+**Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Cursor,
+Perplexity, Midjourney and other text, coding, research and media tools.
+
+**New in v1.53.0:** refreshed guidance across six providers, clearer Chat/Work/Codex
+templates, and native-agent contracts. [Supported targets](#supported-targets)
+· [29/29 offline checks](docs/release-evidence/v1.53.0/chatgpt-multiagent-verification.json).
 
 ---
 
@@ -352,9 +358,52 @@ Facts and workflow guidance are kept apart on purpose. Profile bundles hold ever
 
 ---
 
+## Supported targets
+
+The skill's host and the prompt's destination are different choices. You can run
+Prompt Master in Claude Code and ask it to write a prompt for Gemini or Midjourney.
+
+| What you need | Example destinations | What changes in the prompt |
+| --- | --- | --- |
+| Text and analysis | ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, DeepSeek | Structure, reasoning controls, output and citation rules |
+| Code and repository work | Codex, Claude Code, Cursor, Windsurf, Kimi Code | File scope, permissions, stop conditions and runnable checks |
+| Research and browser tasks | Perplexity, Sonar, Manus, browser agents | Source contracts, retrieval scope and action boundaries |
+| Images, video, voice and 3D | Midjourney, FLUX, Stable Diffusion, Veo, Kling, Runway, ElevenLabs, Meshy | Media grammar, references, parameters and output constraints |
+| Interfaces, slides and automation | Bolt, v0, Lovable, Gamma, Zapier, Make, n8n | Deliverable structure, settings and field mapping |
+| Local models | Ollama, Llama, Mistral and local Qwen | Compact prompts and locally verified capabilities |
+
+These are prompt destinations, not claims of a native skill integration or live
+testing in every product. See the [full routing reference](docs/reference.md).
+
+### OpenAI: Chat, Work, Codex and API
+
+The receiving product decides the prompt; the model name alone does not.
+
+| Target | Prompt and acceptance | Current guidance |
+| --- | --- | --- |
+| ChatGPT Chat | A compact goal, context and requested output | Keep the Chat route separate from Work models |
+| ChatGPT Work | Check the requested document, research, data or code artifact | GPT-6.1 Sol by default; explicit Luna targets are preserved |
+| Codex | Define scope, stop conditions and meaningful runnable checks | GPT-6.1 Sol by default; `ultra` only where the client enables it |
+| OpenAI API | Use the selected endpoint's tool and output contracts | Resolve effort values from its own record; do not copy app controls |
+
+**Template P** assigns bounded work to native subagents and requires their results
+before one final synthesis. Work normally needs an explicit delegation request;
+enabled Ultra can delegate proactively. Codex follows an explicit request or
+applicable `AGENTS.md`/skill instructions. Sol 6.1 supports Ultra where enabled;
+Luna's lack of Ultra does not prevent authorized native delegation. Model choice
+never grants additional access or permissions.
+
+Guidance was checked against official sources on **2026-10-15**, including the
+remaining 13 stale records across Anthropic, Google, Kimi, Stability AI and xAI.
+See [sources](docs/sources.md) and the
+[requirement-to-test plan](docs/PLAN_chatgpt-multiagent-refresh_2026-10-15.md).
+The release's 29-check gate uses offline fixtures and isolated fake-Claude tests.
+[Independent Astra/Max review](docs/release-evidence/v1.53.0/chatgpt-multiagent-p2-astra-review.md)
+closed the Codex Ultra regression; these checks do not measure live-model quality.
+
 ## Limits
 
-- **It does not write multi-agent prompts unless you ask.** Over-orchestration burns tokens, so the default is a single agent loop. Say *"multi-agent"*, *"orchestrator plus sub-agents"* or name a tool's native mode and you get one.
+- **Multi-agent work needs a real split.** Template P requires at least two independent, bounded workstreams and an authorized native runtime. Overlapping edits and final integration stay serial; when native delegation is unavailable, use one agent.
 - **It does not invent capabilities.** For a tool it has no profile for, it builds a capability fingerprint — modality, side effects, tool support, retrieval, input, output constraints, risk tier — and marks anything unverifiable rather than borrowing it from a similar tool.
 - **It excludes unreliable techniques by default.** Tree of Thought, Graph of Thought, Universal Self-Consistency and layered chaining are applied only on explicit request to a target that supports them.
 - **It is not a model.** It writes the prompt; whatever you paste it into does the work. A precise prompt to a weak model is still a weak result.

@@ -1,0 +1,124 @@
+{
+  "provider_family": "anthropic",
+  "checked_on": "2026-10-15",
+  "records": [
+    {
+      "id": "anthropic.claude-opus-5.api",
+      "checked_on": "2026-10-15",
+      "urls": [
+        "https://platform.claude.com/docs/en/models/opus-5/overview",
+        "https://platform.claude.com/docs/en/build-with-claude/effort",
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5",
+        "https://platform.claude.com/docs/en/build-with-claude/context-windows",
+        "https://platform.claude.com/docs/en/build-with-claude/task-budgets",
+        "https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback",
+        "https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages",
+        "https://platform.claude.com/docs/en/build-with-claude/fast-mode",
+        "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+      ],
+      "rechecked_or_changed": [
+        "API lifecycle is Active (legacy); kept the record available with channel=legacy and sunset_on=null because retirement is only stated as not sooner than 2027-07-24.",
+        "Rechecked 1M context, 128K ordinary max output (300K Batch API beta), modalities, May 2026 cutoff, adaptive thinking and effort behavior, effort levels/default, prices, platforms, task-budget limits, and current beta headers.",
+        "API recommended_for now denotes legacy compatibility; do not route generic defaults here."
+      ],
+      "unresolved_discrepancies": [
+        "The API model page explicitly marks Opus 5 Active (legacy), while Claude pricing still displays Opus 5 among app models. This record is API-only; keep app availability scoped to app evidence."
+      ]
+    },
+    {
+      "id": "anthropic.claude-opus-5.app",
+      "checked_on": "2026-10-15",
+      "urls": [
+        "https://claude.com/pricing",
+        "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings",
+        "https://code.claude.com/docs/en/model-config",
+        "https://code.claude.com/docs/en/fast-mode",
+        "https://platform.claude.com/docs/en/build-with-claude/fast-mode"
+      ],
+      "rechecked_or_changed": [
+        "Confirmed paid plan eligibility, app effort options, Claude Code's high default for Opus 5 (subject to overrides), and fast-mode preview and usage-credit/platform limits.",
+        "Kept app lifecycle separate from the API legacy status; the current pricing page continues to list Opus 5 for paid app plans."
+      ],
+      "unresolved_discrepancies": []
+    },
+    {
+      "id": "anthropic.advisor-tool-2026-03-01.api",
+      "checked_on": "2026-10-15",
+      "urls": [
+        "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool",
+        "https://platform.claude.com/docs/en/build-with-claude/overview"
+      ],
+      "rechecked_or_changed": [
+        "Confirmed beta header/type/name, minimum advisor model claude-sonnet-4-6, minimum max_tokens 1024, supported platform names, and unsupported cloud platforms.",
+        "Recorded the at-least-as-capable-as-executor requirement as prompt_boundaries; preserved canonical platform values without beta suffixes."
+      ],
+      "unresolved_discrepancies": [
+        "The Advisor tool has separate Managed Agents configuration guidance with different supported knobs; this record describes the Messages API advisor tool only."
+      ]
+    },
+    {
+      "id": "anthropic.managed-agents-2026-04-01.api",
+      "checked_on": "2026-10-15",
+      "urls": [
+        "https://platform.claude.com/docs/en/managed-agents/overview",
+        "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration",
+        "https://platform.claude.com/docs/en/api/overview",
+        "https://platform.claude.com/docs/en/release-notes/overview"
+      ],
+      "rechecked_or_changed": [
+        "Confirmed beta header and agent_toolset_20260401 tool type, API and Claude Platform on AWS support, persistent context-isolated sessions, self-copy semantics, and dynamic workflows beta via multiagent_20261001.",
+        "Kept agent_tools as a structured object and platform names canonical; beta is represented by channel."
+      ],
+      "unresolved_discrepancies": []
+    },
+    {
+      "id": "anthropic.claude-code-model-effort.claude-code",
+      "checked_on": "2026-10-15",
+      "urls": [
+        "https://code.claude.com/docs/en/model-config",
+        "https://academy.claude.com/tutorials/choosing-the-right-effort-level-in-claude-code",
+        "https://platform.claude.com/docs/en/build-with-claude/effort"
+      ],
+      "rechecked_or_changed": [
+        "Confirmed model selection controls capability/knowledge while effort adjusts reasoning and resource spend; Opus 5.5 defaults to medium on both Claude Code and Claude API.",
+        "Claude Code resolves explicit environment/CLI/session choice before saved per-model/settings effort and model default; an organization default can override the model default. The generic top-level user effortLevel does not apply to Opus 5.5.",
+        "Opus 5 remains high by default on Claude Code/API unless overridden; removed stale preview re-verification requirement."
+      ],
+      "unresolved_discrepancies": []
+    },
+    {
+      "id": "anthropic.claude-opus-5-5.api",
+      "checked_on": "2026-10-15",
+      "urls": [
+        "https://platform.claude.com/docs/en/models/opus-5-5/overview",
+        "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5",
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5",
+        "https://platform.claude.com/docs/en/build-with-claude/effort",
+        "https://platform.claude.com/docs/en/build-with-claude/task-budgets",
+        "https://platform.claude.com/docs/en/build-with-claude/fast-mode",
+        "https://platform.claude.com/docs/en/build-with-claude/batch-processing",
+        "https://code.claude.com/docs/en/model-config"
+      ],
+      "rechecked_or_changed": [
+        "Added at parent request to provide an evidenced production API replacement for Opus 5: Opus 5.5 is Active (latest), API ID claude-opus-5-5, 1M context, 128K output, Jun 2026 cutoff, 4/20 USD per MTok and 50% batch discount.",
+        "Recorded adaptive thinking always on, medium default, effort levels, disabled/manual-budget and forced-tool restrictions, beta task budgets, 300K batch output, refusal categories, progress-update response shape, platforms, and tool limits.",
+        "Official Claude Code model configuration maps API alias opus to Opus 5.5; recommend parent update API and Claude Code production defaults to anthropic.claude-opus-5-5.api."
+      ],
+      "unresolved_discrepancies": [
+        "The overview states retirement no sooner than 2027-09-22; sunset_on remains null because no exact retirement date is published."
+      ]
+    }
+  ],
+  "routing_recommendations_for_parent": [
+    "Move generic API and Claude Code production defaults from Opus 5 to anthropic.claude-opus-5-5.api; Claude Code's official opus alias resolves to Opus 5.5.",
+    "Keep Opus 5 available as an explicit legacy-compatibility candidate while the API model remains Active (legacy).",
+    "Do not infer app legacy lifecycle from the API model catalog; retain app routing only where current app evidence supports it."
+  ],
+  "integration_decisions": [
+    {
+      "id": "anthropic.claude-opus-5-5.api",
+      "decision": "Do not inherit self_verifying or explicit_length_required from Opus 5. The new guide describes strong capabilities and incomplete unattended end_turn behavior; it does not establish the reviewer-suppression behavior implied by this registry tag. Shared verification remains in force.",
+      "source": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5"
+    }
+  ]
+}

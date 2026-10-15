@@ -1,0 +1,149 @@
+{
+  "version": "1.53.0",
+  "status": "READY_TO_PUBLISH",
+  "prepared_at": "2026-10-15T15:34:05.311Z",
+  "safe_gate": {
+    "command": "node scripts/test-safe.js --strict --jobs 4",
+    "expected": 29,
+    "executed": 29,
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0,
+    "exit_code": 0,
+    "log": "docs/release-evidence/v1.53.0/release-safe-gate.log",
+    "log_sha256": "fec0f96ccd6f39c26ed67a54877741f6e2c59330d7e7286ecc7ee4312d455597"
+  },
+  "package": {
+    "entries": 51,
+    "smoke": "PASS: exact inventory, source bytes, sidecar and reproducible ZIP",
+    "sha256": "8557d1bf0e2ee772a9685a9b57cffe00d37aa7fe6fe0db62f96e4f76f2c90e54",
+    "preparation_log": "docs/release-evidence/v1.53.0/package-preparation.log"
+  },
+  "readme": {
+    "languages": [
+      "en",
+      "ru"
+    ],
+    "host_and_prompt_destination_separated": true,
+    "existing_artwork_retained": true,
+    "rendering": "GitHub Markdown API with local Chromium preview; representative intro, target table and footer inspected",
+    "viewport_checks": [
+      {
+        "locale": "en",
+        "width": 964,
+        "scrollWidth": 964,
+        "localImages": true,
+        "badges_loaded": true
+      },
+      {
+        "locale": "en",
+        "width": 360,
+        "scrollWidth": 360,
+        "localImages": true,
+        "badges_loaded": true
+      },
+      {
+        "locale": "ru",
+        "width": 964,
+        "scrollWidth": 964,
+        "localImages": true,
+        "badges_loaded": true
+      },
+      {
+        "locale": "ru",
+        "width": 360,
+        "scrollWidth": 360,
+        "localImages": true,
+        "badges_loaded": true
+      }
+    ],
+    "light_and_dark_checked": true,
+    "screenshots": {
+      "docs/release-evidence/v1.53.0/readme/readme-en-wide.png": "cbd040691f981cfc2bb3b0ec3f29a8880a75444db7166652336d52d16cec5d39",
+      "docs/release-evidence/v1.53.0/readme/readme-ru-mobile.png": "1e45ef1d78af1be4392f79e60328801b7200ff8eb7b9d1f4c8ccd800c7977d00",
+      "docs/release-evidence/v1.53.0/readme/readme-ru-targets.png": "8c18bdf35e20a599ff858cacf72541880898173adadefd9a607ab3dc1aa946bb",
+      "docs/release-evidence/v1.53.0/readme/readme-en-dark-mobile.png": "4b50b318086cd4c68307f4776172444aa665b27670265f12e0a9c93a674e9efe"
+    },
+    "audit": "Both README image/SVG audits passed; 16 EN and 18 RU relative links/assets resolved before reference-table updates"
+  },
+  "regression_review": "docs/release-evidence/v1.53.0/chatgpt-multiagent-p2-astra-review.md",
+  "historical_verification": "docs/release-evidence/v1.53.0/chatgpt-multiagent-verification.json",
+  "first_release_attempt": {
+    "log": "docs/release-evidence/v1.53.0/release-safe-gate-attempt1.log",
+    "cause": "Private repository badges were invisible to Shields; lint accepted only the old GitHub-metadata badge, causing dependent controls to fail.",
+    "resolution": "Use a non-versioned release/latest badge linked to releases/latest and an evidence-linked offline checks badge; retain auto-current-link invariant and allow this private-repository representation in lint. Full gate rerun passes."
+  },
+  "snapshot_sha256": {
+    "plugins/prompt-master/skills/prompt-master/SKILL.md": "777a151a8f4073f41fb0138d649604e95e28bec70a000b463466064b2ecb843e",
+    "plugins/prompt-master/skills/prompt-master/references/agentic.md": "d5cc9a17a80e7ccf961f53d42cadf4c78ce9960ae33bea97e1e16bd52216871f",
+    "plugins/prompt-master/skills/prompt-master/references/context-memory.md": "1258888bc27b02524fc962ab15f763f535d2a4de48bfbecd9813cc56769481ea",
+    "plugins/prompt-master/skills/prompt-master/references/facts/alibaba.json": "bd521d92710008cb0c3810b3f6128fb7650819f037abd2217d07e86e4ac79745",
+    "plugins/prompt-master/skills/prompt-master/references/facts/anthropic.json": "c2f6d13d7f9308281e3fc09a8a860579d3d9168c248bb6c4dd42fef6413921d6",
+    "plugins/prompt-master/skills/prompt-master/references/facts/black-forest-labs.json": "ed820e8294ecd030f307cdf1eed05fc36766223e47fce81ebd50976697e82e6c",
+    "plugins/prompt-master/skills/prompt-master/references/facts/bytedance.json": "04d67e239c989ae2bf9e645adee1ceeb1994c28e98bd30106497f2eda5180210",
+    "plugins/prompt-master/skills/prompt-master/references/facts/deepseek.json": "e4dd0d53ad95d639e7d96e1a24131a7942f7b34533dd6e1b429e99b393a3e65a",
+    "plugins/prompt-master/skills/prompt-master/references/facts/gamma.json": "bc26fd4b454056b189f49dabb68d9c7eea034b80363cb01065326581e5aaa110",
+    "plugins/prompt-master/skills/prompt-master/references/facts/google.json": "56ee9e02e2e165d7525ea95bf5b2840b9a2c6acb9b0d4e0dced8a3bcf5e4be05",
+    "plugins/prompt-master/skills/prompt-master/references/facts/index.json": "e8d0d201d0f384e86b2050e3b628f9c7e24bbd0c4ae14108517199b23da02dbc",
+    "plugins/prompt-master/skills/prompt-master/references/facts/kling-ai.json": "64c4a9651f32aa39f0efd5a9fb39d52f89f4501f537f2387a84bf95a6eb7bc2e",
+    "plugins/prompt-master/skills/prompt-master/references/facts/lightricks.json": "64d039a0f909aa5219444fc9d9cfc081125b57409590842350728d5eb2012ee1",
+    "plugins/prompt-master/skills/prompt-master/references/facts/luma-ai.json": "a406078aea4bc40d54406ff8cd79d25188a551538a3b9578840177b1e88876ba",
+    "plugins/prompt-master/skills/prompt-master/references/facts/midjourney.json": "674fda6c22482f65fd4296a92efd48ccf794ebbe0d8f62025797dff64f7f08b9",
+    "plugins/prompt-master/skills/prompt-master/references/facts/moonshot-ai.json": "3687bf6dc0caddeea8c736d97e93f434b7644fa19e37e9ad6448e7dbcec01563",
+    "plugins/prompt-master/skills/prompt-master/references/facts/openai.json": "f3720e362acfa9dc933083a9b15b9cbfb6e21156ef5cc7e647b34bbc802ffaec",
+    "plugins/prompt-master/skills/prompt-master/references/facts/perplexity.json": "edaa1a277d03049b39ca447df909af282aa4d538ec6e761fb594efc515e09101",
+    "plugins/prompt-master/skills/prompt-master/references/facts/runway.json": "ae2dc5b6a1a4d683f3f268c6c806efeaaf3e060138f7ed13159828fac846b10d",
+    "plugins/prompt-master/skills/prompt-master/references/facts/schema.json": "5734a0d23c09fdc9f2d36b48ec122357d0e609da89deaf23c28acedca37afaf5",
+    "plugins/prompt-master/skills/prompt-master/references/facts/stability-ai.json": "15a112431492c7b8e531b3caa52ff5734909bdda335e48e5c4be8afc07c0f410",
+    "plugins/prompt-master/skills/prompt-master/references/facts/xai.json": "f06c3fff58474f19e56d8c4bbe29625a8cae2ee78e662463adbd8b1590388d88",
+    "plugins/prompt-master/skills/prompt-master/references/facts/zai-bigmodel.json": "730951169fa8c19ed37d6dbb510563307297e8b940ae0ca96cde322752df095a",
+    "plugins/prompt-master/skills/prompt-master/references/modes/context-files.md": "ca3a0dd9ee722976cb0fc265d38ae2bc9712269e1d098b3688b2592ad331f549",
+    "plugins/prompt-master/skills/prompt-master/references/modes/openai-workflows.md": "ebf628127c8f45e33d29db78edc77bba67c03275fec2b78fddc78f611245ef3c",
+    "plugins/prompt-master/skills/prompt-master/references/patterns.md": "7dd4280ee4fef32d680255ecb528f3eb49476b0f8ea7a9c01b2a20d62d0562d1",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/agentic-execution.md": "886ff8bfe645d855640116b6aec4a34fb993c52c405f2b9fab0e761fbee7091d",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/context-state.md": "5fa21177d7c918f25347ab32b0d4d2dca054f56c880324f1f2489777fdaea454",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/evaluation-review.md": "bdc315333565fdd185a4fde65bb26a198fc99c8bc617ba4481aa42dc00d51ded",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/index.json": "d25868305964818ba86d68d4210c8bc455927242bd3a1771a2521b2bc044f9c4",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/media-generation.md": "8c0d6e3ea1e2a5e9391eb8f3764a7816aab1bf1466dc89e13a6bce09e7fd673c",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/orchestration.md": "1ec84b261af8e4bf3f3ddc64c367a371ce14e59d07a77227297cfb0a88a9b49e",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/prompt-design.md": "83b195ab4bb6f7d2681618dcc8de34b0171a68841f378993c5ee93e26d905586",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/research-evidence.md": "587daaf13df063da0726919077a013f67c451f05e6d4ef84a79785f617ea8f61",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/routing-economics.md": "ffe1ce9ee11a15000abe2f3787e3665e935d879c38633b81baf207bdeb49c4ca",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/safety-trust.md": "070cc4cabca67dd12298269d7292d7fc0f10bd45703be9e65fdb8bfc48bd299f",
+    "plugins/prompt-master/skills/prompt-master/references/patterns/schema.json": "c80ed8cf63c3ee7011aa8a0d8439dee70d04ab48fb1100ebc433c42a2a29586d",
+    "plugins/prompt-master/skills/prompt-master/references/policy.json": "fbd41b3e608a4f54939b2aeb169f596d161bcdedc42b5cf2ae086a6fef1b612b",
+    "plugins/prompt-master/skills/prompt-master/references/profiles/builders-workflows.md": "64c76c5836a3d2ad8c13731794192306197416ee833f2f71e909fdd97cf3ba5a",
+    "plugins/prompt-master/skills/prompt-master/references/profiles/coding-agents.md": "e278f01dfe6fb8e2d58dc5d2da1972d58a1ad888734cbd8830fad2c231ed5c4e",
+    "plugins/prompt-master/skills/prompt-master/references/profiles/decompiler-fallback.md": "c96f64e94f4e332506d2fd5810f2ac314af6efe395a24f347591002901b25762",
+    "plugins/prompt-master/skills/prompt-master/references/profiles/hosted-text.md": "dcb7cb337931425244fbdc94aaabde523ea05fb42e139d6d1909b1229913fc7b",
+    "plugins/prompt-master/skills/prompt-master/references/profiles/local-text.md": "09783c01c4f2c3b2a433fd723abe09dde833cfc5a944bb0dd84831e404c6d594",
+    "plugins/prompt-master/skills/prompt-master/references/profiles/media.md": "db4a0feb9268e1d1c454e0de072186dd587927bfc6a1f8239257c3bc10a8ac13",
+    "plugins/prompt-master/skills/prompt-master/references/profiles/research-browser.md": "d2a720860f612c27476eec46b50c7bbaf0077142d1de644474934b58b5156ba8",
+    "plugins/prompt-master/skills/prompt-master/references/quality-gate.md": "c4c1fb2d5d8f4fe0444b02b016aa0f7f421445b81a5dde90e47d95864befb785",
+    "plugins/prompt-master/skills/prompt-master/references/registry-boundary.md": "a95d00121876005bd405a9e829a30b0c9e4523aab8567ce6d46719e3732c73fe",
+    "plugins/prompt-master/skills/prompt-master/references/rules/index.json": "4f7b8a87c36225e6be9b64aa956663023c36b7cd73551f99fcf707c45f593941",
+    "plugins/prompt-master/skills/prompt-master/references/scripts/pm-load.js": "283bce01eced67abfc5f651ecf877127a55e00f5661035933eead45bda3c0f34",
+    "plugins/prompt-master/skills/prompt-master/references/templates.md": "ce9d2927bdaa8eda98b27ecc86844a4f88c5c0c9061757ee5f8fd247f47e73ac",
+    "plugins/prompt-master/skills/prompt-master/references/tool-profiles.md": "c556ac94c94a9516cfd0ebc73956c259e437c168119d283800c032ea84424e88",
+    "plugins/prompt-master/runtime-manifest.json": "0cdc3ef8d033052eca86ea29df49946fddd65e6aedb5e97e43b0b5d25f9cb564",
+    "plugins/prompt-master/.claude-plugin/plugin.json": "7a5e17696107aceaf665ad504373207d7a7933a2dd811fed9ddd4149dee5b583",
+    "plugins/prompt-master/.codex-plugin/plugin.json": "de288f8ecf345e63f93bdd9ac2828b468d064b2faf5d5e8ed05d890e40f0c9a9",
+    ".claude-plugin/marketplace.json": "32cf56dc7b4e7de3adf48c45490c34e717b3c6625478c5b0604bce2b8494e916",
+    "CHANGELOG.md": "6178918e8d886611b54f25f1d73038f9b9492edcbafe87d5912fce8622761eeb",
+    "README.md": "c2f8baf3e1570a94d5c9c8abb0626f1c898f30bf2081e2c69c159016168f8b3c",
+    "README.ru.md": "934e7ab2f0d715847597f343ad34c7c6d5f2b3caf18d54d3184b37b6e318f025",
+    "docs/reference.md": "971fd830ae094a498cd53478904796a3a0393cb346f6f9cd77b1ee3c199f0201",
+    "docs/reference.ru.md": "97434ab225e241ba59780267ea57e1e397411e2b4360b0ae0df9cca602fe533d",
+    "scripts/lint.js": "f40a2ac88c074ef2bdab30632d175d2311a88c0c47a9cb29b5a3791d6ccefe70",
+    "scripts/test-registry.js": "141ed48bd6f9df845d25c91b10e4ca6c431e98172323e32c43154cabc87d41e2",
+    "scripts/test-loader.js": "b73f5ed3606b203dc078017d8c0b980d78e852f2a338c4e99755c35bf036b8b4",
+    "scripts/test-contracts.js": "32082792b582719ad342dc4484080dda381c9813d522548c3d4938f25eca9f13",
+    "scripts/test-safe.js": "bf564e1081b20fda36f7ad8c9bb477d749650fff9543616f3df5c68f28cdb835"
+  },
+  "safety": {
+    "real_claude_invoked": false,
+    "live_api_evaluation": false,
+    "check_list_unchanged": true
+  },
+  "publication": "Tag, merged commit, published assets and downloaded digest are verified separately during publication."
+}

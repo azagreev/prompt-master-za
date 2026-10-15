@@ -1,0 +1,390 @@
+{
+  "schema_version": "1.0.0",
+  "status": "VERIFIED_OFFLINE",
+  "release_state": "UNRELEASED",
+  "verified_at": "2026-10-15T15:07:42.564Z",
+  "gate_log": "docs/release-evidence/v1.53.0/chatgpt-multiagent-p2-gate.log",
+  "gate_log_sha256": "2feb1b0a50392581c3377f641e3fe89c63ba517e895c44cf6e807ec863573113",
+  "summary": {
+    "expected": 29,
+    "executed": 29,
+    "passed": 29,
+    "failed": 0,
+    "skipped": 0
+  },
+  "snapshot_sha256": {
+    "plugins/prompt-master/skills/prompt-master/references/templates.md": "ce9d2927bdaa8eda98b27ecc86844a4f88c5c0c9061757ee5f8fd247f47e73ac",
+    "plugins/prompt-master/skills/prompt-master/references/agentic.md": "d5cc9a17a80e7ccf961f53d42cadf4c78ce9960ae33bea97e1e16bd52216871f",
+    "plugins/prompt-master/skills/prompt-master/references/profiles/hosted-text.md": "dcb7cb337931425244fbdc94aaabde523ea05fb42e139d6d1909b1229913fc7b",
+    "plugins/prompt-master/skills/prompt-master/references/profiles/coding-agents.md": "e278f01dfe6fb8e2d58dc5d2da1972d58a1ad888734cbd8830fad2c231ed5c4e",
+    "plugins/prompt-master/skills/prompt-master/references/modes/openai-workflows.md": "ebf628127c8f45e33d29db78edc77bba67c03275fec2b78fddc78f611245ef3c",
+    "plugins/prompt-master/skills/prompt-master/references/facts/openai.json": "f3720e362acfa9dc933083a9b15b9cbfb6e21156ef5cc7e647b34bbc802ffaec",
+    "scripts/test-contracts.js": "32082792b582719ad342dc4484080dda381c9813d522548c3d4938f25eca9f13",
+    "scripts/test-loader.js": "b73f5ed3606b203dc078017d8c0b980d78e852f2a338c4e99755c35bf036b8b4",
+    "scripts/test-registry.js": "141ed48bd6f9df845d25c91b10e4ca6c431e98172323e32c43154cabc87d41e2",
+    "scripts/test-safe.js": "bf564e1081b20fda36f7ad8c9bb477d749650fff9543616f3df5c68f28cdb835"
+  },
+  "command": "node scripts/test-safe.js --strict --jobs 4",
+  "exit_code": 0,
+  "plan": "docs/PLAN_chatgpt-multiagent-refresh_2026-10-15.md",
+  "source_checked_on": "2026-10-15",
+  "agents": [
+    {
+      "name": "refresh_templates",
+      "model": "gpt-6-luna",
+      "reasoning_effort": "high",
+      "ownership": [
+        "references/templates.md"
+      ]
+    },
+    {
+      "name": "refresh_multiagent_rules",
+      "model": "gpt-6-luna",
+      "reasoning_effort": "high",
+      "ownership": [
+        "references/agentic.md",
+        "references/profiles/coding-agents.md",
+        "references/profiles/hosted-text.md",
+        "references/modes/openai-workflows.md"
+      ],
+      "additional_review": "Read-only integration review; no Important contradictions found."
+    },
+    {
+      "name": "refresh_prompt_tests",
+      "model": "gpt-6-luna",
+      "reasoning_effort": "high",
+      "ownership": [
+        "scripts/test-contracts.js",
+        "scripts/test-loader.js",
+        "scripts/test-registry.js"
+      ]
+    }
+  ],
+  "annotation_1": {
+    "corrected": true,
+    "statement": "GPT-6.1 Sol supports Ultra where enabled by account/client/workspace settings. Ultra is a surface mode, not a separate model. Work's proactive trigger and local Codex's direct-request/applicable-instruction trigger are distinct. Luna does not support Ultra, but can use native subagents under a supported runtime trigger.",
+    "sources": [
+      "https://learn.chatgpt.com/docs/models",
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents"
+    ],
+    "registry_records": [
+      "openai.gpt-6-1-sol.app",
+      "openai.gpt-6-1-sol.codex",
+      "openai.gpt-6-luna.app",
+      "openai.gpt-6-luna.codex"
+    ]
+  },
+  "test_counts": {
+    "safe_gate": {
+      "expected": 29,
+      "executed": 29,
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0
+    },
+    "source_contracts": {
+      "passed": 16,
+      "total": 16
+    },
+    "loader": {
+      "passed": 432,
+      "total": 432
+    },
+    "registry": {
+      "passed": 69,
+      "total": 69
+    },
+    "rule_owners": {
+      "passed": 23,
+      "total": 23
+    },
+    "reachability": {
+      "reachable": 51,
+      "total": 51
+    },
+    "offline_golden": {
+      "passed": 259,
+      "total": 259
+    },
+    "fake_claude_runner_safety": {
+      "passed": 17,
+      "total": 17
+    },
+    "safe_gate_self_tests": {
+      "passed": 17,
+      "total": 17
+    },
+    "decision_mutations": {
+      "caught": 16,
+      "total": 16
+    },
+    "review_mutation_harness": {
+      "mutations": 13,
+      "controls": 4,
+      "passed": 17,
+      "total": 17
+    },
+    "release_tooling": {
+      "passed": 8,
+      "total": 8
+    },
+    "existing_review_traceability": {
+      "passed": 85,
+      "total": 85
+    }
+  },
+  "new_negative_mutations": [
+    {
+      "id": "PMO-03-N1",
+      "change": "Remove documented Sol Work Ultra support",
+      "result": "REJECTED_AS_EXPECTED",
+      "test": "scripts/test-registry.js"
+    },
+    {
+      "id": "PMO-03-N2",
+      "change": "Invent Luna Work Ultra support",
+      "result": "REJECTED_AS_EXPECTED",
+      "test": "scripts/test-registry.js"
+    },
+    {
+      "id": "PMO-03-N3",
+      "change": "Remove Sol 6.1 Codex ultra effort while retaining ultra_supported=true",
+      "result": "REJECTED_AS_EXPECTED",
+      "test": "scripts/test-registry.js::assertUltraMode"
+    },
+    {
+      "id": "PMO-04-N1",
+      "change": "Merge Template P Codex trigger into Work proactive trigger",
+      "result": "REJECTED_AS_EXPECTED",
+      "test": "scripts/test-contracts.js"
+    },
+    {
+      "id": "PMO-04-N2",
+      "change": "Require exactly two workers for every task",
+      "result": "REJECTED_AS_EXPECTED",
+      "test": "scripts/test-contracts.js"
+    },
+    {
+      "id": "PMO-04-N3",
+      "change": "Make Codex profile inherit Work proactive trigger",
+      "result": "REJECTED_AS_EXPECTED",
+      "test": "scripts/test-contracts.js"
+    },
+    {
+      "id": "PMO-02-N1",
+      "change": "Require runnable code tests for every Work artifact",
+      "result": "REJECTED_AS_EXPECTED",
+      "test": "scripts/test-contracts.js"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "PMO-01",
+      "status": "PASS_OFFLINE",
+      "implementation": [
+        "references/templates.md",
+        "references/profiles/hosted-text.md"
+      ],
+      "checks": [
+        "scripts/test-contracts.js::PMO_01_chatPromptStructureIsOptionalAndGoalFirst",
+        "scripts/test-loader.js::Template M complete section"
+      ]
+    },
+    {
+      "id": "PMO-02",
+      "status": "PASS_OFFLINE",
+      "implementation": [
+        "references/templates.md::M",
+        "references/modes/openai-workflows.md"
+      ],
+      "checks": [
+        "scripts/test-contracts.js::PMO_04_surfaceSpecificMultiAgentTemplateContract [PMO-02]",
+        "PMO-02-N1"
+      ]
+    },
+    {
+      "id": "PMO-03",
+      "status": "PASS_OFFLINE",
+      "implementation": [
+        "references/facts/openai.json",
+        "references/agentic.md",
+        "references/profiles/coding-agents.md",
+        "references/profiles/hosted-text.md"
+      ],
+      "checks": [
+        "scripts/test-registry.js::app_modes Ultra contract",
+        "scripts/test-loader.js::[PMO-03]",
+        "PMO-03-N1",
+        "PMO-03-N2",
+        "scripts/test-registry.js::Codex effort_levels and Ultra flag agreement",
+        "scripts/test-loader.js::Codex ultra present; API and Luna ultra absent",
+        "PMO-03-N3"
+      ]
+    },
+    {
+      "id": "PMO-04",
+      "status": "PASS_OFFLINE",
+      "implementation": [
+        "references/templates.md::P",
+        "references/agentic.md",
+        "references/profiles/coding-agents.md",
+        "references/profiles/hosted-text.md"
+      ],
+      "checks": [
+        "scripts/test-contracts.js::PMO_04_surfaceSpecificMultiAgentTemplateContract",
+        "PMO-04-N1",
+        "PMO-04-N2",
+        "PMO-04-N3"
+      ]
+    },
+    {
+      "id": "PMO-05",
+      "status": "PASS_OFFLINE",
+      "implementation": [
+        "references/templates.md::P",
+        "references/agentic.md"
+      ],
+      "checks": [
+        "scripts/test-contracts.js::PMO_04_surfaceSpecificMultiAgentTemplateContract [PMO-05]",
+        "scripts/validate-rules.js::R-017/R-018/R-019"
+      ]
+    },
+    {
+      "id": "PMO-06",
+      "status": "PASS_OFFLINE",
+      "implementation": [
+        "references/templates.md::M",
+        "references/profiles/coding-agents.md"
+      ],
+      "checks": [
+        "scripts/test-contracts.js::routingPrecedenceAndFallbackContracts [PMO-06]",
+        "scripts/test-contracts.js::reviewerBoundaryIsConditionalAndOwned",
+        "scripts/w1-harness/v152-prove-decision-tests-bite.js::T-08a"
+      ]
+    },
+    {
+      "id": "PMO-07",
+      "status": "PASS_OFFLINE",
+      "implementation": [
+        "scripts/test-contracts.js",
+        "scripts/test-registry.js",
+        "scripts/test-loader.js"
+      ],
+      "checks": [
+        "7 new negative mutations",
+        "16/16 source contracts",
+        "69/69 registry tests",
+        "432/432 loader tests"
+      ]
+    },
+    {
+      "id": "PMO-08",
+      "status": "PASS_OFFLINE",
+      "implementation": [
+        "scripts/test-safe.js (unchanged)"
+      ],
+      "checks": [
+        "SUMMARY expected=29 executed=29 passed=29 failed=0 skipped=0",
+        "scripts/test-run-golden-safe.js",
+        "scripts/test-safe-self.js"
+      ]
+    }
+  ],
+  "safety": {
+    "real_claude_invoked": false,
+    "full_golden_live_runner_executed": false,
+    "live_api_evaluation_executed": false,
+    "guard": "Unchanged safe gate: isolated PATH deny shim, NODE_OPTIONS child-process guard, live-runner environment controls removed; fake-Claude safety cases are intentional and isolated.",
+    "check_list_unchanged": true,
+    "published": false,
+    "installed": false,
+    "committed": false
+  },
+  "first_attempt": {
+    "gate_log": "docs/release-evidence/v1.53.0/chatgpt-multiagent-gate-attempt1.log",
+    "summary": {
+      "expected": 29,
+      "executed": 29,
+      "passed": 27,
+      "failed": 2,
+      "skipped": 0
+    },
+    "cause": "Codex trigger negative fixture used lowercase for Codex while the source used For Codex. Its no-op assertion failed, and the decision mutation harness rejected the failing baseline.",
+    "resolution": "Corrected fixture case; kept all assertions; repeated the complete gate."
+  },
+  "limitations": [
+    "Offline source, route, loader and mutation evidence does not establish live-model prompt quality or target-client behavior.",
+    "Five pre-existing G-03 near-copy findings remain informational in the rule registry; 23/23 registered rules retain one owner.",
+    "Repository source update only; no skill installation or release performed."
+  ],
+  "p2_remediation": {
+    "status": "FIXED_OFFLINE",
+    "record": "openai.gpt-6-1-sol.codex",
+    "correction": "Add ultra to Codex effort_levels; preserve availability constraints and delegation trigger. API and Luna remain without ultra.",
+    "sources": [
+      "https://learn.chatgpt.com/docs/models",
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents"
+    ],
+    "negative_case": "PMO-03-N3",
+    "red_log": "docs/release-evidence/v1.53.0/chatgpt-multiagent-p2-red.log",
+    "red_log_sha256": "0b05c69b07a8c89a673981abc0e6010f203b1bc0ae61b71c2bd6d7d17f7343cb",
+    "before_fix": {
+      "registry_exit_code": 1,
+      "loader_exit_code": 1,
+      "reason": "Both new assertions reject missing Codex ultra effort"
+    },
+    "after_fix": {
+      "registry": "69/69",
+      "loader": "432/432",
+      "safe_gate": "29/29"
+    },
+    "previous_evidence": "docs/release-evidence/v1.53.0/chatgpt-multiagent-verification-before-p2.json",
+    "previous_evidence_sha256": "69cc3b7430bed93719f8ff6859e8a100267308911e2ccffa8998d0d59dbb4a44",
+    "independent_review": {
+      "status": "NO_IMPORTANT_FINDINGS",
+      "p2_status": "CLOSED_OFFLINE",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "max",
+      "context": "fresh, minimal task context; no inherited conversation history",
+      "task": "/root/astra_p2_recheck",
+      "reviewed_at": "2026-10-15T15:15:21.131Z",
+      "report": "docs/release-evidence/v1.53.0/chatgpt-multiagent-p2-astra-review.md",
+      "report_sha256": "c3b79561eca6305ef041511ab08443d5ab8ec1d67e9e1ecc9d26aef689af3c97",
+      "registry": {
+        "passed": 69,
+        "total": 69,
+        "exit_code": 0
+      },
+      "loader": {
+        "passed": 432,
+        "total": 432,
+        "exit_code": 0
+      },
+      "independent_mutation": {
+        "change": "Remove only Codex ultra in memory; retain true support flag",
+        "registry_exit_code": 1,
+        "loader_exit_code": 1,
+        "exact_p2_errors_confirmed": true
+      },
+      "snapshot_hashes_matched": 10,
+      "related_hashes_matched": 4,
+      "complete_gate_rerun_by_reviewer": false,
+      "real_claude_invoked": false,
+      "limitation": "Offline closure; no live-model quality or target-client runtime validation."
+    },
+    "supplemental_checks": [
+      {
+        "command": "node scripts/lint.js",
+        "result": "PASS after evidence/documentation edits"
+      },
+      {
+        "command": "git diff --check",
+        "result": "PASS"
+      },
+      {
+        "command": "skill-creator/scripts/quick_validate.py plugins/prompt-master/skills/prompt-master",
+        "result": "Skill is valid"
+      }
+    ]
+  }
+}

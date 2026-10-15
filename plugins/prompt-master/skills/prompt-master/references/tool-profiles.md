@@ -22,6 +22,8 @@ API. Use the surface question/fallback contract in `SKILL.md`; never cross from
 a user-facing prompt to Codex configuration or API request syntax silently.
 The execution mode is resolved after the surface, not with it: see
 `## Execution Mode` in [agentic.md](agentic.md).
+After resolving Chat versus Work, use `chatgpt chat` or `chatgpt work` from
+the registry; `chatgpt` remains the unresolved-family compatibility alias.
 
 ## Routing index
 

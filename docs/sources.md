@@ -1167,3 +1167,174 @@ their announced shutdown date during this review.
 - Google: [Gemini 3.1 Pro](https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview), [thinking](https://ai.google.dev/gemini-api/docs/thinking), [Veo on Gemini API](https://ai.google.dev/gemini-api/docs/veo), and [Veo on Google Cloud](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate) were checked separately by surface; the Cloud Veo Lite `-001` record now names `us-central1`.
 - Moonshot, Stability, and xAI: current [Agent Swarm](https://www.kimi.com/en/help/agent/agent-swarm), [Deep Research](https://www.kimi.com/help/deep-research/deep-research-overview), [SD3 API deprecation](https://platform.stability.ai/docs/release-notes#api-deprecation-notice), and [Grok multi-agent](https://docs.x.ai/developers/model-capabilities/text/multi-agent) pages replaced or supplemented stale source pointers. Swarm tool-call counts are distinguished from sequential steps and from the newer K3 limits.
 - OpenAI: the [Responses API Multi-agent beta guide](https://developers.openai.com/api/docs/guides/responses-multi-agent) explicitly documents all GPT-5.6 models. The separate [Agents API multi-agent guide](https://developers.openai.com/api/docs/guides/agents-api/multi-agent) demonstrates GPT-6 Astra. Neither establishes whether GPT-6 is accepted by the specific Responses beta flag. The `responses-multi-agent` route therefore selects the documented GPT-5.6 Sol while keeping that GPT-6 question open. The [API deprecations table](https://developers.openai.com/api/docs/deprecations) dates removal of `sora-2` and `sora-2-pro` to 2026-09-24; their records are retired on that date.
+
+### 2026-10-15 — OpenAI models, surfaces, and prompting refresh
+
+The following user-supplied official pages were read for this update. Product
+documentation supplies capabilities; the practical articles supply examples and
+evaluation methods, not guarantees or permission to execute their sample actions.
+
+| Source | Applied to |
+| --- | --- |
+| [Prompting](https://learn.chatgpt.com/docs/prompting) | Keep Chat, Work, and Codex distinct; describe the outcome, relevant context, output, and material boundaries without a compulsory long template. |
+| [Using GPT-6](https://developers.openai.com/api/docs/guides/latest-model) | Family selection, migration, endpoint-specific tools, and reasoning compatibility in `facts/openai.json`. |
+| [Codex best practices](https://learn.chatgpt.com/guides/best-practices) | Sol 6.1 as the Work/Codex starting candidate; client-default effort for Sol 6.1, High for Luna and Light/low for Astra; task-sized verification. |
+| [Maintaining software, 2026-10-14](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family) | Evidence before cleanup, operational controls, CI prioritization, and one-instruction AGENTS.md comparisons in `modes/openai-workflows.md`. |
+| [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) | Separate runtime capability records for native delegation triggers, inherited model/effort, and local custom-agent configuration. |
+| [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) | Run/session discovery, override order, root-to-CWD scope, byte budget, refresh, and diagnostics in `modes/context-files.md`. |
+| [Build skills](https://learn.chatgpt.com/docs/build-skills) | Retain a prompt-specific trigger and canonical entrypoint; put new conditional detail in a discoverable reference and include it in the runtime manifest. A skill need not grow its entrypoint for every model update. |
+| [Using Goals in Codex](https://developers.openai.com/cookbook/examples/codex/using_goals_in_codex) | Observable outcome, verification surface, iteration policy, and evidence-based completion; a drafted Goal does not activate one. |
+| [Long-running work](https://learn.chatgpt.com/docs/long-running-work) | Separate desktop/CLI/IDE Goal activation from hosted Work continuation; preserve access and approval boundaries. |
+| [Enterprise Prompting Guide](https://developers.openai.com/cookbook/examples/chatgpt/chatgpt_prompt_guide/chatgpt_prompt_guide) | Audience, decision use, source-grounded documents/emails/analysis, missing facts, and useful clarification. Examples do not override the user's question budget or force a persona/template. |
+| [Harness-aware plugin evaluation](https://developers.openai.com/cookbook/examples/partners/harness_aware_plugin_evals/harness_aware_plugin_evals) | Separate deterministic, controlled model-loop, and actual-harness evidence; inspect traces and isolate reference answers. This is the joint Cookbook/deepsense.ai example, not a universal model benchmark. |
+| [Evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices) | Representative cases, declared criteria, controlled comparisons, human calibration, and quality/cost/latency accounting. No dependency on the retiring hosted Evals platform was introduced. |
+| [Function calling](https://developers.openai.com/api/docs/guides/function-calling) | Tool purpose, input/output contracts, applicability, deferred discovery, and argument/trace checks alongside prompt quality. |
+
+Additional model-specific verification:
+[ChatGPT model availability](https://learn.chatgpt.com/docs/models),
+[GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol),
+[GPT-6 Sol](https://developers.openai.com/api/docs/models/gpt-6-sol), and
+[GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna).
+
+- Nine model records retain distinct API, app/Work, and Codex bindings. New
+  Sol/Luna app records explicitly exclude Chat. Access still depends on the
+  account, client, and workspace; Sol 6.1 rollout prerequisites are recorded.
+- Sol 6.1 API supports low through max with medium default, without none/minimal;
+  its tool calls require Responses. Sol/Luna accept none, and their Chat
+  Completions function calls require none. No API Ultra effort was inferred.
+- Model-specific behavior observed for Astra was not automatically tagged as
+  intrinsic behavior of Sol/Luna. Their shared prompt guidance is a starting
+  point to evaluate on the chosen workload.
+- Existing explicitly named older models remain reachable. The additional
+  [Responses multi-agent beta guide](https://developers.openai.com/api/docs/guides/responses-multi-agent)
+  now explicitly supports GPT-6.1 Sol as well as GPT-5.6, so its route and dated
+  capability record were updated. This does not establish support for Astra,
+  GPT-6 Sol, or GPT-6 Luna under that flag.
+- Offline tests establish registry, loading, and source-contract consistency.
+  They do not establish an improvement in live model output or authorize a real
+  Claude/API runner.
+
+Initial verification on 2026-10-15, before the remaining-provider refresh:
+skill validation passed; registry tests 69/69,
+loader tests 431/431, source contracts 15/15, decision mutations 16/16, binding
+audit zero violations, and all 51 runtime files reachable. The strict offline
+gate executed 29 checks: 26 passed and 3 failed. Those failures are the live-date
+lint freshness check and its two dependent release/mutation controls. A
+HEAD-snapshot comparison found 14 pre-existing stale records; the OpenAI beta
+refresh resolved one, leaving 13 in other provider shards. No other current
+registry errors remain. Temporary fixture builders were corrected to include
+new manifest-declared files before they are staged. The real Claude runner and
+live API evaluations were not used. Machine-readable results:
+[OpenAI refresh verification](release-evidence/v1.53.0/openai-refresh.json).
+
+### 2026-10-15 — remaining provider freshness and routing
+
+Three native subagents worked concurrently with `gpt-6-luna`, effort `high`:
+Anthropic (five stale records), Google (five), and Kimi/Stability/xAI (three).
+High effort was selected for cross-page claim and compatibility checks. Each
+worker owned separate shards and a source-evidence file; the parent integrated
+routing and test changes. No real Claude/Codex CLI or paid API evaluation ran.
+
+| Provider | Official evidence and resulting correction |
+| --- | --- |
+| Anthropic | [Opus 5](https://platform.claude.com/docs/en/models/opus-5/overview) is Active (legacy), with no exact sunset date. The [current lineup](https://platform.claude.com/docs/en/models/overview) and [Claude Code configuration](https://code.claude.com/docs/en/model-config) support adding Opus 5.5 for generic defaults. [Advisor](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool) must be at least as capable as its executor. [Managed Agents](https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration) now documents dynamic workflows. |
+| Google | [Gemini API Veo](https://ai.google.dev/gemini-api/docs/veo) and [pricing](https://ai.google.dev/gemini-api/docs/pricing) distinguish paid Preview IDs and feature limits. The separate [Vertex model tables](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate) constrain the three `-001` models to `us-central1`; Lite remains Preview. Gemini API Lite lacks extension while Vertex Lite supports it. |
+| Kimi | [Swarm help](https://www.kimi.com/en/help/agent/agent-swarm) identifies K3 as the current model and attributes the larger limits to K2.6; [the launch post](https://www.kimi.ai/blog/agent-swarm) preserves the smaller K2.5 history. [Membership](https://www.kimi.com/en/help/membership/membership-overview) confirms paid access. Conflicting plan names are not treated as verified equivalents. |
+| Stability AI | The accessible [API reference](https://platform.stability.ai/docs/api-reference) documents SD3.0 deprecation and automatic SD3.5 rerouting without extra cost; the unavailable release-notes body was not used as fresh evidence. |
+| xAI | [Multi-agent](https://docs.x.ai/developers/model-capabilities/text/multi-agent), its [model card](https://docs.x.ai/developers/models/grok-4.20-multi-agent-0309), [rate limits](https://docs.x.ai/developers/rate-limits), and [remote MCP](https://docs.x.ai/developers/tools/remote-mcp) preserve the distinction between supported hosted/MCP tools and unsupported client-side custom function calls. |
+
+The 13 requested records were all rechecked. Two directly related GA Veo
+records were also corrected from global to regional availability using the same
+model tables. One Opus 5.5 API record was added to replace the now-legacy generic
+default. Explicit Opus 5 targets remain selectable; their API legacy status is
+not silently applied to the app binding. Veo has no implicit default until its
+receiving deployment is resolved. Freshness windows and eligibility rules were
+not relaxed. Existing test pins were updated to these documented facts, with
+loader checks for explicit legacy selection and preserved regional restrictions.
+
+The Opus 5.5 guide's performance observations were not treated as proof of the
+skill's `self_verifying` reviewer-suppression behavior or its
+`explicit_length_required` tag. Those tags were not inherited from Opus 5.
+
+Detailed evidence: [Anthropic](release-evidence/v1.53.0/provider-refresh-anthropic.json),
+[Google](release-evidence/v1.53.0/provider-refresh-google.json),
+[Kimi/Stability/xAI](release-evidence/v1.53.0/provider-refresh-other-vendors.json),
+and [initial baseline](release-evidence/v1.53.0/provider-refresh-baseline.json).
+
+Final verification on 2026-10-15: all 13 requested stale records now carry a
+source-backed check date of 2026-10-15. Registry validation reports 18 shards,
+143 records, 79 routes, zero errors and zero warnings. The unchanged strict
+safe-gate list executed all 29 checks: **29 passed, 0 failed, 0 skipped**, exit
+code 0. Registry tests passed 69/69, loader tests 432/432, source contracts 15/15,
+release tooling 8/8, and both mutation harnesses completed successfully. The
+historical 26/29 result above is superseded by this final provider-refresh run.
+The real Claude CLI and live evaluation runners remained disabled.
+
+[Final verification](release-evidence/v1.53.0/provider-refresh-verification.json)
+and [complete gate log](release-evidence/v1.53.0/provider-refresh-gate.log).
+
+### 2026-10-15 — ChatGPT templates and native multi-agent contracts
+
+The [Prompting guide](https://learn.chatgpt.com/docs/prompting) supports the
+optional outcome/context/output/boundaries structure in the canonical template
+and Template M. Non-code Work completion uses the requested artifact's content,
+source coverage, calculations, and rendered/native inspection when relevant;
+code-specific runnable checks and safety boundaries remain conditional.
+
+The [Models page](https://learn.chatgpt.com/docs/models), specifically its
+GPT-6.1 Sol and Max/Ultra sections, explicitly says Sol 6.1 supports Light through
+Ultra subject to settings, while Luna supports up to Max and not Ultra. The
+app/Codex records now carry a model-specific `app_modes.ultra_supported` boolean
+and an access explanation. These fields describe client modes, not an API
+`reasoning.effort` enum. They do not grant account access or execution authority.
+
+The [Subagents guide](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+distinguishes Work's explicit-request/default and eligible Ultra proactive
+behavior from local Codex's direct-request or applicable AGENTS.md/skill trigger.
+The prior conversational wording that could suggest Sol 6.1 cannot proactively
+delegate is corrected: Sol is a model, Ultra is a mode, and Codex delegation
+also follows its applicable instructions. Luna lacking Ultra does not prohibit
+explicit native delegation. Template P resolves the receiving runtime instead
+of choosing between two universal spawn-policy sentences. Worker packets retain
+scope, trust, evidence, stop propagation, and root integration. Parallel writes
+require disjoint ownership; conflicting edits and integration stay serialized.
+
+[Using GPT-6](https://developers.openai.com/api/docs/guides/latest-model)
+supports explicit delegation calibration and proportionate verification. Its
+prompt examples are based on observed Astra behavior and remain starting points
+to evaluate for Sol/Luna. The [harness-aware evaluation example](https://developers.openai.com/cookbook/examples/partners/harness_aware_plugin_evals/harness_aware_plugin_evals)
+supports keeping deterministic source-contract evidence separate from live
+model-loop and target-client behavior. No live-model improvement is claimed.
+
+The implementation uses three parallel `gpt-6-luna` workers at effort `high`:
+template authoring, runtime/profile alignment, and regression tests. Root owns
+source verification, model-specific facts, traceability, and final integration.
+The [change plan](PLAN_chatgpt-multiagent-refresh_2026-10-15.md) maps stable
+PMO-01..PMO-08 requirements to sources, files, checks, and final evidence.
+
+Initial pre-P2 template/multi-agent verification: the unchanged strict safe gate executed
+29/29 checks successfully, with no failures or skips (exit 0). Source contracts
+passed 16/16, loader 432/432, registry 69/69, and all six new negative mutations
+were rejected. The existing mutation harnesses and release tooling also passed.
+All eight PMO requirements are mapped to their executed offline evidence in the
+[verification JSON](release-evidence/v1.53.0/chatgpt-multiagent-verification.json).
+The [full passing log](release-evidence/v1.53.0/chatgpt-multiagent-gate.log) has
+SHA-256 `39aec23a672ba434e9ce4b1e334086099af475b98329c79286a60b49798e3be1`.
+No real Claude or live API evaluation was run; this is an unreleased source
+update, with live-model quality explicitly unmeasured.
+
+### Sol 6.1 Codex Ultra effort correction — 2026-10-15
+
+The official [Models](https://learn.chatgpt.com/docs/models) guide includes Ultra
+for Sol 6.1, subject to settings; [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+lists `ultra` under `model_reasoning_effort`. The Codex fact record therefore
+includes `ultra` in `effort_levels`, independently of the API effort enum.
+PMO-03-N3 rejects deletion of that value while the support flag remains true.
+Registry and loader assertions failed before the data correction and passed
+afterward; the [updated strict gate log](release-evidence/v1.53.0/chatgpt-multiagent-p2-gate.log)
+records 29/29 with real-Claude execution blocked. The verification JSON now
+contains seven negative cases, refreshed hashes and the preserved prior snapshot.
+
+[Independent Astra/Max re-review](release-evidence/v1.53.0/chatgpt-multiagent-p2-astra-review.md)
+confirmed P2 closed offline with no Important findings, independently reran
+registry/loader tests and rejected the original fault through in-memory mutation.

@@ -171,7 +171,9 @@ const changelogVersion = versions['CHANGELOG.md'] || null;
 console.log(`  version carriers: ${VERSION_FILES.map((entry) => entry.path).join(', ')}`);
 
 for (const [name, text] of [['README.md', readmeText], ['README.ru.md', readmeRuText]]) {
-  if (!/img\.shields\.io\/github\/v\/release\/azagreev\/prompt-master-za/.test(text)
+  // Private repositories cannot expose release metadata to Shields. A generic
+  // "latest" badge keeps the link current without hardcoding a release version.
+  if (!/img\.shields\.io\/(?:github\/v\/release\/azagreev\/prompt-master-za|badge\/release-latest-)/.test(text)
       || !/releases\/latest/.test(text)) {
     errors.push(`${name}: a release badge resolving against releases/latest is required`);
   }

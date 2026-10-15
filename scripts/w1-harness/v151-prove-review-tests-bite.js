@@ -46,6 +46,7 @@ const { spawn, spawnSync } = require('child_process');
 // the strict gate has pinned an absolute executable, plain `git` otherwise. The
 // gate hands its children a PATH that is not the caller's.
 const { gitExecutable } = require('../lib/release-state');
+const { EXPECTED_ROOT, validateRuntimeInventory } = require('../validate-runtime-inventory');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const MATRIX = 'tests/traceability/review-2026-09-06.json';
@@ -98,8 +99,10 @@ function trackedFiles() {
   if (trackedCache) return trackedCache;
   const listed = mustGit(ROOT, ['ls-files', '-z']).stdout.split('\0').filter(Boolean);
   if (listed.length < 50) throw new Error(`refusing to copy from only ${listed.length} tracked files`);
-  trackedCache = listed;
-  return listed;
+  const runtime = validateRuntimeInventory();
+  if (!runtime.ok) throw new Error(`cannot copy an invalid runtime: ${runtime.errors.join(' | ')}`);
+  trackedCache = [...new Set([...listed, ...runtime.files.map((rel) => `${EXPECTED_ROOT}/${rel}`)])];
+  return trackedCache;
 }
 
 function makeCopy(name) {

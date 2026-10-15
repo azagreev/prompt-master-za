@@ -1,0 +1,323 @@
+{
+  "status": "VERIFIED_OFFLINE",
+  "release_status": "UNRELEASED",
+  "checked_on": "2026-10-15",
+  "requested_records_refreshed": 13,
+  "parallel_agents": {
+    "native_subagents": 3,
+    "model": "gpt-6-luna",
+    "reasoning_effort": "high",
+    "assignments": [
+      {
+        "agent": "refresh_anthropic",
+        "record_count": 5
+      },
+      {
+        "agent": "refresh_google",
+        "record_count": 5
+      },
+      {
+        "agent": "refresh_other_vendors",
+        "record_count": 3
+      }
+    ]
+  },
+  "verification": {
+    "command": "node scripts/test-safe.js --strict --jobs 4",
+    "exit_code": 0,
+    "strict_safe_gate": {
+      "expected": 29,
+      "executed": 29,
+      "passed": 29,
+      "failed": 0,
+      "skipped": 0
+    },
+    "registry": {
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "shards": 18,
+      "records": 143,
+      "routes": 79,
+      "profiles": 7
+    },
+    "registry_tests": {
+      "passed": 69,
+      "total": 69
+    },
+    "loader_tests": {
+      "passed": 432,
+      "total": 432
+    },
+    "source_contracts": {
+      "passed": 15,
+      "total": 15
+    },
+    "release_tooling": {
+      "passed": 8,
+      "total": 8
+    },
+    "decision_mutations": {
+      "caught": 16,
+      "total": 16
+    },
+    "review_test_harness": {
+      "passed": 17,
+      "total": 17,
+      "mutations": 13,
+      "controls": 4
+    }
+  },
+  "records": [
+    {
+      "id": "anthropic.claude-opus-5.api",
+      "previous_last_verified": "2026-08-04",
+      "last_verified": "2026-10-15",
+      "channel": "legacy",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 10
+    },
+    {
+      "id": "anthropic.claude-opus-5.app",
+      "previous_last_verified": "2026-08-04",
+      "last_verified": "2026-10-15",
+      "channel": "production",
+      "availability": {
+        "status": "account_gated",
+        "scope": [
+          "app",
+          "claude-ai",
+          "claude-code",
+          "cowork"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 7
+    },
+    {
+      "id": "anthropic.advisor-tool-2026-03-01.api",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "beta",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 2
+    },
+    {
+      "id": "anthropic.managed-agents-2026-04-01.api",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "beta",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 4
+    },
+    {
+      "id": "anthropic.claude-code-model-effort.claude-code",
+      "previous_last_verified": "2026-08-04",
+      "last_verified": "2026-10-15",
+      "channel": "production",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "claude-code"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 3
+    },
+    {
+      "id": "google.gemini-3-1-pro-preview.api",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "preview",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 3
+    },
+    {
+      "id": "google.veo-3-1-generate-preview.video-api",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "preview",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "video-api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 3
+    },
+    {
+      "id": "google.veo-3-1-fast-generate-preview.video-api",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "preview",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "video-api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 3
+    },
+    {
+      "id": "google.veo-3-1-lite-generate-preview.video-api",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "preview",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "video-api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 3
+    },
+    {
+      "id": "google.veo-3-1-lite-generate-001.video-api",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "preview",
+      "availability": {
+        "status": "region_gated",
+        "scope": [
+          "video-api"
+        ],
+        "regions": [
+          "us-central1"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 2
+    },
+    {
+      "id": "moonshot-ai.kimi-agent-swarm.app",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "beta",
+      "availability": {
+        "status": "account_gated",
+        "scope": [
+          "app"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 3
+    },
+    {
+      "id": "stability-ai.sd3-0-family.api",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "deprecated",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 1
+    },
+    {
+      "id": "xai.grok-4-20-multi-agent.api",
+      "previous_last_verified": "2026-09-24",
+      "last_verified": "2026-10-15",
+      "channel": "beta",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "source_count": 4
+    }
+  ],
+  "neighboring_corrections": [
+    "google.veo-3-1-generate-001.video-api",
+    "google.veo-3-1-fast-generate-001.video-api"
+  ],
+  "added_production_replacement": "anthropic.claude-opus-5-5.api",
+  "routing_changes": {
+    "generic_claude_opus": "Opus 5.5 API replaces the now-legacy Opus 5 API default",
+    "explicit_opus5": "Both legacy surfaces remain candidates; no implicit generic default",
+    "veo": "Resolve receiving deployment and region before selecting a region-gated Vertex model"
+  },
+  "evidence": [
+    "docs/release-evidence/v1.53.0/provider-refresh-anthropic.json",
+    "docs/release-evidence/v1.53.0/provider-refresh-google.json",
+    "docs/release-evidence/v1.53.0/provider-refresh-other-vendors.json"
+  ],
+  "gate_log": {
+    "path": "docs/release-evidence/v1.53.0/provider-refresh-gate.log",
+    "sha256": "c2c7e73c32f74c9eb17ba970c10e3eb561334b48e00f1d138dced93c2b8d57c9"
+  },
+  "limits": {
+    "live_evaluation_runners_used": false,
+    "real_claude_cli_used": false,
+    "external_publication_or_installation": false,
+    "freshness_windows_relaxed": false,
+    "check_list_reduced": false
+  }
+}

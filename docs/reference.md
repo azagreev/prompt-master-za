@@ -38,7 +38,7 @@ Routing index: [`references/tool-profiles.md`](../plugins/prompt-master/skills/p
 
 ## Prompt architectures
 
-Nine templates, plus the Canonical Prompt Structure skeleton for any text-LLM prompt that doesn't need a named framework. You never see the framework name — the skill picks one and returns the prompt.
+Ten templates, plus the Canonical Prompt Structure skeleton for any text-LLM prompt that doesn't need a named framework. You never see the framework name — the skill picks one and returns the prompt.
 
 | Template | Best for |
 |---|---|
@@ -52,6 +52,7 @@ Nine templates, plus the Canonical Prompt Structure skeleton for any text-LLM pr
 | M — Agentic Task Brief | Complex, multi-step or agentic work |
 | N — Research Brief | Deep-research and multi-source cited reports |
 | O — Deck Brief | AI presentation generators — card count, sections, tone, density, data |
+| P — Native Multi-Agent Brief | Independent workstreams, runtime authorization, bounded ownership and final synthesis |
 
 Plus opt-in **agentic prompt fragments** for real orchestration runtimes: orchestrator and sub-agents, evaluator loops, review gates.
 
@@ -121,9 +122,9 @@ That rule governs the shape of the prompt, not a product's own execution mode. W
 |---|---|---|
 | Grok / xAI | Provider-managed research when the selected registry record supports it | Research brief plus registry-selected search controls; agent count never hardcoded |
 | Kimi / Moonshot AI | App-native swarm only when the registry record confirms availability | One large decomposable task plus a final artifact; worker count is never scripted |
-| ChatGPT Work / GPT-5.6 Ultra | Ultra may delegate independent task parts to hosted subagents on supported models and eligible accounts | Ultra recommended only for parallelisable work; model and mode stay in `Recommended setup:` |
-| Codex / GPT-5.6 Ultra | Ultra distributes independent task parts across subagents in parallel | Bounded work packages, one coordinator, final synthesis; writes and external actions serialised |
-| OpenAI Responses API / GPT-5.6 | [Multi-agent beta](https://developers.openai.com/api/docs/guides/responses-multi-agent) available with all GPT-5.6 models | Beta flag and request controls stay outside the prompt; the root agent owns coordination and one final answer |
+| ChatGPT Work | Explicit delegation; enabled Ultra can delegate proactively on eligible models, including Sol 6.1. Luna has no Ultra but retains requested native subagents | Model and mode stay in `Recommended setup:`; check actual client access |
+| Codex | A direct request or applicable AGENTS.md/skill instructions can authorize native delegation; Ultra is not required | Template P bounds ownership and waits for results; disjoint writes may run in parallel, conflicting edits and integration stay serial |
+| OpenAI Responses API | [Multi-agent beta](https://developers.openai.com/api/docs/guides/responses-multi-agent) uses explicitly documented model bindings, including Sol 6.1 and GPT-5.6 records | Do not infer Astra/Luna support; beta flags and request controls stay outside the prompt |
 | Perplexity / Manus | Multi-agent web-research orchestrators | Describe the deliverable, not the steps — they decompose internally |
 | Claude Code / Cline / Devin / SWE-agent | You design the topology | Fan-out plus synthesiser, evaluator loops, handoff contracts, human-in-the-loop gates |
 | DeepSeek | No registry-confirmed native swarm | Registry-selected reasoning or retrieval route, or a bounded custom tool loop |

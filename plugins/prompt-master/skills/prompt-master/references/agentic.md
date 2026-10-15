@@ -212,7 +212,28 @@ scope or a stop-work request propagates to every subagent before the root
 continues.
 
 `multi-agent root` must first clear the mandatory pre-gate in Single-Agent
-Default below; Template P carries the full skeleton.
+Default below; Template P carries the full skeleton. A task prompt cannot
+override governing instructions or grant runtime capabilities. Select the
+delegation trigger from the receiving surface and its current capability record:
+ChatGPT Work requires an explicit request at ordinary intelligence levels, while
+Ultra permits proactive delegation when it materially helps; Codex can delegate
+on the user's direct request or applicable project/skill instructions. Do not
+apply Work's Ultra-only proactive rule to Codex.
+
+Keep model identity, receiving surface, and runtime intelligence/effort as
+separate choices. Work's Ultra is an app intelligence level that enables
+proactive delegation; it is not a model identity and does not determine whether
+an API or Codex runtime supports a reasoning effort with the same name. Codex
+may expose Ultra as a reasoning option for supported model/client combinations;
+resolve that from the exact capability record. Delegation follows the Codex
+request/instruction trigger above and does not require an Ultra setting. Resolve
+models, effort, worker settings, and inheritance from the selected
+capability/configuration or explicit request; do not copy volatile capability
+facts into prompt prose. Scope workers to
+independent packages, assign disjoint write ownership when parallel edits are
+needed, and serialize overlapping edits and integration. Specify which results
+the root must wait for, ask workers for compact evidence-backed returns, then
+validate them against the original task before synthesis.
 
 ## Single-Agent Default
 

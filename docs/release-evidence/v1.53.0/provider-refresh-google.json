@@ -1,0 +1,139 @@
+{
+  "provider_family": "google",
+  "checked_on": "2026-10-15",
+  "records": [
+    {
+      "id": "google.gemini-3-1-pro-preview.api",
+      "urls": [
+        "https://ai.google.dev/gemini-api/docs/models/gemini-3.1-pro-preview",
+        "https://ai.google.dev/gemini-api/docs/available-regions",
+        "https://ai.google.dev/gemini-api/docs/thinking"
+      ],
+      "verified": [
+        "Preview model id/status; input 1,048,576 tokens and output 65,536; text/image/video/audio/PDF input and text output; structured outputs; available Gemini API countries; no documented sunset on the model page.",
+        "Thinking guidance supports the existing no-visible-chain-of-thought prompt constraint."
+      ],
+      "changed": [
+        "Recorded exact input/output modality direction and refreshed checked date and region source."
+      ],
+      "conflicts": [],
+      "gaps": [
+        "Gemini API country eligibility is listed at the service level, not as a model-specific region table; regions=['global'] remains the registry shorthand and must not be read as every country. No account/API call was made."
+      ]
+    },
+    {
+      "id": "google.veo-3-1-generate-preview.video-api",
+      "urls": [
+        "https://ai.google.dev/gemini-api/docs/veo",
+        "https://ai.google.dev/gemini-api/docs/pricing",
+        "https://ai.google.dev/gemini-api/docs/available-regions"
+      ],
+      "verified": [
+        "Gemini API id is a Preview; input text/image, video with native audio; durations 4/6/8 seconds; 16:9 and 9:16; 720p/1080p/4K, with 1080p and 4K requiring 8 seconds; up to three subject reference images; extension supported, at 720p only.",
+        "Pricing lists paid-tier availability and no free tier; region documentation lists eligible Gemini API countries."
+      ],
+      "changed": [
+        "Availability changed from limited to public based on documented paid-tier access; added modality and resolution/duration restrictions."
+      ],
+      "conflicts": [],
+      "gaps": [
+        "Public documentation does not confirm a specific user's account entitlement or live endpoint operation."
+      ]
+    },
+    {
+      "id": "google.veo-3-1-fast-generate-preview.video-api",
+      "urls": [
+        "https://ai.google.dev/gemini-api/docs/veo",
+        "https://ai.google.dev/gemini-api/docs/pricing",
+        "https://ai.google.dev/gemini-api/docs/available-regions"
+      ],
+      "verified": [
+        "Gemini API id is a Preview; input text/image, video with native audio; durations 4/6/8 seconds; 16:9 and 9:16; 720p/1080p/4K, with 1080p and 4K requiring 8 seconds; Fast pricing explicitly includes 4K; extension supported under the Veo 3.1/Fast API specification.",
+        "Pricing lists paid-tier availability and no free tier; region documentation lists eligible Gemini API countries."
+      ],
+      "changed": [
+        "Availability changed from limited to public based on documented paid-tier access; added checked restrictions, modalities and Fast 4K support."
+      ],
+      "conflicts": [],
+      "gaps": [
+        "Public documentation does not confirm a specific user's account entitlement or live endpoint operation."
+      ]
+    },
+    {
+      "id": "google.veo-3-1-lite-generate-preview.video-api",
+      "urls": [
+        "https://ai.google.dev/gemini-api/docs/veo",
+        "https://ai.google.dev/gemini-api/docs/pricing",
+        "https://ai.google.dev/gemini-api/docs/available-regions"
+      ],
+      "verified": [
+        "Gemini API id is a Preview; input text/image, video with native audio; durations 4/6/8 seconds; 16:9 and 9:16; 720p/1080p, with 1080p requiring 8 seconds; first/last-frame interpolation supported; reference images and video extension unavailable; 4K unavailable.",
+        "Pricing lists paid-tier availability and no free tier; region documentation lists eligible Gemini API countries."
+      ],
+      "changed": [
+        "Availability changed from limited to public based on documented paid-tier access; added modality, aspect, and Lite-specific feature restrictions."
+      ],
+      "conflicts": [
+        "Vertex AI's separate veo-3.1-lite-generate-001 supports extension, while the Gemini API -preview model does not. The entries must stay separate by surface/model id."
+      ],
+      "gaps": [
+        "Public documentation does not confirm a specific user's account entitlement or live endpoint operation."
+      ]
+    },
+    {
+      "id": "google.veo-3-1-generate-001.video-api",
+      "urls": [
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate"
+      ],
+      "verified": [
+        "Vertex model id veo-3.1-generate-001; launch stage GA, release 2025-11-17; supported region United States us-central1; durations 4/6/8 seconds, 16:9/9:16, output 720p/1080p/4K; retirement date November 17, 2026 or later is a floor, not a scheduled sunset.",
+        "Existing production channel and all remaining record claims were checked against this model's Vertex table."
+      ],
+      "changed": [
+        "Corrected availability from public/global to region_gated/us-central1 and refreshed last_verified after checking the model-specific region row. Channel remains production."
+      ],
+      "conflicts": [],
+      "gaps": [
+        "The current page lists us-central1; future region expansion is not established."
+      ]
+    },
+    {
+      "id": "google.veo-3-1-fast-generate-001.video-api",
+      "urls": [
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate"
+      ],
+      "verified": [
+        "Vertex model id veo-3.1-fast-generate-001; launch stage GA, release 2025-11-17; supported region United States us-central1; durations 4/6/8 seconds, 16:9/9:16, output 720p/1080p; retirement date November 17, 2026 or later is a floor, not a scheduled sunset.",
+        "Existing production channel and all remaining record claims were checked against this model's Vertex table; the table does not list 4K output for Fast."
+      ],
+      "changed": [
+        "Corrected availability from public/global to region_gated/us-central1 and refreshed last_verified after checking the model-specific region row. Channel remains production."
+      ],
+      "conflicts": [],
+      "gaps": [
+        "The current page lists us-central1; future region expansion is not established."
+      ]
+    },
+    {
+      "id": "google.veo-3-1-lite-generate-001.video-api",
+      "urls": [
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate",
+        "https://docs.cloud.google.com/vertex-ai/docs/release-notes"
+      ],
+      "verified": [
+        "This is Vertex AI's distinct -001 id, in Preview since 2026-04-02, available in us-central1; text/image input, video with generated sound; 4/6/8 seconds; 9:16/16:9; 720p/1080p; first/last-frame generation and extension supported; reference images unsupported; fixed quota and provisioned throughput supported, pay-as-you-go unsupported; no retirement line is listed."
+      ],
+      "changed": [
+        "Availability now records region_gated for us-central1; added modalities and Vertex-specific extension and consumption constraints; refreshed both official source URLs."
+      ],
+      "conflicts": [
+        "Vertex Lite extension support differs from the Gemini API Lite -preview record; the Vertex model page is authoritative for this -001 id.",
+        "scripts/test-registry.js:1120 pins this record's status to limited while requiring preview. Current Vertex docs explicitly list only us-central1; the record remains preview but now uses region_gated, so that test assertion needs an owner-approved update."
+      ],
+      "gaps": [
+        "The Vertex model page lists the currently supported region, but does not establish broader future regional rollout or a retirement date."
+      ]
+    }
+  ],
+  "neighboring_changes_needed": []
+}

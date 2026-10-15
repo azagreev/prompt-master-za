@@ -356,13 +356,64 @@ try {
   for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra']) {
     assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must require surface resolution`);
   }
-  for (const alias of ['chatgpt', 'chatgpt work']) {
+  for (const alias of ['chatgpt', 'chatgpt chat', 'chatgpt work']) {
     const route = routes.get(alias);
-    assert(route?.default_record_id === astraIds.app, `${alias} must default to the GPT-6 Astra app record`);
+    const expected = alias === 'chatgpt work' ? 'openai.gpt-6-1-sol.app' : astraIds.app;
+    assert(route?.default_record_id === expected, `${alias} must default to ${expected}`);
     assert(route.candidate_record_ids.every((id) => actualRecords.get(id)?.surface === 'app'), `${alias} must contain only app records`);
   }
-  assert(routes.get('codex')?.default_record_id === astraIds.codex, 'codex must default to the GPT-6 Astra Codex record');
+  assert(routes.get('codex')?.default_record_id === 'openai.gpt-6-1-sol.codex', 'codex must default to the documented GPT-6.1 Sol starting point');
   assert(routes.get('codex').candidate_record_ids.every((id) => actualRecords.get(id)?.surface === 'codex'), 'codex must contain only codex records');
+
+  // [PMO-03] App intelligence and Codex/API effort are separate settings. Ultra support
+  // is a capability flag; disabling Ultra for Luna must not erase the native
+  // subagent trigger on either receiving surface.
+  const claimOf = (record, key) => (record.claims || []).find((item) => item.key === key)?.value;
+  const assertUltraMode = (record, expected, label) => {
+    assert(record, `${label} record must exist`);
+    const modes = claimOf(record, 'app_modes');
+    assert(modes && modes.ultra_supported === expected, `${label} Ultra support must be ${expected}`);
+    if (record.surface === 'codex') {
+      const levels = claimOf(record, 'effort_levels');
+      assert(Array.isArray(levels) && levels.includes('ultra') === expected, `${label} effort_levels must ${expected ? 'include' : 'exclude'} ultra`);
+    }
+    assert(typeof modes.parallel_subagents === 'string' && modes.parallel_subagents.length > 0, `${label} must retain a native delegation trigger independently of Ultra`);
+    if (!expected) assert(/does not disable|does not require|without Ultra/i.test(modes.ultra_access || ''), `${label} must say that no Ultra does not mean no delegation`);
+    return modes;
+  };
+  const solWork = assertUltraMode(actualRecords.get('openai.gpt-6-1-sol.app'), true, 'GPT-6.1 Sol Work');
+  const solCodex = assertUltraMode(actualRecords.get('openai.gpt-6-1-sol.codex'), true, 'GPT-6.1 Sol Codex');
+  const lunaWork = assertUltraMode(actualRecords.get('openai.gpt-6-luna.app'), false, 'GPT-6 Luna Work');
+  const lunaCodex = assertUltraMode(actualRecords.get('openai.gpt-6-luna.codex'), false, 'GPT-6 Luna Codex');
+  assert(/explicit request/i.test(solWork.parallel_subagents), 'Work delegation must remain explicit outside Ultra');
+  assert(/explicit request/i.test(solCodex.parallel_subagents) && /AGENTS\.md|skill/i.test(solCodex.parallel_subagents), 'Codex delegation must follow a direct request or applicable instructions');
+  assert(/explicit request/i.test(lunaWork.parallel_subagents), 'Luna Work must keep requested native subagents despite no Ultra');
+  assert(/explicit request/i.test(lunaCodex.parallel_subagents) && /AGENTS\.md|skill/i.test(lunaCodex.parallel_subagents), 'Luna Codex must keep its runtime trigger despite no Ultra');
+  const solApi = actualRecords.get('openai.gpt-6-1-sol.api');
+  assert(solApi.model_id === actualRecords.get('openai.gpt-6-1-sol.app').model_id, 'model identity must be shared across API and Work records');
+  assert(solApi.surface === 'api' && actualRecords.get('openai.gpt-6-1-sol.app').surface === 'app', 'the receiving surface must remain separate from model identity');
+  assert(!(claimOf(solApi, 'reasoning_effort_values') || []).some((value) => /ultra/i.test(value)), 'Work Ultra must not leak into API reasoning-effort values');
+
+  // [PMO-07] Bite checks: a capability bit flipped in either direction must fail the
+  // same contract used against live registry records.
+  for (const [id, replacement, expected, label] of [
+    ['openai.gpt-6-1-sol.app', false, true, 'Sol Work Ultra removal'],
+    ['openai.gpt-6-luna.app', true, false, 'Luna Work Ultra overclaim'],
+  ]) {
+    const mutated = JSON.parse(JSON.stringify(actualRecords.get(id)));
+    claimOf(mutated, 'app_modes').ultra_supported = replacement;
+    let rejected = false;
+    try { assertUltraMode(mutated, expected, label); } catch (_) { rejected = true; }
+    assert(rejected, `${label} mutation must be rejected`);
+  }
+  // [PMO-03-N3][P2] Keep the flag true but remove the selectable Codex effort.
+  // The same contract must reject the exact inconsistency found in review.
+  const missingCodexUltra = JSON.parse(JSON.stringify(actualRecords.get('openai.gpt-6-1-sol.codex')));
+  const codexEfforts = missingCodexUltra.claims.find((item) => item.key === 'effort_levels');
+  codexEfforts.value = codexEfforts.value.filter((level) => level !== 'ultra');
+  let missingCodexUltraError = '';
+  try { assertUltraMode(missingCodexUltra, true, 'GPT-6.1 Sol Codex'); } catch (error) { missingCodexUltraError = error.message; }
+  assert(missingCodexUltraError === 'GPT-6.1 Sol Codex effort_levels must include ultra', 'PMO-03-N3 must reject missing Codex ultra for the effort contract');
   assert(routes.get('gpt').candidate_record_ids.includes('openai.gpt-5-5.api'), 'GPT-5.5 must remain reachable for compatibility');
   assert(!['gpt', 'openai', 'openai-api', 'openai-reasoning'].some((alias) => routes.get(alias)?.default_record_id === 'openai.gpt-5-5.api'), 'GPT-5.5 must not remain a generic default');
   const multiAgent = actualRecords.get('openai.responses-multi-agent-v1.api');
@@ -370,8 +421,8 @@ try {
   assert(!actualIndex.routing.some((route) => route.default_record_id === multiAgent.id), 'Responses Multi-agent beta must never be a default');
   for (const alias of ['openai-multi-agent', 'responses-multi-agent']) {
     const multiRoute = routes.get(alias);
-    assert(multiRoute?.default_record_id === 'openai.gpt-5-6-sol.api', `${alias} must select a documented GPT-5.6 production model`);
-    assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only GPT-5.6 API models supported by the beta`);
+    assert(multiRoute?.default_record_id === 'openai.gpt-6-1-sol.api', `${alias} must select the explicitly documented GPT-6.1 Sol`);
+    assert(multiRoute.candidate_record_ids.every((id) => id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
     assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([multiAgent.id]), `${alias} must load its beta capability record`);
   }
   assert(![...actualRecords.values()].some((record) => record.model_id === 'gpt-5.6-pro'), 'gpt-5.6-pro is not a valid model slug');
@@ -385,18 +436,25 @@ try {
   const routesAnthropic = new Map(actualIndex.routing.map((route) => [route.alias, route]));
   const opus5Api = 'anthropic.claude-opus-5.api';
   const opus5App = 'anthropic.claude-opus-5.app';
+  const currentOpus = 'anthropic.claude-opus-5-5.api';
   assert(actualRecords.has(opus5Api), `missing Claude Opus 5 record ${opus5Api}`);
   assert(actualRecords.has(opus5App), `missing Claude Opus 5 record ${opus5App}`);
-  assert(actualRecords.get(opus5Api).channel === 'production', 'Claude Opus 5 API record must be production');
+  assert(actualRecords.get(opus5Api).channel === 'legacy', 'Opus 5 is Active (legacy) in the current official model page');
   assert(actualRecords.get(opus5App).surface === 'app', 'Claude Opus 5 app record must stay on app surface');
-  for (const alias of ['claude', 'anthropic', 'claude code', 'claude-code', 'opus', 'opus 5', 'claude opus 5', 'claude-opus-5']) {
+  assert(actualRecords.get(currentOpus)?.channel === 'production', 'the current default must be the documented production Opus 5.5');
+  for (const alias of ['claude', 'anthropic', 'claude code', 'claude-code', 'opus']) {
     const route = routesAnthropic.get(alias);
-    assert(route?.default_record_id === opus5Api, `${alias} must default to Claude Opus 5 API`);
+    assert(route?.default_record_id === currentOpus, `${alias} must default to the current Opus 5.5 API`);
     assert(route.candidate_record_ids.includes(opus5Api), `${alias} must list Claude Opus 5 API as a candidate`);
+  }
+  for (const alias of ['opus 5', 'claude opus 5', 'claude-opus-5']) {
+    const route = routesAnthropic.get(alias);
+    assert(route && !route.default_record_id, `${alias} must preserve the legacy target without making it a generic default`);
+    assert(route.candidate_record_ids.includes(opus5Api) && route.candidate_record_ids.includes(opus5App), `${alias} must retain both explicit legacy surfaces`);
   }
   // fable/mythos stay family aliases whose surface fork is unresolved. The
   // explicit frontier route does resolve, to Fable 5.1 on the API surface,
-  // while bare "claude" stays on Opus 5 (pinned in the loop above).
+  // while bare "claude" follows the current Opus (pinned in the loop above).
   for (const alias of ['fable', 'mythos']) {
     const route = routesAnthropic.get(alias);
     assert(route && !route.default_record_id, `${alias} must not carry an implicit default`);
@@ -502,18 +560,17 @@ try {
   // older-but-healthy record" — applies verbatim to the other 33. Changing a
   // default is a deliberate act and should require editing this map.
   const PINNED_DEFAULTS = {
-    'anthropic': 'anthropic.claude-opus-5.api',
+    'anthropic': 'anthropic.claude-opus-5-5.api',
     'antigravity': 'google.gemini-3-7-flash.api',
     'bigmodel': 'zai-bigmodel.glm-5-3.api',
     'chatgpt': 'openai.gpt-6-astra.app',
-    'chatgpt work': 'openai.gpt-6-astra.app',
-    'claude': 'anthropic.claude-opus-5.api',
-    'claude code': 'anthropic.claude-opus-5.api',
-    'claude opus 5': 'anthropic.claude-opus-5.api',
-    'claude-code': 'anthropic.claude-opus-5.api',
+    'chatgpt chat': 'openai.gpt-6-astra.app',
+    'chatgpt work': 'openai.gpt-6-1-sol.app',
+    'claude': 'anthropic.claude-opus-5-5.api',
+    'claude code': 'anthropic.claude-opus-5-5.api',
+    'claude-code': 'anthropic.claude-opus-5-5.api',
     'claude-frontier': 'anthropic.claude-fable-5-1.api',
-    'claude-opus-5': 'anthropic.claude-opus-5.api',
-    'codex': 'openai.gpt-6-astra.codex',
+    'codex': 'openai.gpt-6-1-sol.codex',
     'gamma': 'gamma.gamma-app.app',
     'gemini': 'google.gemini-3-7-flash.api',
     'glm': 'zai-bigmodel.glm-5-3.api',
@@ -524,17 +581,15 @@ try {
     'moonshot': 'moonshot-ai.kimi-k3.api',
     'nano banana': 'google.gemini-3-1-flash-image.images-api',
     'openai-api': 'openai.gpt-6-astra.api',
-    'openai-multi-agent': 'openai.gpt-5-6-sol.api',
+    'openai-multi-agent': 'openai.gpt-6-1-sol.api',
     'openai-reasoning': 'openai.gpt-6-astra.api',
-    'opus': 'anthropic.claude-opus-5.api',
-    'opus 5': 'anthropic.claude-opus-5.api',
+    'opus': 'anthropic.claude-opus-5-5.api',
     'perplexity': 'perplexity.agent-api.agent-api',
-    'responses-multi-agent': 'openai.gpt-5-6-sol.api',
+    'responses-multi-agent': 'openai.gpt-6-1-sol.api',
     'runway': 'runway.gen4-5.video-api',
     'sonar': 'perplexity.sonar.sonar-api',
     'stability ai': 'stability-ai.sd3-5-large.api',
     'stable diffusion': 'stability-ai.sd3-5-large.api',
-    'veo': 'google.veo-3-1-generate-001.video-api',
     'xai': 'xai.grok-4-5.api',
     'z.ai': 'zai-bigmodel.glm-5-3.api',
     'zai': 'zai-bigmodel.glm-5-3.api',
@@ -1115,11 +1170,13 @@ try {
   assert(omni.channel === 'production' && omni.availability.status === 'public', 'gemini-omni-1.1-flash has no preview suffix and no gating wording, so it must read production/public');
   assert(!(claimOf('google.veo-3-1-fast-generate-001.video-api', 'resolutions') || []).includes('4K'), 'veo-3.1-fast-generate-001 must not offer 4K: "Supported output resolutions: 720p, 1080p"');
   const lite001 = actualRecords.get('google.veo-3-1-lite-generate-001.video-api');
-  assert(lite001.channel === 'preview' && lite001.availability.status === 'limited', 'veo-3.1-lite-generate-001 is "Launch stage: Preview" on Vertex and must not read production');
+  assert(lite001.channel === 'preview' && lite001.availability.status === 'region_gated', 'Vertex Lite must retain its documented Preview stage and regional access restriction');
   for (const id of ['google.veo-3-1-generate-001.video-api', 'google.veo-3-1-fast-generate-001.video-api', 'google.veo-3-1-lite-generate-001.video-api']) {
     assert(cites(id, 'docs.cloud.google.com'), `${id} must cite the Vertex AI page; the Gemini API page names no -001 id`);
+    assert(actualRecords.get(id).availability.status === 'region_gated', `${id} must expose its regional restriction`);
+    assert(JSON.stringify(actualRecords.get(id).availability.regions) === JSON.stringify(['us-central1']), `${id} must not imply global deployment`);
   }
-  assert(routes.get('veo')?.default_record_id === 'google.veo-3-1-generate-001.video-api', 'veo must keep defaulting to the GA generate-001 record');
+  assert(routes.get('veo') && !routes.get('veo').default_record_id, 'veo must resolve deployment and region before selecting a gated Vertex record');
 
   // Black Forest Labs: dev has no hosted API; guidance and steps belong to flex alone.
   const dev = actualRecords.get('black-forest-labs.flux-2-dev.api');

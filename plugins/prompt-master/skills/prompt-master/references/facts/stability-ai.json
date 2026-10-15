@@ -38,10 +38,10 @@
     {
       "id": "stability-ai.sd3-0-family.api",
       "vendor": "stability-ai", "model_id": "sd3.0-family", "surface": "api", "channel": "deprecated",
-      "availability": { "status": "limited", "scope": ["api"], "regions": ["global"], "sunset_on": null },
+      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["legacy_compatibility"], "prompting_constraints": ["deprecated_do_not_default"],
-      "claims": [{ "key": "model_variants", "value": "deprecated 2025-04-17 and auto-routed to SD 3.5" }],
-      "last_verified": "2026-09-24", "source": [{ "url": "https://platform.stability.ai/docs/release-notes#api-deprecation-notice", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.model_variants"] }]
+      "claims": [{ "key": "model_variants", "value": "Deprecated 2025-04-17; requests using sd3-large, sd3-large-turbo, or sd3-medium are automatically re-routed to the corresponding SD 3.5 API at no extra cost." }],
+      "last_verified": "2026-10-15", "source": [{ "url": "https://platform.stability.ai/docs/api-reference", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.model_variants"] }]
     }
   ]
 }
