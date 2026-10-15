@@ -9,3 +9,6 @@
 *.json text eol=lf
 *.js   text eol=lf
 *.toml text eol=lf
+
+# Verification logs are byte-hashed evidence; preserve their original bytes.
+docs/release-evidence/**/*.log -text

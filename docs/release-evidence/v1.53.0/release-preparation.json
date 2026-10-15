@@ -138,12 +138,14 @@
     "scripts/test-registry.js": "141ed48bd6f9df845d25c91b10e4ca6c431e98172323e32c43154cabc87d41e2",
     "scripts/test-loader.js": "b73f5ed3606b203dc078017d8c0b980d78e852f2a338c4e99755c35bf036b8b4",
     "scripts/test-contracts.js": "32082792b582719ad342dc4484080dda381c9813d522548c3d4938f25eca9f13",
-    "scripts/test-safe.js": "bf564e1081b20fda36f7ad8c9bb477d749650fff9543616f3df5c68f28cdb835"
+    "scripts/test-safe.js": "bf564e1081b20fda36f7ad8c9bb477d749650fff9543616f3df5c68f28cdb835",
+    ".gitattributes": "4886392e008d8dbf89aa95e2d121cc4e8342d0055dee8f006ea9c76872254cf0"
   },
   "safety": {
     "real_claude_invoked": false,
     "live_api_evaluation": false,
     "check_list_unchanged": true
   },
-  "publication": "Tag, merged commit, published assets and downloaded digest are verified separately during publication."
+  "publication": "Tag, merged commit, published assets and downloaded digest are verified separately during publication.",
+  "evidence_storage": "Release-evidence logs use -text in .gitattributes so Git preserves the exact byte streams described by their SHA-256 values."
 }
