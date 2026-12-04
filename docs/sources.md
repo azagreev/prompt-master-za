@@ -1338,3 +1338,75 @@ contains seven negative cases, refreshed hashes and the preserved prior snapshot
 [Independent Astra/Max re-review](release-evidence/v1.53.0/chatgpt-multiagent-p2-astra-review.md)
 confirmed P2 closed offline with no Important findings, independently reran
 registry/loader tests and rejected the original fault through in-memory mutation.
+
+## 2026-12-04 — full registry refresh, quote evidence (Unreleased)
+
+Every production, preview and beta record of all 15 vendors was re-read against its cited
+pages. Verbatim quotes are now stored per record and URL in `docs/registry-evidence/<vendor>.json`
+and re-checked by `scripts/check-registry-sources.js` (see REFRESH_CHECKLIST, «Процесс refresh с v1.54.0»).
+Sources were read through vendor MCP documentation servers where connected (OpenAI), otherwise
+Firecrawl/WebFetch markdown; Anthropic pages through their `.md` twins.
+
+### Moved documentation (sources repointed to the final URL)
+
+- Google: `ai.google.dev/gemini-api/docs/*` → `aistudio.google.com/docs/*` (302).
+- xAI: `docs.x.ai/...` → `docs.grok.com/...`; sources cite the `.md` twins.
+- Anthropic: `models/fable-5-1/whats-new-fable-5-1` → `models/fable-5-1/overview`; Fable 5.1 facts
+  now cite the per-model overview, the release notes and the Fable 5.2 migration guide.
+- BytePlus ModelArk numeric ids (`1330310`, `1541523`, `1520757`, `1544106`) → `model-list`,
+  `image-generation-api`, `create-video-generation-task-api`, `model-pricing`;
+  Volcengine `82379/1330310` → `docs/ark/model-list`.
+- Runway: `docs.dev.runwayml.com/api#…` → `/api/#…`; `api-details/api_changelog` → `/changelog/`.
+- Stability: `platform.stability.ai/docs/api-reference` → `docs.stability.ai/api-reference/generate/stable-diffusion-35`
+  (SD 3.0 family: `docs.stability.ai/release-notes`).
+- Perplexity: `/docs/sonar/*` → `/docs/legacy/sonar/*`, `/docs/agent-api/migrate-from-sonar/overview`,
+  `/docs/agent-api/quickstart.md`, `/docs/agent-api/effort` (was `/presets`).
+- DeepSeek: `thinking_mode/` and `create-chat-completion/` (trailing slash).
+- OpenAI: `api/docs/guides/latest-model` now covers GPT-6.2 only; earlier models' parameters cite
+  their model pages, `guides/deployment-checklist`, `guides/reasoning` and `api/docs/changelog`.
+  ChatGPT/Codex surfaces cite Help Center 20001275, 20001354 and 9624314 (Model Release Notes).
+
+### Lifecycle changes recorded
+
+- Legacy: Claude Fable 5.1 API, Claude Haiku 4.5; Perplexity Sonar ×4 (Sonar Chat Completions
+  ended 2026-09-27, requests reformulated as Agent API); GPT-6 Sol app/Codex and GPT-5.6 Luna
+  app/Codex (gone from learn.chatgpt.com/docs/models, still offered in Work/Codex).
+- Deprecated: Gemini 3.7 Flash and 3.5 Flash (auto-routed to 3.8 / 3.6 Flash); Kimi K2.6, K2.7 Code,
+  K2.7 Code Highspeed (closed to new users, deprecation "late December 2026"); gpt-image-2
+  (shutdown 2027-02-10); GPT-5.6 Sol/Terra app and Codex (sunset 2026-12-23); o3 (2026-12-11).
+- Retired: Veo 3.1 preview ×3 (2026-10-22); gpt-image-1.5, gpt-image-1-mini, chatgpt-image-latest
+  (2026-12-01); o4-mini (2026-10-23); grok-imagine-image-quality (2026-11-02); glm-5-turbo
+  (absent from `openapi.json`, pricing and llms.txt; no shutdown announced — judgement call).
+- Value changes worth knowing: Omni model id `gemini-omni-1.2-flash`; Veo 3.1 GA retirement floor
+  "May 4, 2027 or later"; Gemini 2.5 Flash Image shutdown 2027-03-15; GPT-5.6 Sol API price
+  $5/$0.5 cached/$30; FLUX.2 flex safety tolerance 0–7; Gamma up to 100 cards; DeepSeek V4 Pro
+  ignores `top_p` in thinking mode; GLM-5.2 effort values max…none; Kimi Code disabled thinking
+  routes to K2.8 Preview; Mythos 5/5.1 open to verified organizations, not US-only/Glasswing-only.
+- New record: `anthropic.claude-fable-5-2.api` (production; `claude-frontier` default).
+
+### Routing stopgaps
+
+`gemini`/`google`/`antigravity` default to Gemini 3.6 Flash (3.7 Flash deprecated, no 3.8/4 record
+yet); `sonar` defaults to the Agent API; `gpt-image` has no default (gpt-image-2 deprecated, no
+gpt-image-2.6 record yet).
+
+### Recorded conflicts (both pages cited, not resolved)
+
+- xAI Grok 4.5 effort: model card lists `low, medium, high, xhigh`; reasoning page says `xhigh` is
+  treated as `high`. Registry keeps `low, medium, high`.
+- Z.AI GLM-5.2 structured output: chat-completion reference limits `response_format` to GLM-5.4/5.3
+  series; the Structured Output guide offers `json_object` for older models.
+
+### Recorded gaps — models the registry does not have yet
+
+- Anthropic: Claude Sonnet 5.5, Haiku 5.5, Sonnet 5, Mythos 5.2; a Fable 5.2 app record.
+  Opus 4.5 deprecated (retirement 2027-01-22) and Sonnet 4.5 retired 2026-11-30 have no records.
+- OpenAI: gpt-6.2-astra, gpt-6.2-sol (new Work/Codex default), gpt-6.1-terra,
+  gpt-image-2.6-sunburst/-flare (API default image model), gpt-image-2.5-*.
+- Google: gemini-3.8-flash; Gemini 4 (hydrogen, neon, carbon, argon → carbon, live);
+  gemini-nano-banana-2.1 (recommended image model).
+- xAI: grok-4.7 (flagship), grok-4.6, grok-imagine-image-2.0, grok-imagine-video-1.5-lite.
+- Z.AI: glm-5.4 (flagship, API default), glm-5.3-flashx.
+- Moonshot: kimi-k3.1-pro (+highspeed). Gamma: Gamma 5 agent API `POST /v1.0/agent/generations`.
+- Media: FLUX 3 image/klein/video; Seedance 2.5 (+flash), Seedream 5.5, 5.0 pro/flash;
+  Kling 4.0 (+flash), 3.0 turbo; Luma uni-1 / uni-1-max.

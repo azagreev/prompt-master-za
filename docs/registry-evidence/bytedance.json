@@ -1,0 +1,82 @@
+{
+  "vendor": "bytedance",
+  "records": {
+    "bytedance.seedream-5-0-260128.modelark-api": {
+      "https://docs.byteplus.com/en/docs/modelark/model-list": [
+        "seedream-5-0-260128",
+        "Also supports seedream-5-0-lite-260128",
+        "Currently, all the models listed in Model catalog are supported in the ap-southeast-1 region.",
+        "Multi-reference image-to-image"
+      ],
+      "https://docs.byteplus.com/en/docs/modelark/image-generation-api": [
+        "POST https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
+        "The ID of the model to call.",
+        "The text prompt used to generate an image or specify the intended layer decomposition.",
+        "Specifies the dimensions of the generated image.",
+        "Specifies the file format of generated images. Valid values: png and jpeg.",
+        "Controls whether to add a watermark to the generated image."
+      ]
+    },
+    "bytedance.seedream-5-0-lite.modelark-api": {
+      "https://docs.byteplus.com/en/docs/modelark/model-list": [
+        "Also supports seedream-5-0-lite-260128",
+        "The seed-2-0 and seedream-5-0-lite models are also supported in the eu-west-1 region."
+      ],
+      "https://docs.byteplus.com/en/docs/modelark/model-pricing": [
+        "seedream-5-0-lite-260128"
+      ],
+      "https://docs.byteplus.com/en/docs/modelark/image-generation-api": [
+        "POST https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
+        "Seedream 5.0 lite: Default jpeg; Options png, jpeg",
+        "Optional values: 2K, 3K, 4K",
+        "Specifies the file format of generated images. Valid values: png and jpeg."
+      ]
+    },
+    "bytedance.dreamina-seedance-2-0-260128.modelark-api": {
+      "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
+        "POST https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks",
+        "dreamina-seedance-2-0-260128",
+        "Dreamina Seedance 2.0 series: Default 5; supports [4, 15] or -1.",
+        "Dreamina Seedance 2.0: Default 720p; supports 480p, 720p, 1080p, and 4k.",
+        "The role field for each reference image must be set to reference_image",
+        "Position or purpose of the video. Fixed to reference_video.",
+        "Position or purpose of the audio. Fixed to reference_audio.",
+        "Controls whether the generated video includes sound synchronized with the footage.",
+        "The video output by the model includes synchronized audio."
+      ]
+    },
+    "bytedance.doubao-seedance-2-0-260128.modelark-api": {
+      "https://docs.volcengine.com/docs/ark/model-list": [
+        "doubao-seedance-2-0-260128",
+        "Doubao Seedance 2.0 系列教程",
+        "全模态参考生视频"
+      ]
+    },
+    "bytedance.dreamina-seedance-2-0-fast-260128.modelark-api": {
+      "https://docs.byteplus.com/en/docs/modelark/model-list": [
+        "dreamina-seedance-2-0-fast-260128",
+        "Currently, all the models listed in Model catalog are supported in the ap-southeast-1 region."
+      ],
+      "https://docs.byteplus.com/en/docs/modelark/model-pricing": [
+        "dreamina-seedance-2-0-fast-260128"
+      ],
+      "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
+        "Dreamina Seedance 2.0 series: Default 5; supports [4, 15] or -1.",
+        "Dreamina Seedance 2.0 fast: Default 720p; supports 480p and 720p."
+      ]
+    },
+    "bytedance.dreamina-seedance-2-0-mini-260615.modelark-api": {
+      "https://docs.byteplus.com/en/docs/modelark/model-list": [
+        "dreamina-seedance-2-0-mini-260615",
+        "Currently, all the models listed in Model catalog are supported in the ap-southeast-1 region."
+      ],
+      "https://docs.byteplus.com/en/docs/modelark/model-pricing": [
+        "dreamina-seedance-2-0-mini-260615"
+      ],
+      "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
+        "Dreamina Seedance 2.0 series: Default 5; supports [4, 15] or -1.",
+        "Dreamina Seedance 2.0 mini: Default 720p; supports 480p and 720p."
+      ]
+    }
+  }
+}

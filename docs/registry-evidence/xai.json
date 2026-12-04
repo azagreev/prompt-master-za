@@ -1,0 +1,103 @@
+{
+  "vendor": "xai",
+  "records": {
+    "xai.grok-4-5.api": {
+      "https://docs.grok.com/developers/models.md": [
+        "| grok-4.5 (< 200k prompt tokens) | 500k | $2.00 | $0.30 | $6.00 |",
+        "| grok-4.5 (≥ 200k prompt tokens) | 500k | $4.00 | $0.60 | $12.00 |"
+      ],
+      "https://docs.grok.com/developers/models/grok-4.5.md": [
+        "SpaceXSI's intelligent coding model for agentic software, engineering, and workflow tasks.",
+        "- **Context window:** 500,000 tokens",
+        "- **Structured outputs:** Yes"
+      ],
+      "https://docs.grok.com/developers/model-capabilities/text/reasoning.md": [
+        "| `grok-4.5` | `reasoning.effort`: `\"low\"` / `\"medium\"` / `\"high\"` (default) | Controls reasoning depth (cannot be disabled) |",
+        "On `grok-4.5`, requests with `\"xhigh\"` are treated as `\"high\"`.",
+        "`presence_penalty` and `frequency_penalty` are not supported by current Grok models, and `stop` is not supported by reasoning models."
+      ],
+      "https://docs.grok.com/developers/tools/web-search.md": [
+        "| `allowed_domains` | Only search within specific domains (max 5) |",
+        "| `excluded_domains` | Exclude specific domains from search (max 5) |"
+      ],
+      "https://docs.grok.com/developers/tools/x-search.md": [
+        "| `allowed_x_handles` | array of strings | Only consider posts from these handles, written without the `@` (max 20) |",
+        "| `excluded_x_handles` | array of strings | Ignore posts from these handles, written without the `@` (max 20) |",
+        "| `from_date` | string | Start of the [date range](#date-range) (`YYYY-MM-DD`) |",
+        "| `to_date` | string | End of the [date range](#date-range) (`YYYY-MM-DD`) |"
+      ]
+    },
+    "xai.grok-4-20-multi-agent.api": {
+      "https://docs.grok.com/developers/model-capabilities/text/multi-agent.md": [
+        "This feature is currently in **beta**.",
+        "specify `grok-4.20-multi-agent` as the model name in your API requests",
+        "Realtime Multi-agent Research enables Grok to orchestrate multiple AI agents that work together in real time to perform deep, multi-step research tasks.",
+        "The two available setups are **4 agents** and **16 agents**.",
+        "| REST API | `reasoning.effort` | `\"low\"` or `\"medium\"` | `\"high\"` or `\"xhigh\"` |",
+        "e.g., `web_search`, `x_search`, `code_execution`, `collections_search`.",
+        "We do support a set of built-in tools (e.g., `web_search`, `x_search`) and remote MCP tools.",
+        "Client-side tools (function calling) and custom tools are not currently supported by the multi-agent model variant.",
+        "The multi-agent model does **not** work with the OpenAI Chat Completions API.",
+        "The Chat Completions field `max_tokens` does not exist on `/v1/responses` and is rejected with `400`"
+      ],
+      "https://docs.grok.com/developers/models/grok-4.20-multi-agent-0309.md": [
+        "# Grok 4.20 Multi-Agent Beta",
+        "- **Aliases:** `grok-4.20-multi-agent`, `grok-4.20-multi-agent-latest`",
+        "Available in: us-east-1, us-west-2"
+      ],
+      "https://docs.grok.com/developers/rate-limits.md": [
+        "| grok-4.20-multi-agent-0309 | T0: 9, T1: 12, T2: 18, T3: 31, T4: 56 | T0: 2.5M, T1: 3.7M, T2: 6.2M, T3: 11M, T4: 21M |"
+      ],
+      "https://docs.grok.com/developers/tools/remote-mcp.md": [
+        "Remote MCP Tools allow Grok to connect to external MCP (Model Context Protocol) servers"
+      ]
+    },
+    "xai.grok-imagine-image.images-api": {
+      "https://docs.grok.com/developers/models/grok-imagine-image.md": [
+        "- **Model name:** `grok-imagine-image`",
+        "- **Modalities:** text, image → image",
+        "Available in: us-east-1, us-west-2"
+      ],
+      "https://docs.grok.com/developers/model-capabilities/imagine.md": [
+        "Use it for image generation, image editing with up to 5 reference images, video generation from text or still images, video editing, and more.",
+        "Multi-image editing supports up to 5 source images in a single request",
+        "base_url=\"https://api.x.ai/v1\","
+      ]
+    },
+    "xai.grok-imagine-image-quality.images-api": {
+      "https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md": [
+        "**Effective November 2, 2026**, the `grok-imagine-image-quality` model slug is retired from the xAI API.",
+        "After **November 2, 2026**, requests to `grok-imagine-image-quality` are served by `grok-imagine-image-2.0` with `quality` set to `low`.",
+        "The slug continues to resolve, so you do not need to change your code to avoid breakage.",
+        "If you keep sending requests to the retired slug after November 2, you are billed at the `grok-imagine-image-2.0` `low` rate."
+      ],
+      "https://docs.grok.com/developers/model-capabilities/imagine.md": [
+        "Edit a source image with natural language. Provide a public image URL or base64-encoded data URI, then describe the change you want the model to apply."
+      ]
+    },
+    "xai.grok-imagine-video-1-5.video-api": {
+      "https://docs.grok.com/developers/model-capabilities/imagine.md": [
+        "Guide a video with up to 14 reference images and 3 voice references on `grok-imagine-video-1.5`",
+        "\"model\": \"grok-imagine-video-1.5\","
+      ],
+      "https://docs.grok.com/developers/models/grok-imagine-video-1.5.md": [
+        "- **Model name:** `grok-imagine-video-1.5`",
+        "Available in: us-east-1, us-west-2"
+      ],
+      "https://docs.grok.com/developers/models.md": [
+        "| grok-imagine-video-1.5 | $0.080 / sec |",
+        "Videos: [Video 1.5](/developers/models/grok-imagine-video-1.5)"
+      ]
+    },
+    "xai.grok-imagine-video.video-api": {
+      "https://docs.grok.com/developers/models/grok-imagine-video.md": [
+        "- **Model name:** `grok-imagine-video`",
+        "- **Modalities:** text, image, video → video",
+        "Available in: us-east-1, us-west-2"
+      ],
+      "https://docs.grok.com/developers/model-capabilities/imagine.md": [
+        "Modify an existing video with a text prompt on `grok-imagine-video`."
+      ]
+    }
+  }
+}

@@ -34,6 +34,11 @@ const LIVE_ENV_KEYS = [
 const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/test-safe-self.js'] },
   { command: process.execPath, args: ['scripts/test-registry.js'] },
+  // Added in v1.54.0. Quote-anchored re-verification: the offline half checks
+  // that every stored quote points at a real record and a URL it cites; the
+  // unit suite proves --fetch --bump only moves dates when every quote is found.
+  { command: process.execPath, args: ['scripts/check-registry-sources.js', '--offline'] },
+  { command: process.execPath, args: ['scripts/test-registry-sources.js'] },
   { command: process.execPath, args: ['scripts/test-loader.js'] },
   // Added in v1.47.0, against two defect classes this repo has already paid for.
   // A rule restated in several files drifts apart with nothing watching the

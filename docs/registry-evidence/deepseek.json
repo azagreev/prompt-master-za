@@ -1,0 +1,63 @@
+{
+  "vendor": "deepseek",
+  "records": {
+    "deepseek.deepseek-v4-pro.api": {
+      "https://api-docs.deepseek.com/updates/": [
+        "The GA release of DeepSeek-V4-Pro has been rolled out on the APP, Web, and API. The API calling method remains unchanged — simply set the model name to `deepseek-v4-pro` to use the latest version.",
+        "In response to user demand, we have decided to continue providing API services for DeepSeek V4 Pro after September 14, 2026, with the billing method remaining unchanged.",
+        "The GA version of DeepSeek V4 Pro greatly enhances agent capabilities, with particularly significant performance improvements in production environments."
+      ],
+      "https://api-docs.deepseek.com/quick_start/pricing/": [
+        "MODEL deepseek-flash (1) deepseek-v4-pro",
+        "BASE URL (OpenAI Format) https://api.deepseek.com",
+        "MODEL VERSION DeepSeek-V4.1-Flash-1017 DeepSeek-V4-Pro-0813",
+        "THINKING MODE Supports both non-thinking and thinking (default) modes",
+        "CONTEXT LENGTH 1M",
+        "FEATURES Json Output ✓ ✓"
+      ],
+      "https://api-docs.deepseek.com/guides/thinking_mode/": [
+        "the model will first output a chain-of-thought reasoning to improve the accuracy of the final response",
+        "`{\"reasoning_effort\": \"low/high/max\"}`",
+        "(1) Thinking mode is enabled by default, with the default effort being `high`",
+        "Thinking mode does not support the `temperature`, `presence_penalty`, or `frequency_penalty` parameters.",
+        "`deepseek-v4-pro`: in thinking mode your value is ignored (fixed at `0.95` when tool calling is enabled, otherwise `1.0`); in non-thinking mode it takes effect. Setting `tool_choice` to `none` disables tool calling even when `tools` is provided.",
+        "Please note that for requests carrying the `tools` parameter, the `reasoning_content` must be fully passed back to the API in all subsequent requests — even for turns where the model did not perform a tool call. If your code does not correctly pass back `reasoning_content`, the API will return a 400 error.",
+        "`reasoning_content` does not need to be passed back; even if passed to the API, it will be ignored and will not be concatenated into the context."
+      ],
+      "https://api-docs.deepseek.com/api/create-chat-completion/": [
+        "ID of the model to use. Use `deepseek-flash` or `deepseek-v4-pro`.",
+        "When using JSON Output, you must also instruct the model to produce JSON yourself via a system or user message."
+      ]
+    },
+    "deepseek.deepseek-flash.api": {
+      "https://api-docs.deepseek.com/updates/": [
+        "DeepSeek V4.1 Flash has been upgraded to DeepSeek-V4.1-Flash-1017. The official web and APP models have also been updated to the new version. The API calling method and pricing remain unchanged — simply use `deepseek-flash` to access the latest model.",
+        "Today, we officially release the DeepSeek-V4.1-Flash model. It is the smallest model in our new architecture family, with native multimodal visual understanding.",
+        "DeepSeek V4.1 Flash is now available on the DeepSeek API with native multimodal support. Change the model name to `deepseek-flash` to call the latest V4.1 Flash model."
+      ],
+      "https://api-docs.deepseek.com/quick_start/pricing/": [
+        "MODEL deepseek-flash (1) deepseek-v4-pro",
+        "MODEL VERSION DeepSeek-V4.1-Flash-1017 DeepSeek-V4-Pro-0813",
+        "THINKING MODE Supports both non-thinking and thinking (default) modes",
+        "CONTEXT LENGTH 1M MAX OUTPUT MAXIMUM: 384K",
+        "Vision ✓ Not supported",
+        "BASE URL (OpenAI Format) https://api.deepseek.com",
+        "FEATURES Json Output ✓ ✓"
+      ],
+      "https://api-docs.deepseek.com/guides/thinking_mode/": [
+        "the model will first output a chain-of-thought reasoning to improve the accuracy of the final response",
+        "`{\"reasoning_effort\": \"low/high/max\"}`",
+        "(1) Thinking mode is enabled by default, with the default effort being `high`",
+        "Thinking mode does not support the `temperature`, `presence_penalty`, or `frequency_penalty` parameters.",
+        "`deepseek-flash`: only takes effect in thinking mode, where the effective range is `0.95`–`1.0`; values below `0.95` are treated as `0.95`. In non-thinking mode it is fixed at `1.0` and your value is ignored.",
+        "Please note that for requests carrying the `tools` parameter, the `reasoning_content` must be fully passed back to the API in all subsequent requests — even for turns where the model did not perform a tool call. If your code does not correctly pass back `reasoning_content`, the API will return a 400 error.",
+        "`reasoning_content` does not need to be passed back; even if passed to the API, it will be ignored and will not be concatenated into the context."
+      ],
+      "https://api-docs.deepseek.com/api/create-chat-completion/": [
+        "ID of the model to use. Use `deepseek-flash` or `deepseek-v4-pro`.",
+        "The value must be between 1 and 384K (393216).",
+        "When using JSON Output, you must also instruct the model to produce JSON yourself via a system or user message."
+      ]
+    }
+  }
+}

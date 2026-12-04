@@ -1,0 +1,132 @@
+{
+  "vendor": "moonshot-ai",
+  "records": {
+    "moonshot-ai.kimi-code.coding-plan-api": {
+      "https://www.kimi.com/code/docs/en/kimi-code/models.html": [
+        "Kimi Code currently offers six model IDs across K3.1 Pro (including K3.1 Pro Highspeed), K3 (including its 256K context variant), K2.8 Preview, and K2.7 Code Highspeed.",
+        "| Model ID | `k3.1-pro` | `k3.1-pro-highspeed` | `k3` | `k3-256k` | `kimi-for-coding` | `kimi-for-coding-highspeed` |",
+        "| Model version | K3.1 Pro | K3.1 Pro Highspeed | K3 | K3 | K2.8 Preview | K2.7 Code Highspeed |",
+        "| Speed | Regular | High-speed (approximately 2–3× speed, 2× quota usage) | Regular | Regular | Regular | High-speed (approximately 6× speed, 3× quota usage) |",
+        "| Context window | Up to `1048576` (for higher-tier members) | Up to `1048576` (for higher-tier members) | Up to `1048576` (for higher-tier members) | Up to `262144` | Up to `1048576` | Up to `262144` |",
+        "| Availability (new plans) | Plus and above 1M context for Pro and above | Pro and above | Plus and above 1M context for Pro and above | Plus and above | Plus and above | Pro and above |",
+        "| Availability (legacy plans) | Moderato and above 1M context for Allegretto and above | Allegretto and above | Moderato and above 1M context for Allegretto and above | Moderato and above | Andante and above | Allegretto and above |",
+        "| Multimodal input | Image, video | Image, video | Image, video | Image only | Image, video | Image, video |",
+        "OpenAI (Responses / Chat Completions) | China `https://api.kimi.com/coding/v1` Overseas `https://api.kimi.ai/coding/v1`",
+        "Anthropic compatible | China `https://api.kimi.com/coding/` Overseas `https://api.kimi.ai/coding/`",
+        "K3.1 Pro models, the K3 series, and K2.8 Preview support `low` / `high` / `max` thinking effort levels.",
+        "Model default: `high` for K3.1 Pro models and the K3 series; `max` for K2.8 Preview",
+        "K3.1 Pro models only support thinking mode, and requests with thinking disabled are rejected. The K3 series, K2.8 Preview, and K2.7 Code Highspeed are routed to K2.8 Preview without thinking when thinking is disabled.",
+        "Your account doesn't have access to the model or 1M context (403)",
+        "Kimi Code Desktop",
+        "Official Kimi Code CLI",
+        "Kimi Code for VS Code",
+        "Claude Code Anthropic's command-line coding assistant",
+        "OpenCode A terminal-based coding agent",
+        "Codex OpenAI's coding agent"
+      ],
+      "https://platform.kimi.ai/docs/guide/product-plans": [
+        "Subscription-based — one subscription covers desktop, terminal, and IDE.",
+        "Note: the Kimi Code API is independent from the API service on this platform, and the two are not interchangeable."
+      ],
+      "https://platform.kimi.ai/docs/guide/kimi-code-cli": [
+        "Kimi Code is an intelligent coding service for developers, and Kimi Code CLI is its terminal-based AI agent."
+      ]
+    },
+    "moonshot-ai.kimi-k3.api": {
+      "https://platform.kimi.ai/docs/guide/kimi-k3-quickstart": [
+        "Kimi K3 is Kimi’s previous-generation flagship model, with 2.8 trillion parameters.",
+        "with native visual understanding and a 1M-token context window",
+        "Kimi K3 has strong long-horizon coding capabilities.",
+        "Kimi K3 is a flagship model: it is unlocked after a successful top-up (minimum $1).",
+        "base_url = \"https://api.moonshot.ai/v1\"",
+        "Reasoning effort is configured with the top-level `reasoning_effort` request field and supports `low`, `high`, and `max` (default `max`); K3 always has thinking mode enabled.",
+        "`max_completion_tokens` defaults to 131072 and can be set up to 1048576.",
+        "`temperature=1.0`, `top_p=0.95`, `n=1`, `presence_penalty=0`, and `frequency_penalty=0` are fixed; omit them from requests.",
+        "Return the complete assistant message unchanged in multi-turn conversations and tool calls.",
+        "Vision input does not support public image URLs. Use base64 or `ms://<file-id>`, and make `content` an array of objects.",
+        "Send images and videos.",
+        "You can’t — K3 always thinks."
+      ],
+      "https://platform.kimi.ai/docs/api/models-overview": [
+        "The K3 series column applies to `kimi-k3`, `kimi-k3.1-pro`, and `kimi-k3.1-pro-highspeed`.",
+        "| `thinking` | Not supported |",
+        "| `tool_choice` | `\"auto\"` / `\"none\"` / `\"required\"` |",
+        "| `temperature` | Fixed at `1.0` |",
+        "| `top_p` | Fixed at `0.95` |",
+        "| `n` | Fixed at `1` |",
+        "K3 always reasons with Preserved Thinking enabled."
+      ],
+      "https://platform.kimi.ai/docs/models.md": [
+        "Kimi's previous-generation flagship and the world's first open-source 3T-class model (2.8 trillion parameters)"
+      ]
+    },
+    "moonshot-ai.kimi-k2-6.api": {
+      "https://platform.kimi.ai/docs/models.md": [
+        "| `kimi-k2.6` | No longer available to newly registered users; users registered before November 1 can continue using it. Deprecation expected in late December 2026."
+      ],
+      "https://platform.kimi.ai/docs/api/models-overview": [
+        "Optional. Thinking is on by default; reasoning from previous turns is not preserved by default.",
+        "Fixed at `1.0` with thinking on and `0.6` with thinking off",
+        "To turn off thinking for `kimi-k2.6`, set `thinking.type` to `\"disabled\"` in the request."
+      ],
+      "https://platform.kimi.ai/docs/api/chat": [
+        "Defaults to `null`, which discards `reasoning_content` from previous turns. Pass `\"all\"` to enable Preserved Thinking.",
+        "`{\"type\": \"json_schema\", \"json_schema\": {...}}`: outputs structured data according to the given JSON Schema (Structured Output)",
+        "`{\"type\": \"json_object\"}`: forces a valid JSON Object output",
+        "A maximum of 5 strings is allowed, and each string must not exceed 32 bytes"
+      ]
+    },
+    "moonshot-ai.kimi-k2-7-code.api": {
+      "https://platform.kimi.ai/docs/models.md": [
+        "| `kimi-k2.7-code` | No longer available to newly registered users; users registered before November 1 can continue using it. Deprecation expected in late December 2026."
+      ],
+      "https://platform.kimi.ai/docs/api/models-overview": [
+        "Optional. Thinking and Preserved Thinking are always on.",
+        "| Context window | 1M tokens | 256K tokens | 256K tokens |"
+      ]
+    },
+    "moonshot-ai.kimi-k2-7-code-highspeed.api": {
+      "https://platform.kimi.ai/docs/models.md": [
+        "| `kimi-k2.7-code-highspeed` | No longer available to newly registered users; users registered before November 1 can continue using it. Deprecation expected in late December 2026."
+      ],
+      "https://platform.kimi.ai/docs/api/models-overview": [
+        "`kimi-k2.7-code-highspeed` has the same parameter constraints as `kimi-k2.7-code`.",
+        "Optional. Thinking and Preserved Thinking are always on.",
+        "| Context window | 1M tokens | 256K tokens | 256K tokens |"
+      ]
+    },
+    "moonshot-ai.kimi-agent-swarm.app": {
+      "https://www.kimi.ai/blog/agent-swarm": [
+        "Now, Kimi introduces Agent Swarm.",
+        "Deploy up to **100 sub-agents** working in parallel",
+        "Execute over **1,500 tool calls**",
+        "Now Available to Top Tier Subscribers",
+        "This is an early research preview."
+      ],
+      "https://www.kimi.com/en/help/agent/agent-swarm": [
+        "On April 20, 2026, Moonshot AI released and open-sourced Kimi K2.6. Powered by the K2.6 model, the Agent Swarm architecture received a major upgrade:",
+        "Deploy up to 300 Subagent instances simultaneously",
+        "Execute more than 4,000 tool calls in a single task",
+        "Agent Swarm is currently powered by Kimi K3 (K3 Swarm), further improving large-scale parallel search and batch processing.",
+        "Large-scale information retrieval: collecting large volumes of internet information"
+      ],
+      "https://www.kimi.com/en/help/membership/membership-overview": [
+        "| Agent Swarm | Not included | Included | Included | Included | Included |",
+        "Membership features share one credit pool, metered by actual usage."
+      ]
+    },
+    "moonshot-ai.kimi-researcher.app": {
+      "https://moonshotai.github.io/Kimi-Researcher/": [
+        "Meet **Kimi-Researcher**, an autonomous agent that excels at multi-turn search and reasoning."
+      ],
+      "https://www.kimi.com/help/deep-research/deep-research-overview": [
+        "深度研究（Deep Research）是 Kimi 最早推出的 Agent 产品之一，由 Moonshot AI 自研的 Kimi-Researcher 模型驱动。",
+        "专业研究：投资分析、行业研究、学术课题、战略规划、财务分析等专业调研需求",
+        "深度研究使用 Kimi 统一额度"
+      ],
+      "https://www.kimi.com/en/help/membership/membership-overview": [
+        "| Office file processing, Deep Research, website deployment | Included | Included | Included | Included | Included |"
+      ]
+    }
+  }
+}

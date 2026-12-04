@@ -1,0 +1,340 @@
+#!/usr/bin/env node
+// Quote-anchored re-verification of the facts registry.
+//
+// Every registry record cites official pages in source[]. Until v1.54.0 the
+// only memory of *what* those pages said was the record itself, so every
+// refresh re-read ~140 pages from scratch and the freshness gate stayed red for
+// a month between refreshes. This script keeps the evidence instead: for each
+// record and each cited URL, docs/registry-evidence/<vendor>.json stores the
+// verbatim fragments that confirm the fields in source[].supports.
+//
+// Modes
+//   --offline (default)  structural check only, no network. Evidence must point
+//                        at existing records and at URLs those records cite.
+//                        Safe for test-safe / CI.
+//   --fetch              download every cited page and look for every quote by
+//                        literal substring search after normalisation. A record
+//                        is "confirmed" when each of its sources has at least one
+//                        quote and every quote is still on its page.
+//   --bump               with --fetch: set last_verified to today on confirmed
+//                        records. The shard is edited as text, one line per
+//                        record, never re-serialised (REFRESH_CHECKLIST lesson).
+//
+// A quote that disappears is not an error to be silenced: it is the short list
+// of records a person must re-read. Nothing here decides what a changed page
+// means.
+
+'use strict';
+
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const REPO_ROOT = path.join(__dirname, '..');
+const FACTS_DIR = path.join(REPO_ROOT, 'plugins/prompt-master/skills/prompt-master/references/facts');
+const EVIDENCE_DIR = path.join(REPO_ROOT, 'docs/registry-evidence');
+const MAX_QUOTE_CHARS = 400;
+const MIN_QUOTE_CHARS = 8;
+
+// Hosts that publish a raw markdown twin of every page. The twin is what gets
+// quoted: rendered HTML loses tables and invites paraphrase.
+const MARKDOWN_TWIN_HOSTS = new Set([
+  'platform.claude.com', 'code.claude.com', 'docs.z.ai',
+  'developers.openai.com', 'learn.chatgpt.com', 'docs.grok.com',
+]);
+
+function usage() {
+  return [
+    'Usage: node scripts/check-registry-sources.js [--offline | --fetch [--bump]] [options]',
+    '',
+    '  --offline              structural check of docs/registry-evidence (default; no network)',
+    '  --fetch                fetch cited pages and look for every stored quote',
+    '  --bump                 with --fetch: set last_verified=today on confirmed records',
+    '  --vendor <name>        limit to one shard (repeatable)',
+    '  --page-cache <dir>     reuse/store fetched page text in <dir>',
+    '  --report <file>        write the JSON report to <file>',
+    '  --today YYYY-MM-DD     pin the date used by --bump',
+    '  --strict-coverage      offline: error (not warn) when a cited source has no quotes',
+    '  --verbose              list every uncovered source instead of a count',
+    '  --facts-dir <dir>      registry shards (default: the shipped references/facts)',
+    '  --evidence-dir <dir>   evidence files (default: docs/registry-evidence)',
+  ].join('\n');
+}
+
+function parseArgs(argv) {
+  const options = {
+    mode: 'offline', bump: false, vendors: [], pageCache: null, report: null, today: null, strictCoverage: false,
+    factsDir: FACTS_DIR, evidenceDir: EVIDENCE_DIR,
+  };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--offline') options.mode = 'offline';
+    else if (arg === '--fetch') options.mode = 'fetch';
+    else if (arg === '--bump') options.bump = true;
+    else if (arg === '--strict-coverage') options.strictCoverage = true;
+    else if (arg === '--verbose') options.verbose = true;
+    else if (arg === '--vendor' && argv[i + 1]) options.vendors.push(argv[++i]);
+    else if (arg === '--page-cache' && argv[i + 1]) options.pageCache = argv[++i];
+    else if (arg === '--report' && argv[i + 1]) options.report = argv[++i];
+    else if (arg === '--today' && argv[i + 1]) options.today = argv[++i];
+    else if (arg === '--facts-dir' && argv[i + 1]) options.factsDir = path.resolve(argv[++i]);
+    else if (arg === '--evidence-dir' && argv[i + 1]) options.evidenceDir = path.resolve(argv[++i]);
+    else if (arg === '--help' || arg === '-h') { console.log(usage()); process.exit(0); }
+    else throw new Error(`unknown argument: ${arg}\n${usage()}`);
+  }
+  if (options.bump && options.mode !== 'fetch') throw new Error('--bump needs --fetch');
+  if (options.today && !/^\d{4}-\d{2}-\d{2}$/.test(options.today)) throw new Error('--today expects YYYY-MM-DD');
+  return options;
+}
+
+// Both the page and the quote go through the same normalisation, so a quote
+// can be copied from either the markdown twin or the rendered page.
+function normalize(text) {
+  return String(text)
+    .normalize('NFKC')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // markdown links -> link text
+    .replace(/[‘’‚′]/g, "'")
+    .replace(/[“”„″]/g, '"')
+    .replace(/[‐-―−]/g, '-')
+    .replace(/ /g, ' ')
+    .replace(/[*`\\[\]]/g, '') // emphasis, code ticks, escapes (budget\_tokens) vanish in rendering
+    .replace(/\|/g, ' ') // table cell borders become word breaks
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function htmlToText(html) {
+  return html
+    .replace(/<(script|style|noscript|svg)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|td|th|section|article)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&#x27;|&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+}
+
+function fetchUrl(url) {
+  const host = new URL(url).host;
+  const target = MARKDOWN_TWIN_HOSTS.has(host) && !/\.(md|txt|json)$/.test(url) ? `${url}.md` : url;
+  const result = spawnSync('curl', [
+    '-sS', '-L', '--max-time', '40', '--retry', '2',
+    '-A', 'Mozilla/5.0 (compatible; prompt-master-registry-check)',
+    '-w', '\n__HTTP_STATUS__%{http_code}', target,
+  ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (result.error) return { ok: false, error: result.error.message };
+  const out = result.stdout || '';
+  const marker = out.lastIndexOf('\n__HTTP_STATUS__');
+  const status = marker >= 0 ? Number(out.slice(marker + 16)) : 0;
+  const body = marker >= 0 ? out.slice(0, marker) : out;
+  if (status !== 200) return { ok: false, error: `HTTP ${status || 'n/a'}${result.stderr ? `: ${result.stderr.trim()}` : ''}` };
+  const text = /^\s*(<!doctype|<html)/i.test(body.slice(0, 500)) ? htmlToText(body) : body;
+  return { ok: true, text };
+}
+
+function cachedFetch(url, cacheDir, memo) {
+  if (memo.has(url)) return memo.get(url);
+  let page = null;
+  const key = crypto.createHash('sha1').update(url).digest('hex').slice(0, 12);
+  const cacheFile = cacheDir ? path.join(cacheDir, `${key}.txt`) : null;
+  if (cacheFile && fs.existsSync(cacheFile)) page = { ok: true, text: fs.readFileSync(cacheFile, 'utf8') };
+  else {
+    page = fetchUrl(url);
+    if (page.ok && cacheFile) {
+      fs.mkdirSync(cacheDir, { recursive: true });
+      fs.writeFileSync(cacheFile, page.text);
+    }
+  }
+  if (page.ok) page.normalized = normalize(page.text);
+  memo.set(url, page);
+  return page;
+}
+
+function loadShards(factsDir, vendors) {
+  const shards = [];
+  for (const name of fs.readdirSync(factsDir).sort()) {
+    if (!name.endsWith('.json') || name === 'index.json' || name === 'schema.json') continue;
+    const vendor = name.replace(/\.json$/, '');
+    if (vendors.length && !vendors.includes(vendor)) continue;
+    const file = path.join(factsDir, name);
+    shards.push({ vendor, file, data: JSON.parse(fs.readFileSync(file, 'utf8')) });
+  }
+  return shards;
+}
+
+function loadEvidence(evidenceDir, vendor, errors) {
+  const file = path.join(evidenceDir, `${vendor}.json`);
+  if (!fs.existsSync(file)) return { file, records: {} };
+  let data;
+  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (error) {
+    errors.push(`${rel(file)}: invalid JSON (${error.message})`);
+    return { file, records: {} };
+  }
+  if (data.vendor !== vendor) errors.push(`${rel(file)}: vendor must be "${vendor}"`);
+  if (!data.records || typeof data.records !== 'object' || Array.isArray(data.records)) {
+    errors.push(`${rel(file)}: records must be an object keyed by record id`);
+    return { file, records: {} };
+  }
+  return { file, records: data.records };
+}
+
+function rel(file) {
+  return path.relative(REPO_ROOT, file).replace(/\\/g, '/');
+}
+
+// Structural rules. They hold offline so a typo in an evidence file fails the
+// safe gate instead of surfacing as a "quote missing" months later.
+function checkStructure(shard, evidence, options, errors, warnings) {
+  const byId = new Map(shard.data.records.map((record) => [record.id, record]));
+  for (const [id, sources] of Object.entries(evidence.records)) {
+    const where = `${rel(evidence.file)}: ${id}`;
+    const record = byId.get(id);
+    if (!record) { errors.push(`${where}: no such record in facts/${shard.vendor}.json`); continue; }
+    if (!sources || typeof sources !== 'object' || Array.isArray(sources)) { errors.push(`${where}: must map URL -> [quotes]`); continue; }
+    const cited = new Set((record.source || []).map((source) => source.url));
+    for (const [url, quotes] of Object.entries(sources)) {
+      if (!cited.has(url)) errors.push(`${where}: ${url} is not cited in the record's source[]`);
+      if (!Array.isArray(quotes) || quotes.length === 0) { errors.push(`${where}: ${url} needs at least one quote`); continue; }
+      const seen = new Set();
+      for (const quote of quotes) {
+        if (typeof quote !== 'string') { errors.push(`${where}: ${url}: quotes must be strings`); continue; }
+        const n = normalize(quote);
+        if (n.length < MIN_QUOTE_CHARS) errors.push(`${where}: ${url}: quote too short to prove anything: "${quote}"`);
+        if (quote.length > MAX_QUOTE_CHARS) errors.push(`${where}: ${url}: quote longer than ${MAX_QUOTE_CHARS} chars; quote the sentence, not the page`);
+        if (seen.has(n)) errors.push(`${where}: ${url}: duplicate quote "${quote}"`);
+        seen.add(n);
+      }
+    }
+  }
+  for (const record of shard.data.records) {
+    const sources = evidence.records[record.id] || {};
+    for (const source of record.source || []) {
+      if (!sources[source.url]) {
+        const message = `facts/${shard.vendor}.json: ${record.id}: no stored quote for ${source.url}`;
+        (options.strictCoverage ? errors : warnings).push(message);
+      }
+    }
+  }
+}
+
+function checkQuotes(shard, evidence, memo, options) {
+  const results = [];
+  for (const record of shard.data.records) {
+    const stored = evidence.records[record.id] || {};
+    const result = { id: record.id, vendor: shard.vendor, last_verified: record.last_verified, status: 'confirmed', sources: [] };
+    for (const source of record.source || []) {
+      const quotes = stored[source.url] || [];
+      const entry = { url: source.url, status: 'confirmed', missing: [] };
+      if (!quotes.length) entry.status = 'no_evidence';
+      else {
+        const page = cachedFetch(source.url, options.pageCache, memo);
+        if (!page.ok) { entry.status = 'fetch_failed'; entry.error = page.error; }
+        else {
+          entry.missing = quotes.filter((quote) => !page.normalized.includes(normalize(quote)));
+          if (entry.missing.length) entry.status = 'quote_missing';
+        }
+      }
+      result.sources.push(entry);
+    }
+    const order = ['quote_missing', 'fetch_failed', 'no_evidence'];
+    for (const status of order) {
+      if (result.sources.some((source) => source.status === status)) { result.status = status; break; }
+    }
+    if (!result.sources.length) result.status = 'no_evidence';
+    results.push(result);
+  }
+  return results;
+}
+
+// Text edit of exactly one line per record: the "last_verified" line that
+// follows the record's "id" line. Re-serialising the shard would reformat it.
+function bumpShard(shard, ids, today) {
+  if (!ids.length) return 0;
+  const lines = fs.readFileSync(shard.file, 'utf8').split('\n');
+  let current = null;
+  let bumped = 0;
+  for (let i = 0; i < lines.length; i += 1) {
+    const idMatch = lines[i].match(/^\s*"id":\s*"([^"]+)"/);
+    if (idMatch) current = idMatch[1];
+    const lvMatch = lines[i].match(/^(\s*"last_verified":\s*")(\d{4}-\d{2}-\d{2})(".*)$/);
+    if (lvMatch && current && ids.includes(current)) {
+      if (lvMatch[2] !== today) { lines[i] = `${lvMatch[1]}${today}${lvMatch[3]}`; bumped += 1; }
+      current = null;
+    }
+  }
+  fs.writeFileSync(shard.file, lines.join('\n'));
+  JSON.parse(fs.readFileSync(shard.file, 'utf8'));
+  return bumped;
+}
+
+function main(argv) {
+  const options = parseArgs(argv);
+  const errors = [];
+  const warnings = [];
+  const shards = loadShards(options.factsDir, options.vendors);
+  const evidence = new Map();
+  for (const shard of shards) {
+    const ev = loadEvidence(options.evidenceDir, shard.vendor, errors);
+    evidence.set(shard.vendor, ev);
+    checkStructure(shard, ev, options, errors, warnings);
+  }
+  if (fs.existsSync(options.evidenceDir)) {
+    const known = new Set(fs.readdirSync(options.factsDir).map((name) => name.replace(/\.json$/, '')));
+    for (const name of fs.readdirSync(options.evidenceDir)) {
+      if (name.endsWith('.json') && !known.has(name.replace(/\.json$/, ''))) errors.push(`docs/registry-evidence/${name}: no matching facts shard`);
+    }
+  }
+
+  let report = { mode: options.mode, errors, warnings, records: [] };
+  if (options.mode === 'fetch' && !errors.length) {
+    const memo = new Map();
+    for (const shard of shards) report.records.push(...checkQuotes(shard, evidence.get(shard.vendor), memo, options));
+    if (options.bump) {
+      const today = options.today || new Date().toISOString().slice(0, 10);
+      report.bumped = 0;
+      for (const shard of shards) {
+        const ids = report.records.filter((r) => r.vendor === shard.vendor && r.status === 'confirmed').map((r) => r.id);
+        report.bumped += bumpShard(shard, ids, today);
+      }
+    }
+  }
+
+  if (options.verbose || options.mode === 'fetch') for (const warning of warnings) console.log(`WARN: ${warning}`);
+  else if (warnings.length) console.log(`${warnings.length} cited source(s) have no stored quote (legacy/retired records mostly; --verbose lists them)`);
+  for (const error of errors) console.log(`ERROR: ${error}`);
+  if (options.mode === 'fetch') {
+    const counts = {};
+    for (const record of report.records) {
+      counts[record.status] = (counts[record.status] || 0) + 1;
+      if (record.status === 'quote_missing' || record.status === 'fetch_failed') {
+        console.log(`${record.status.toUpperCase()}: ${record.id}`);
+        for (const source of record.sources) {
+          if (source.status === 'fetch_failed') console.log(`  ${source.url}: ${source.error}`);
+          for (const quote of source.missing) console.log(`  ${source.url}: missing "${quote}"`);
+        }
+      }
+    }
+    console.log(`records: ${JSON.stringify(counts)}${report.bumped !== undefined ? `; bumped ${report.bumped}` : ''}`);
+  } else {
+    const total = shards.reduce((n, shard) => n + shard.data.records.length, 0);
+    const covered = shards.reduce((n, shard) => n + shard.data.records.filter((record) => {
+      const stored = evidence.get(shard.vendor).records[record.id] || {};
+      return (record.source || []).length && record.source.every((source) => stored[source.url]);
+    }).length, 0);
+    console.log(`evidence coverage: ${covered}/${total} records have a quote for every cited source`);
+  }
+  if (options.report) fs.writeFileSync(options.report, `${JSON.stringify(report, null, 2)}\n`);
+  if (errors.length) { console.log(`FAILED registry evidence: ${errors.length} error(s)`); return 1; }
+  return 0;
+}
+
+if (require.main === module) {
+  try { process.exitCode = main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 2; }
+}
+
+module.exports = { normalize, htmlToText, main, parseArgs };

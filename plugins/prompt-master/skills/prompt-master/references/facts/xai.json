@@ -20,13 +20,13 @@
         { "key": "search_filters", "value": { "x": ["allowed_x_handles", "excluded_x_handles", "from_date", "to_date"], "web": ["allowed_domains", "excluded_domains"] } },
         { "key": "structured_output", "value": true }
       ],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-12-04",
       "source": [
-        { "url": "https://docs.x.ai/developers/models", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.context_window_tokens"] },
-        { "url": "https://docs.x.ai/developers/models/grok-4.5", "kind": "official_model_card", "supports": ["recommended_for", "claims.context_window_tokens", "claims.structured_output"] },
-        { "url": "https://docs.x.ai/developers/model-capabilities/text/reasoning", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.unsupported_parameters"] },
-        { "url": "https://docs.x.ai/developers/tools/web-search", "kind": "official_docs", "supports": ["claims.search_filters"] },
-        { "url": "https://docs.x.ai/developers/tools/x-search", "kind": "official_docs", "supports": ["claims.search_filters"] }
+        { "url": "https://docs.grok.com/developers/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.context_window_tokens"] },
+        { "url": "https://docs.grok.com/developers/models/grok-4.5.md", "kind": "official_model_card", "supports": ["recommended_for", "claims.context_window_tokens", "claims.structured_output"] },
+        { "url": "https://docs.grok.com/developers/model-capabilities/text/reasoning.md", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.unsupported_parameters"] },
+        { "url": "https://docs.grok.com/developers/tools/web-search.md", "kind": "official_docs", "supports": ["claims.search_filters"] },
+        { "url": "https://docs.grok.com/developers/tools/x-search.md", "kind": "official_docs", "supports": ["claims.search_filters"] }
       ]
     },
     {
@@ -44,12 +44,12 @@
         { "key": "builtin_tools", "value": ["web_search", "x_search", "code_execution", "collections_search", "remote MCP"] },
         { "key": "unsupported_parameters", "value": ["client-side or custom function calling", "Chat Completions API", "max_tokens"] }
       ],
-      "last_verified": "2026-10-15",
+      "last_verified": "2026-12-04",
       "source": [
-        { "url": "https://docs.x.ai/developers/model-capabilities/text/multi-agent", "kind": "official_docs", "supports": ["model_id", "channel", "recommended_for", "prompting_constraints", "claims.agent_count_values", "claims.effort_levels", "claims.builtin_tools", "claims.unsupported_parameters"] },
-        { "url": "https://docs.x.ai/developers/models/grok-4.20-multi-agent-0309", "kind": "official_model_card", "supports": ["model_id", "channel", "availability"] },
-        { "url": "https://docs.x.ai/developers/rate-limits", "kind": "official_docs", "supports": ["availability"] },
-        { "url": "https://docs.x.ai/developers/tools/remote-mcp", "kind": "official_docs", "supports": ["claims.builtin_tools"] }
+        { "url": "https://docs.grok.com/developers/model-capabilities/text/multi-agent.md", "kind": "official_docs", "supports": ["model_id", "channel", "recommended_for", "prompting_constraints", "claims.agent_count_values", "claims.effort_levels", "claims.builtin_tools", "claims.unsupported_parameters"] },
+        { "url": "https://docs.grok.com/developers/models/grok-4.20-multi-agent-0309.md", "kind": "official_model_card", "supports": ["model_id", "channel", "availability"] },
+        { "url": "https://docs.grok.com/developers/rate-limits.md", "kind": "official_docs", "supports": ["availability"] },
+        { "url": "https://docs.grok.com/developers/tools/remote-mcp.md", "kind": "official_docs", "supports": ["claims.builtin_tools"] }
       ]
     },
     {
@@ -62,21 +62,21 @@
       "recommended_for": ["image_generation", "image_editing", "fast"],
       "prompting_constraints": ["negative_prompt_unsupported", "positive_constraints_only"],
       "claims": [{ "key": "negative_prompt_support", "value": false }, { "key": "reference_image_limit", "value": 5 }, { "key": "base_url", "value": "https://api.x.ai/v1" }],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://docs.x.ai/developers/models/grok-imagine-image", "kind": "official_model_card", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.x.ai/developers/model-capabilities/imagine", "kind": "official_docs", "supports": ["prompting_constraints", "claims.negative_prompt_support", "claims.reference_image_limit", "claims.base_url"] }]
+      "last_verified": "2026-12-04",
+      "source": [{ "url": "https://docs.grok.com/developers/models/grok-imagine-image.md", "kind": "official_model_card", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.grok.com/developers/model-capabilities/imagine.md", "kind": "official_docs", "supports": ["prompting_constraints", "claims.negative_prompt_support", "claims.reference_image_limit", "claims.base_url"] }]
     },
     {
       "id": "xai.grok-imagine-image-quality.images-api",
       "vendor": "xai",
       "model_id": "grok-imagine-image-quality",
       "surface": "images-api",
-      "channel": "production",
-      "availability": { "status": "public", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["image_generation", "image_editing"],
-      "prompting_constraints": ["negative_prompt_unsupported", "positive_constraints_only"],
-      "claims": [{ "key": "negative_prompt_support", "value": false }],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://docs.x.ai/developers/models/grok-imagine-image-quality", "kind": "official_model_card", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.x.ai/developers/model-capabilities/imagine", "kind": "official_docs", "supports": ["prompting_constraints", "claims.negative_prompt_support"] }]
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["images-api"], "regions": ["global"], "sunset_on": "2026-11-02" },
+      "recommended_for": ["legacy_compatibility"],
+      "prompting_constraints": ["negative_prompt_unsupported", "positive_constraints_only", "deprecated_do_not_default"],
+      "claims": [{ "key": "negative_prompt_support", "value": false }, { "key": "shutdown_on", "value": "2026-11-02" }, { "key": "model_variants", "value": "slug retired from the xAI API on 2026-11-02; requests still resolve but are served by grok-imagine-image-2.0 with quality low and billed at that rate — migrate to grok-imagine-image-2.0" }],
+      "last_verified": "2026-12-04",
+      "source": [{ "url": "https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.shutdown_on", "claims.model_variants"] }, { "url": "https://docs.grok.com/developers/model-capabilities/imagine.md", "kind": "official_docs", "supports": ["prompting_constraints", "claims.negative_prompt_support"] }]
     },
     {
       "id": "xai.grok-imagine-video-1-5.video-api",
@@ -88,8 +88,8 @@
       "recommended_for": ["video_generation", "video_editing"],
       "prompting_constraints": ["negative_prompt_unsupported", "positive_constraints_only"],
       "claims": [{ "key": "negative_prompt_support", "value": false }],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://docs.x.ai/developers/model-capabilities/imagine", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.negative_prompt_support"] }, { "url": "https://docs.x.ai/developers/models/grok-imagine-video-1.5", "kind": "official_model_card", "supports": ["model_id", "availability"] }]
+      "last_verified": "2026-12-04",
+      "source": [{ "url": "https://docs.grok.com/developers/model-capabilities/imagine.md", "kind": "official_docs", "supports": ["model_id", "prompting_constraints", "claims.negative_prompt_support"] }, { "url": "https://docs.grok.com/developers/models/grok-imagine-video-1.5.md", "kind": "official_model_card", "supports": ["model_id", "availability"] }, { "url": "https://docs.grok.com/developers/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] }]
     },
     {
       "id": "xai.grok-imagine-video.video-api",
@@ -101,8 +101,8 @@
       "recommended_for": ["video_generation", "video_editing"],
       "prompting_constraints": ["negative_prompt_unsupported", "positive_constraints_only"],
       "claims": [{ "key": "negative_prompt_support", "value": false }],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://docs.x.ai/developers/models/grok-imagine-video", "kind": "official_model_card", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.x.ai/developers/model-capabilities/imagine", "kind": "official_docs", "supports": ["prompting_constraints", "claims.negative_prompt_support"] }]
+      "last_verified": "2026-12-04",
+      "source": [{ "url": "https://docs.grok.com/developers/models/grok-imagine-video.md", "kind": "official_model_card", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.grok.com/developers/model-capabilities/imagine.md", "kind": "official_docs", "supports": ["prompting_constraints", "claims.negative_prompt_support"] }]
     }
   ]
 }

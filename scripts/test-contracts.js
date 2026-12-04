@@ -738,13 +738,19 @@ const cases = [
       assert(JSON.stringify(claim(record, 'reasoning_effort_values')) === JSON.stringify(['none', 'low', 'medium', 'high', 'xhigh', 'max']), `${record.id} effort enum mismatch`);
     }
     for (const record of appRecords) {
-      assert(record.surface === 'app' && record.channel === 'production', `${record.id} must be a production app record`);
+      // Since 2026-12 the GPT-5.6 ChatGPT/Codex tiers are leaving the picker
+      // (Sol/Terra deprecated, sunset 2026-12-23; Luna kept as legacy). The
+      // contract is the surface split, not a fixed lifecycle channel.
+      assert(record.surface === 'app' && ['production', 'legacy', 'deprecated'].includes(record.channel), `${record.id} must be a app record on a known lifecycle channel`);
       const modes = claim(record, 'app_modes');
       assert(modes?.deep_single_agent && modes?.parallel_subagents, `${record.id} must separate deep single-agent and subagent modes`);
       assert(claim(record, 'platforms_supported').every((platform) => !/Codex/i.test(platform)), `${record.id} must not absorb Codex platforms`);
     }
     for (const record of codexRecords) {
-      assert(record.surface === 'codex' && record.channel === 'production', `${record.id} must be a production Codex record`);
+      // Since 2026-12 the GPT-5.6 ChatGPT/Codex tiers are leaving the picker
+      // (Sol/Terra deprecated, sunset 2026-12-23; Luna kept as legacy). The
+      // contract is the surface split, not a fixed lifecycle channel.
+      assert(record.surface === 'codex' && ['production', 'legacy', 'deprecated'].includes(record.channel), `${record.id} must be a Codex record on a known lifecycle channel`);
       const modes = claim(record, 'app_modes');
       assert(modes?.deep_single_agent && modes?.parallel_subagents, `${record.id} must separate Codex single-agent and subagent modes`);
       assert(claim(record, 'platforms_supported').every((platform) => !/ChatGPT/i.test(platform)), `${record.id} must not absorb ChatGPT platforms`);

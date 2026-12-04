@@ -453,18 +453,21 @@ try {
     assert(route.candidate_record_ids.includes(opus5Api) && route.candidate_record_ids.includes(opus5App), `${alias} must retain both explicit legacy surfaces`);
   }
   // fable/mythos stay family aliases whose surface fork is unresolved. The
-  // explicit frontier route does resolve, to Fable 5.1 on the API surface,
+  // explicit frontier route does resolve, to Fable 5.2 on the API surface
+  // (Fable 5.1 went legacy when Fable 5.2 launched on 2026-11-09),
   // while bare "claude" follows the current Opus (pinned in the loop above).
   for (const alias of ['fable', 'mythos']) {
     const route = routesAnthropic.get(alias);
     assert(route && !route.default_record_id, `${alias} must not carry an implicit default`);
   }
   const fable51Api = 'anthropic.claude-fable-5-1.api';
+  const fable52Api = 'anthropic.claude-fable-5-2.api';
   const mythos51App = 'anthropic.claude-mythos-5-1.app';
   const frontier = routesAnthropic.get('claude-frontier');
-  assert(frontier?.default_record_id === fable51Api, `claude-frontier must default to ${fable51Api}, not ${frontier?.default_record_id}`);
-  assert(frontier.candidate_record_ids.includes(fable51Api), 'claude-frontier must list the Fable 5.1 API record as a candidate');
-  assert(routesAnthropic.get('fable').candidate_record_ids.includes(fable51Api), 'fable must reach the Fable 5.1 API record');
+  assert(frontier?.default_record_id === fable52Api, `claude-frontier must default to ${fable52Api}, not ${frontier?.default_record_id}`);
+  assert(frontier.candidate_record_ids.includes(fable52Api), 'claude-frontier must list the Fable 5.2 API record as a candidate');
+  assert(routesAnthropic.get('fable').candidate_record_ids.includes(fable52Api), 'fable must reach the Fable 5.2 API record');
+  assert(routesAnthropic.get('fable').candidate_record_ids.includes(fable51Api), 'fable must still reach the legacy Fable 5.1 API record');
   assert(frontier.candidate_record_ids.includes(mythos51App) || routesAnthropic.get('mythos').candidate_record_ids.includes(mythos51App), 'Mythos 5.1 has no route of its own and must stay reachable through mythos or claude-frontier');
   for (const id of ['anthropic.claude-opus-4-8.api', 'anthropic.claude-opus-4-7.api']) {
     assert(actualRecords.get(id)?.channel === 'legacy', `${id} must be channel legacy after Claude Opus 5`);
@@ -561,7 +564,7 @@ try {
   // default is a deliberate act and should require editing this map.
   const PINNED_DEFAULTS = {
     'anthropic': 'anthropic.claude-opus-5-5.api',
-    'antigravity': 'google.gemini-3-7-flash.api',
+    'antigravity': 'google.gemini-3-6-flash.api',
     'bigmodel': 'zai-bigmodel.glm-5-3.api',
     'chatgpt': 'openai.gpt-6-astra.app',
     'chatgpt chat': 'openai.gpt-6-astra.app',
@@ -569,13 +572,14 @@ try {
     'claude': 'anthropic.claude-opus-5-5.api',
     'claude code': 'anthropic.claude-opus-5-5.api',
     'claude-code': 'anthropic.claude-opus-5-5.api',
-    'claude-frontier': 'anthropic.claude-fable-5-1.api',
+    'claude-frontier': 'anthropic.claude-fable-5-2.api',
     'codex': 'openai.gpt-6-1-sol.codex',
     'gamma': 'gamma.gamma-app.app',
-    'gemini': 'google.gemini-3-7-flash.api',
+    'gemini': 'google.gemini-3-6-flash.api',
     'glm': 'zai-bigmodel.glm-5-3.api',
-    'google': 'google.gemini-3-7-flash.api',
-    'gpt-image': 'openai.gpt-image-2.images-api',
+    'google': 'google.gemini-3-6-flash.api',
+    // gpt-image: no default since 2026-12-04. gpt-image-2 is deprecated (shutdown
+    // 2027-02-10) and its successors gpt-image-2.6-* have no record yet.
     'grok': 'xai.grok-4-5.api',
     'kimi': 'moonshot-ai.kimi-k3.api',
     'moonshot': 'moonshot-ai.kimi-k3.api',
@@ -587,7 +591,7 @@ try {
     'perplexity': 'perplexity.agent-api.agent-api',
     'responses-multi-agent': 'openai.gpt-6-1-sol.api',
     'runway': 'runway.gen4-5.video-api',
-    'sonar': 'perplexity.sonar.sonar-api',
+    'sonar': 'perplexity.agent-api.agent-api',
     'stability ai': 'stability-ai.sd3-5-large.api',
     'stable diffusion': 'stability-ai.sd3-5-large.api',
     'xai': 'xai.grok-4-5.api',
@@ -608,7 +612,7 @@ try {
     );
   }
   assert(
-    actualRecords.get('google.gemini-3-7-flash.api').surface === 'api',
+    actualRecords.get('google.gemini-3-6-flash.api').surface === 'api',
     'the Google default must be a text/api record, not an image or video one',
   );
 
@@ -616,7 +620,7 @@ try {
   for (const id of ['openai.o3.api', 'openai.o4-mini.api']) {
     const record = actualRecords.get(id);
     assert(record, `missing ${id}`);
-    assert(record.channel === 'deprecated', `${id} is labelled Deprecated upstream and must not be production`);
+    assert(['deprecated', 'retired'].includes(record.channel), `${id} is labelled Deprecated upstream (o4-mini shut down 2026-10-23) and must not be production`);
     assert((record.prompting_constraints || []).includes('deprecated_do_not_default'), `${id} must carry deprecated_do_not_default`);
     assert(!actualIndex.routing.some((route) => route.default_record_id === id), `${id} must not be a routing default`);
   }
@@ -744,7 +748,7 @@ try {
   }
 
   // Google lifecycle: a model with an announced shutdown date must record it.
-  for (const [id, sunset] of [['google.gemini-3-1-flash-lite.api', '2027-05-07'], ['google.gemini-2-5-flash-image.images-api', '2026-10-02']]) {
+  for (const [id, sunset] of [['google.gemini-3-1-flash-lite.api', '2027-05-07'], ['google.gemini-2-5-flash-image.images-api', '2027-03-15']]) {
     assert(actualRecords.get(id)?.availability.sunset_on === sunset, `${id} must record its announced shutdown date ${sunset}`);
   }
 
@@ -752,7 +756,7 @@ try {
   // lists six tiers and the sweep first captured five.
   const presets = (actualRecords.get('perplexity.agent-api.agent-api')?.claims || []).find((c) => c.key === 'presets');
   assert(presets, 'perplexity.agent-api must keep the presets claim');
-  for (const tier of ['fast', 'low', 'medium', 'high', 'xhigh', 'wide-research']) {
+  for (const tier of ['fast', 'low', 'medium', 'high', 'xhigh', 'ultra']) {
     assert(presets.value.includes(tier), `perplexity presets must include the documented tier "${tier}"`);
   }
 
@@ -982,9 +986,9 @@ try {
   // different model. That is why the tag is on the record and why the profile
   // branch reads it.
   assert(code.prompting_constraints.includes('thinking_required'),
-    'kimi-code: disabling thinking substitutes K2.6, so the record must carry thinking_required');
+    'kimi-code: disabling thinking substitutes another model (K2.8 Preview since late 2026), so the record must carry thinking_required');
   const thinking = code.claims.find((c) => c.key === 'thinking_mode');
-  assert(thinking && /K2\.6/.test(thinking.value),
+  assert(thinking && /K2\.8/.test(thinking.value),
     'kimi-code: the thinking_mode claim must name the model a disabled toggle silently routes to');
 
   // The subscription default differs from the pay-as-you-go platform's. Copying
@@ -1166,8 +1170,8 @@ try {
 
   // Google: Omni moved to a versioned, non-preview id; Veo GA ids live on Vertex.
   const omni = actualRecords.get('google.gemini-omni-flash-preview.interactions-api');
-  assert(omni.model_id === 'gemini-omni-1.1-flash', 'the Omni record must carry the versioned Omni id gemini-omni-1.1-flash; the page no longer names the preview id');
-  assert(omni.channel === 'production' && omni.availability.status === 'public', 'gemini-omni-1.1-flash has no preview suffix and no gating wording, so it must read production/public');
+  assert(omni.model_id === 'gemini-omni-1.2-flash', 'the Omni record must carry the versioned Omni id gemini-omni-1.2-flash (1.1 routes to 1.2 since 2026-12-03); the page no longer names the preview id');
+  assert(omni.channel === 'production' && omni.availability.status === 'public', 'gemini-omni-1.2-flash has no preview suffix and no gating wording, so it must read production/public');
   assert(!(claimOf('google.veo-3-1-fast-generate-001.video-api', 'resolutions') || []).includes('4K'), 'veo-3.1-fast-generate-001 must not offer 4K: "Supported output resolutions: 720p, 1080p"');
   const lite001 = actualRecords.get('google.veo-3-1-lite-generate-001.video-api');
   assert(lite001.channel === 'preview' && lite001.availability.status === 'region_gated', 'Vertex Lite must retain its documented Preview stage and regional access restriction');
@@ -1197,9 +1201,13 @@ try {
     assert(/with the tools parameter/i.test(rule) && /without tools/i.test(rule), `${id}: preserve_thinking must state both branches — required with tools, not required without`);
     assert(actualRecords.get(id).availability.status === 'public', `${id}: no cited page gates the model ("API is updated & available today!"), so it must read public`);
     const ignored = claimOf(id, 'ignored_parameters');
+    // Since late 2026 deepseek-v4-pro ignores top_p in thinking mode instead of
+    // non-thinking mode ("in thinking mode your value is ignored ... in
+    // non-thinking mode it takes effect"); the Flash models kept the old split.
+    const pro = id === 'deepseek.deepseek-v4-pro.api';
     assert(
-      JSON.stringify(ignored?.thinking) === JSON.stringify(['temperature', 'presence_penalty', 'frequency_penalty'])
-        && JSON.stringify(ignored?.non_thinking) === JSON.stringify(['top_p']),
+      JSON.stringify(ignored?.thinking) === JSON.stringify(pro ? ['temperature', 'presence_penalty', 'frequency_penalty', 'top_p'] : ['temperature', 'presence_penalty', 'frequency_penalty'])
+        && JSON.stringify(ignored?.non_thinking) === JSON.stringify(pro ? [] : ['top_p']),
       `${id}: ignored parameters must be scoped to thinking and non-thinking modes`,
     );
   }
@@ -1210,8 +1218,11 @@ try {
     assert(actualRecords.get(id).availability.status === 'public', `${id} is still served (deprecations table: Active) and must stay public`);
   }
   const fable51 = actualRecords.get('anthropic.claude-fable-5-1.api');
-  assert(fable51?.channel === 'production', 'anthropic.claude-fable-5-1.api is the current frontier record and must read production, not legacy like Fable 5');
-  assert(fable51.availability.status === 'public', 'Fable 5.1 is on the Claude API for all customers, so its API record must read public');
+  assert(fable51?.channel === 'legacy', 'anthropic.claude-fable-5-1.api reads "Active (legacy)" since Fable 5.2 launched and must not stay production');
+  assert(fable51.availability.status === 'public', 'Fable 5.1 is still on the Claude API for all customers, so its API record must read public');
+  const fable52 = actualRecords.get('anthropic.claude-fable-5-2.api');
+  assert(fable52?.channel === 'production', 'anthropic.claude-fable-5-2.api is the current frontier record and must read production');
+  assert(fable52.availability.status === 'public', 'Fable 5.2 needs no access approval on the Claude API, so its API record must read public');
   const haiku = actualRecords.get('anthropic.claude-haiku-4-5-20251001.api');
   assert(!haiku.prompting_constraints.includes('adaptive_thinking') && !haiku.prompting_constraints.includes('fixed_thinking_budget_forbidden'), 'Haiku 4.5 has Extended thinking with effort "Not supported" per the models overview; it must not carry the adaptive-thinking tags');
 
@@ -1590,7 +1601,10 @@ try {
   // The refinement must not empty the check: if family grouping ever leaves no
   // comparable pair at all, this test would pass while asserting nothing.
   const comparedGroups = [...groups.values()].filter((records) => records.length >= 2);
-  assert(comparedGroups.length >= 15, `family grouping must still compare at least 15 families; got ${comparedGroups.length}`);
+  // 15 until 2026-12-04; that refresh moved Sonar, Kimi K2.6/K2.7 and the
+  // older GPT-6 Sol / GPT-5.6 Luna surfaces out of production, so 13 families
+  // remain. The floor guards against an emptied check, not a family count.
+  assert(comparedGroups.length >= 12, `family grouping must still compare at least 12 families; got ${comparedGroups.length}`);
 
   const parityFailures = [];
   for (const [groupKey, records] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {

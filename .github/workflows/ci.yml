@@ -10,6 +10,8 @@ on:
     # trigger the registry can only go stale between releases, which is exactly
     # how it stayed red for a week.
     - cron: '17 6 * * *'
+  # Manual run of the scheduled jobs (registry-freshness, registry-sources).
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -86,6 +88,77 @@ jobs:
         env:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/validate-registry.js --horizon 14
+
+  # Quote-anchored refresh (v1.54.0). Re-reads every cited page and looks for the
+  # quotes stored in docs/registry-evidence/. Records whose quotes are all still
+  # there get last_verified=today on a bot branch with a PR; records whose quotes
+  # moved or vanished are listed in one tracking issue for a person to re-read.
+  # This is what keeps registry-freshness green between manual refreshes.
+  registry-sources:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: registry/auto-refresh
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.17.0
+
+      - name: Re-check stored quotes and bump confirmed records
+        env:
+          NO_LIVE_MODEL_CALLS: '1'
+        run: node scripts/check-registry-sources.js --fetch --bump --report "$RUNNER_TEMP/registry-sources.json"
+
+      - name: Open or update the refresh PR
+        run: |
+          if git diff --quiet; then echo "no dates moved"; exit 0; fi
+          node scripts/validate-registry.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -am "registry: re-verify quoted records ($(date -u +%F))"
+          git push --force origin "$BRANCH"
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}&state=open" --jq 'length')
+          if [ "$open" = "0" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Registry: re-verified records ($(date -u +%F))" \
+              -f head="$BRANCH" -f base="${{ github.event.repository.default_branch }}" \
+              -f body="Automated by the registry-sources job: every stored quote of these records was found again on its cited page, so last_verified moved to today. Nothing else changed. Pushes made with GITHUB_TOKEN do not start CI; close and reopen or push to run the gate."
+          fi
+
+      - name: Report records whose quotes changed
+        run: |
+          node -e '
+            const r = require(process.argv[1]);
+            const bad = r.records.filter((x) => x.status === "quote_missing" || x.status === "fetch_failed");
+            const lines = bad.map((x) => "- `" + x.id + "` (" + x.status + ")\n" + x.sources
+              .filter((s) => s.status !== "confirmed" && s.status !== "no_evidence")
+              .map((s) => "  - " + s.url + (s.error ? ": " + s.error : "") + s.missing.map((q) => "\n    - missing: " + JSON.stringify(q)).join(""))
+              .join("\n"));
+            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/issue.md", bad.length
+              ? "The registry-sources job could not find these stored quotes. Re-read the pages, fix the records and their evidence (docs/REFRESH_CHECKLIST.md).\n\n" + lines.join("\n")
+              : "");
+          ' "$RUNNER_TEMP/registry-sources.json"
+          title="Registry: quotes need a human re-read"
+          number=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=registry-refresh" --jq '.[0].number // empty')
+          if [ ! -s "$RUNNER_TEMP/issue.md" ]; then
+            [ -n "$number" ] && gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f state=closed >/dev/null
+            exit 0
+          fi
+          if [ -n "$number" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -F body=@"$RUNNER_TEMP/issue.md" >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -F body=@"$RUNNER_TEMP/issue.md" -f "labels[]=registry-refresh" >/dev/null
+          fi
 
   # Keep the historical job ID for any external required-check rule.
   package-dry:

@@ -9,7 +9,7 @@
       "availability": { "status": "account_gated", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "video_editing"], "prompting_constraints": [],
       "claims": [{ "key": "video_operations", "value": ["video", "video_edit", "video_reframe"] }, { "key": "resolutions", "value": ["360p", "540p", "720p", "1080p"] }, { "key": "default_resolution", "value": "720p" }, { "key": "clip_durations", "value": [5, 10] }, { "key": "keyframe_limit", "value": 64 }, { "key": "knobs", "value": { "pose": ["precise", "coarse"], "other": ["depth", "trajectory"] } }, { "key": "edit_source_limit_seconds", "value": 18 }],
-      "last_verified": "2026-09-02", "source": [{ "url": "https://docs.agents.lumalabs.ai/guides/videos/generation/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.video_operations", "claims.resolutions", "claims.default_resolution", "claims.clip_durations", "claims.keyframe_limit"] }, { "url": "https://docs.agents.lumalabs.ai/guides/videos/editing/", "kind": "official_docs", "supports": ["claims.knobs", "claims.edit_source_limit_seconds"] }]
+      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.agents.lumalabs.ai/guides/videos/generation/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.video_operations", "claims.resolutions", "claims.default_resolution", "claims.clip_durations", "claims.keyframe_limit"] }, { "url": "https://docs.agents.lumalabs.ai/guides/videos/editing/", "kind": "official_docs", "supports": ["claims.knobs", "claims.edit_source_limit_seconds"] }]
     }
   ]
 }

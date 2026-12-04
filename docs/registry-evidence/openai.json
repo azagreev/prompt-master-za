@@ -1,0 +1,522 @@
+{
+  "vendor": "openai",
+  "records": {
+    "openai.gpt-6-1-sol.api": {
+      "https://developers.openai.com/api/docs/models/gpt-6.1-sol": [
+        "Model ID: `gpt-6.1-sol`",
+        "Use GPT-6.1 Sol for complex coding, computer use, and professional work.",
+        "`reasoning.effort` supports `low`, `medium` (default), `high`, `xhigh`, and `max`.",
+        "Tool calling requires the Responses API.",
+        "Input modalities: text, image",
+        "Output modalities: text",
+        "1,050,000 context window",
+        "128,000 max output tokens",
+        "Apr 30, 2026 knowledge cutoff",
+        "| Chat Completions | `v1/chat/completions` | Supported |",
+        "| Responses | `v1/responses` | Supported |",
+        "| Batch | `v1/batch` | Supported |",
+        "## Supported features - streaming - structured_outputs - function_calling",
+        "Tools supported by this model when using the Responses API. - web_search - file_search - image_generation - code_interpreter - hosted_shell - apply_patch - skills - computer_use - mcp - tool_search",
+        "| Input | $2 | 1M tokens |",
+        "| Cached input | $0.1 | 1M tokens |",
+        "| Cache writes | $2.5 | 1M tokens |",
+        "| Output | $10 | 1M tokens |",
+        "Cached input tokens are priced at 5% of the uncached input token rate.",
+        "API prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.",
+        "Fast mode prices are 2x Standard. Batch and Flex prices are 50% lower than Standard.",
+        "Ultrafast mode prices are 6x Standard.",
+        "Regional processing adds a 10% premium where available."
+      ],
+      "https://developers.openai.com/api/docs/guides/deployment-checklist": [
+        "When migrating to GPT-6, preserve your current model's workload role and effective reasoning effort where supported. Use the Responses API for reasoning with tools.",
+        "When reasoning effort is not `none`, remove `temperature`, `top_p`, and `top_logprobs`; also remove `logprobs` from Chat Completions requests and `message.output_text.logprobs` from the Responses `include` array.",
+        "Use `reasoning.effort` to decide how much thinking the model should do before it answers.",
+        "GPT-6 Luna supports function calling in Chat Completions only with `reasoning_effort: \"none\"`.",
+        "`text.verbosity` is the main lever for balancing brevity against completeness.",
+        "For coding, `medium` and `high` tend to produce longer, more organized output with clearer structure. `low` keeps the answer tighter and more minimal.",
+        "When migrating from GPT-5.5 or earlier, replace `prompt_cache_retention` with `prompt_cache_options.ttl: \"30m\"`."
+      ]
+    },
+    "openai.gpt-6-sol.api": {
+      "https://developers.openai.com/api/docs/models/gpt-6-sol": [
+        "Model ID: `gpt-6-sol`",
+        "GPT-6 Sol is built for complex coding and agentic workflows.",
+        "`reasoning.effort` supports `none`, `low`, `medium` (default), `high`, `xhigh`, and `max`.",
+        "Use the Responses API for built-in tools and function calling. Chat Completions supports function calling only with `reasoning_effort` set to `none`.",
+        "Input modalities: text, image",
+        "Output modalities: text",
+        "1,050,000 context window",
+        "128,000 max output tokens",
+        "Apr 20, 2026 knowledge cutoff",
+        "| Chat Completions | `v1/chat/completions` | Supported |",
+        "| Responses | `v1/responses` | Supported |",
+        "| Batch | `v1/batch` | Supported |",
+        "## Supported features - streaming - structured_outputs - function_calling",
+        "Tools supported by this model when using the Responses API. - web_search - file_search - image_generation - code_interpreter - hosted_shell - apply_patch - skills - computer_use - mcp - tool_search",
+        "| Input | $2 | 1M tokens |",
+        "| Cached input | $0.2 | 1M tokens |",
+        "| Cache writes | $2.5 | 1M tokens |",
+        "| Output | $10 | 1M tokens |",
+        "Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.",
+        "Regional processing adds a 10% premium where available.",
+        "Batch and Flex are priced at 50% of Standard rates. Fast mode is priced at 2x the applicable rates."
+      ],
+      "https://developers.openai.com/api/docs/guides/deployment-checklist": [
+        "When migrating to GPT-6, preserve your current model's workload role and effective reasoning effort where supported. Use the Responses API for reasoning with tools.",
+        "When reasoning effort is not `none`, remove `temperature`, `top_p`, and `top_logprobs`; also remove `logprobs` from Chat Completions requests and `message.output_text.logprobs` from the Responses `include` array.",
+        "Use `reasoning.effort` to decide how much thinking the model should do before it answers.",
+        "GPT-6 Luna supports function calling in Chat Completions only with `reasoning_effort: \"none\"`.",
+        "`text.verbosity` is the main lever for balancing brevity against completeness.",
+        "For coding, `medium` and `high` tend to produce longer, more organized output with clearer structure. `low` keeps the answer tighter and more minimal.",
+        "When migrating from GPT-5.5 or earlier, replace `prompt_cache_retention` with `prompt_cache_options.ttl: \"30m\"`."
+      ]
+    },
+    "openai.gpt-6-luna.api": {
+      "https://developers.openai.com/api/docs/models/gpt-6-luna": [
+        "Model ID: `gpt-6-luna`",
+        "GPT-6 Luna is our most efficient model for focused, high-volume tasks.",
+        "`reasoning.effort` supports `none`, `low`, `medium` (default), `high`, `xhigh`, and `max`.",
+        "Use the Responses API for built-in tools and function calling. Chat Completions supports function calling only with `reasoning_effort` set to `none`.",
+        "Input modalities: text, image",
+        "Output modalities: text",
+        "1,050,000 context window",
+        "128,000 max output tokens",
+        "May 18, 2026 knowledge cutoff",
+        "| Chat Completions | `v1/chat/completions` | Supported |",
+        "| Responses | `v1/responses` | Supported |",
+        "| Batch | `v1/batch` | Supported |",
+        "## Supported features - streaming - structured_outputs - function_calling",
+        "Tools supported by this model when using the Responses API. - web_search - file_search - image_generation - code_interpreter - hosted_shell - apply_patch - skills - computer_use - mcp - tool_search",
+        "| Input | $0.1 | 1M tokens |",
+        "| Cached input | $0.01 | 1M tokens |",
+        "| Cache writes | $0.125 | 1M tokens |",
+        "| Output | $0.5 | 1M tokens |",
+        "Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.",
+        "Regional processing adds a 10% premium where available.",
+        "Batch and Flex are priced at 50% of Standard rates. Fast mode is priced at 2x the applicable rates."
+      ],
+      "https://developers.openai.com/api/docs/guides/deployment-checklist": [
+        "When migrating to GPT-6, preserve your current model's workload role and effective reasoning effort where supported. Use the Responses API for reasoning with tools.",
+        "When reasoning effort is not `none`, remove `temperature`, `top_p`, and `top_logprobs`; also remove `logprobs` from Chat Completions requests and `message.output_text.logprobs` from the Responses `include` array.",
+        "Use `reasoning.effort` to decide how much thinking the model should do before it answers.",
+        "GPT-6 Luna supports function calling in Chat Completions only with `reasoning_effort: \"none\"`.",
+        "`text.verbosity` is the main lever for balancing brevity against completeness.",
+        "For coding, `medium` and `high` tend to produce longer, more organized output with clearer structure. `low` keeps the answer tighter and more minimal.",
+        "When migrating from GPT-5.5 or earlier, replace `prompt_cache_retention` with `prompt_cache_options.ttl: \"30m\"`."
+      ]
+    },
+    "openai.gpt-6-astra.api": {
+      "https://developers.openai.com/api/docs/models/gpt-6-astra": [
+        "Model ID: `gpt-6-astra`",
+        "Use GPT-6 Astra for complex reasoning, coding, computer use, research, and document creation.",
+        "`reasoning.effort` supports `low`, `medium`, `high`, `xhigh`, and `max`.",
+        "Input modalities: text, image",
+        "Output modalities: text",
+        "1,050,000 context window",
+        "128,000 max output tokens",
+        "Apr 30, 2026 knowledge cutoff",
+        "| Chat Completions | `v1/chat/completions` | Supported |",
+        "| Responses | `v1/responses` | Supported |",
+        "| Batch | `v1/batch` | Supported |",
+        "## Supported features - streaming - structured_outputs - function_calling",
+        "Tools supported by this model when using the Responses API. - web_search - file_search - image_generation - code_interpreter - hosted_shell - apply_patch - skills - computer_use - mcp - tool_search",
+        "| Input | $10 | 1M tokens |",
+        "| Cached input | $1 | 1M tokens |",
+        "| Cache writes | $12.5 | 1M tokens |",
+        "| Output | $50 | 1M tokens |",
+        "Prompts with more than 272K input tokens are priced at 2x input and cache rates and 1.5x output for the full request.",
+        "Batch and Flex are priced at 50% of Standard rates. Fast mode is priced at 2x the applicable rates."
+      ],
+      "https://developers.openai.com/api/docs/changelog": [
+        "GPT-6 Astra does not support the none reasoning effort level.",
+        "GPT-6 Astra does not support custom temperature or top_p values or log probabilities (logprobs).",
+        "Tool calling requires the Responses API. If you use tools with Chat Completions, follow the Responses migration guide."
+      ],
+      "https://developers.openai.com/api/docs/guides/deployment-checklist": [
+        "When reasoning effort is not `none`, remove `temperature`, `top_p`, and `top_logprobs`; also remove `logprobs` from Chat Completions requests and `message.output_text.logprobs` from the Responses `include` array.",
+        "Use `reasoning.effort` to decide how much thinking the model should do before it answers.",
+        "When migrating from GPT-5.5 or earlier, replace `prompt_cache_retention` with `prompt_cache_options.ttl: \"30m\"`."
+      ],
+      "https://developers.openai.com/api/docs/guides/reasoning": [
+        "Use `configuration_update` to increase reasoning effort for difficult work or reduce it for routine follow-ups. Add the update between responses while leaving the request-level `reasoning.effort` unchanged. This preserves the original prompt prefix for prompt caching."
+      ]
+    },
+    "openai.gpt-5-6-sol.api": {
+      "https://developers.openai.com/api/docs/models/gpt-5.6-sol": [
+        "Model ID: `gpt-5.6-sol`",
+        "GPT-5.6 Sol is a flagship model in the GPT-5.6 family.",
+        "Reasoning.effort supports: none, low, medium (default), high, xhigh, and max.",
+        "Input modalities: text, image",
+        "Output modalities: text",
+        "1,050,000 context window",
+        "128,000 max output tokens",
+        "Feb 16, 2026 knowledge cutoff",
+        "| Chat Completions | `v1/chat/completions` | Supported |",
+        "| Responses | `v1/responses` | Supported |",
+        "| Batch | `v1/batch` | Supported |",
+        "## Supported features - streaming - structured_outputs - function_calling",
+        "Tools supported by this model when using the Responses API. - web_search - file_search - image_generation - code_interpreter - hosted_shell - apply_patch - skills - computer_use - mcp - tool_search",
+        "| Input | $5 | 1M tokens |",
+        "| Cached input | $0.5 | 1M tokens |",
+        "| Cache writes | $6.25 | 1M tokens |",
+        "| Output | $30 | 1M tokens |",
+        "Prompts with >272K input tokens are priced at 2x input and 1.5x output for the full request.",
+        "Cache writes cost 1.25× the uncached input rate for a 30-minute lifetime and 2.5× for a 12-hour lifetime."
+      ],
+      "https://developers.openai.com/api/docs/guides/reasoning": [
+        "Reasoning models work better with the Responses API",
+        "GPT-5.6 and GPT-6 models support `standard` and `pro` reasoning modes in the Responses API. `standard` is the default.",
+        "| `auto` | Uses the selected model's default. Omitting `reasoning.context` has the same effect as `auto`.",
+        "| `current_turn` | Makes reasoning from the active turn available, but does not render reasoning from earlier turns into the next sample.",
+        "| `all_turns` | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value."
+      ],
+      "https://developers.openai.com/api/docs/guides/deployment-checklist": [
+        "`text.verbosity` is the main lever for balancing brevity against completeness.",
+        "For coding, `medium` and `high` tend to produce longer, more organized output with clearer structure. `low` keeps the answer tighter and more minimal.",
+        "Image `detail` defaults to `auto`, and its sizing behavior depends on the model.",
+        "Use `original` where supported for large, dense, coordinate-sensitive, OCR, localization, or visual-inspection tasks"
+      ]
+    },
+    "openai.gpt-5-6-terra.api": {
+      "https://developers.openai.com/api/docs/models/gpt-5.6-terra": [
+        "Model ID: `gpt-5.6-terra`",
+        "GPT-5.6 Terra is designed for workloads that balance intelligence and cost.",
+        "Reasoning.effort supports: none, low, medium (default), high, xhigh, and max.",
+        "Input modalities: text, image",
+        "Output modalities: text",
+        "1,050,000 context window",
+        "128,000 max output tokens",
+        "Feb 16, 2026 knowledge cutoff",
+        "| Chat Completions | `v1/chat/completions` | Supported |",
+        "| Responses | `v1/responses` | Supported |",
+        "| Batch | `v1/batch` | Supported |",
+        "## Supported features - streaming - structured_outputs - function_calling",
+        "Tools supported by this model when using the Responses API. - web_search - file_search - image_generation - code_interpreter - hosted_shell - apply_patch - skills - computer_use - mcp - tool_search",
+        "| Input | $2 | 1M tokens |",
+        "| Cached input | $0.2 | 1M tokens |",
+        "| Output | $12 | 1M tokens |",
+        "Prompts with >272K input tokens are priced at 2x input and 1.5x output for the full request."
+      ],
+      "https://developers.openai.com/api/docs/guides/reasoning": [
+        "Reasoning models work better with the Responses API",
+        "GPT-5.6 and GPT-6 models support `standard` and `pro` reasoning modes in the Responses API. `standard` is the default.",
+        "| `auto` | Uses the selected model's default. Omitting `reasoning.context` has the same effect as `auto`.",
+        "| `current_turn` | Makes reasoning from the active turn available, but does not render reasoning from earlier turns into the next sample.",
+        "| `all_turns` | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value."
+      ],
+      "https://developers.openai.com/api/docs/guides/deployment-checklist": [
+        "`text.verbosity` is the main lever for balancing brevity against completeness.",
+        "For coding, `medium` and `high` tend to produce longer, more organized output with clearer structure. `low` keeps the answer tighter and more minimal.",
+        "Image `detail` defaults to `auto`, and its sizing behavior depends on the model.",
+        "Use `original` where supported for large, dense, coordinate-sensitive, OCR, localization, or visual-inspection tasks"
+      ]
+    },
+    "openai.gpt-5-6-luna.api": {
+      "https://developers.openai.com/api/docs/models/gpt-5.6-luna": [
+        "Model ID: `gpt-5.6-luna`",
+        "GPT-5.6 Luna is designed for cost-sensitive, high-volume workloads.",
+        "Reasoning.effort supports: none, low, medium (default), high, xhigh, and max.",
+        "Input modalities: text, image",
+        "Output modalities: text",
+        "1,050,000 context window",
+        "128,000 max output tokens",
+        "Feb 16, 2026 knowledge cutoff",
+        "| Chat Completions | `v1/chat/completions` | Supported |",
+        "| Responses | `v1/responses` | Supported |",
+        "| Batch | `v1/batch` | Supported |",
+        "## Supported features - streaming - structured_outputs - function_calling",
+        "Tools supported by this model when using the Responses API. - web_search - file_search - image_generation - code_interpreter - hosted_shell - apply_patch - skills - computer_use - mcp - tool_search",
+        "| Input | $0.2 | 1M tokens |",
+        "| Cached input | $0.02 | 1M tokens |",
+        "| Output | $1.2 | 1M tokens |",
+        "Prompts with >272K input tokens are priced at 2x input and 1.5x output for the full request."
+      ],
+      "https://developers.openai.com/api/docs/guides/reasoning": [
+        "Reasoning models work better with the Responses API",
+        "GPT-5.6 and GPT-6 models support `standard` and `pro` reasoning modes in the Responses API. `standard` is the default.",
+        "| `auto` | Uses the selected model's default. Omitting `reasoning.context` has the same effect as `auto`.",
+        "| `current_turn` | Makes reasoning from the active turn available, but does not render reasoning from earlier turns into the next sample.",
+        "| `all_turns` | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value."
+      ],
+      "https://developers.openai.com/api/docs/guides/deployment-checklist": [
+        "`text.verbosity` is the main lever for balancing brevity against completeness.",
+        "For coding, `medium` and `high` tend to produce longer, more organized output with clearer structure. `low` keeps the answer tighter and more minimal.",
+        "Image `detail` defaults to `auto`, and its sizing behavior depends on the model.",
+        "Use `original` where supported for large, dense, coordinate-sensitive, OCR, localization, or visual-inspection tasks"
+      ]
+    },
+    "openai.gpt-5-5.api": {
+      "https://developers.openai.com/api/docs/models/gpt-5.5": [
+        "Model ID: `gpt-5.5`",
+        "Reasoning.effort supports: none, low, medium (default), high and xhigh.",
+        "Input modalities: text, image",
+        "Output modalities: text",
+        "1,050,000 context window",
+        "128,000 max output tokens",
+        "Dec 01, 2025 knowledge cutoff",
+        "| Chat Completions | `v1/chat/completions` | Supported |",
+        "| Responses | `v1/responses` | Supported |",
+        "| Batch | `v1/batch` | Supported |",
+        "## Supported features - streaming - structured_outputs - function_calling - file_search - file_uploads",
+        "Tools supported by this model when using the Responses API. - function_calling - web_search - file_search - tool_search - image_generation - code_interpreter - hosted_shell - apply_patch - skills - computer_use - mcp",
+        "| Input | $5 | 1M tokens |",
+        "| Cached input | $0.5 | 1M tokens |",
+        "| Output | $30 | 1M tokens |"
+      ],
+      "https://developers.openai.com/api/docs/guides/deployment-checklist": [
+        "`text.verbosity` is the main lever for balancing brevity against completeness.",
+        "For coding, `medium` and `high` tend to produce longer, more organized output with clearer structure. `low` keeps the answer tighter and more minimal."
+      ]
+    },
+    "openai.responses-multi-agent-v1.api": {
+      "https://developers.openai.com/api/docs/guides/responses-multi-agent": [
+        "Multi-agent lets a model spin up and coordinate subagents in parallel, synthesizing their work to provide a final response.",
+        "Multi-agent is available in beta with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol, and all GPT-5.6 models. Check the model page before enabling Multi-agent in your application.",
+        "For raw HTTP requests and WebSocket connections, pass `OpenAI-Beta: responses_multi_agent=v1` in the request or connection headers. Item schemas may change while Multi-agent is in beta.",
+        "For HTTP requests, use `client.beta.responses` and pass `responses_multi_agent=v1` in the `betas` argument.",
+        "The Python beta SDK exposes WebSocket mode through `client.beta.responses.connect`.",
+        "Enable Multi-agent in your Responses API request with `multi_agent.enabled`.",
+        "`max_concurrent_subagents` sets the maximum number of subagents that can be active simultaneously across the entire agent tree.",
+        "When Multi-agent mode is enabled, the Responses API provides six hosted collaboration actions. You may see these as `multi_agent_call` items.",
+        "| `spawn_agent` | Create a subagent and assign its initial task. |",
+        "| `send_message` | Queue a message for an existing agent without starting a new turn. |",
+        "| `followup_task` | Assign more work to an existing non-root agent and start or resume its turn. |",
+        "| `wait_agent` | Wait for an update in the calling agent's mailbox. |",
+        "| `interrupt_agent` | Interrupt another agent's active turn without deleting its context. |",
+        "| `list_agents` | Return the current agent tree, statuses, and each agent's `last_task_message`. |",
+        "- `multi_agent_call_output`: contains the result from execution of a hosted action.",
+        "- `agent_message`: carries an encrypted message from one agent to another."
+      ]
+    },
+    "openai.codex-runtime.codex": {
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
+        "Current Codex releases enable subagent workflows by default. Subagent activity appears in the ChatGPT desktop app, Codex CLI, and the IDE extension.",
+        "Current local Codex releases delegate when you ask directly or when applicable `AGENTS.md` or skill instructions request it.",
+        "If you don't configure a subagent model or `model_reasoning_effort`, the subagent inherits the parent agent's model and reasoning effort.",
+        "If an explicit spawn request or an `[agents]` default selects a model without an explicit or configured reasoning effort, the subagent uses that model's default reasoning effort.",
+        "configure `[agents]` defaults in `config.toml`, or set `model` and `model_reasoning_effort` directly in the custom agent file."
+      ],
+      "https://learn.chatgpt.com/docs/agent-configuration/agents-md": [
+        "Codex builds an instruction chain when it starts (once per run; in the TUI this usually means once per launched session).",
+        "Codex reads `AGENTS.override.md` if it exists. Otherwise, Codex reads `AGENTS.md`. Codex uses only the first non-empty file at this level.",
+        "Starting at the project root (typically the Git root), Codex walks down to your current working directory.",
+        "it checks for `AGENTS.override.md`, then `AGENTS.md`, then any fallback names in `project_doc_fallback_filenames`. Codex includes at most one file per directory.",
+        "Codex skips empty files and stops adding files once the combined size reaches the limit defined by `project_doc_max_bytes` (32 KiB by default).",
+        "Restart Codex or run a new command so the updated configuration loads."
+      ],
+      "https://learn.chatgpt.com/docs/long-running-work": [
+        "Type `/goal` in the ChatGPT desktop app, Codex CLI, or the IDE extension.",
+        "If the outcome is still unclear, start with `/plan`.",
+        "Each chat keeps its own context, messages, results, and goal.",
+        "Starting a goal doesn't grant ChatGPT broader access."
+      ]
+    },
+    "openai.work-runtime.app": {
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
+        "ChatGPT Work exposes subagent workflows and activity to eligible accounts.",
+        "The agents run in ChatGPT's hosted environment, and the chat shows their activity and results. At most intelligence levels, ask for delegation explicitly. With Ultra, ChatGPT can proactively delegate work when parallel agents would materially improve speed or quality.",
+        "**Ultra** is available only to eligible accounts and supported models.",
+        "In local Codex clients, you can also define custom agents with different model configurations and instructions for different tasks."
+      ],
+      "https://learn.chatgpt.com/docs/long-running-work": [
+        "For hosted long-running work in ChatGPT web, use ChatGPT Work and put the outcome, constraints, and review criteria directly in your prompt.",
+        "In the ChatGPT desktop app, enter `/goal` to start Goal mode.",
+        "Starting a goal doesn't grant ChatGPT broader access. It keeps the same sandbox and approval policy and pauses when it needs a decision."
+      ]
+    },
+    "openai.gpt-6-luna.codex": {
+      "https://learn.chatgpt.com/docs/models": [
+        "name=\"gpt-6-luna\"",
+        "description=\"Our most efficient model for focused, high-volume tasks, including summarization, extraction, and focused coding.\"",
+        "{ title: \"Work and Codex in the desktop app\", value: true }, { title: \"ChatGPT Work on the web\", value: true }, { title: \"Codex CLI\", value: true }, { title: \"Codex IDE extension\", value: true },",
+        "Luna suits focused, repeatable tasks.",
+        "For Luna, start with **High**.",
+        "GPT-6 Luna supports reasoning efforts up to **Max**, but not **Ultra**.",
+        "**Light** in the ChatGPT desktop app, ChatGPT Work on the web, and IDE extension, or **Low** in the CLI, suits quick, well-scoped tasks.",
+        "**Medium** balances speed and depth for tasks that need more planning.",
+        "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
+        "**Max** gives the selected model more time to reason about a single task.",
+        "Open **Advanced** to choose a specific model or reasoning effort from the options available to your account.",
+        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients."
+      ],
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
+        "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
+        "If you select GPT-6 Luna explicitly, start with `high`.",
+        "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels."
+      ],
+      "https://learn.chatgpt.com/guides/best-practices": [
+        "For GPT-6 Luna, start with **High**."
+      ]
+    },
+    "openai.gpt-6-astra.app": {
+      "https://learn.chatgpt.com/docs/models": [
+        "name=\"gpt-6-astra\"",
+        "description=\"Combine reasoning and computer use to tackle complex work across code, apps, and research.\"",
+        "{ title: \"ChatGPT desktop app\", value: true }, { title: \"ChatGPT web\", value: true },",
+        "For GPT-6 Astra, start with **Light** (`low` in configuration).",
+        "**Light** in the ChatGPT desktop app, ChatGPT Work on the web, and IDE extension, or **Low** in the CLI, suits quick, well-scoped tasks.",
+        "**Medium** balances speed and depth for tasks that need more planning.",
+        "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
+        "**Max** gives the selected model more time to reason about a single task.",
+        "**Ultra** uses subagents to handle separate parts of a complex task in parallel.",
+        "Open **Advanced** to choose a specific model or reasoning effort from the options available to your account.",
+        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients."
+      ],
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
+        "**Ultra** is available only to eligible accounts and supported models. It uses maximum reasoning and lets ChatGPT proactively delegate suitable work to subagents.",
+        "At other intelligence levels, ask for subagents explicitly when you want work delegated in parallel."
+      ],
+      "https://learn.chatgpt.com/guides/best-practices": [
+        "For GPT-6 Astra, start with **Light** (`low` in configuration)."
+      ]
+    },
+    "openai.gpt-6-astra.codex": {
+      "https://learn.chatgpt.com/docs/models": [
+        "name=\"gpt-6-astra\"",
+        "description=\"Combine reasoning and computer use to tackle complex work across code, apps, and research.\"",
+        "{ title: \"ChatGPT web\", value: true }, { title: \"Codex CLI\", value: true }, { title: \"Codex IDE extension\", value: true },",
+        "For GPT-6 Astra, start with **Light** (`low` in configuration).",
+        "**Light** in the ChatGPT desktop app, ChatGPT Work on the web, and IDE extension, or **Low** in the CLI, suits quick, well-scoped tasks.",
+        "**Medium** balances speed and depth for tasks that need more planning.",
+        "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
+        "**Max** gives the selected model more time to reason about a single task.",
+        "Open **Advanced** to choose a specific model or reasoning effort from the options available to your account.",
+        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients."
+      ],
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
+        "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
+        "For GPT-6 Astra, start with `low`.",
+        "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels."
+      ],
+      "https://learn.chatgpt.com/guides/best-practices": [
+        "For GPT-6 Astra, start with **Light** (`low` in configuration)."
+      ]
+    },
+    "openai.gpt-image-2.images-api": {
+      "https://developers.openai.com/api/docs/guides/image-generation": [
+        "`gpt-image-2` accepts any resolution in the `size` parameter when it satisfies the constraints below.",
+        "Maximum edge length must be less than or equal to `3840px`",
+        "Both edges must be multiples of `16px`",
+        "Long edge to short edge ratio must not exceed `3:1`",
+        "Total pixels must be at least `655,360` and no more than `8,294,400`",
+        "Earlier GPT Image models support quality settings up to `high`.",
+        "`size`, `quality`, and `background` support the `auto` option, where the model will automatically select the best option based on the prompt.",
+        "The Image API returns base64-encoded image data.",
+        "You can set the `n` parameter to generate multiple images at once in a single request",
+        "you can also specify the `output_compression` parameter to control the compression level (0-100%).",
+        "you can control moderation strictness with the `moderation` parameter.",
+        "For `gpt-image-2`, omit this parameter; the API doesn't allow changing it because the model processes every image input at high fidelity automatically."
+      ],
+      "https://developers.openai.com/api/docs/deprecations": [
+        "**Deprecated.** OpenAI has announced the model's retirement. You can still use it until its shutdown date.",
+        "| **Feb 10, 2027** | `gpt-image-2`, `gpt-image-2-2026-04-21` | Deprecated | `gpt-image-2.6-sunburst` or `gpt-image-2.6-flare` | Nov 10, 2026 |"
+      ]
+    },
+    "openai.gpt-image-1-5.images-api": {
+      "https://developers.openai.com/api/docs/guides/image-generation": [
+        "GPT Image models prior to `gpt-image-2` have shut down."
+      ],
+      "https://developers.openai.com/api/docs/deprecations": [
+        "**Shutdown.** The model no longer accepts requests through the standard API.",
+        "| **Dec 1, 2026** | `gpt-image-1.5`, `gpt-image-1.5-2025-12-16` | `gpt-image-2.6-sunburst` or `gpt-image-2.6-flare` | Jun 2, 2026 |"
+      ]
+    },
+    "openai.gpt-image-1-mini.images-api": {
+      "https://developers.openai.com/api/docs/guides/image-generation": [
+        "GPT Image models prior to `gpt-image-2` have shut down."
+      ],
+      "https://developers.openai.com/api/docs/deprecations": [
+        "**Shutdown.** The model no longer accepts requests through the standard API.",
+        "| **Dec 1, 2026** | `gpt-image-1-mini` | `gpt-image-2.6-sunburst` or `gpt-image-2.6-flare` | Jun 2, 2026 |"
+      ]
+    },
+    "openai.chatgpt-image-latest.images-api": {
+      "https://developers.openai.com/api/docs/deprecations": [
+        "**Shutdown.** The model no longer accepts requests through the standard API.",
+        "| **Dec 1, 2026** | `chatgpt-image-latest` | `gpt-image-2.6-sunburst` or `gpt-image-2.6-flare` | Jun 2, 2026 |"
+      ]
+    },
+    "openai.o3.api": {
+      "https://developers.openai.com/api/docs/deprecations": [
+        "| **Dec 11, 2026** | `o3`, `o3-2025-04-16` | Deprecated | `gpt-6.2-sol` | Jun 11, 2026 |"
+      ]
+    },
+    "openai.o4-mini.api": {
+      "https://developers.openai.com/api/docs/deprecations": [
+        "**Shutdown.** The model no longer accepts requests through the standard API.",
+        "| **Oct 23, 2026** | `o4-mini-2025-04-16`, `o4-mini` | `gpt-5.6-terra` | Apr 22, 2026 |"
+      ]
+    },
+    "openai.gpt-5-6-sol.codex": {
+      "https://learn.chatgpt.com/docs/models": [
+        "On December 2, 2026, Codex removed GPT-5.6 Sol and GPT-5.6 Terra from the model picker for most users. Starting December 23, Codex will automatically switch models the next time you send a message in an affected thread.",
+        "GPT-5.6 Sol → **GPT-6.2 Sol**"
+      ],
+      "https://help.openai.com/en/articles/9624314-model-release-notes": [
+        "We’re targeting December 23 to retire GPT-5.6 Sol in Chat and GPT-5.6 Sol and Terra in ChatGPT Work and Codex.",
+        "GPT-5.6 Sol will remain available after December 23 through Daybreak Blue."
+      ]
+    },
+    "openai.gpt-5-6-terra.codex": {
+      "https://learn.chatgpt.com/docs/models": [
+        "On December 2, 2026, Codex removed GPT-5.6 Sol and GPT-5.6 Terra from the model picker for most users. Starting December 23, Codex will automatically switch models the next time you send a message in an affected thread.",
+        "GPT-5.6 Terra → **GPT-6.1 Terra**"
+      ],
+      "https://help.openai.com/en/articles/9624314-model-release-notes": [
+        "We’re targeting December 23 to retire GPT-5.6 Sol in Chat and GPT-5.6 Sol and Terra in ChatGPT Work and Codex.",
+        "Workspaces with UAE inference residency will keep access to GPT-5.6 Terra for now."
+      ]
+    },
+    "openai.sora-2.video-api": {
+      "https://developers.openai.com/api/docs/deprecations": [
+        "**Shutdown.** The model no longer accepts requests through the standard API.",
+        "| **Sep 24, 2026** | `sora-2` | No one-to-one replacement | Mar 24, 2026 |"
+      ]
+    },
+    "openai.sora-2-pro.video-api": {
+      "https://developers.openai.com/api/docs/deprecations": [
+        "**Shutdown.** The model no longer accepts requests through the standard API.",
+        "| **Sep 24, 2026** | `sora-2-pro` | No one-to-one replacement | Mar 24, 2026 |"
+      ]
+    },
+    "openai.dall-e-2.variations-api": {
+      "https://developers.openai.com/api/docs/deprecations": [
+        "**Shutdown.** The model no longer accepts requests through the standard API.",
+        "| **May 12, 2026** | `dall-e-2` | [Image generation guide](https://developers.openai.com/api/docs/guides/image-generation) | Nov 14, 2025 |"
+      ]
+    },
+    "openai.gpt-6-luna.app": {
+      "https://learn.chatgpt.com/docs/models": [
+        "name=\"gpt-6-luna\"",
+        "description=\"Our most efficient model for focused, high-volume tasks, including summarization, extraction, and focused coding.\"",
+        "{ title: \"Work and Codex in the desktop app\", value: true }, { title: \"ChatGPT Work on the web\", value: true },",
+        "**Luna, for clear, repeatable tasks.** Choose Luna for specific, high-volume tasks when you know what a good result looks like, such as extraction, classification, transformation, and structured summaries.",
+        "These recommendations apply to ChatGPT Work and Codex.",
+        "For Luna, start with **High**.",
+        "GPT-6 Luna supports reasoning efforts up to **Max**, but not **Ultra**.",
+        "**Light** in the ChatGPT desktop app, ChatGPT Work on the web, and IDE extension, or **Low** in the CLI, suits quick, well-scoped tasks.",
+        "**Medium** balances speed and depth for tasks that need more planning.",
+        "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
+        "**Max** gives the selected model more time to reason about a single task."
+      ],
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
+        "In ChatGPT Work, ask ChatGPT to delegate independent work to subagents.",
+        "At most intelligence levels, ask for delegation explicitly.",
+        "**Ultra** is available only to eligible accounts and supported models. It uses maximum reasoning and lets ChatGPT proactively delegate suitable work to subagents.",
+        "If you select GPT-6 Luna explicitly, start with `high`."
+      ],
+      "https://learn.chatgpt.com/guides/best-practices": [
+        "For GPT-6 Luna,\nstart with **High**."
+      ],
+      "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": [
+        "You may also see GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol or GPT-6 Luna in Work and Codex, depending on your plan and workspace settings.",
+        "GPT-6.1 Sol, GPT-6.1 Terra and GPT-6 Luna do not appear in the regular Chat picker."
+      ],
+      "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": [
+        "GPT-6 Sol and GPT-6 Luna are off by default in Enterprise workspaces at launch. An administrator must enable each model before members can select it.",
+        "Starting defaults don't grant access to unavailable models or override those requirements.",
+        "Choosing a model in local configuration doesn't override workspace controls."
+      ]
+    }
+  }
+}

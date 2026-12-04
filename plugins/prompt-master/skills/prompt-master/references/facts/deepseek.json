@@ -18,18 +18,18 @@
         { "key": "thinking_mode", "value": ["thinking", "non-thinking"] },
         { "key": "reasoning_effort_values", "value": ["low", "high", "max"] },
         { "key": "default_reasoning_effort", "value": "high" },
-        { "key": "ignored_parameters", "value": { "thinking": ["temperature", "presence_penalty", "frequency_penalty"], "non_thinking": ["top_p"] } },
-        { "key": "knobs", "value": "top_p only takes effect in thinking mode, with effective range 0.95-1.0; in non-thinking mode it is fixed at 1.0" },
+        { "key": "ignored_parameters", "value": { "thinking": ["temperature", "presence_penalty", "frequency_penalty", "top_p"], "non_thinking": [] } },
+        { "key": "knobs", "value": "top_p is ignored in thinking mode (fixed at 0.95 when tool calling is enabled, otherwise 1.0) and takes effect in non-thinking mode; tool_choice none disables tool calling even when tools is provided" },
         { "key": "preserve_thinking", "value": "with the tools parameter: pass reasoning_content back in every subsequent request, including turns with no tool call (omitting it returns 400); without tools it is not required and is ignored" },
         { "key": "base_url", "value": "https://api.deepseek.com" },
         { "key": "structured_output", "value": "response_format json_object plus explicit JSON instruction" }
       ],
-      "last_verified": "2026-09-24",
+      "last_verified": "2026-12-04",
       "source": [
         { "url": "https://api-docs.deepseek.com/updates/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
         { "url": "https://api-docs.deepseek.com/quick_start/pricing/", "kind": "official_docs", "supports": ["model_id", "availability", "claims.context_window_tokens", "claims.model_variants", "claims.thinking_mode", "claims.base_url", "claims.structured_output"] },
-        { "url": "https://api-docs.deepseek.com/guides/thinking_mode", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.ignored_parameters", "claims.knobs", "claims.preserve_thinking"] },
-        { "url": "https://api-docs.deepseek.com/api/create-chat-completion", "kind": "official_docs", "supports": ["claims.base_url", "claims.structured_output"] }
+        { "url": "https://api-docs.deepseek.com/guides/thinking_mode/", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.ignored_parameters", "claims.knobs", "claims.preserve_thinking"] },
+        { "url": "https://api-docs.deepseek.com/api/create-chat-completion/", "kind": "official_docs", "supports": ["model_id", "claims.structured_output"] }
       ]
     },
     {
@@ -44,7 +44,7 @@
       "claims": [
         { "key": "context_window_tokens", "value": 1000000 },
         { "key": "max_output_tokens", "value": 393216 },
-        { "key": "model_variants", "value": "DeepSeek-V4.1-Flash" },
+        { "key": "model_variants", "value": "API model version DeepSeek-V4.1-Flash-1017" },
         { "key": "modalities", "value": ["text", "image"] },
         { "key": "thinking_mode", "value": ["thinking", "non-thinking"] },
         { "key": "reasoning_effort_values", "value": ["low", "high", "max"] },
@@ -55,12 +55,12 @@
         { "key": "base_url", "value": "https://api.deepseek.com" },
         { "key": "structured_output", "value": "response_format json_object plus explicit JSON instruction" }
       ],
-      "last_verified": "2026-09-24",
+      "last_verified": "2026-12-04",
       "source": [
         { "url": "https://api-docs.deepseek.com/updates/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.model_variants", "claims.modalities"] },
         { "url": "https://api-docs.deepseek.com/quick_start/pricing/", "kind": "official_docs", "supports": ["model_id", "availability", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.thinking_mode", "claims.base_url", "claims.structured_output"] },
-        { "url": "https://api-docs.deepseek.com/guides/thinking_mode", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.ignored_parameters", "claims.knobs", "claims.preserve_thinking"] },
-        { "url": "https://api-docs.deepseek.com/api/create-chat-completion", "kind": "official_docs", "supports": ["model_id", "claims.max_output_tokens", "claims.structured_output"] }
+        { "url": "https://api-docs.deepseek.com/guides/thinking_mode/", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.ignored_parameters", "claims.knobs", "claims.preserve_thinking"] },
+        { "url": "https://api-docs.deepseek.com/api/create-chat-completion/", "kind": "official_docs", "supports": ["model_id", "claims.max_output_tokens", "claims.structured_output"] }
       ]
     },
     {

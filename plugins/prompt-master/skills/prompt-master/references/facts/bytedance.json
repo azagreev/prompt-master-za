@@ -9,7 +9,7 @@
       "availability": { "status": "region_gated", "scope": ["modelark-api"], "regions": ["byteplus-regions"], "sunset_on": null },
       "recommended_for": ["image_generation", "image_editing", "character_consistency"], "prompting_constraints": ["negative_prompt_unsupported"],
       "claims": [{ "key": "endpoint", "value": "/api/v3/images/generations" }, { "key": "negative_prompt_support", "value": false }, { "key": "knobs", "value": ["model", "prompt", "size", "output_format", "watermark"] }],
-      "last_verified": "2026-09-02", "source": [{ "url": "https://docs.byteplus.com/en/docs/ModelArk/1330310", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] }, { "url": "https://docs.byteplus.com/en/docs/ModelArk/1541523", "kind": "official_docs", "supports": ["prompting_constraints", "claims.endpoint", "claims.negative_prompt_support", "claims.knobs"] }]
+      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.byteplus.com/en/docs/modelark/model-list", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] }, { "url": "https://docs.byteplus.com/en/docs/modelark/image-generation-api", "kind": "official_docs", "supports": ["prompting_constraints", "claims.endpoint", "claims.negative_prompt_support", "claims.knobs"] }]
     },
     {
       "id": "bytedance.seedream-5-0-lite.modelark-api",
@@ -17,7 +17,7 @@
       "availability": { "status": "region_gated", "scope": ["modelark-api"], "regions": ["byteplus-regions"], "sunset_on": null },
       "recommended_for": ["image_generation", "image_editing", "fast", "economy"], "prompting_constraints": ["negative_prompt_unsupported"],
       "claims": [{ "key": "endpoint", "value": "/api/v3/images/generations" }, { "key": "resolutions", "value": ["2K", "3K", "4K"] }, { "key": "negative_prompt_support", "value": false }],
-      "last_verified": "2026-09-02", "source": [{ "url": "https://docs.byteplus.com/en/docs/ModelArk/1330310", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.byteplus.com/en/docs/ModelArk/1544106", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://docs.byteplus.com/en/docs/ModelArk/1541523", "kind": "official_docs", "supports": ["prompting_constraints", "claims.endpoint", "claims.resolutions", "claims.negative_prompt_support"] }]
+      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.byteplus.com/en/docs/modelark/model-list", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.byteplus.com/en/docs/modelark/model-pricing", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://docs.byteplus.com/en/docs/modelark/image-generation-api", "kind": "official_docs", "supports": ["prompting_constraints", "claims.endpoint", "claims.resolutions", "claims.negative_prompt_support"] }]
     },
     {
       "id": "bytedance.dreamina-seedance-2-0-260128.modelark-api",
@@ -25,7 +25,7 @@
       "availability": { "status": "region_gated", "scope": ["modelark-api"], "regions": ["byteplus-regions"], "sunset_on": null },
       "recommended_for": ["video_generation", "video_editing", "audio_generation"], "prompting_constraints": ["surface_specific"],
       "claims": [{ "key": "endpoint", "value": "/api/v3/contents/generations/tasks" }, { "key": "duration_range_seconds", "value": [4, 15] }, { "key": "resolutions", "value": ["480p", "720p", "1080p", "4K"] }, { "key": "request_content_roles", "value": ["reference_image", "reference_video", "reference_audio"] }, { "key": "audio_support", "value": "native generated audio" }],
-      "last_verified": "2026-09-02", "source": [{ "url": "https://docs.byteplus.com/en/docs/ModelArk/1520757", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.endpoint", "claims.duration_range_seconds", "claims.resolutions", "claims.request_content_roles", "claims.audio_support"] }]
+      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.endpoint", "claims.duration_range_seconds", "claims.resolutions", "claims.request_content_roles", "claims.audio_support"] }]
     },
     {
       "id": "bytedance.doubao-seedance-2-0-260128.modelark-api",
@@ -33,7 +33,7 @@
       "availability": { "status": "region_gated", "scope": ["modelark-api"], "regions": ["volcengine-regions"], "sunset_on": null },
       "recommended_for": ["video_generation", "video_editing"], "prompting_constraints": ["surface_specific"],
       "claims": [],
-      "last_verified": "2026-09-02", "source": [{ "url": "https://docs.volcengine.com/docs/82379/1330310", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] }]
+      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.volcengine.com/docs/ark/model-list", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] }]
     },
     {
       "id": "bytedance.dreamina-seedance-2-0-fast-260128.modelark-api",
@@ -41,7 +41,7 @@
       "availability": { "status": "region_gated", "scope": ["modelark-api"], "regions": ["byteplus-regions"], "sunset_on": null },
       "recommended_for": ["video_generation", "fast"], "prompting_constraints": ["surface_specific"],
       "claims": [{ "key": "duration_range_seconds", "value": [4, 15] }, { "key": "resolutions", "value": ["480p", "720p"] }],
-      "last_verified": "2026-09-02", "source": [{ "url": "https://docs.byteplus.com/en/docs/ModelArk/1330310", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.byteplus.com/en/docs/ModelArk/1544106", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://docs.byteplus.com/en/docs/ModelArk/1520757", "kind": "official_docs", "supports": ["claims.duration_range_seconds", "claims.resolutions"] }]
+      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.byteplus.com/en/docs/modelark/model-list", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.byteplus.com/en/docs/modelark/model-pricing", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api", "kind": "official_docs", "supports": ["claims.duration_range_seconds", "claims.resolutions"] }]
     },
     {
       "id": "bytedance.dreamina-seedance-2-0-mini-260615.modelark-api",
@@ -49,7 +49,7 @@
       "availability": { "status": "region_gated", "scope": ["modelark-api"], "regions": ["byteplus-regions"], "sunset_on": null },
       "recommended_for": ["video_generation", "fast", "economy"], "prompting_constraints": ["surface_specific"],
       "claims": [{ "key": "duration_range_seconds", "value": [4, 15] }, { "key": "resolutions", "value": ["480p", "720p"] }],
-      "last_verified": "2026-09-02", "source": [{ "url": "https://docs.byteplus.com/en/docs/ModelArk/1330310", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.byteplus.com/en/docs/ModelArk/1544106", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://docs.byteplus.com/en/docs/ModelArk/1520757", "kind": "official_docs", "supports": ["claims.duration_range_seconds", "claims.resolutions"] }]
+      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.byteplus.com/en/docs/modelark/model-list", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.byteplus.com/en/docs/modelark/model-pricing", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api", "kind": "official_docs", "supports": ["claims.duration_range_seconds", "claims.resolutions"] }]
     }
   ]
 }

@@ -263,11 +263,11 @@
       "failure_marker": "FAIL T-14 [F07][RC-5][G-06]",
       "asserts": "family parity applies to every vendor, not only OpenAI",
       "mutation": {
-        "description": "drop the citation_fields claim from perplexity.sonar-pro.sonar-api, carried by every other record of the Sonar family — a vendor the parity check would never have looked at if it were keyed to OpenAI",
+        "description": "drop the cfg_scale_range claim from stability-ai.sd3-5-medium.api, carried by every other record of the SD 3.5 family — a vendor the parity check would never have looked at if it were keyed to OpenAI (re-anchored 2026-12-04: the Sonar family went legacy and left the production parity groups)",
         "kind": "remove-claim",
-        "file": "plugins/prompt-master/skills/prompt-master/references/facts/perplexity.json",
-        "record": "perplexity.sonar-pro.sonar-api",
-        "key": "citation_fields"
+        "file": "plugins/prompt-master/skills/prompt-master/references/facts/stability-ai.json",
+        "record": "stability-ai.sd3-5-medium.api",
+        "key": "cfg_scale_range"
       }
     },
     {

@@ -1,0 +1,275 @@
+{
+  "vendor": "google",
+  "records": {
+    "google.gemini-3-7-flash.api": {
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding."
+      ],
+      "https://aistudio.google.com/docs/models/gemini-3.7-flash": [
+        "Deprecated: Gemini 3.7 Flash ( gemini-3.7-flash ) is deprecated and has been replaced by Gemini 3.8 Flash ( gemini-3.8-flash ) . It is no longer available to select in Google AI Studio, and API requests to gemini-3.7-flash are automatically routed to gemini-3.8-flash .",
+        "Model code gemini-3.7-flash",
+        "Supported data types Inputs Text, Image, Video, Audio, and PDF Output Text",
+        "Input token limit 1,048,576 Output token limit 65,536",
+        "Thinking Supported Note: minimal is not supported and returns an error.",
+        "Structured outputs Supported",
+        "Gemini 3.7 Flash is a previous-generation model in the Gemini 3 series of natively multimodal reasoning models"
+      ],
+      "https://aistudio.google.com/docs/whats-new-gemini-3.7": [
+        "Gemini 3.7 Flash supports a 1M token context window, 64k max output tokens, tunable thinking levels ( low , medium , high )"
+      ],
+      "https://aistudio.google.com/docs/deprecations": [
+        "gemini-3.7-flash August 13, 2026 N/A gemini-3.8-flash ( gemini-3.7-flash is no longer available in Google AI Studio; the endpoint is not shutting down and automatically routes API requests to gemini-3.8-flash )"
+      ]
+    },
+    "google.gemini-3-6-flash.api": {
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding.",
+        "gemini-3.6-flash On (medium) minimal, low, medium, high"
+      ],
+      "https://aistudio.google.com/docs/models/gemini-3.6-flash": [
+        "Gemini 3.6 Flash ( gemini-3.6-flash ) is a previous-generation Flash model that remains available for production use.",
+        "Model code gemini-3.6-flash",
+        "Supported data types Inputs Text, Image, Video, Audio, and PDF Output Text",
+        "Input token limit 1,048,576 Output token limit 65,536",
+        "Structured outputs Supported",
+        "Stable: gemini-3.6-flash",
+        "This model is particularly effective for rapid agentic loops involving complex coding cycles and iterations."
+      ]
+    },
+    "google.gemini-3-5-flash.api": {
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding."
+      ],
+      "https://aistudio.google.com/docs/models/gemini-3.5-flash": [
+        "Deprecated: Gemini 3.5 Flash ( gemini-3.5-flash ) is deprecated and has been replaced by Gemini 3.6 Flash ( gemini-3.6-flash ) . It is no longer available to select in Google AI Studio, and API requests to gemini-3.5-flash are automatically routed to gemini-3.6-flash .",
+        "Model code gemini-3.5-flash",
+        "Supported data types Inputs Text, Image, Video, Audio, and PDF Output Text",
+        "Input token limit 1,048,576 Output token limit 65,536",
+        "Structured outputs Supported",
+        "Deprecated: gemini-3.5-flash (automatically routed to gemini-3.6-flash )",
+        "optimized for real-world tasks at a higher speed and lower cost"
+      ],
+      "https://aistudio.google.com/docs/whats-new-gemini-3.5": [
+        "Thinking Level Gemini 3.5 Flash Gemini 3.1 Pro Gemini 3.1 Flash-Lite Gemini 3 Flash Description minimal Supported Not supported Supported (Default) Supported",
+        "low Supported Supported Supported Supported Minimizes latency and cost. medium Supported (Default) Supported Supported Supported",
+        "high Supported (Dynamic) Supported (Default, Dynamic)"
+      ],
+      "https://aistudio.google.com/docs/deprecations": [
+        "gemini-3.5-flash May 19, 2026 N/A gemini-3.6-flash ( gemini-3.5-flash is no longer available in Google AI Studio; the endpoint is not shutting down and automatically routes API requests to gemini-3.6-flash )"
+      ]
+    },
+    "google.gemini-3-5-flash-lite.api": {
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding.",
+        "gemini-3.5-flash-lite On (minimal) minimal, low, medium, high"
+      ],
+      "https://aistudio.google.com/docs/models/gemini-3.5-flash-lite": [
+        "Gemini 3.5 Flash-Lite is a low-latency, cost-effective multimodal model optimized for high-throughput, low-cost execution for subagent tasks and document parsing.",
+        "Model code gemini-3.5-flash-lite",
+        "Supported data types Inputs Text, Image, Video, Audio, and PDF Output Text",
+        "Input token limit 1,048,576 Output token limit 65,536",
+        "Structured outputs Supported",
+        "Stable: gemini-3.5-flash-lite"
+      ]
+    },
+    "google.gemini-3-1-flash-lite.api": {
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding."
+      ],
+      "https://aistudio.google.com/docs/models/gemini-3.1-flash-lite": [
+        "Gemini 3.1 Flash-Lite is a low-latency, cost-effective multimodal model optimized for high-frequency, lightweight tasks.",
+        "Model code gemini-3.1-flash-lite",
+        "Supported data types Inputs Text, Image, Video, Audio, and PDF Output Text",
+        "Input token limit 1,048,576 Output token limit 65,536",
+        "Structured outputs Supported"
+      ],
+      "https://aistudio.google.com/docs/deprecations": [
+        "gemini-3.1-flash-lite May 7, 2026 May 7, 2027 gemini-3.5-flash-lite"
+      ]
+    },
+    "google.gemini-3-1-pro-preview.api": {
+      "https://aistudio.google.com/docs/models/gemini-3.1-pro-preview": [
+        "Model code gemini-3.1-pro-preview",
+        "Supported data types Inputs Text, Image, Video, Audio, and PDF Output Text",
+        "Input token limit 1,048,576 Output token limit 65,536",
+        "Structured outputs Supported",
+        "Preview: gemini-3.1-pro-preview",
+        "It's optimized for software engineering behavior and usability, as well as agentic workflows requiring precise tool usage and reliable multi-step execution across real-world domains."
+      ],
+      "https://aistudio.google.com/docs/available-regions": [
+        "The Gemini API and Google AI Studio are available in the following countries and territories."
+      ],
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding."
+      ]
+    },
+    "google.gemini-3-1-flash-image.images-api": {
+      "https://aistudio.google.com/docs/image-generation": [
+        "Nano Banana 2 : The Gemini 3.1 Flash Image model ( gemini-3.1-flash-image ).",
+        "Gemini Nano Banana 2.1 and Gemini 3.1 Flash Image add the integration of Google Image Search Grounding alongside Web Search.",
+        "Up to 4 images of characters to maintain character consistency",
+        "All generated images include a SynthID watermark",
+        "Gemini Nano Banana 2.1 and Gemini 3.1 Flash Image add 1:4, 4:1, 1:8, and 8:1 aspect ratios",
+        "Gemini 3.1 Flash Image adds the smaller 512px (0.5K) resolution"
+      ],
+      "https://aistudio.google.com/docs/models/gemini-3.1-flash-image": [
+        "Model code gemini-3.1-flash-image",
+        "Stable: gemini-3.1-flash-image",
+        "New support for 0.5K, 2K and 4K, default 1K",
+        "New 1:4, 4:1, 1:8 and 8:1 aspect ratios",
+        "Grounding with Google Search Supported"
+      ]
+    },
+    "google.gemini-3-1-flash-lite-image.images-api": {
+      "https://aistudio.google.com/docs/image-generation": [
+        "Nano Banana 2 Lite : The Gemini 3.1 Flash Lite Image model ( gemini-3.1-flash-lite-image ). The fastest and cheapest Gemini image model",
+        "Not optimized for multiple reference inputs or multi-turn sequential editing.",
+        "Nano Banana models allow you to mix up to 14 reference images.",
+        "Grounding with Google Search is not supported by the gemini-3.1-flash-lite-image model.",
+        "All generated images include a SynthID watermark"
+      ],
+      "https://aistudio.google.com/docs/models/gemini-3.1-flash-lite-image": [
+        "Model code gemini-3.1-flash-lite-image",
+        "Stable: gemini-3.1-flash-lite-image",
+        "Supported image_size values: 1024px (1K). (Note: 2K and 4K are unsupported).",
+        "New 1:1 , 3:2 , 2:3 , 3:4 , 4:3 , 4:5 , 5:4 , 9:16 , 16:9 , 21:9 aspect ratios.",
+        "SynthID watermarking (Always On) + C2PA",
+        "Grounding with Google Search Not supported",
+        "offering ultra-low latency and cost-effective image generation and editing"
+      ]
+    },
+    "google.gemini-3-pro-image.images-api": {
+      "https://aistudio.google.com/docs/image-generation": [
+        "Nano Banana Pro : The Gemini 3 Pro Image model ( gemini-3-pro-image ). The premium choice for complex visual tasks",
+        "Up to 5 images of characters to maintain character consistency",
+        "Up to 3 images to be used as style references",
+        "All generated images include a SynthID watermark",
+        "Gemini 3 image models generate 1K images by default but can also output 2K, 4K, and 512px (05.K) (Gemini 3.1 Flash Image only) images."
+      ],
+      "https://aistudio.google.com/docs/models/gemini-3-pro-image": [
+        "Model code gemini-3-pro-image",
+        "Stable: gemini-3-pro-image",
+        "Output images from 1024x1024px (1K) and up to 2048x2048px (2K) consume 1120 tokens"
+      ]
+    },
+    "google.gemini-2-5-flash-image.images-api": {
+      "https://aistudio.google.com/docs/image-generation": [
+        "Nano Banana : The Gemini 2.5 Flash Image model ( gemini-2.5-flash-image ). The legacy model of the Nano Banana series. Recommended migration path is Nano Banana 2 Lite"
+      ],
+      "https://aistudio.google.com/docs/deprecations": [
+        "gemini-2.5-flash-image October 2, 2025 March 15, 2027 gemini-3.1-flash-lite-image"
+      ]
+    },
+    "google.gemini-omni-flash-preview.interactions-api": {
+      "https://aistudio.google.com/docs/omni": [
+        "Gemini Omni 1.2 Flash ( gemini-omni-1.2-flash ) is a multimodal model built for fast video generation, conversational editing, and cinematic control.",
+        "Conversational editing and extension: Through the Interactions API , you can refine, edit, and extend videos across multiple turns using natural language.",
+        "All generated videos include SynthID watermarking",
+        "gemini-omni-1.1-flash remains available during a 4-week transition window. Effective December 3, 2026 , all API requests to gemini-omni-1.1-flash automatically route to gemini-omni-1.2-flash"
+      ],
+      "https://aistudio.google.com/docs/deprecations": [
+        "gemini-omni-1.2-flash November 5, 2026 No shutdown date announced",
+        "gemini-omni-1.1-flash August 27, 2026 December 3, 2026 gemini-omni-1.2-flash (Effective December 3, 2026, the endpoint is automatically routing API requests to"
+      ]
+    },
+    "google.veo-3-1-generate-preview.video-api": {
+      "https://aistudio.google.com/docs/veo": [
+        "Veo 3.1 Preview ( veo-3.1-generate-preview , veo-3.1-fast-generate-preview , and veo-3.1-lite-generate-preview ) in the Gemini API was shut down on October 22, 2026 .",
+        "durationSeconds : Length of the generated video. \"4\" , \"6\" , \"8\" . Must be \"8\" when using extension, reference images or with 1080p and 4k resolutions",
+        "resolution : The video's resolution. \"720p\" (default), \"1080p\" (only supports 8s duration), \"4k\" (only supports 8s duration) \"720p\" only for extension",
+        "aspectRatio : The video's aspect ratio. \"16:9\" (default), \"9:16\"",
+        "Veo 3.1 is a model for generating 8-second videos (720p, 1080p, or 4k) with natively generated audio.",
+        "Video extension : Extend videos that were previously generated using Veo.",
+        "Video extension is also limited to 720p videos.",
+        "Input modalities: The type of input used for generation. Text-to-Video, Image-to-Video, Video-to-Video",
+        "Migrate to Gemini Omni Flash ( gemini-omni-1.2-flash ) or the GA models",
+        "Image-based direction : Use up to three reference images to guide the content of your generated video."
+      ],
+      "https://aistudio.google.com/docs/deprecations": [
+        "veo-3.1-generate-preview October 15, 2025 October 22, 2026"
+      ]
+    },
+    "google.veo-3-1-fast-generate-preview.video-api": {
+      "https://aistudio.google.com/docs/veo": [
+        "Veo 3.1 Preview ( veo-3.1-generate-preview , veo-3.1-fast-generate-preview , and veo-3.1-lite-generate-preview ) in the Gemini API was shut down on October 22, 2026 .",
+        "durationSeconds : Length of the generated video. \"4\" , \"6\" , \"8\" . Must be \"8\" when using extension, reference images or with 1080p and 4k resolutions",
+        "resolution : The video's resolution. \"720p\" (default), \"1080p\" (only supports 8s duration), \"4k\" (only supports 8s duration) \"720p\" only for extension",
+        "aspectRatio : The video's aspect ratio. \"16:9\" (default), \"9:16\"",
+        "Veo 3.1 is a model for generating 8-second videos (720p, 1080p, or 4k) with natively generated audio.",
+        "Video extension : Extend videos that were previously generated using Veo.",
+        "Video extension is also limited to 720p videos.",
+        "Input modalities: The type of input used for generation. Text-to-Video, Image-to-Video, Video-to-Video",
+        "Migrate to Gemini Omni Flash ( gemini-omni-1.2-flash ) or the GA models"
+      ],
+      "https://aistudio.google.com/docs/deprecations": [
+        "veo-3.1-fast-generate-preview October 15, 2025 October 22, 2026"
+      ]
+    },
+    "google.veo-3-1-lite-generate-preview.video-api": {
+      "https://aistudio.google.com/docs/veo": [
+        "Veo 3.1 Preview ( veo-3.1-generate-preview , veo-3.1-fast-generate-preview , and veo-3.1-lite-generate-preview ) in the Gemini API was shut down on October 22, 2026 .",
+        "Must be \"8\" when using reference images or with 1080p",
+        "Veo 3.1 can also directly generate 720p, 1080p or 4k videos (4k not available for Veo 3.1 Lite).",
+        "aspectRatio : The video's aspect ratio. \"16:9\" (default), \"9:16\"",
+        "Audio: Natively generates audio with video.",
+        "This feature is available for Veo 3.1 & Veo 3.1 Fast models only, not Veo 3.1 Lite.",
+        "lastFrame : The final image for an interpolation video to transition. Must be used in combination with the image parameter.",
+        "referenceImages : Up to three images to be used as style and content references. VideoGenerationReferenceImage object n/a",
+        "Text-to-Video, Image-to-Video, Video-to-Video Text-to-Video, Image-to-Video Text-to-Video, Image-to-Video",
+        "Migrate to Gemini Omni Flash ( gemini-omni-1.2-flash ) or the GA models"
+      ],
+      "https://aistudio.google.com/docs/deprecations": [
+        "veo-3.1-lite-generate-preview March 31, 2026 October 22, 2026"
+      ]
+    },
+    "google.veo-3-1-generate-001.video-api": {
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate": [
+        "Versions veo-3.1-generate-001 Launch stage: GA Release date: November 17, 2025 Retirement date † : May 4, 2027 or later",
+        "Supported output resolutions: 720p, 1080p, 4K Supported framerates: 24 FPS",
+        "Video lengths: 4, 6, or 8 seconds; reference image to video only supports 8 seconds.",
+        "Model availability United States: us-central1",
+        "Listed retirement dates refer to retirement of support in Gemini Enterprise Agent Platform."
+      ]
+    },
+    "google.veo-3-1-fast-generate-001.video-api": {
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate": [
+        "Versions veo-3.1-fast-generate-001 Launch stage: GA Release date: November 17, 2025 Retirement date † : May 4, 2027 or later",
+        "Supported output resolutions: 720p, 1080p Supported framerates: 24 FPS Supported MIME types: video/mp4 Prompt languages English Supported regions Model availability United States: us-central1 Quotas Regional online prediction requests per base model per minute per base model : 50 tokens per minute Versions veo-3.1-fast-generate-001",
+        "Video lengths: 4, 6, or 8 seconds.",
+        "Listed retirement dates refer to retirement of support in Gemini Enterprise Agent Platform."
+      ]
+    },
+    "google.veo-3-1-lite-generate-001.video-api": {
+      "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate": [
+        "Versions veo-3.1-lite-generate-001 Launch stage: Preview Release date: April 2, 2026",
+        "Model availability United States: us-central1 Quotas Regional online prediction requests per base model per minute per base model : 50 tokens per minute Versions veo-3.1-lite-generate-001",
+        "Text to video, image to video, from first and last frame Supported Extend videos Supported Use reference images Not supported Sound generation Supported",
+        "Text Input only",
+        "Video Output only",
+        "Provisioned Throughput Supported Batch inference Not supported Pay-as-you-go Not supported Deferred tier Not supported Fixed quota Supported Technical specifications Video videocam Video lengths: 4, 6, or 8 seconds. Maximum number of output videos per prompt: 4",
+        "Supported output resolutions: 720p, 1080p Supported framerates: 24 FPS Supported MIME types: video/mp4 Prompt languages English preview Preview feature",
+        "Listed retirement dates refer to retirement of support in Gemini Enterprise Agent Platform."
+      ],
+      "https://docs.cloud.google.com/vertex-ai/docs/release-notes": [
+        "Veo 3.1 Lite Veo 3.1 Lite is available in public preview . This release is our most cost-efficient Veo on Vertex AI model."
+      ]
+    },
+    "google.gemini-3-pro.api": {
+      "https://aistudio.google.com/docs/deprecations": [
+        "gemini-3-pro-preview November 18, 2025 March 9, 2026 gemini-3.1-pro-preview",
+        "Already-shutdown models and agents are listed under the Deprecated models and Deprecated agents sections."
+      ]
+    },
+    "google.veo-2-0-family.video-api": {
+      "https://aistudio.google.com/docs/deprecations": [
+        "veo-2.0-generate-001 April 9, 2025 June 30, 2026"
+      ]
+    },
+    "google.veo-3-0-family.video-api": {
+      "https://aistudio.google.com/docs/deprecations": [
+        "veo-3.0-generate-001 September 9, 2025 June 30, 2026",
+        "veo-3.0-fast-generate-001 September 9, 2025 June 30, 2026"
+      ]
+    }
+  }
+}

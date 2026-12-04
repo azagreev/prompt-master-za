@@ -1,0 +1,27 @@
+{
+  "vendor": "luma-ai",
+  "records": {
+    "luma-ai.ray-3-2.video-api": {
+      "https://docs.agents.lumalabs.ai/guides/videos/generation/": [
+        "Use ray-3.2 for video generation.",
+        "curl -X POST https://agents.lumalabs.ai/v1/generations",
+        "\"video\" for generation. For editing an existing video, use \"video_edit\"",
+        "For aspect-ratio reframing, use \"video_reframe\"",
+        "360p Draft tier — fast, low-cost previews.",
+        "540p Standard definition.",
+        "720p HD — default",
+        "1080p Full HD",
+        "Video duration. Defaults to 5s",
+        "10s Not supported with hdr: true",
+        "1–64 guide-frame images, each taking the same"
+      ],
+      "https://docs.agents.lumalabs.ai/guides/videos/editing/": [
+        "precise / coarse",
+        "Pose / skeleton conditioning",
+        "Depth / scene-geometry conditioning",
+        "Motion-trajectory conditioning",
+        "Max 200 MB, ≤18s"
+      ]
+    }
+  }
+}
