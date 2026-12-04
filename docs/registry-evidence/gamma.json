@@ -1,0 +1,35 @@
+{
+  "vendor": "gamma",
+  "records": {
+    "gamma.gamma-app.app": {
+      "https://gamma.app/products/presentations": [
+        "Build powerful AI-generated pitch decks instantly",
+        "Transform any text into a dynamic presentation in minutes.",
+        "Create a free account in seconds, or sign in if you already have one. Your free plan includes a starter pack of AI credits to generate your first few presentations."
+      ]
+    },
+    "gamma.generate-api.generate-api": {
+      "https://developers.gamma.app": [
+        "Give your AI agent or app the tools to create, edit, and export on-brand gammas, through the hosted MCP server or the REST API.",
+        "API keys are available on all plans, including Free; usage is limited by your credits and your plan's limits",
+        "Classic: generate from text"
+      ],
+      "https://developers.gamma.app/llms-full.txt": [
+        "`POST /v1.0/generations` accepts many optional fields; the sections below describe how each one shapes the output.",
+        "#### `numCards` *(optional, defaults to`10`)*",
+        "* Free: 1 to 10 cards.\n* Plus, Pro, Ultra, Teams, Business, and Enterprise plans: 1 to 100 cards.",
+        "* You can choose between `auto` or `inputTextBreaks`",
+        "* You can choose between `brief`, `medium`, `detailed` or `extensive`",
+        "* Options if `format` is `presentation`: `fluid` **(default)**, `16x9`, `4x3`",
+        "* Options if `format` is `document`: `fluid` **(default)**, `pageless`, `letter`, `a4`",
+        "* Options if `format` is `social`: `1x1`, `4x5`**(default)** (good for Instagram posts and LinkedIn carousels), `9x16` (good for Instagram and TikTok stories)",
+        "* You can choose between `presentation`, `document`, `social`, or `webpage`.",
+        "* `textMode` controls whether Gamma expands, condenses, or preserves your source text.",
+        "**`textOptions.amount`** *(optional, defaults to `medium`)*",
+        "**`cardOptions.dimensions`** *(optional)*",
+        "#### `themeId` *(optional, defaults to workspace default theme)*",
+        "#### `cardSplit` *(optional, defaults to`auto`)*"
+      ]
+    }
+  }
+}

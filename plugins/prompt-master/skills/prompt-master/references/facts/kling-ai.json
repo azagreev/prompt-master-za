@@ -9,7 +9,7 @@
       "availability": { "status": "account_gated", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "video_editing"], "prompting_constraints": [],
       "claims": [{ "key": "duration_range_seconds", "value": [3, 15] }, { "key": "resolutions", "value": ["720p", "1080p", "4k"] }],
-      "last_verified": "2026-09-02", "source": [{ "url": "https://kling.ai/document-api/guides/capability-map/video", "kind": "official_docs", "supports": ["model_id", "claims.duration_range_seconds"] }, { "url": "https://kling.ai/document-api/api/video/3-0-omni/image-to-video", "kind": "official_docs", "supports": ["channel", "availability", "claims.resolutions"] }]
+      "last_verified": "2026-12-04", "source": [{ "url": "https://kling.ai/document-api/guides/capability-map/video", "kind": "official_docs", "supports": ["model_id", "claims.duration_range_seconds"] }, { "url": "https://kling.ai/document-api/api/video/3-0-omni/image-to-video", "kind": "official_docs", "supports": ["channel", "availability", "claims.resolutions"] }]
     },
     {
       "id": "kling-ai.kling-v3-omni.video-api",
@@ -17,7 +17,7 @@
       "availability": { "status": "account_gated", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation", "video_editing", "audio_generation"], "prompting_constraints": [],
       "claims": [{ "key": "duration_range_seconds", "value": [3, 15] }, { "key": "resolutions", "value": ["720p", "1080p", "4k"] }, { "key": "video_operations", "value": ["multi-shot", "element references", "voice references", "native audio"] }],
-      "last_verified": "2026-09-02", "source": [{ "url": "https://kling.ai/document-api/guides/capability-map/video", "kind": "official_docs", "supports": ["model_id", "claims.duration_range_seconds"] }, { "url": "https://kling.ai/document-api/api/video/3-0-omni/image-to-video", "kind": "official_docs", "supports": ["channel", "availability", "claims.resolutions", "claims.video_operations"] }]
+      "last_verified": "2026-12-04", "source": [{ "url": "https://kling.ai/document-api/guides/capability-map/video", "kind": "official_docs", "supports": ["model_id", "claims.duration_range_seconds"] }, { "url": "https://kling.ai/document-api/api/video/3-0-omni/image-to-video", "kind": "official_docs", "supports": ["channel", "availability", "claims.resolutions", "claims.video_operations"] }]
     }
   ]
 }

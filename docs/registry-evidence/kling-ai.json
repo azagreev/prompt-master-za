@@ -1,0 +1,35 @@
+{
+  "vendor": "kling-ai",
+  "records": {
+    "kling-ai.kling-v3.video-api": {
+      "https://kling.ai/document-api/guides/capability-map/video": [
+        "Kling 3.0 kling-v3 Enhanced native audio, improved element consistency, and support for multi-shot storytelling",
+        "Duration 3~30s 3~20s 3~15s 3~15s 3~15s 3~10s 5s, 10s 5s, 10s",
+        "Resolution 720p, 1080p, 4K 720p 720p, 1080p 720p, 1080p, 4K 720p, 1080p, 4K 720p, 1080p 720p, 1080p 720p, 1080p"
+      ],
+      "https://kling.ai/document-api/api/video/3-0-omni/image-to-video": [
+        "Kling 3.0 & 3.0 Omni",
+        "https://api-singapore.klingai.com/image-to-video/kling-3.0",
+        "720p: Output video with a resolution of 720p.",
+        "1080p: Output video with a resolution of 1080p.",
+        "4k: Output video with a resolution of 4K."
+      ]
+    },
+    "kling-ai.kling-v3-omni.video-api": {
+      "https://kling.ai/document-api/guides/capability-map/video": [
+        "Kling 3.0 Omni kling-v3-omni All-in-one multimodal input, voice-driven characters, and native audio output with storyboards",
+        "Duration 3~30s 3~20s 3~15s 3~15s 3~15s 3~10s 5s, 10s 5s, 10s"
+      ],
+      "https://kling.ai/document-api/api/video/3-0-omni/image-to-video": [
+        "Kling 3.0 & 3.0 Omni",
+        "720p: Output video with a resolution of 720p.",
+        "1080p: Output video with a resolution of 1080p.",
+        "4k: Output video with a resolution of 4K.",
+        "Whether to generate multi-shot video",
+        "Up to 3 Elements can be specified.",
+        "Voice reference material attribute, fixed value: refer",
+        "native: The generated video includes native audio matching the visuals."
+      ]
+    }
+  }
+}

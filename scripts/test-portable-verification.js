@@ -24,10 +24,13 @@ const cases = [
   function scheduleRunsOnlyTheFreshnessJob() {
     const jobs = [...sources.ci.matchAll(/^  ([a-z][a-z0-9-]*):\r?\n([\s\S]*?)(?=^  [a-z][a-z0-9-]*:|$(?![\s\S]))/gm)]
       .filter((match) => /^    runs-on:|^    strategy:/m.test(match[2]));
-    assert(jobs.length === 4, 'CI must retain all four verification jobs');
+    assert(jobs.length === 5, 'CI must retain the four verification jobs plus registry-sources');
     for (const [, name, body] of jobs) {
       const condition = body.match(/^    if:\s*(.+)$/m)?.[1].trim();
       if (name === 'registry-freshness') assert(!condition, 'registry freshness must remain available on every event');
+      // The only job with write permissions and network fetches must never run
+      // on a push or a pull request (a fork PR must not reach its token).
+      else if (name === 'registry-sources') assert(condition === "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", 'registry-sources must run only on the schedule or by hand');
       else assert(condition === "github.event_name != 'schedule'", `${name} must skip the scheduled run`);
     }
     assert(/group:.*github\.event_name/.test(sources.ci), 'a scheduled run must not cancel push or PR verification');

@@ -173,7 +173,7 @@ function expectedRoute(row, recordId) {
       channel: record.channel || null,
       // v1.51.0 T-16 [F09][RC-6]: the loader returns the whole availability
       // object (Q2), not just status+sunset_on — scope and regions matter for
-      // gated records (e.g. anthropic.claude-mythos-5.app's us-organizations).
+      // gated records (e.g. anthropic.claude-mythos-5.app's verified-organizations).
       availability: {
         status: (record.availability || {}).status || null,
         scope: (record.availability || {}).scope || null,
@@ -350,7 +350,7 @@ check('T-16 [F09][RC-6] route claude-frontier --record anthropic.claude-mythos-5
   const availability = result.selected.availability;
   assert(Array.isArray(availability.scope), `availability.scope must be an array, got ${JSON.stringify(availability.scope)}`);
   assert(Array.isArray(availability.regions), `availability.regions must be an array, got ${JSON.stringify(availability.regions)}`);
-  assert(availability.regions.includes('us-organizations'), `availability.regions must include "us-organizations"; got ${JSON.stringify(availability.regions)}`);
+  assert(availability.regions.includes('verified-organizations'), `availability.regions must include "verified-organizations"; got ${JSON.stringify(availability.regions)}`);
 });
 
 check('T-16 [F09][RC-6] every record: loader availability deep-equals the shard availability object', () => {

@@ -41,11 +41,11 @@
         { "key": "redeployed_on", "value": "2026-07-01" },
         { "key": "access_terms_until", "value": "2026-07-19T23:59:59-07:00 (promotion ended; Fable 5 is now a standard part of eligible plans)" },
         { "key": "subscription_limit_share_percent", "value": 50 },
-        { "key": "eligibility", "value": ["Max", "premium seats on Team", "premium seats on legacy seat-based Enterprise"] },
+        { "key": "eligibility", "value": ["Max", "Ultra", "premium seats on Team", "premium seats on legacy seat-based Enterprise"] },
         { "key": "excluded_access", "value": ["Free", "Pro (pay-as-you-go usage credits)", "standard seats on Team", "standard seats on legacy seat-based Enterprise", "usage-based Enterprise billed at API rates"] },
         { "key": "minimum_client_version", "value": { "claude-code": "2.1.170", "cowork": "latest Claude Desktop" } }
       ],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-12-04",
       "source": [
         { "url": "https://www.anthropic.com/news/redeploying-fable-5", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.redeployed_on"] },
         { "url": "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan", "kind": "official_support", "supports": ["availability", "claims.access_terms_until", "claims.subscription_limit_share_percent", "claims.eligibility", "claims.excluded_access", "claims.minimum_client_version"] }
@@ -57,7 +57,7 @@
       "model_id": "claude-mythos-5",
       "surface": "app",
       "channel": "production",
-      "availability": { "status": "region_gated", "scope": ["app"], "regions": ["us-organizations"], "sunset_on": null },
+      "availability": { "status": "account_gated", "scope": ["app"], "regions": ["verified-organizations"], "sunset_on": null },
       "recommended_for": ["frontier", "general"],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning"],
       "claims": [
@@ -65,9 +65,10 @@
         { "key": "thinking_mode", "value": "summarized-only adaptive thinking" },
         { "key": "refusal_stop_reasons", "value": ["refusal", "reasoning_extraction"] }
       ],
-      "last_verified": "2026-09-02",
+      "last_verified": "2026-12-04",
       "source": [
-        { "url": "https://www.anthropic.com/news/redeploying-fable-5", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.redeployed_on"] },
+        { "url": "https://www.anthropic.com/news/redeploying-fable-5", "kind": "official_announcement", "supports": ["model_id", "claims.redeployed_on"] },
+        { "url": "https://platform.claude.com/docs/en/models/mythos-5/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] },
         { "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5", "kind": "official_docs", "supports": ["prompting_constraints", "claims.thinking_mode", "claims.refusal_stop_reasons"] }
       ]
     },
@@ -76,7 +77,7 @@
       "vendor": "anthropic",
       "model_id": "claude-fable-5-1",
       "surface": "api",
-      "channel": "production",
+      "channel": "legacy",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["frontier", "general", "coding", "agentic", "research", "long_context"],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "temperature_fixed", "preserve_reasoning_content", "prose_default", "positive_formatting", "ask_when_material", "tool_applicability_required"],
@@ -88,16 +89,17 @@
         { "key": "default_reasoning_effort", "value": "high" },
         { "key": "effort_levels", "value": ["low", "medium", "high", "xhigh", "max"] },
         { "key": "unsupported_parameters", "value": ["tool_choice forced tool use", "assistant response prefill", "temperature", "top_p", "top_k"] },
-        { "key": "watermark", "value": "statistical text watermark on every platform where the model is available; adds no tokens or hidden characters and needs no changes to requests or responses" },
+        { "key": "watermark", "value": "Anthropic text watermark on generated text; C2PA Content Credentials on supported image, video, and audio files produced through the code execution tool and retrieved through the Files API on the Claude API; requires no changes to requests or response handling" },
         { "key": "response_retention_days", "value": 30 },
         { "key": "pricing_snapshot", "value": "input $10/MTok, output $50/MTok; cache reads $0.25/MTok (2.5% of base input price, vs 10% on other Claude models); 5m cache writes $12.5/MTok, 1h cache writes $20/MTok; batch $5/MTok input, $25/MTok output" },
         { "key": "modalities", "value": ["text-in", "image-in", "text-out"] },
         { "key": "platforms_supported", "value": ["Claude API", "Amazon Bedrock", "Google Cloud", "Microsoft Foundry", "Claude Platform on AWS"] }
       ],
-      "last_verified": "2026-09-06",
+      "last_verified": "2026-12-04",
       "source": [
-        { "url": "https://platform.claude.com/docs/en/about-claude/models/overview", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.thinking_mode", "claims.default_reasoning_effort", "claims.modalities", "claims.platforms_supported"] },
-        { "url": "https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1", "kind": "official_docs", "supports": ["availability", "recommended_for", "claims.unsupported_parameters", "claims.watermark", "claims.response_retention_days", "claims.pricing_snapshot"] },
+        { "url": "https://platform.claude.com/docs/en/models/fable-5-1/overview", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.thinking_mode", "claims.default_reasoning_effort", "claims.modalities", "claims.platforms_supported", "claims.pricing_snapshot"] },
+        { "url": "https://platform.claude.com/docs/en/release-notes/overview", "kind": "official_docs", "supports": ["recommended_for", "claims.unsupported_parameters", "claims.watermark", "claims.response_retention_days", "claims.pricing_snapshot"] },
+        { "url": "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide", "kind": "official_docs", "supports": ["claims.unsupported_parameters"] },
         { "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1", "kind": "official_docs", "supports": ["prompting_constraints", "claims.effort_levels"] }
       ]
     },
@@ -111,12 +113,12 @@
       "recommended_for": ["frontier", "general", "coding", "agentic", "research", "long_context"],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "prose_default", "positive_formatting", "ask_when_material", "tool_applicability_required"],
       "claims": [
-        { "key": "eligibility", "value": ["Pro", "Max", "Team", "Enterprise"] },
+        { "key": "eligibility", "value": ["Pro", "Max", "Ultra", "Team", "Enterprise"] },
         { "key": "subscription_limit_share_percent", "value": 50 },
         { "key": "excluded_access", "value": ["Pro and standard Team/Enterprise seats: not included in weekly usage limits, usable via usage credits"] },
         { "key": "minimum_client_version", "value": { "claude-code": "2.1.255", "cowork": "latest Claude Desktop" } }
       ],
-      "last_verified": "2026-09-06",
+      "last_verified": "2026-12-04",
       "source": [
         { "url": "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan", "kind": "official_support", "supports": ["model_id", "surface", "channel", "availability", "claims.eligibility", "claims.subscription_limit_share_percent", "claims.excluded_access", "claims.minimum_client_version"] }
       ]
@@ -131,14 +133,15 @@
       "recommended_for": ["frontier", "general"],
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning"],
       "claims": [
-        { "key": "eligibility", "value": ["Project Glasswing participants only"] },
+        { "key": "eligibility", "value": ["organizations verified through Anthropic's verification programs, such as the Cyber Verification Program"] },
         { "key": "thinking_mode", "value": "Adaptive (always on)" },
-        { "key": "watermark", "value": "statistical text watermark on every platform where the model is available" },
+        { "key": "watermark", "value": "Anthropic text watermark on generated text; requires no changes to requests or response handling" },
         { "key": "response_retention_days", "value": 30 }
       ],
-      "last_verified": "2026-09-06",
+      "last_verified": "2026-12-04",
       "source": [
-        { "url": "https://platform.claude.com/docs/en/models/fable-5-1/whats-new-fable-5-1", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "claims.eligibility", "claims.thinking_mode", "claims.watermark", "claims.response_retention_days"] }
+        { "url": "https://platform.claude.com/docs/en/models/mythos-5-1/overview", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "claims.eligibility", "claims.thinking_mode"] },
+        { "url": "https://platform.claude.com/docs/en/release-notes/overview", "kind": "official_docs", "supports": ["claims.watermark", "claims.response_retention_days"] }
       ]
     },
     {
@@ -203,17 +206,18 @@
         {"key": "refusal_stop_reasons", "value": ["refusal", "reasoning_extraction"]},
         {"key": "refusal_domains", "value": ["biology and life sciences", "high-risk dual-use cybersecurity", "reasoning extraction"]},
         {"key": "beta_header", "value": ["output-300k-2026-03-24", "task-budgets-2026-03-13", "inline-tools-2026-09-15", "thinking-binding-controls-2026-08-01", "mid-conversation-output-config-2026-07-01"]},
-        {"key": "pricing_snapshot", "value": {"as_of": "2026-10-15", "input_per_mtok_usd": 4, "output_per_mtok_usd": 20, "cache_read_per_mtok_usd": 0.2, "cache_write_5m_per_mtok_usd": 5, "cache_write_1h_per_mtok_usd": 8, "batch_input_per_mtok_usd": 2, "batch_output_per_mtok_usd": 10}},
+        {"key": "pricing_snapshot", "value": {"as_of": "2026-12-04", "input_per_mtok_usd": 4, "output_per_mtok_usd": 20, "cache_read_per_mtok_usd": 0.2, "cache_write_5m_per_mtok_usd": 5, "cache_write_1h_per_mtok_usd": 8, "batch_input_per_mtok_usd": 2, "batch_output_per_mtok_usd": 10, "fast_mode_input_per_mtok_usd": 8, "fast_mode_output_per_mtok_usd": 40}},
         {"key": "platforms_supported", "value": ["Claude API", "Amazon Bedrock", "Google Cloud", "Microsoft Foundry", "Claude Platform on AWS"]},
-        {"key": "platforms_unsupported", "value": ["fast mode on Amazon Bedrock", "fast mode on Claude Platform on AWS", "fast mode on Google Cloud", "fast mode on Microsoft Foundry", "computer_20251124 on Claude API", "computer_20251124 on Google Cloud"]},
+        {"key": "platforms_unsupported", "value": ["fast mode on Amazon Bedrock", "fast mode on Claude Platform on AWS", "fast mode on Claude Models on Google Cloud (Google managed)", "computer_20251124 on Claude API"]},
         {"key": "builtin_tools", "value": {"task_budgets": "beta via task-budgets-2026-03-13; advisory, not enforced; minimum 20000 tokens; supported on Opus 5.5; unsupported on Claude Code and Cowork", "batch_output": "Batch API supports up to 300000 output tokens with output-300k-2026-03-24 beta header", "progress_updates": "text between tool calls may arrive as thinking blocks with empty text at default display; set thinking.display=updates using thinking-display-updates-2026-08-18 to receive summaries"}}
       ],
-      "last_verified": "2026-10-15",
+      "last_verified": "2026-12-04",
       "source": [
-        {"url": "https://platform.claude.com/docs/en/models/opus-5-5/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.version_released_on", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.modalities", "claims.effort_levels", "claims.default_reasoning_effort", "claims.pricing_snapshot", "claims.platforms_supported"]},
+        {"url": "https://platform.claude.com/docs/en/models/opus-5-5/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.version_released_on", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.modalities", "claims.default_reasoning_effort", "claims.pricing_snapshot", "claims.platforms_supported"]},
         {"url": "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5", "kind": "official_docs", "supports": ["prompting_constraints", "claims.thinking_mode", "claims.unsupported_parameters", "claims.beta_header", "claims.platforms_unsupported", "claims.builtin_tools", "claims.refusal_stop_reasons"]},
+        {"url": "https://platform.claude.com/docs/en/build-with-claude/effort-per-message", "kind": "official_docs", "supports": ["claims.beta_header"]},
         {"url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5", "kind": "official_docs", "supports": ["recommended_for", "prompting_constraints", "claims.refusal_stop_reasons", "claims.refusal_domains", "claims.builtin_tools"]},
-        {"url": "https://platform.claude.com/docs/en/build-with-claude/effort", "kind": "official_docs", "supports": ["claims.effort_levels", "claims.default_reasoning_effort", "claims.thinking_mode"]},
+        {"url": "https://platform.claude.com/docs/en/build-with-claude/effort", "kind": "official_docs", "supports": ["claims.effort_levels", "claims.default_reasoning_effort"]},
         {"url": "https://platform.claude.com/docs/en/build-with-claude/task-budgets", "kind": "official_docs", "supports": ["claims.beta_header", "claims.builtin_tools"]},
         {"url": "https://platform.claude.com/docs/en/build-with-claude/fast-mode", "kind": "official_docs", "supports": ["claims.pricing_snapshot", "claims.platforms_unsupported"]},
         {"url": "https://platform.claude.com/docs/en/build-with-claude/batch-processing", "kind": "official_docs", "supports": ["claims.beta_header", "claims.builtin_tools", "claims.pricing_snapshot"]}
@@ -230,13 +234,13 @@
       "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "outcome_first", "self_verifying", "explicit_length_required", "surface_specific"],
       "claims": [
         {"key": "version_released_on", "value": "2026-07-24"},
-        {"key": "eligibility", "value": ["Pro", "Max", "Team", "Enterprise; not Free"]},
+        {"key": "eligibility", "value": ["Pro", "Max", "Ultra", "Team", "Enterprise; not Free"]},
         {"key": "effort_levels", "value": ["low", "medium", "high", "xhigh", "max"]},
         {"key": "default_reasoning_effort", "value": "high on Claude Code for Opus 5 unless a user or organization override applies; Claude.ai displays a model-recommended Default but its fixed numeric default is not specified in these sources"},
-        {"key": "app_modes", "value": {"fast_mode": "research preview; up to 2.5x output-token speed; available in Claude Code on Pro/Max/Team/Enterprise via usage credits and in Claude Console when access is provisioned; subscription fast-mode spend is not included in plan limits; Team/Enterprise Owner must enable it; not available on Bedrock, Google Cloud, Microsoft Foundry, or Claude Platform on AWS; API fast-mode price $10/$50 per MTok input/output"}},
+        {"key": "app_modes", "value": {"fast_mode": "research preview on Opus 5 (available on Fable 5.2 and Opus 5.5); up to 2.5x faster; in Claude Code on subscription plans (Pro/Max/Ultra/Team/Enterprise) via usage credits only, not included in subscription rate limits; Team/Enterprise need an Owner to enable it and Console organizations need access provisioned to use it with Opus 5; on the Messages API Opus 5 fast mode is a research preview on the Claude API only; Anthropic fast-mode price for Opus 5 $10/$50 per MTok input/output"}},
         {"key": "platforms_unsupported", "value": ["task budgets on Claude Code", "task budgets on Cowork"]}
       ],
-      "last_verified": "2026-10-15",
+      "last_verified": "2026-12-04",
       "source": [
         {"url": "https://www.anthropic.com/news/claude-opus-5", "kind": "official_announcement", "supports": ["model_id", "surface", "channel", "availability", "claims.version_released_on"]},
         {"url": "https://claude.com/pricing", "kind": "official_docs", "supports": ["availability", "claims.eligibility", "channel"]},
@@ -299,13 +303,13 @@
       "vendor": "anthropic",
       "model_id": "claude-haiku-4-5-20251001",
       "surface": "api",
-      "channel": "production",
+      "channel": "legacy",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["general", "fast", "economy"],
       "prompting_constraints": ["no_cot"],
       "claims": [{ "key": "context_window_tokens", "value": 200000 }, { "key": "max_output_tokens", "value": 64000 }, { "key": "knowledge_cutoff", "value": "2025-02" }, { "key": "modalities", "value": ["text-in", "image-in", "text-out"] }, { "key": "thinking_mode", "value": "Extended (the manual thinking.type enabled + budget_tokens mode); the effort parameter is not supported on this model" }, { "key": "pricing_snapshot", "value": "input $1 / MTok, output $5 / MTok; Batch API 50% off; prompt cache reads 10% of the base input price" }, { "key": "platforms_supported", "value": ["Claude API", "Amazon Bedrock", "Google Cloud", "Microsoft Foundry", "Claude Platform on AWS"] }],
-      "last_verified": "2026-09-02",
-      "source": [{ "url": "https://platform.claude.com/docs/en/models/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.modalities", "claims.thinking_mode", "claims.pricing_snapshot", "claims.platforms_supported"] }, { "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations", "kind": "official_docs", "supports": ["availability"] }]
+      "last_verified": "2026-12-04",
+      "source": [{ "url": "https://platform.claude.com/docs/en/models/haiku-4-5/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.modalities", "claims.thinking_mode", "claims.pricing_snapshot", "claims.platforms_supported"] }, { "url": "https://platform.claude.com/docs/en/about-claude/model-deprecations", "kind": "official_docs", "supports": ["availability"] }]
     },
     {
       "id": "anthropic.advisor-tool-2026-03-01.api",
@@ -323,14 +327,13 @@
         {"key": "min_advisor_model", "value": "claude-sonnet-4-6"},
         {"key": "min_max_tokens", "value": 1024},
         {"key": "knobs", "value": ["max_uses", "max_tokens", "caching"]},
-        {"key": "platforms_supported", "value": ["Claude API", "Claude Platform on AWS"]},
-        {"key": "platforms_unsupported", "value": ["Amazon Bedrock", "Google Cloud", "Microsoft Foundry"]},
+        {"key": "platforms_supported", "value": ["Claude API", "Claude Platform on AWS", "Claude Models on Google Cloud (Anthropic managed)"]},
+        {"key": "platforms_unsupported", "value": ["Amazon Bedrock", "Claude Models on Google Cloud (Google managed)", "Microsoft Foundry"]},
         {"key": "prompt_boundaries", "value": ["Advisor model must be at least as capable as the executor model"]}
       ],
-      "last_verified": "2026-10-15",
+      "last_verified": "2026-12-04",
       "source": [
-        {"url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.tool_type", "claims.tool_name", "claims.min_advisor_model", "claims.min_max_tokens", "claims.knobs", "claims.platforms_supported", "claims.platforms_unsupported", "claims.prompt_boundaries"]},
-        {"url": "https://platform.claude.com/docs/en/build-with-claude/overview", "kind": "official_docs", "supports": ["claims.platforms_supported", "claims.platforms_unsupported"]}
+        {"url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.tool_type", "claims.tool_name", "claims.min_advisor_model", "claims.min_max_tokens", "claims.knobs", "claims.platforms_supported", "claims.platforms_unsupported", "claims.prompt_boundaries"]}
       ]
     },
     {
@@ -345,15 +348,14 @@
       "claims": [
         {"key": "beta_header", "value": "managed-agents-2026-04-01"},
         {"key": "tool_type", "value": "agent_toolset_20260401"},
-        {"key": "agent_tools", "value": {"multiagent_roster": "Declared in the agent definition", "subagents": "Run in persistent, context-isolated session threads", "self_entry": "Creates copies of the coordinator", "dynamic_workflows": "Supported in beta using multiagent_20261001 with the managed-agents-2026-04-01 header"}},
-        {"key": "platforms_supported", "value": ["Claude API", "Claude Platform on AWS"]}
+        {"key": "agent_tools", "value": {"multiagent_roster": "predefined agents are listed in the agent definition under subagents.predefined_agents or workflows.predefined_agents", "subagents": "the agent delegates tasks itself and reads what each subagent reports; each agent runs in its own context-isolated session thread", "dynamic_workflows": "the agent writes a workflow that runs many agents in the background; set via the multiagent block with type multiagent_20261001, where subagents and workflows are enabled by default", "bedrock_limit": "on Amazon Bedrock the multiagent block takes only the coordinator type; multiagent_20261001 and advisor models are not available"}},
+        {"key": "platforms_supported", "value": ["Claude API", "Amazon Bedrock", "Claude Platform on AWS", "Claude Models on Google Cloud (Anthropic managed)"]}
       ],
-      "last_verified": "2026-10-15",
+      "last_verified": "2026-12-04",
       "source": [
         {"url": "https://platform.claude.com/docs/en/managed-agents/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.beta_header", "claims.platforms_supported"]},
-        {"url": "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration", "kind": "official_docs", "supports": ["claims.tool_type", "claims.agent_tools"]},
-        {"url": "https://platform.claude.com/docs/en/api/overview", "kind": "official_docs", "supports": ["claims.platforms_supported"]},
-        {"url": "https://platform.claude.com/docs/en/release-notes/overview", "kind": "official_docs", "supports": ["claims.agent_tools"]}
+        {"url": "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration", "kind": "official_docs", "supports": ["claims.tool_type", "claims.agent_tools", "claims.platforms_supported"]},
+        {"url": "https://platform.claude.com/docs/en/release-notes/overview", "kind": "official_docs", "supports": ["claims.platforms_supported"]}
       ]
     },
     {
@@ -369,7 +371,7 @@
         { "key": "builtin_tools", "value": { "init_command": "/init generates a starting CLAUDE.md or suggests improvements to an existing file; CLAUDE_CODE_NEW_INIT=1 enables an interactive flow with a reviewable proposal before writing", "memory_command": "/memory lists memory file locations, opens files, and toggles auto memory" } },
         { "key": "app_modes", "value": { "claude_local_md": "personal project-specific instructions; add to .gitignore; appended after CLAUDE.md at the same directory level; under the default project-instruction setting, its presence on the project path prevents fallback loading of AGENTS.md" } }
       ],
-      "last_verified": "2026-09-24",
+      "last_verified": "2026-12-04",
       "source": [
         { "url": "https://code.claude.com/docs/en/memory", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.builtin_tools", "claims.app_modes"] }
       ]
@@ -384,14 +386,47 @@
       "recommended_for": ["agentic", "coding"],
       "prompting_constraints": ["surface_specific"],
       "claims": [
-        {"key": "builtin_tools", "value": {"model_lever": "model selection determines the model capability and knowledge available", "effort_lever": "effort controls how much work the selected model spends, including reasoning and resource use; it does not change model knowledge", "tier_and_effort_resolution": "effort levels and defaults vary by model; resolve from the selected Claude Code model record in facts/index.json and its current model configuration; do not hardcode", "default_effort": "Claude Code Opus 5.5 defaults to medium unless a higher-priority explicit session setting, saved per-model setting, organization default, or applicable settings-level effortLevel overrides it; the generic top-level user effortLevel does not apply to Opus 5.5. Claude API Opus 5.5 defaults to medium. Opus 5 defaults to high on Claude Code and Claude API, subject to overrides."}},
+        {"key": "builtin_tools", "value": {"model_lever": "the available effort levels depend on the selected model; models not listed in the effort table do not support effort", "effort_lever": "effort levels control adaptive reasoning: the model decides whether and how much to think on each step; lower effort is faster and cheaper, higher effort gives deeper reasoning", "tier_and_effort_resolution": "the effort scale is calibrated per model, so the same level name does not mean the same value across models; resolve from the selected Claude Code model record in facts/index.json and its current model configuration; do not hardcode", "default_effort": "On Claude Code, Fable 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5 default to medium, Opus 4.7 defaults to xhigh, and other models in the effort table default to high, unless CLAUDE_CODE_EFFORT_LEVEL, a session pick, --effort, saved settings, or an organization default applies; a top-level effortLevel in user settings is ignored for Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2, and newer models. Claude API defaults differ: Opus 5.5 medium, Fable 5.2 high, Opus 5 high."}},
         {"key": "preview_reverify_required", "value": false}
       ],
-      "last_verified": "2026-10-15",
+      "last_verified": "2026-12-04",
       "source": [
         {"url": "https://code.claude.com/docs/en/model-config", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.builtin_tools", "claims.preview_reverify_required"]},
-        {"url": "https://academy.claude.com/tutorials/choosing-the-right-effort-level-in-claude-code", "kind": "official_docs", "supports": ["claims.builtin_tools"]},
         {"url": "https://platform.claude.com/docs/en/build-with-claude/effort", "kind": "official_docs", "supports": ["claims.builtin_tools"]}
+      ]
+    },
+    {
+      "id": "anthropic.claude-fable-5-2.api",
+      "vendor": "anthropic",
+      "model_id": "claude-fable-5-2",
+      "surface": "api",
+      "channel": "production",
+      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["frontier", "general", "agentic", "research", "long_context"],
+      "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "temperature_fixed", "preserve_reasoning_content"],
+      "claims": [
+        { "key": "version_released_on", "value": "2026-11-09" },
+        { "key": "context_window_tokens", "value": 1000000 },
+        { "key": "max_output_tokens", "value": 128000 },
+        { "key": "knowledge_cutoff", "value": "2026-06" },
+        { "key": "thinking_mode", "value": "Adaptive (always on); thinking.type disabled and thinking.type enabled with budget_tokens both return a 400 error; effort controls thinking depth" },
+        { "key": "default_reasoning_effort", "value": "high" },
+        { "key": "effort_levels", "value": ["low", "medium", "high", "xhigh", "max"] },
+        { "key": "unsupported_parameters", "value": ["tool_choice forced tool use (type any or tool)", "assistant response prefill", "temperature", "top_p", "top_k", "computer_20251124 outside Amazon Bedrock"] },
+        { "key": "response_retention_days", "value": 30 },
+        { "key": "refusal_stop_reasons", "value": ["refusal", "reasoning_extraction"] },
+        { "key": "pricing_snapshot", "value": { "as_of": "2026-12-04", "input_per_mtok_usd": 8, "output_per_mtok_usd": 40, "cache_read_per_mtok_usd": 0.2, "cache_write_5m_per_mtok_usd": 10, "cache_write_1h_per_mtok_usd": 16, "batch_input_per_mtok_usd": 4, "batch_output_per_mtok_usd": 20, "fast_mode_input_per_mtok_usd": 16, "fast_mode_output_per_mtok_usd": 80 } },
+        { "key": "modalities", "value": ["text-in", "image-in", "text-out"] },
+        { "key": "platforms_supported", "value": ["Claude API", "Amazon Bedrock (bedrock-runtime only)", "Google Cloud", "Microsoft Foundry", "Claude Platform on AWS"] },
+        { "key": "beta_header", "value": ["compact-2026-09-04", "inline-tools-2026-09-15", "thinking-binding-controls-2026-08-01", "task-budgets-2026-03-13", "mid-conversation-output-config-2026-07-01"] }
+      ],
+      "last_verified": "2026-12-04",
+      "source": [
+        { "url": "https://platform.claude.com/docs/en/models/fable-5-2/overview", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.version_released_on", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.default_reasoning_effort", "claims.modalities", "claims.platforms_supported", "claims.pricing_snapshot", "claims.unsupported_parameters", "claims.response_retention_days"] },
+        { "url": "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2", "kind": "official_docs", "supports": ["prompting_constraints", "claims.thinking_mode", "claims.effort_levels", "claims.default_reasoning_effort", "claims.unsupported_parameters", "claims.refusal_stop_reasons", "claims.pricing_snapshot", "claims.platforms_supported", "claims.beta_header"] },
+        { "url": "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide", "kind": "official_docs", "supports": ["prompting_constraints", "claims.unsupported_parameters"] },
+        { "url": "https://platform.claude.com/docs/en/build-with-claude/task-budgets", "kind": "official_docs", "supports": ["claims.beta_header"] },
+        { "url": "https://platform.claude.com/docs/en/build-with-claude/effort-per-message", "kind": "official_docs", "supports": ["claims.beta_header"] }
       ]
     }
   ]

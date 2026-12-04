@@ -1,0 +1,64 @@
+{
+  "vendor": "black-forest-labs",
+  "records": {
+    "black-forest-labs.flux-2-klein.api": {
+      "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bklein%5D-4b": [
+        "The fastest and most affordable model, with open weights that run on consumer GPUs.",
+        "https://api.bfl.ai/v1/flux-2-klein-4b",
+        "Path to the fourth input image.",
+        "Harm moderation tolerance from 0 to 7, with 0 the strictest."
+      ],
+      "https://api.bfl.ai/openapi.json": [
+        "\"summary\":\"Generate or edit an image with FLUX.2 [klein] 4B\"",
+        "\"summary\":\"Generate or edit an image with FLUX.2 [klein] 9B\"",
+        "\"summary\":\"Generate or edit an image with FLUX.2 [klein] 9B (preview)\""
+      ],
+      "https://docs.bfl.ml/flux_2/flux2_overview": [
+        "with multi-reference editing, color control, and up to 4MP output",
+        "Choose [klein] for real-time, high-volume generation",
+        "Inference steps 4 (step-distilled)",
+        "edit existing images by referencing up to 10 sources simultaneously"
+      ]
+    },
+    "black-forest-labs.flux-2-pro.api": {
+      "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bpro%5D": [
+        "The recommended default model for most generation and editing.",
+        "https://api.bfl.ai/v1/flux-2-pro",
+        "Path to the eighth input image.",
+        "FLUX.2 [pro] and [max] apply prompt upsampling by default; set this to true to generate from your prompt exactly as written."
+      ],
+      "https://docs.bfl.ml/flux_2/flux2_overview": [
+        "with multi-reference editing, color control, and up to 4MP output"
+      ]
+    },
+    "black-forest-labs.flux-2-flex.api": {
+      "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bflex%5D": [
+        "Best for text and typography in the image.",
+        "https://api.bfl.ai/v1/flux-2-flex",
+        "Required range: 1.5 <= x <= 10",
+        "Required range: 1 <= x <= 50",
+        "Required range: 0 <= x <= 7",
+        "Path to the eighth input image."
+      ],
+      "https://docs.bfl.ml/flux_2/flux2_overview": [
+        "Specialized for typography. Best for text rendering and preserving small details.",
+        "with multi-reference editing, color control, and up to 4MP output",
+        "or edit existing images by referencing up to 10 sources simultaneously"
+      ]
+    },
+    "black-forest-labs.flux-2-max.api": {
+      "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bmax%5D": [
+        "Highest quality, for the hardest edits and maximum prompt following.",
+        "https://api.bfl.ai/v1/flux-2-max",
+        "Path to the eighth input image.",
+        "FLUX.2 [pro] and [max] apply prompt upsampling by default"
+      ],
+      "https://docs.bfl.ml/flux_2/flux2_overview": [
+        "FLUX.2 [max] includes grounding search",
+        "it performs web searches to access real-time information to visualize trending products",
+        "Generate photorealistic images with precise control over colors, poses, and composition",
+        "with multi-reference editing, color control, and up to 4MP output"
+      ]
+    }
+  }
+}

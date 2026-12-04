@@ -1,0 +1,53 @@
+{
+  "vendor": "stability-ai",
+  "records": {
+    "stability-ai.sd3-5-large.api": {
+      "https://docs.stability.ai/api-reference/generate/stable-diffusion-35": [
+        "sd3.5-large requires 6.5 credits per generation",
+        "https://api.stability.ai/v2beta/stable-image/generate/sd3",
+        "Required range: 1 <= x <= 10",
+        "Keywords of what you do not wish to see in the output image.",
+        "Guides the image model towards a particular style.",
+        "enhance , anime , photographic , digital-art , comic-book , fantasy-art , line-art , analog-film , neon-punk , isometric , low-poly , origami , modeling-compound , cinematic , 3d-model , pixel-art , tile-texture"
+      ]
+    },
+    "stability-ai.sd3-5-large-turbo.api": {
+      "https://docs.stability.ai/api-reference/generate/stable-diffusion-35": [
+        "sd3.5-large-turbo requires 4 credits per generation",
+        "https://api.stability.ai/v2beta/stable-image/generate/sd3",
+        "Required range: 1 <= x <= 10",
+        "Keywords of what you do not wish to see in the output image.",
+        "Guides the image model towards a particular style.",
+        "enhance , anime , photographic , digital-art , comic-book , fantasy-art , line-art , analog-film , neon-punk , isometric , low-poly , origami , modeling-compound , cinematic , 3d-model , pixel-art , tile-texture"
+      ]
+    },
+    "stability-ai.sd3-5-medium.api": {
+      "https://docs.stability.ai/api-reference/generate/stable-diffusion-35": [
+        "sd3.5-medium requires 3.5 credits per generation",
+        "https://api.stability.ai/v2beta/stable-image/generate/sd3",
+        "Required range: 1 <= x <= 10",
+        "Keywords of what you do not wish to see in the output image.",
+        "Guides the image model towards a particular style.",
+        "enhance , anime , photographic , digital-art , comic-book , fantasy-art , line-art , analog-film , neon-punk , isometric , low-poly , origami , modeling-compound , cinematic , 3d-model , pixel-art , tile-texture"
+      ]
+    },
+    "stability-ai.sd3-5-flash.api": {
+      "https://docs.stability.ai/api-reference/generate/stable-diffusion-35": [
+        "sd3.5-flash requires 2.5 credits per generation",
+        "https://api.stability.ai/v2beta/stable-image/generate/sd3",
+        "Required range: 1 <= x <= 10",
+        "Keywords of what you do not wish to see in the output image.",
+        "Guides the image model towards a particular style.",
+        "enhance , anime , photographic , digital-art , comic-book , fantasy-art , line-art , analog-film , neon-punk , isometric , low-poly , origami , modeling-compound , cinematic , 3d-model , pixel-art , tile-texture"
+      ]
+    },
+    "stability-ai.sd3-0-family.api": {
+      "https://docs.stability.ai/release-notes": [
+        "As of April 17, 2025, we are deprecating the Stable Diffusion 3.0 APIs and automatically upgrading to Stable Diffusion 3.5 APIs at no extra cost.",
+        "sd3-large -> sd3.5-large",
+        "sd3-large-turbo -> sd3.5-large-turbo",
+        "sd3-medium -> sd3.5-medium"
+      ]
+    }
+  }
+}

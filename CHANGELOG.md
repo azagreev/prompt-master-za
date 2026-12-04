@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Re-verify every production, preview and beta registry record of all 15 vendors
+  against official pages (2026-12-04); the scheduled registry-freshness job was
+  red since 2026-11-04. Record lifecycle changes (Fable 5.1, Haiku 4.5 and Sonar
+  legacy; Gemini 3.7/3.5 Flash, Kimi K2.6/K2.7, gpt-image-2, GPT-5.6 Sol/Terra
+  surfaces deprecated; Veo 3.1 preview, older GPT Image models, o4-mini,
+  grok-imagine-image-quality and glm-5-turbo retired), corrected values and
+  moved documentation URLs; details and recorded gaps in `docs/sources.md`.
+- Add `anthropic.claude-fable-5-2.api` as the `claude-frontier` default. Move
+  `gemini`/`google`/`antigravity` to Gemini 3.6 Flash and `sonar` to the Agent
+  API; `gpt-image` has no default until a gpt-image-2.6 record exists.
+- Store verbatim evidence per record and source in `docs/registry-evidence/`
+  and add `scripts/check-registry-sources.js` (offline structure check in the
+  safe gate; `--fetch --bump` re-dates records whose quotes are all still on
+  their pages) with 10 offline tests.
+- Add the scheduled `registry-sources` CI job: it opens a refresh PR for
+  confirmed records and one tracking issue for quotes that moved, so the
+  registry stays fresh between manual refreshes.
+- Update registry, loader, contract and traceability pins that encoded facts
+  the vendors changed; re-anchor mutation G-06 on the SD 3.5 family.
+
 ## [1.53.1] - 2026-10-15
 
 - Shorten the always-loaded skill body by 757 UTF-8 bytes, from 23,944 to

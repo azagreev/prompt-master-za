@@ -1,0 +1,125 @@
+{
+  "vendor": "perplexity",
+  "records": {
+    "perplexity.agent-api.agent-api": {
+      "https://docs.perplexity.ai/docs/agent-api/models": [
+        "The Agent API provides a unified interface to models from multiple providers with transparent token-based pricing.",
+        "For high-availability applications, you can specify multiple models in a fallback chain.",
+        "Shape responses with structured outputs and JSON schemas.",
+        "`anthropic/claude-fable-5-2`",
+        "`anthropic/claude-opus-5-5`",
+        "`anthropic/claude-sonnet-5-5`",
+        "`anthropic/claude-haiku-5-5`",
+        "`openai/gpt-6.2-sol`",
+        "`openai/gpt-6.2-astra`",
+        "`openai/gpt-6.1-sol`",
+        "`openai/gpt-6-astra`",
+        "`openai/gpt-6-sol`",
+        "`openai/gpt-6-luna`",
+        "`openai/gpt-5.6-sol`",
+        "`openai/gpt-5.6-terra`",
+        "`openai/gpt-5.6-luna`",
+        "`openai/gpt-5.5`",
+        "`google/gemini-4-argon`",
+        "`google/gemini-4-carbon`",
+        "`google/gemini-4-hydrogen`",
+        "`google/gemini-4-neon`",
+        "`google/gemini-3.8-flash`",
+        "`google/gemini-3.7-flash`",
+        "`google/gemini-3.6-flash`",
+        "`xai/grok-4.7`",
+        "`xai/grok-4.6`",
+        "`xai/grok-4.5`",
+        "`perplexity/glm-5.3`",
+        "`perplexity/glm-5.3-flash`",
+        "`perplexity/deepseek-v4-pro-0813`",
+        "`perplexity/kimi-k3`",
+        "`perplexity/nemotron-3.5-super-120b-a12b`",
+        "`perplexity/sonar`"
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/quickstart.md": [
+        "The Agent API is available at `POST https://api.perplexity.ai/v1/agent`."
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/effort": [
+        "Set `effort` to `fast`, `low`, `medium`, `high`, `xhigh`, or `ultra` to choose the Agent API’s configuration.",
+        "Expert-level reasoning and exhaustive source coverage, with inline citations for source-backed claims.",
+        "Open-ended, agentic work: executing code in a sandbox, sustaining long tool-use loops, and gathering across many sources at once."
+      ]
+    },
+    "perplexity.sonar.sonar-api": {
+      "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide": [
+        "Sonar runs a web search before generating its answer, and only the user message is used to drive that search. The system prompt is not visible to search",
+        "Do not put search instructions in the system prompt.",
+        "For hard constraints like domain, recency, or region, use the dedicated search filter parameters on the request body rather than trying to express the constraint in prose.",
+        "Sonar always returns sources in the top-level `citations` and `search_results` fields."
+      ],
+      "https://docs.perplexity.ai/docs/legacy/sonar/filters": [
+        "You can add a maximum of 20 domains or URLs.",
+        "`search_recency_filter`: Predefined periods (`\"hour\"`, `\"day\"`, `\"week\"`, `\"month\"`, `\"year\"`)"
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview": [
+        "Sonar Chat Completions support ended on September 27, 2026. Synchronous and streaming requests keep working: they are being reformulated as Agent API requests, rolling out gradually by model. Asynchronous Sonar requests are not reformulated and are no longer supported",
+        "| Sonar | `fast` | Single-fact lookups, definitions, quick summaries."
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md": [
+        "Starting points we suggest: `sonar` → `fast`, `sonar-pro` → `fast`, `sonar-reasoning-pro` → `low`, `sonar-deep-research` → `high`."
+      ]
+    },
+    "perplexity.sonar-pro.sonar-api": {
+      "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide": [
+        "Sonar runs a web search before generating its answer, and only the user message is used to drive that search. The system prompt is not visible to search",
+        "Do not put search instructions in the system prompt.",
+        "For hard constraints like domain, recency, or region, use the dedicated search filter parameters on the request body rather than trying to express the constraint in prose.",
+        "Sonar always returns sources in the top-level `citations` and `search_results` fields."
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview": [
+        "Sonar Chat Completions support ended on September 27, 2026. Synchronous and streaming requests keep working: they are being reformulated as Agent API requests, rolling out gradually by model. Asynchronous Sonar requests are not reformulated and are no longer supported",
+        "| Sonar Pro | `fast` | Everyday research questions, light multi-step lookups with current information."
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md": [
+        "Starting points we suggest: `sonar` → `fast`, `sonar-pro` → `fast`, `sonar-reasoning-pro` → `low`, `sonar-deep-research` → `high`."
+      ]
+    },
+    "perplexity.sonar-reasoning-pro.sonar-api": {
+      "https://docs.perplexity.ai/docs/legacy/sonar/models/sonar-reasoning-pro": [
+        "The sonar-reasoning-pro model is designed to output a <think> section containing reasoning tokens"
+      ],
+      "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide": [
+        "Sonar runs a web search before generating its answer, and only the user message is used to drive that search. The system prompt is not visible to search",
+        "Do not put search instructions in the system prompt.",
+        "For hard constraints like domain, recency, or region, use the dedicated search filter parameters on the request body rather than trying to express the constraint in prose.",
+        "Sonar always returns sources in the top-level `citations` and `search_results` fields."
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview": [
+        "Sonar Chat Completions support ended on September 27, 2026. Synchronous and streaming requests keep working: they are being reformulated as Agent API requests, rolling out gradually by model. Asynchronous Sonar requests are not reformulated and are no longer supported",
+        "| Sonar Reasoning Pro | `low` | Multi-hop browsing and wide aggregation across many sources."
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md": [
+        "Starting points we suggest: `sonar` → `fast`, `sonar-pro` → `fast`, `sonar-reasoning-pro` → `low`, `sonar-deep-research` → `high`."
+      ]
+    },
+    "perplexity.sonar-deep-research.sonar-api": {
+      "https://docs.perplexity.ai/docs/legacy/sonar/models/sonar-deep-research": [
+        "A powerful research model capable of conducting exhaustive searches across hundreds of sources, synthesizing expert-level insights, and generating detailed reports with comprehensive analysis.",
+        "128K context length",
+        "Deep research / Reasoning model",
+        "Citation Tokens",
+        "Reasoning Tokens",
+        "Search Queries"
+      ],
+      "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide": [
+        "Sonar runs a web search before generating its answer, and only the user message is used to drive that search. The system prompt is not visible to search",
+        "Do not put search instructions in the system prompt.",
+        "For hard constraints like domain, recency, or region, use the dedicated search filter parameters on the request body rather than trying to express the constraint in prose.",
+        "Sonar always returns sources in the top-level `citations` and `search_results` fields."
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview": [
+        "Sonar Chat Completions support ended on September 27, 2026. Synchronous and streaming requests keep working: they are being reformulated as Agent API requests, rolling out gradually by model. Asynchronous Sonar requests are not reformulated and are no longer supported",
+        "| Sonar Deep Research | `high` | Expert-level reasoning and exhaustive source coverage."
+      ],
+      "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md": [
+        "Starting points we suggest: `sonar` → `fast`, `sonar-pro` → `fast`, `sonar-reasoning-pro` → `low`, `sonar-deep-research` → `high`."
+      ]
+    }
+  }
+}

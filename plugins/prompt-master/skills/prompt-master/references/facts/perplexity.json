@@ -15,14 +15,15 @@
       "claims": [
         { "key": "endpoint", "value": "https://api.perplexity.ai/v1/agent" },
         { "key": "api_method", "value": "POST" },
-        { "key": "model_variants", "value": ["anthropic/claude-fable-5", "anthropic/claude-opus-5", "anthropic/claude-opus-4-8", "anthropic/claude-opus-4-7", "anthropic/claude-opus-4-6", "anthropic/claude-opus-4-5", "anthropic/claude-sonnet-5", "anthropic/claude-sonnet-4-6", "anthropic/claude-sonnet-4-5", "anthropic/claude-haiku-4-5", "openai/gpt-5.6-sol", "openai/gpt-5.6-terra", "openai/gpt-5.6-luna", "openai/gpt-5.5", "openai/gpt-5.4", "openai/gpt-5.4-mini", "openai/gpt-5.4-nano", "openai/gpt-5.2", "openai/gpt-5.1", "openai/gpt-5", "openai/gpt-5-mini", "google/gemini-3.7-flash", "google/gemini-3.6-flash", "google/gemini-3.5-flash", "google/gemini-3.5-flash-lite", "google/gemini-3.1-pro-preview", "google/gemini-3.1-flash-lite", "google/gemini-3-flash-preview", "xai/grok-4.6", "xai/grok-4.5", "xai/grok-4.3", "xai/grok-4.20-reasoning", "xai/grok-4.20-non-reasoning", "xai/grok-4.20-multi-agent", "perplexity/deepseek-v4-flash-0731", "perplexity/glm-5.2", "perplexity/kimi-k3", "perplexity/kimi-k2.7-code", "perplexity/nemotron-3.5-lightning-30b-a3b", "perplexity/nemotron-3-ultra-550b-a55b", "perplexity/sonar"] },
-        { "key": "presets", "value": ["fast", "low", "medium", "high", "xhigh", "wide-research"] },
+        { "key": "model_variants", "value": ["anthropic/claude-fable-5-2", "anthropic/claude-opus-5-5", "anthropic/claude-sonnet-5-5", "anthropic/claude-haiku-5-5", "openai/gpt-6.2-sol", "openai/gpt-6.2-astra", "openai/gpt-6.1-sol", "openai/gpt-6-astra", "openai/gpt-6-sol", "openai/gpt-6-luna", "openai/gpt-5.6-sol", "openai/gpt-5.6-terra", "openai/gpt-5.6-luna", "openai/gpt-5.5", "google/gemini-4-argon", "google/gemini-4-carbon", "google/gemini-4-hydrogen", "google/gemini-4-neon", "google/gemini-3.8-flash", "google/gemini-3.7-flash", "google/gemini-3.6-flash", "xai/grok-4.7", "xai/grok-4.6", "xai/grok-4.5", "perplexity/glm-5.3", "perplexity/glm-5.3-flash", "perplexity/deepseek-v4-pro-0813", "perplexity/kimi-k3", "perplexity/nemotron-3.5-super-120b-a12b", "perplexity/sonar"] },
+        { "key": "presets", "value": ["fast", "low", "medium", "high", "xhigh", "ultra"] },
         { "key": "knobs", "value": ["model fallback", "output control"] }
       ],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-04",
       "source": [
-        { "url": "https://docs.perplexity.ai/docs/agent-api/models", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.endpoint", "claims.api_method", "claims.model_variants", "claims.knobs"] },
-        { "url": "https://docs.perplexity.ai/docs/agent-api/presets", "kind": "official_docs", "supports": ["claims.presets"] }
+        { "url": "https://docs.perplexity.ai/docs/agent-api/models", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.model_variants", "claims.knobs"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/quickstart.md", "kind": "official_docs", "supports": ["claims.endpoint", "claims.api_method"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/effort", "kind": "official_docs", "supports": ["recommended_for", "claims.presets"] }
       ]
     },
     {
@@ -30,19 +31,22 @@
       "vendor": "perplexity",
       "model_id": "sonar",
       "surface": "sonar-api",
-      "channel": "production",
+      "channel": "legacy",
       "availability": { "status": "public", "scope": ["sonar-api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["research", "fast"],
-      "prompting_constraints": ["request_parameters_for_search", "citation_fields_client_side"],
+      "recommended_for": ["legacy_compatibility", "research", "fast"],
+      "prompting_constraints": ["request_parameters_for_search", "citation_fields_client_side", "deprecated_do_not_default"],
       "claims": [
         { "key": "search_driver", "value": "user message only; system prompt does not affect search" },
         { "key": "filter_limits", "value": { "search_domain_filter": 20, "search_recency_filter": ["hour", "day", "week", "month", "year"] } },
-        { "key": "citation_fields", "value": ["citations", "search_results"] }
+        { "key": "citation_fields", "value": ["citations", "search_results"] },
+        { "key": "model_variants", "value": "Sonar Chat Completions support ended 2026-09-27; synchronous and streaming requests keep working but are reformulated as Agent API requests (suggested Agent API effort: fast); asynchronous Sonar requests are no longer supported" }
       ],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-04",
       "source": [
-        { "url": "https://docs.perplexity.ai/docs/sonar/prompt-guide", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.search_driver", "claims.citation_fields"] },
-        { "url": "https://docs.perplexity.ai/docs/sonar/filters", "kind": "official_docs", "supports": ["claims.filter_limits"] }
+        { "url": "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide", "kind": "official_docs", "supports": ["model_id", "prompting_constraints", "claims.search_driver", "claims.citation_fields"] },
+        { "url": "https://docs.perplexity.ai/docs/legacy/sonar/filters", "kind": "official_docs", "supports": ["claims.filter_limits"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview", "kind": "official_docs", "supports": ["channel", "availability", "claims.model_variants"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md", "kind": "official_docs", "supports": ["model_id", "claims.model_variants"] }
       ]
     },
     {
@@ -50,46 +54,58 @@
       "vendor": "perplexity",
       "model_id": "sonar-pro",
       "surface": "sonar-api",
-      "channel": "production",
+      "channel": "legacy",
       "availability": { "status": "public", "scope": ["sonar-api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["research"],
-      "prompting_constraints": ["request_parameters_for_search", "citation_fields_client_side"],
-      "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }],
-      "last_verified": "2026-08-25",
-      "source": [{ "url": "https://docs.perplexity.ai/docs/sonar/prompt-guide", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.search_driver", "claims.citation_fields"] }]
+      "recommended_for": ["legacy_compatibility", "research"],
+      "prompting_constraints": ["request_parameters_for_search", "citation_fields_client_side", "deprecated_do_not_default"],
+      "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }, { "key": "model_variants", "value": "Sonar Chat Completions support ended 2026-09-27; synchronous and streaming requests keep working but are reformulated as Agent API requests (suggested Agent API effort: fast); asynchronous Sonar requests are no longer supported" }],
+      "last_verified": "2026-12-04",
+      "source": [
+        { "url": "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide", "kind": "official_docs", "supports": ["prompting_constraints", "claims.search_driver", "claims.citation_fields"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview", "kind": "official_docs", "supports": ["channel", "availability", "claims.model_variants"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md", "kind": "official_docs", "supports": ["model_id", "claims.model_variants"] }
+      ]
     },
     {
       "id": "perplexity.sonar-reasoning-pro.sonar-api",
       "vendor": "perplexity",
       "model_id": "sonar-reasoning-pro",
       "surface": "sonar-api",
-      "channel": "production",
+      "channel": "legacy",
       "availability": { "status": "public", "scope": ["sonar-api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["research"],
-      "prompting_constraints": ["no_cot", "request_parameters_for_search", "citation_fields_client_side"],
-      "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }],
-      "last_verified": "2026-08-25",
-      "source": [{ "url": "https://docs.perplexity.ai/docs/sonar/prompt-guide", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.search_driver", "claims.citation_fields"] }]
+      "recommended_for": ["legacy_compatibility", "research"],
+      "prompting_constraints": ["no_cot", "request_parameters_for_search", "citation_fields_client_side", "deprecated_do_not_default"],
+      "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }, { "key": "model_variants", "value": "Sonar Chat Completions support ended 2026-09-27; synchronous and streaming requests keep working but are reformulated as Agent API requests (suggested Agent API effort: low); asynchronous Sonar requests are no longer supported" }],
+      "last_verified": "2026-12-04",
+      "source": [
+        { "url": "https://docs.perplexity.ai/docs/legacy/sonar/models/sonar-reasoning-pro", "kind": "official_docs", "supports": ["model_id", "prompting_constraints"] },
+        { "url": "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide", "kind": "official_docs", "supports": ["prompting_constraints", "claims.search_driver", "claims.citation_fields"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview", "kind": "official_docs", "supports": ["channel", "availability", "claims.model_variants"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md", "kind": "official_docs", "supports": ["model_id", "claims.model_variants"] }
+      ]
     },
     {
       "id": "perplexity.sonar-deep-research.sonar-api",
       "vendor": "perplexity",
       "model_id": "sonar-deep-research",
       "surface": "sonar-api",
-      "channel": "production",
+      "channel": "legacy",
       "availability": { "status": "public", "scope": ["sonar-api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["research", "deep_research", "long_context"],
-      "prompting_constraints": ["no_cot", "request_parameters_for_search", "citation_fields_client_side"],
+      "recommended_for": ["legacy_compatibility", "research", "deep_research", "long_context"],
+      "prompting_constraints": ["no_cot", "request_parameters_for_search", "citation_fields_client_side", "deprecated_do_not_default"],
       "claims": [
         { "key": "context_window_tokens", "value": 128000 },
         { "key": "search_driver", "value": "user message only" },
         { "key": "citation_fields", "value": ["citations", "search_results"] },
-        { "key": "pricing_snapshot", "value": "reasoning, citation, and search-query tokens billed separately" }
+        { "key": "pricing_snapshot", "value": "reasoning, citation, and search-query tokens billed separately" },
+        { "key": "model_variants", "value": "Sonar Chat Completions support ended 2026-09-27; synchronous and streaming requests keep working but are reformulated as Agent API requests (suggested Agent API effort: high); asynchronous Sonar requests are no longer supported" }
       ],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-04",
       "source": [
-        { "url": "https://docs.perplexity.ai/docs/sonar/models/sonar-deep-research", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.pricing_snapshot"] },
-        { "url": "https://docs.perplexity.ai/docs/sonar/prompt-guide", "kind": "official_docs", "supports": ["claims.search_driver", "claims.citation_fields"] }
+        { "url": "https://docs.perplexity.ai/docs/legacy/sonar/models/sonar-deep-research", "kind": "official_docs", "supports": ["model_id", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.pricing_snapshot"] },
+        { "url": "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide", "kind": "official_docs", "supports": ["claims.search_driver", "claims.citation_fields"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview", "kind": "official_docs", "supports": ["channel", "availability", "claims.model_variants"] },
+        { "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md", "kind": "official_docs", "supports": ["model_id", "claims.model_variants"] }
       ]
     }
   ]
