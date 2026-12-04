@@ -225,6 +225,70 @@
         { "url": "https://www.kimi.com/help/deep-research/deep-research-overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
         { "url": "https://www.kimi.com/en/help/membership/membership-overview", "kind": "official_docs", "supports": ["availability"] }
       ]
+    },
+    {
+      "id": "moonshot-ai.kimi-k3-1-pro.api",
+      "vendor": "moonshot-ai",
+      "model_id": "kimi-k3.1-pro",
+      "surface": "api",
+      "channel": "production",
+      "availability": {"status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null},
+      "recommended_for": ["general", "frontier", "coding", "agentic", "long_context", "multimodal"],
+      "prompting_constraints": ["no_cot", "thinking_required", "temperature_fixed", "preserve_reasoning_content"],
+      "claims": [
+        {"key": "context_window_tokens", "value": 1000000},
+        {"key": "default_max_tokens", "value": 131072},
+        {"key": "max_output_tokens", "value": 1048576},
+        {"key": "architecture", "value": {"parameters": "3T-class"}},
+        {"key": "modalities", "value": ["text", "image", "video"]},
+        {"key": "thinking_mode", "value": "always on with Preserved Thinking always on; the K2.x thinking parameter is not supported"},
+        {"key": "reasoning_effort_values", "value": ["low", "high", "max"]},
+        {"key": "default_reasoning_effort", "value": "max"},
+        {"key": "default_temperature", "value": 1.0},
+        {"key": "default_top_p", "value": 0.95},
+        {"key": "default_n", "value": 1},
+        {"key": "tool_choice_values", "value": ["auto", "none", "required"]},
+        {"key": "unsupported_parameters", "value": ["thinking (K2.x only)", "public image URLs for vision input"]},
+        {"key": "base_url", "value": "https://api.moonshot.ai/v1"}
+      ],
+      "last_verified": "2026-12-04",
+      "source": [
+        {"url": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.default_max_tokens", "claims.max_output_tokens", "claims.modalities", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.unsupported_parameters", "claims.base_url"]},
+        {"url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["claims.thinking_mode", "claims.unsupported_parameters", "claims.default_temperature", "claims.default_top_p", "claims.default_n", "claims.tool_choice_values"]},
+        {"url": "https://platform.kimi.ai/docs/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.architecture"]}
+      ]
+    },
+    {
+      "id": "moonshot-ai.kimi-k3-1-pro-highspeed.api",
+      "vendor": "moonshot-ai",
+      "model_id": "kimi-k3.1-pro-highspeed",
+      "surface": "api",
+      "channel": "production",
+      "availability": {"status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null},
+      "recommended_for": ["general", "frontier", "coding", "agentic", "long_context", "multimodal", "fast"],
+      "prompting_constraints": ["no_cot", "thinking_required", "temperature_fixed", "preserve_reasoning_content"],
+      "claims": [
+        {"key": "context_window_tokens", "value": 1000000},
+        {"key": "default_max_tokens", "value": 131072},
+        {"key": "max_output_tokens", "value": 1048576},
+        {"key": "architecture", "value": {"parameters": "3T-class"}},
+        {"key": "modalities", "value": ["text", "image", "video"]},
+        {"key": "thinking_mode", "value": "always on with Preserved Thinking always on; the K2.x thinking parameter is not supported"},
+        {"key": "reasoning_effort_values", "value": ["low", "high", "max"]},
+        {"key": "default_reasoning_effort", "value": "max"},
+        {"key": "default_temperature", "value": 1.0},
+        {"key": "default_top_p", "value": 0.95},
+        {"key": "default_n", "value": 1},
+        {"key": "tool_choice_values", "value": ["auto", "none", "required"]},
+        {"key": "unsupported_parameters", "value": ["thinking (K2.x only)", "public image URLs for vision input"]},
+        {"key": "base_url", "value": "https://api.moonshot.ai/v1"}
+      ],
+      "last_verified": "2026-12-04",
+      "source": [
+        {"url": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.default_max_tokens", "claims.max_output_tokens", "claims.modalities", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.unsupported_parameters", "claims.base_url"]},
+        {"url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["claims.thinking_mode", "claims.unsupported_parameters", "claims.default_temperature", "claims.default_top_p", "claims.default_n", "claims.tool_choice_values"]},
+        {"url": "https://platform.kimi.ai/docs/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.architecture"]}
+      ]
     }
   ]
 }

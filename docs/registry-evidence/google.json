@@ -270,6 +270,98 @@
         "veo-3.0-generate-001 September 9, 2025 June 30, 2026",
         "veo-3.0-fast-generate-001 September 9, 2025 June 30, 2026"
       ]
+    },
+    "google.gemini-3-8-flash.api": {
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding.",
+        "gemini-3.8-flash On (medium) low, medium, high",
+        "Not supported on Gemini 4 models or gemini-3.8-flash."
+      ],
+      "https://aistudio.google.com/docs/models/gemini-3.8-flash": [
+        "Gemini 3.8 Flash is our most intelligent Flash model, engineered for long-horizon software engineering, autonomous agents, and complex enterprise workflows",
+        "Model code gemini-3.8-flash",
+        "Inputs Text, Image, Video, Audio, and PDF Output Text",
+        "Input token limit 1,048,576 Output token limit 65,536",
+        "Structured outputs Supported",
+        "Note: minimal is not supported and returns an error.",
+        "Stable: gemini-3.8-flash"
+      ]
+    },
+    "google.gemini-4-hydrogen.api": {
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding.",
+        "gemini-4-hydrogen On (high) low, medium, high, xhigh",
+        "Not supported on Gemini 4 models or gemini-3.8-flash."
+      ],
+      "https://aistudio.google.com/docs/models/gemini-4-hydrogen": [
+        "Gemini 4 Hydrogen (gemini-4-hydrogen) brings cutting-edge intelligence to everyone, with speed and efficiency for everyday coding and agentic workflows",
+        "Model code gemini-4-hydrogen",
+        "Inputs Text, Image, Video, Audio, and Documents (PDF, Office, OpenDocument) Output Text",
+        "Context window (unified input and output token limit) 1,048,576",
+        "Max output 65,536 (default synchronous) / up to 1,048,576 (with long decode)",
+        "Structured outputs Supported",
+        "Stable: gemini-4-hydrogen"
+      ]
+    },
+    "google.gemini-4-neon.api": {
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding.",
+        "gemini-4-neon On (high) low, medium, high, xhigh",
+        "Not supported on Gemini 4 models or gemini-3.8-flash."
+      ],
+      "https://aistudio.google.com/docs/models/gemini-4-neon": [
+        "Gemini 4 Neon (gemini-4-neon) brings frontier-level intelligence with fast end-to-end task completion across complex software engineering, knowledge work, and science workflows",
+        "Model code gemini-4-neon",
+        "Inputs Text, Image, Video, Audio, and Documents (PDF, Office, OpenDocument) Output Text",
+        "Context window (unified input and output token limit) 1,048,576",
+        "Max output 65,536 (default synchronous) / up to 1,048,576 (with long decode)",
+        "Structured outputs Supported",
+        "Stable: gemini-4-neon"
+      ]
+    },
+    "google.gemini-4-carbon.api": {
+      "https://aistudio.google.com/docs/thinking": [
+        "When you use a thinking model, Gemini reasons internally before responding.",
+        "gemini-4-carbon On (medium) low, medium, high",
+        "Not supported on Gemini 4 models or gemini-3.8-flash."
+      ],
+      "https://aistudio.google.com/docs/models/gemini-4-carbon": [
+        "Gemini 4 Carbon (gemini-4-carbon) is our most capable reasoning model, built for complex software engineering, mathematical and scientific problem solving, high factual accuracy, autonomous multi-step agents, and long decode up to 1M tokens.",
+        "Model code gemini-4-carbon",
+        "Inputs Text, Image, Video, Audio, and Documents (PDF, Office, OpenDocument) Output Text",
+        "Context window (unified input and output token limit) 1,048,576",
+        "Max output 65,536 (default synchronous) / up to 1,048,576 (with long decode)",
+        "Structured outputs Supported",
+        "Stable: gemini-4-carbon"
+      ]
+    },
+    "google.gemini-nano-banana-2-1.images-api": {
+      "https://aistudio.google.com/docs/image-generation": [
+        "Nano Banana 2.1 : The Gemini Nano Banana 2.1 model ( gemini-nano-banana-2.1 ).",
+        "Recommended for all new projects to use Nano Banana 2.1.",
+        "Gemini Nano Banana 2.1 and Gemini 3.1 Flash Image add the integration of Google Image Search Grounding alongside Web Search.",
+        "Up to 4 images of characters to maintain character consistency",
+        "Up to 10 images of objects with high-fidelity to include in the final image",
+        "Mix up to 14 reference images",
+        "All generated images include a SynthID watermark",
+        "Gemini Nano Banana 2.1 and Gemini 3.1 Flash Image add 1:4, 4:1, 1:8, and 8:1 aspect ratios",
+        "Gemini Nano Banana 2.1 minimal, medium, high medium",
+        "Built-in generation capabilities for 1K, 2K, and 4K visuals.",
+        "(not supported on Gemini Nano Banana 2.1)",
+        "1:1 1024x1024 1120 2048x2048 1680 4096x4096 2520 1:4 512x2048 1120 1024x4096 1680 2048x8192 2520 1:8 384x3072 1120 768x6144 1680 1536x12288 2520 2:3 848x1264 1120 1696x2528 1680 3392x5056 2520",
+        "3:2 1264x848 1120 2528x1696 1680 5056x3392 2520 3:4 896x1200 1120 1792x2400 1680 3584x4800 2520 4:1 2048x512 1120 4096x1024 1680 8192x2048 2520 4:3 1200x896 1120 2400x1792 1680 4800x3584 2520",
+        "4:5 928x1152 1120 1856x2304 1680 3712x4608 2520 5:4 1152x928 1120 2304x1856 1680 4608x3712 2520 8:1 3072x384 1120 6144x768 1680 12288x1536 2520 9:16 768x1376 1120 1536x2752 1680 3072x5504 2520",
+        "16:9 1376x768 1120 2752x1536 1680 5504x3072 2520 21:9 1584x672 1120 3168x1344 1680 6336x2688 2520"
+      ],
+      "https://aistudio.google.com/docs/models/gemini-nano-banana-2.1": [
+        "Model code gemini-nano-banana-2.1",
+        "Stable: gemini-nano-banana-2.1",
+        "Grounding with Google Web and Image Search",
+        "Multi-image fusion supporting up to 14 reference images",
+        "Configurable Thinking levels",
+        "Enhanced text rendering and infographic layout accuracy",
+        "Output Image and Text"
+      ]
     }
   }
 }

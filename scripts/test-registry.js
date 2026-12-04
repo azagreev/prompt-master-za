@@ -350,19 +350,25 @@ try {
     assert(actualRecords.get(id).availability.status === 'public', `${id} must read public; no cited page gates GPT-6 Astra on this surface`);
     assert(actualRecords.get(id).model_id === 'gpt-6-astra', `${id} must carry model_id gpt-6-astra`);
   }
+  // 2026-12-04: GPT-6.2 Astra took the API defaults ("If you're not sure where
+  // to start, use GPT-6.2 Astra", api/docs/models); GPT-6 Astra stays a candidate.
   for (const alias of ['openai-api', 'openai-reasoning']) {
-    assert(routes.get(alias)?.default_record_id === astraIds.api, `${alias} must default to GPT-6 Astra API`);
+    assert(routes.get(alias)?.default_record_id === 'openai.gpt-6-2-astra.api', `${alias} must default to GPT-6.2 Astra API`);
+    assert(routes.get(alias).candidate_record_ids.includes(astraIds.api), `${alias} must keep GPT-6 Astra reachable`);
   }
   for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra']) {
     assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must require surface resolution`);
   }
   for (const alias of ['chatgpt', 'chatgpt chat', 'chatgpt work']) {
     const route = routes.get(alias);
-    const expected = alias === 'chatgpt work' ? 'openai.gpt-6-1-sol.app' : astraIds.app;
+    // Work and Codex: "For most tasks in ChatGPT Work or Codex, start with GPT-6.2
+    // Sol" (learn.chatgpt.com/docs/model-selection). Chat keeps GPT-6 Astra:
+    // GPT-6.2 Astra/Sol are Work-only.
+    const expected = alias === 'chatgpt work' ? 'openai.gpt-6-2-sol.app' : astraIds.app;
     assert(route?.default_record_id === expected, `${alias} must default to ${expected}`);
     assert(route.candidate_record_ids.every((id) => actualRecords.get(id)?.surface === 'app'), `${alias} must contain only app records`);
   }
-  assert(routes.get('codex')?.default_record_id === 'openai.gpt-6-1-sol.codex', 'codex must default to the documented GPT-6.1 Sol starting point');
+  assert(routes.get('codex')?.default_record_id === 'openai.gpt-6-2-sol.codex', 'codex must default to the documented GPT-6.2 Sol starting point');
   assert(routes.get('codex').candidate_record_ids.every((id) => actualRecords.get(id)?.surface === 'codex'), 'codex must contain only codex records');
 
   // [PMO-03] App intelligence and Codex/API effort are separate settings. Ultra support
@@ -422,7 +428,8 @@ try {
   for (const alias of ['openai-multi-agent', 'responses-multi-agent']) {
     const multiRoute = routes.get(alias);
     assert(multiRoute?.default_record_id === 'openai.gpt-6-1-sol.api', `${alias} must select the explicitly documented GPT-6.1 Sol`);
-    assert(multiRoute.candidate_record_ids.every((id) => id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
+    // The beta guide lists GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol and GPT-5.6 (2026-12-04).
+    assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-6-2-(astra|sol)\.api$/.test(id) || id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
     assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([multiAgent.id]), `${alias} must load its beta capability record`);
   }
   assert(![...actualRecords.values()].some((record) => record.model_id === 'gpt-5.6-pro'), 'gpt-5.6-pro is not a valid model slug');
@@ -564,29 +571,30 @@ try {
   // default is a deliberate act and should require editing this map.
   const PINNED_DEFAULTS = {
     'anthropic': 'anthropic.claude-opus-5-5.api',
-    'antigravity': 'google.gemini-3-6-flash.api',
-    'bigmodel': 'zai-bigmodel.glm-5-3.api',
+    'antigravity': 'google.gemini-4-hydrogen.api',
+    'bigmodel': 'zai-bigmodel.glm-5-4.api',
     'chatgpt': 'openai.gpt-6-astra.app',
     'chatgpt chat': 'openai.gpt-6-astra.app',
-    'chatgpt work': 'openai.gpt-6-1-sol.app',
+    'chatgpt work': 'openai.gpt-6-2-sol.app',
     'claude': 'anthropic.claude-opus-5-5.api',
     'claude code': 'anthropic.claude-opus-5-5.api',
     'claude-code': 'anthropic.claude-opus-5-5.api',
     'claude-frontier': 'anthropic.claude-fable-5-2.api',
-    'codex': 'openai.gpt-6-1-sol.codex',
+    'codex': 'openai.gpt-6-2-sol.codex',
     'gamma': 'gamma.gamma-app.app',
-    'gemini': 'google.gemini-3-6-flash.api',
-    'glm': 'zai-bigmodel.glm-5-3.api',
-    'google': 'google.gemini-3-6-flash.api',
-    // gpt-image: no default since 2026-12-04. gpt-image-2 is deprecated (shutdown
-    // 2027-02-10) and its successors gpt-image-2.6-* have no record yet.
-    'grok': 'xai.grok-4-5.api',
-    'kimi': 'moonshot-ai.kimi-k3.api',
-    'moonshot': 'moonshot-ai.kimi-k3.api',
-    'nano banana': 'google.gemini-3-1-flash-image.images-api',
-    'openai-api': 'openai.gpt-6-astra.api',
+    'gemini': 'google.gemini-4-hydrogen.api',
+    'glm': 'zai-bigmodel.glm-5-4.api',
+    'google': 'google.gemini-4-hydrogen.api',
+    // gpt-image: no default. gpt-image-2 is deprecated (shutdown 2027-02-10) and
+    // the deprecations page names two successors, "gpt-image-2.6-sunburst or
+    // gpt-image-2.6-flare", not one; both are candidates (2026-12-04).
+    'grok': 'xai.grok-4-7.api',
+    'kimi': 'moonshot-ai.kimi-k3-1-pro.api',
+    'moonshot': 'moonshot-ai.kimi-k3-1-pro.api',
+    'nano banana': 'google.gemini-nano-banana-2-1.images-api',
+    'openai-api': 'openai.gpt-6-2-astra.api',
     'openai-multi-agent': 'openai.gpt-6-1-sol.api',
-    'openai-reasoning': 'openai.gpt-6-astra.api',
+    'openai-reasoning': 'openai.gpt-6-2-astra.api',
     'opus': 'anthropic.claude-opus-5-5.api',
     'perplexity': 'perplexity.agent-api.agent-api',
     'responses-multi-agent': 'openai.gpt-6-1-sol.api',
@@ -594,10 +602,10 @@ try {
     'sonar': 'perplexity.agent-api.agent-api',
     'stability ai': 'stability-ai.sd3-5-large.api',
     'stable diffusion': 'stability-ai.sd3-5-large.api',
-    'xai': 'xai.grok-4-5.api',
-    'z.ai': 'zai-bigmodel.glm-5-3.api',
-    'zai': 'zai-bigmodel.glm-5-3.api',
-    'zhipu': 'zai-bigmodel.glm-5-3.api',
+    'xai': 'xai.grok-4-7.api',
+    'z.ai': 'zai-bigmodel.glm-5-4.api',
+    'zai': 'zai-bigmodel.glm-5-4.api',
+    'zhipu': 'zai-bigmodel.glm-5-4.api',
   };
   const liveDefaults = actualIndex.routing.filter((r) => r.default_record_id);
   assert(
@@ -612,7 +620,7 @@ try {
     );
   }
   assert(
-    actualRecords.get('google.gemini-3-6-flash.api').surface === 'api',
+    actualRecords.get(PINNED_DEFAULTS.google).surface === 'api',
     'the Google default must be a text/api record, not an image or video one',
   );
 
@@ -848,12 +856,16 @@ try {
   assert(!legacy.prompting_constraints.includes('thinking_required'),
     'GLM-5.2 allows thinking to be disabled; tagging it thinking_required would forbid a supported call');
 
-  // Routing: five family aliases resolve to the flagship, the two agentic
-  // aliases stay defaultless because their record is account-gated.
+  // Routing: five family aliases resolve to the flagship (GLM-5.4 since
+  // 2026-12-04, "our latest flagship model GLM-5.4"), with GLM-5.3 and 5.2
+  // still reachable; the two agentic aliases stay defaultless because their
+  // records are account-gated.
   for (const alias of ['glm', 'bigmodel', 'z.ai', 'zai', 'zhipu']) {
     const route = routes.get(alias);
-    assert(route?.default_record_id === 'zai-bigmodel.glm-5-3.api',
-      `${alias} must default to zai-bigmodel.glm-5-3.api`);
+    assert(route?.default_record_id === 'zai-bigmodel.glm-5-4.api',
+      `${alias} must default to zai-bigmodel.glm-5-4.api`);
+    assert(route.candidate_record_ids.includes('zai-bigmodel.glm-5-3.api'),
+      `${alias} must keep GLM-5.3 reachable as a candidate`);
     assert(route.candidate_record_ids.includes('zai-bigmodel.glm-5-2.api'),
       `${alias} must keep GLM-5.2 reachable as a candidate`);
   }
@@ -864,6 +876,8 @@ try {
       `${alias} must not carry a default; its records are account-gated`);
     assert(route.candidate_record_ids[0] === 'zai-bigmodel.glm-5-3.coding-plan-api',
       `${alias} must offer the GLM-5.3 coding-plan record first`);
+    assert(route.candidate_record_ids.includes('zai-bigmodel.glm-5-4.coding-plan-api'),
+      `${alias} must offer the GLM-5.4 coding-plan record`);
   }
 
   // Generic: the rule the validator now enforces, restated over live data so a
@@ -938,12 +952,14 @@ try {
     );
   }
 
-  // K3 is unaffected by the sunset and must stay the default.
+  // K3 is unaffected by the sunset and stays reachable; since 2026-12-04 the
+  // default is K3.1 Pro ("our most capable 3T-class open-weight model to date").
   for (const alias of ['kimi', 'moonshot']) {
     assert(
-      routes.get(alias)?.default_record_id === 'moonshot-ai.kimi-k3.api',
-      `${alias} must default to moonshot-ai.kimi-k3.api`,
+      routes.get(alias)?.default_record_id === 'moonshot-ai.kimi-k3-1-pro.api',
+      `${alias} must default to moonshot-ai.kimi-k3-1-pro.api`,
     );
+    assert(routes.get(alias).candidate_record_ids.includes('moonshot-ai.kimi-k3.api'), `${alias} must keep K3 reachable`);
   }
 
   // Keep historical K2.5 figures separate from the current K3 limits. The
@@ -1104,7 +1120,7 @@ try {
   // cheaper sibling, not the replacement.
   for (const alias of ['glm', 'bigmodel', 'z.ai', 'zai', 'zhipu']) {
     const route = routes.get(alias);
-    assert(route.default_record_id === 'zai-bigmodel.glm-5-3.api',
+    assert(route.default_record_id === 'zai-bigmodel.glm-5-4.api',
       `"${alias}" default must stay on the flagship; Flash is the economy tier, not the successor`);
     assert(route.candidate_record_ids.includes('zai-bigmodel.glm-5-3-flash.api'),
       `"${alias}" must offer the Flash record as a candidate`);
@@ -1517,6 +1533,10 @@ const FAMILY_CLAIM_EXCEPTIONS = {
   'zai-bigmodel.glm-5-3.coding-plan-api': [
     { key: 'modalities', reason: 'the modality list belongs to the GLM-5.3-Flash VLM guide (text/image/video/file in); the devpack pages for the GLM-5.3 coding plan state no modality list (NOT_DOCUMENTED, 2026-09-06)' },
     { key: 'pricing_snapshot', reason: 'the Flash coding-plan record carries plan-credit multipliers from devpack/latest-model; the GLM-5.3 coding-plan record already expresses its cost through that same comparison note on the Flash record, and its own devpack rows state no separate multiplier set (NOT_DOCUMENTED, 2026-09-06)' },
+  ],
+  'zai-bigmodel.glm-5-3-flashx.api': [
+    { key: 'architecture', reason: 'parameter counts and attention design are published only for the open-weight GLM-5.3-Flash; the FlashX pricing and model-list rows state none (NOT_DOCUMENTED, 2026-12-04)' },
+    { key: 'platforms_supported', reason: 'SGLang/vLLM/TokenSpeed/KTransformers are self-hosting runtimes for the open-weight Flash weights; FlashX is a hosted-only API tier with no published weights (2026-12-04)' },
   ],
   'zai-bigmodel.glm-5-3-flash.coding-plan-api': [
     { key: 'model_variants', reason: 'the variants claim records GLM-5.3\'s 1M-context id (glm-5.3[1m] with CLAUDE_CODE_AUTO_COMPACT_WINDOW); Flash ships one coding-plan id with no long-context variant' },

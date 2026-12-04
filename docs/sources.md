@@ -1410,3 +1410,65 @@ gpt-image-2.6 record yet).
 - Moonshot: kimi-k3.1-pro (+highspeed). Gamma: Gamma 5 agent API `POST /v1.0/agent/generations`.
 - Media: FLUX 3 image/klein/video; Seedance 2.5 (+flash), Seedream 5.5, 5.0 pro/flash;
   Kling 4.0 (+flash), 3.0 turbo; Luma uni-1 / uni-1-max.
+
+## New flagships wave — 2026-12-04
+
+Plan and acceptance criteria: `docs/PLAN_new-flagships_2026-12-04.md`. Every new record has a
+verbatim quote per cited source in `docs/registry-evidence/<vendor>.json`.
+
+### Records added (39)
+
+- Anthropic: Claude Sonnet 5.5, Haiku 5.5, Mythos 5.2 (API); Fable 5.2 (app).
+- OpenAI: GPT-6.2 Astra and GPT-6.2 Sol (API, Work, Codex); GPT-6.1 Terra (API, Work, Codex);
+  gpt-image-2.6-sunburst and -flare.
+- Google: Gemini 3.8 Flash; Gemini 4 Hydrogen, Neon, Carbon; Nano Banana 2.1.
+- xAI: Grok 4.7; Grok Imagine Image 2.0; Grok Imagine Video 1.5 Lite.
+- Z.AI: GLM-5.4 (API and coding plan); GLM-5.3-FlashX.
+- Moonshot: Kimi K3.1 Pro (+ highspeed). Gamma: Gamma 5 agent generations API.
+- Media: FLUX 3 image / klein / video; Seedance 2.5 (+ flash); Seedream 5.5; Kling 4.0 (+ flash);
+  Luma uni-1 / uni-1-max.
+
+### Routing defaults moved (each backed by a vendor recommendation quote)
+
+- `chatgpt work`, `codex` → GPT-6.2 Sol ("For most tasks in ChatGPT Work or Codex, start with
+  GPT-6.2 Sol", learn.chatgpt.com/docs/model-selection). `chatgpt`/`chatgpt chat` stay on GPT-6
+  Astra: GPT-6.2 Astra/Sol are Work-only.
+- `openai-api`, `openai-reasoning` → GPT-6.2 Astra ("If you're not sure where to start, use
+  GPT-6.2 Astra", api/docs/models; "Start with gpt-6.2-astra for most reasoning workloads",
+  guides/reasoning).
+- `gemini`, `google`, `antigravity` → Gemini 4 Hydrogen (antigravity: "the default model is
+  Gemini 4 Hydrogen"); `antigravity` no longer offers Gemini 3.7 Flash / 3.1 Pro preview / 3 Pro.
+- `nano banana` → Nano Banana 2.1; `grok`, `xai` → Grok 4.7; `kimi`, `moonshot` → Kimi K3.1 Pro;
+  `glm`, `bigmodel`, `z.ai`, `zai`, `zhipu` → GLM-5.4 ("our latest flagship model GLM-5.4").
+
+### Decisions and recorded conflicts
+
+- OpenAI API starting model: api/docs/models says start with GPT-6.2 Astra; the model-selection
+  guide says "For most API workflows, start with GPT-6.2 Sol at medium reasoning effort". The
+  `openai-api` default follows the catalogue (Astra); Sol is a candidate. Revisit if the pages
+  converge.
+- `gpt-image`: no default. The deprecations page names two successors ("gpt-image-2.6-sunburst or
+  gpt-image-2.6-flare"); both are candidates.
+- `openai-multi-agent` / `responses-multi-agent`: default stays GPT-6.1 Sol. The beta guide lists
+  GPT-6.2 Astra/Sol as supported (now candidates) but recommends none.
+- Gamma 5 agent API is `account_gated`, so it cannot be a default.
+- New aliases (`sonnet`, `haiku`, `gpt-6.2`, `gpt-6.2-astra`, `gpt-6.2-sol`, `terra`,
+  `gpt-image-2.6`, `gamma api`) are deferred to the next release: the binding audit pins the alias
+  count to the newest release artefact. The records are reachable through existing aliases.
+- `zai-bigmodel.glm-5-3-flashx.api` has a T-14 exception for `architecture` and
+  `platforms_supported` (published only for the open-weight Flash).
+
+### Still missing
+
+- Anthropic Sonnet 5, a Mythos 5.2 app record; OpenAI gpt-image-2.5-*; xAI grok-4.6; Seedream
+  5.0 pro/flash; Kling 3.0 turbo.
+
+## registry-sources CI job — root-cause fix (2026-12-04)
+
+The refresh PR step gated on the full `validate-registry.js`, which fails whenever any record is
+stale or past its sunset date. Those are calendar facts, true on exactly the days the job exists
+for, so confirmed records were never published and the issue step (no `if: always()`) never ran.
+Fix: the validator classifies findings as calendar (`stale`, `sunset_passed`, `expiring`) or
+integrity; `--integrity-only` gates the PR; `scripts/registry-attention.js` builds one issue from
+quote failures and calendar findings and runs with `if: always()`. Tests:
+`scripts/test-registry-attention.js`.

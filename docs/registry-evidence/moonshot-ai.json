@@ -127,6 +127,56 @@
       "https://www.kimi.com/en/help/membership/membership-overview": [
         "| Office file processing, Deep Research, website deployment | Included | Included | Included | Included | Included |"
       ]
+    },
+    "moonshot-ai.kimi-k3-1-pro.api": {
+      "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart": [
+        "Kimi K3.1 Pro, the first model in our new K3.1 series and our most capable 3T-class open-weight model to date, with a 1-million-token context window.",
+        "Kimi K3.1 Pro is a flagship model: it is unlocked after a successful top-up (minimum $1).",
+        "base_url=\"https://api.moonshot.ai/v1\"",
+        "K3.1 Pro always has thinking mode enabled and supports configuring its reasoning effort with the top-level `reasoning_effort` request field. Reasoning effort supports `low`, `high`, and `max` (default `max`).",
+        "`max_completion_tokens` defaults to 131072 and can be set up to 1048576.",
+        "`temperature=1.0`, `top_p=0.95`, `n=1`, `presence_penalty=0`, and `frequency_penalty=0` are fixed; omit them from requests.",
+        "Return the complete assistant message unchanged in multi-turn conversations and tool calls.",
+        "Vision input does not support public image URLs. Use base64 or `ms://<file-id>`, and make `content` an array of objects.",
+        "Send images and videos.",
+        "You can’t — K3.1 Pro always thinks."
+      ],
+      "https://platform.kimi.ai/docs/api/models-overview": [
+        "The K3 series column applies to `kimi-k3`, `kimi-k3.1-pro`, and `kimi-k3.1-pro-highspeed`.",
+        "| `thinking` | Not supported |",
+        "| `tool_choice` | `\"auto\"` / `\"none\"` / `\"required\"` |",
+        "| `temperature` | Fixed at `1.0` |",
+        "| `top_p` | Fixed at `0.95` |",
+        "| `n` | Fixed at `1` |",
+        "K3 always reasons with Preserved Thinking enabled."
+      ],
+      "https://platform.kimi.ai/docs/models.md": [
+        "| `kimi-k3.1-pro` | The first model of the new K3.1 series and Kimi's most capable flagship to date: a 3T-class model with native visual understanding and a 1M-token context window"
+      ]
+    },
+    "moonshot-ai.kimi-k3-1-pro-highspeed.api": {
+      "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart": [
+        "base_url=\"https://api.moonshot.ai/v1\"",
+        "K3.1 Pro always has thinking mode enabled and supports configuring its reasoning effort with the top-level `reasoning_effort` request field. Reasoning effort supports `low`, `high`, and `max` (default `max`).",
+        "`max_completion_tokens` defaults to 131072 and can be set up to 1048576.",
+        "`temperature=1.0`, `top_p=0.95`, `n=1`, `presence_penalty=0`, and `frequency_penalty=0` are fixed; omit them from requests.",
+        "Vision input does not support public image URLs. Use base64 or `ms://<file-id>`, and make `content` an array of objects.",
+        "K3.1 Pro also has a high-speed variant, `kimi-k3.1-pro-highspeed`.",
+        "Kimi K3.1 Pro, the first model in our new K3.1 series and our most capable 3T-class open-weight model to date, with a 1-million-token context window."
+      ],
+      "https://platform.kimi.ai/docs/api/models-overview": [
+        "The K3 series column applies to `kimi-k3`, `kimi-k3.1-pro`, and `kimi-k3.1-pro-highspeed`.",
+        "| `thinking` | Not supported |",
+        "| `tool_choice` | `\"auto\"` / `\"none\"` / `\"required\"` |",
+        "| `temperature` | Fixed at `1.0` |",
+        "| `top_p` | Fixed at `0.95` |",
+        "| `n` | Fixed at `1` |",
+        "K3 always reasons with Preserved Thinking enabled."
+      ],
+      "https://platform.kimi.ai/docs/models.md": [
+        "| `kimi-k3.1-pro-highspeed` | The high-speed variant of Kimi K3.1 Pro — same intelligence, about 2-3× the speed. |",
+        "a 3T-class model with native visual understanding and a 1M-token context window"
+      ]
     }
   }
 }

@@ -10,6 +10,22 @@
       "recommended_for": ["video_generation", "video_editing"], "prompting_constraints": [],
       "claims": [{ "key": "video_operations", "value": ["video", "video_edit", "video_reframe"] }, { "key": "resolutions", "value": ["360p", "540p", "720p", "1080p"] }, { "key": "default_resolution", "value": "720p" }, { "key": "clip_durations", "value": [5, 10] }, { "key": "keyframe_limit", "value": 64 }, { "key": "knobs", "value": { "pose": ["precise", "coarse"], "other": ["depth", "trajectory"] } }, { "key": "edit_source_limit_seconds", "value": 18 }],
       "last_verified": "2026-12-04", "source": [{ "url": "https://docs.agents.lumalabs.ai/guides/videos/generation/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.video_operations", "claims.resolutions", "claims.default_resolution", "claims.clip_durations", "claims.keyframe_limit"] }, { "url": "https://docs.agents.lumalabs.ai/guides/videos/editing/", "kind": "official_docs", "supports": ["claims.knobs", "claims.edit_source_limit_seconds"] }]
+    },
+    {
+      "id": "luma-ai.uni-1.images-api",
+      "vendor": "luma-ai", "model_id": "uni-1", "surface": "images-api", "channel": "production",
+      "availability": { "status": "account_gated", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["image_generation", "image_editing"], "prompting_constraints": ["negative_prompt_unsupported"],
+      "claims": [{ "key": "endpoint", "value": "/v1/generations" }, { "key": "aspect_ratios", "value": ["3:1", "2:1", "16:9", "3:2", "1:1", "2:3", "9:16", "1:2", "1:3"] }, { "key": "reference_image_limit", "value": 9 }, { "key": "negative_prompt_support", "value": false }, { "key": "image_capabilities", "value": ["web_search grounding", "image_edit", "text rendering"] }],
+      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.agents.lumalabs.ai/guides/model/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.reference_image_limit", "claims.image_capabilities"] }, { "url": "https://docs.agents.lumalabs.ai/guides/images/generation/", "kind": "official_docs", "supports": ["prompting_constraints", "claims.endpoint", "claims.aspect_ratios", "claims.negative_prompt_support"] }]
+    },
+    {
+      "id": "luma-ai.uni-1-max.images-api",
+      "vendor": "luma-ai", "model_id": "uni-1-max", "surface": "images-api", "channel": "production",
+      "availability": { "status": "account_gated", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["image_generation", "image_editing"], "prompting_constraints": ["negative_prompt_unsupported"],
+      "claims": [{ "key": "endpoint", "value": "/v1/generations" }, { "key": "aspect_ratios", "value": ["3:1", "2:1", "16:9", "3:2", "1:1", "2:3", "9:16", "1:2", "1:3"] }, { "key": "reference_image_limit", "value": 9 }, { "key": "negative_prompt_support", "value": false }, { "key": "image_capabilities", "value": ["web_search grounding", "image_edit", "text rendering"] }],
+      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.agents.lumalabs.ai/guides/model/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.reference_image_limit", "claims.image_capabilities"] }, { "url": "https://docs.agents.lumalabs.ai/guides/images/generation/", "kind": "official_docs", "supports": ["prompting_constraints", "claims.endpoint", "claims.aspect_ratios", "claims.negative_prompt_support"] }]
     }
   ]
 }

@@ -441,8 +441,8 @@ check('[PMO-03] OpenAI model, surface, intelligence, and runtime capabilities st
   const work = loader.route('chatgpt work');
   const codex = loader.route('codex');
   assert(chat.selected.model_id === 'gpt-6-astra', 'Work defaults must not replace the Chat model');
-  assert(work.selected.model_id === 'gpt-6.1-sol' && work.selected.surface === 'app', 'Work must load its current model binding');
-  assert(codex.selected.model_id === 'gpt-6.1-sol' && codex.selected.surface === 'codex', 'Codex must load its own binding');
+  assert(work.selected.model_id === 'gpt-6.2-sol' && work.selected.surface === 'app', 'Work must load its current model binding');
+  assert(codex.selected.model_id === 'gpt-6.2-sol' && codex.selected.surface === 'codex', 'Codex must load its own binding');
   const getClaim = (record, key) => record.claims.find((item) => item.key === key)?.value;
   assert(getClaim(work.selected, 'app_modes').unsupported_surfaces.includes('Chat'), 'a Work model must retain its Chat exclusion');
   assert(getClaim(work.selected, 'eligibility').requires, 'access prerequisites must reach the prompt author');
@@ -450,9 +450,19 @@ check('[PMO-03] OpenAI model, surface, intelligence, and runtime capabilities st
   assert(work.selected.model_id === codex.selected.model_id && work.selected.id !== codex.selected.id, 'the same model identity must remain distinct across app and Codex surfaces');
   const workModes = getClaim(work.selected, 'app_modes');
   const codexModes = getClaim(codex.selected, 'app_modes');
-  assert(workModes.ultra_supported === true && /account|client|workspace/i.test(workModes.ultra_access), 'Work Ultra availability must be capability-scoped');
-  assert(codexModes.ultra_supported === true && /client|settings/i.test(codexModes.ultra_access), 'Codex Ultra configuration must stay attached to Codex capability');
-  assert(getClaim(codex.selected, 'effort_levels').includes('ultra'), '[P2] Codex routing must expose the supported Sol 6.1 ultra effort to the prompt author');
+  // Ultra is a per-model capability. The defaults moved to GPT-6.2 Sol on
+  // 2026-12-04, and its pages do not say whether it offers Ultra, so the routed
+  // default must not claim it while still scoping access; the documented Sol 6.1
+  // Ultra contract is checked on its explicit records.
+  assert(workModes.ultra_supported !== true && /eligible accounts|account|workspace/i.test(workModes.ultra_access), 'Work Ultra availability must be capability-scoped, not assumed for the default');
+  assert(codexModes.ultra_supported !== true && /\/model|client|settings/i.test(codexModes.ultra_access), 'Codex Ultra configuration must stay attached to Codex capability');
+  assert(!getClaim(codex.selected, 'effort_levels').includes('ultra'), 'an undocumented Ultra effort must not reach the prompt author');
+  const sol61Work = loader.route('chatgpt work', 'openai.gpt-6-1-sol.app').selected;
+  const sol61Codex = loader.route('codex', 'openai.gpt-6-1-sol.codex').selected;
+  assert(sol61Work && sol61Codex, 'GPT-6.1 Sol must stay selectable on Work and Codex');
+  assert(getClaim(sol61Work, 'app_modes').ultra_supported === true && /account|client|workspace/i.test(getClaim(sol61Work, 'app_modes').ultra_access), 'Sol 6.1 Work Ultra availability must be capability-scoped');
+  assert(getClaim(sol61Codex, 'app_modes').ultra_supported === true && /client|settings/i.test(getClaim(sol61Codex, 'app_modes').ultra_access), 'Sol 6.1 Codex Ultra configuration must stay attached to Codex capability');
+  assert(getClaim(sol61Codex, 'effort_levels').includes('ultra'), '[P2] Codex routing must expose the supported Sol 6.1 ultra effort to the prompt author');
   assert(!getClaim(work.selected, 'effort_levels').includes('Ultra'), 'Work Ultra must not be inserted into the model effort enum');
   assert(/not an API reasoning\.effort value/i.test(workModes.ultra_access), 'Work Ultra must remain app intelligence rather than an API reasoning value');
   assert(/Explicit request/.test(workModes.parallel_subagents), 'Sol Work must retain the explicit delegation trigger outside Ultra');

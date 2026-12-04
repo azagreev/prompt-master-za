@@ -241,6 +241,32 @@ needed, and serialize overlapping edits and integration. Specify which results
 the root must wait for, ask workers for compact evidence-backed returns, then
 validate them against the original task before synthesis.
 
+### Per-role model selection
+
+Use only when the selected runtime or capability record lets roles run on
+different models; where every agent shares the request's model, name one model
+for the team. Pick each role's model from the target vendor's shard, never from
+memory, and put the choices in `Recommended setup:`, not the prompt body:
+
+- Root/coordinator: the route's `default_record_id`. Move the root to a
+  `frontier` record only for ambiguous, long-horizon, or hardest work, or when
+  the default at higher effort still falls short.
+- Workers: the parent's model when the capability record says subagents start
+  there; otherwise a production record that carries the workstream's tag and
+  costs less than the root per `pricing_snapshot`.
+- Cheap fan-out: a `fast`/`economy` record, only for clear, repeatable,
+  high-volume packets whose outputs can be checked.
+- Reviewer: the model of the work it checks, at higher effort, unless the
+  capability record names another.
+- Advisor: per the advisor capability record's pairing boundaries.
+
+Tune effort on one model first; add a second model only when it beats that
+model and the next model down alone on the workload. Cheaper workers pay mainly
+for routine work with a long cost tail or work larger than one context window;
+a single dependent chain stays on one model. Role guidance in the selected
+capability record overrides these defaults. If no record backs a role's model,
+leave that role on the root's model and say so.
+
 ## Single-Agent Default
 
 Default to one agent with a tight loop: inspect, plan, edit, verify, report.

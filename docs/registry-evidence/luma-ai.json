@@ -22,6 +22,36 @@
         "Motion-trajectory conditioning",
         "Max 200 MB, ≤18s"
       ]
+    },
+    "luma-ai.uni-1.images-api": {
+      "https://docs.agents.lumalabs.ai/guides/model/": [
+        "| `uni-1` | `image`, `image_edit` |",
+        "Default image generation and editing",
+        "Accepts up to 9 reference images via `image_ref` for text-to-image, or up to 8 for image editing",
+        "| `web_search` grounding | ✓ |",
+        "Both `uni-1` and `uni-1-max` accept the same parameter set; the difference is output quality and per-image price."
+      ],
+      "https://docs.agents.lumalabs.ai/guides/images/generation/": [
+        "curl -X POST https://agents.lumalabs.ai/v1/generations",
+        "Must be one of the 9 supported values, or `null` (default — model picks)",
+        "Must be one of: `uni-1`, `uni-1-max`. Defaults to `uni-1`",
+        "Maximum 9 entries."
+      ]
+    },
+    "luma-ai.uni-1-max.images-api": {
+      "https://docs.agents.lumalabs.ai/guides/model/": [
+        "| `uni-1-max` | `image`, `image_edit` |",
+        "Higher-quality image output than `uni-1`",
+        "Accepts up to 9 reference images via `image_ref` for text-to-image, or up to 8 for image editing",
+        "| `web_search` grounding | ✓ |",
+        "Both `uni-1` and `uni-1-max` accept the same parameter set; the difference is output quality and per-image price."
+      ],
+      "https://docs.agents.lumalabs.ai/guides/images/generation/": [
+        "curl -X POST https://agents.lumalabs.ai/v1/generations",
+        "Must be one of the 9 supported values, or `null` (default — model picks)",
+        "Must be one of: `uni-1`, `uni-1-max`. Defaults to `uni-1`",
+        "Maximum 9 entries."
+      ]
     }
   }
 }

@@ -372,6 +372,483 @@
       "claims": [{ "key": "shutdown_on", "value": "2026-06-30" }],
       "last_verified": "2026-07-20",
       "source": [{ "url": "https://aistudio.google.com/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
+    },
+    {
+      "id": "google.gemini-3-8-flash.api",
+      "vendor": "google",
+      "model_id": "gemini-3.8-flash",
+      "surface": "api",
+      "channel": "production",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "recommended_for": [
+        "general",
+        "fast",
+        "coding",
+        "agentic",
+        "multimodal",
+        "long_context",
+        "structured_output"
+      ],
+      "prompting_constraints": [
+        "no_cot"
+      ],
+      "claims": [
+        {
+          "key": "context_window_tokens",
+          "value": 1048576
+        },
+        {
+          "key": "max_output_tokens",
+          "value": 65536
+        },
+        {
+          "key": "modalities",
+          "value": [
+            "text",
+            "image",
+            "audio",
+            "video",
+            "pdf"
+          ]
+        },
+        {
+          "key": "structured_output",
+          "value": "supported"
+        },
+        {
+          "key": "effort_levels",
+          "value": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "key": "unsupported_parameters",
+          "value": [
+            "thinking level minimal returns an error"
+          ]
+        }
+      ],
+      "last_verified": "2026-12-04",
+      "source": [
+        {
+          "url": "https://aistudio.google.com/docs/thinking",
+          "kind": "official_docs",
+          "supports": [
+            "prompting_constraints",
+            "claims.effort_levels"
+          ]
+        },
+        {
+          "url": "https://aistudio.google.com/docs/models/gemini-3.8-flash",
+          "kind": "official_docs",
+          "supports": [
+            "model_id",
+            "channel",
+            "availability",
+            "recommended_for",
+            "claims.context_window_tokens",
+            "claims.max_output_tokens",
+            "claims.modalities",
+            "claims.structured_output",
+            "claims.unsupported_parameters"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google.gemini-4-hydrogen.api",
+      "vendor": "google",
+      "model_id": "gemini-4-hydrogen",
+      "surface": "api",
+      "channel": "production",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "recommended_for": [
+        "general",
+        "fast",
+        "coding",
+        "agentic",
+        "multimodal",
+        "long_context",
+        "structured_output"
+      ],
+      "prompting_constraints": [
+        "no_cot"
+      ],
+      "claims": [
+        {
+          "key": "context_window_tokens",
+          "value": 1048576
+        },
+        {
+          "key": "max_output_tokens",
+          "value": 65536
+        },
+        {
+          "key": "modalities",
+          "value": [
+            "text",
+            "image",
+            "audio",
+            "video",
+            "pdf",
+            "office",
+            "opendocument"
+          ]
+        },
+        {
+          "key": "structured_output",
+          "value": "supported"
+        },
+        {
+          "key": "effort_levels",
+          "value": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        {
+          "key": "unsupported_parameters",
+          "value": [
+            "thinking level minimal is not supported on Gemini 4 models"
+          ]
+        }
+      ],
+      "last_verified": "2026-12-04",
+      "source": [
+        {
+          "url": "https://aistudio.google.com/docs/thinking",
+          "kind": "official_docs",
+          "supports": [
+            "prompting_constraints",
+            "claims.effort_levels",
+            "claims.unsupported_parameters"
+          ]
+        },
+        {
+          "url": "https://aistudio.google.com/docs/models/gemini-4-hydrogen",
+          "kind": "official_docs",
+          "supports": [
+            "model_id",
+            "channel",
+            "availability",
+            "recommended_for",
+            "claims.context_window_tokens",
+            "claims.max_output_tokens",
+            "claims.modalities",
+            "claims.structured_output"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google.gemini-4-neon.api",
+      "vendor": "google",
+      "model_id": "gemini-4-neon",
+      "surface": "api",
+      "channel": "production",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "recommended_for": [
+        "coding",
+        "agentic",
+        "general",
+        "multimodal",
+        "long_context",
+        "structured_output"
+      ],
+      "prompting_constraints": [
+        "no_cot"
+      ],
+      "claims": [
+        {
+          "key": "context_window_tokens",
+          "value": 1048576
+        },
+        {
+          "key": "max_output_tokens",
+          "value": 65536
+        },
+        {
+          "key": "modalities",
+          "value": [
+            "text",
+            "image",
+            "audio",
+            "video",
+            "pdf",
+            "office",
+            "opendocument"
+          ]
+        },
+        {
+          "key": "structured_output",
+          "value": "supported"
+        },
+        {
+          "key": "effort_levels",
+          "value": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        {
+          "key": "unsupported_parameters",
+          "value": [
+            "thinking level minimal is not supported on Gemini 4 models"
+          ]
+        }
+      ],
+      "last_verified": "2026-12-04",
+      "source": [
+        {
+          "url": "https://aistudio.google.com/docs/thinking",
+          "kind": "official_docs",
+          "supports": [
+            "prompting_constraints",
+            "claims.effort_levels",
+            "claims.unsupported_parameters"
+          ]
+        },
+        {
+          "url": "https://aistudio.google.com/docs/models/gemini-4-neon",
+          "kind": "official_docs",
+          "supports": [
+            "model_id",
+            "channel",
+            "availability",
+            "recommended_for",
+            "claims.context_window_tokens",
+            "claims.max_output_tokens",
+            "claims.modalities",
+            "claims.structured_output"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google.gemini-4-carbon.api",
+      "vendor": "google",
+      "model_id": "gemini-4-carbon",
+      "surface": "api",
+      "channel": "production",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "recommended_for": [
+        "frontier",
+        "coding",
+        "agentic",
+        "general",
+        "multimodal",
+        "long_context",
+        "structured_output"
+      ],
+      "prompting_constraints": [
+        "no_cot"
+      ],
+      "claims": [
+        {
+          "key": "context_window_tokens",
+          "value": 1048576
+        },
+        {
+          "key": "max_output_tokens",
+          "value": 65536
+        },
+        {
+          "key": "modalities",
+          "value": [
+            "text",
+            "image",
+            "audio",
+            "video",
+            "pdf",
+            "office",
+            "opendocument"
+          ]
+        },
+        {
+          "key": "structured_output",
+          "value": "supported"
+        },
+        {
+          "key": "effort_levels",
+          "value": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        {
+          "key": "unsupported_parameters",
+          "value": [
+            "thinking level minimal is not supported on Gemini 4 models"
+          ]
+        }
+      ],
+      "last_verified": "2026-12-04",
+      "source": [
+        {
+          "url": "https://aistudio.google.com/docs/thinking",
+          "kind": "official_docs",
+          "supports": [
+            "prompting_constraints",
+            "claims.effort_levels",
+            "claims.unsupported_parameters"
+          ]
+        },
+        {
+          "url": "https://aistudio.google.com/docs/models/gemini-4-carbon",
+          "kind": "official_docs",
+          "supports": [
+            "model_id",
+            "channel",
+            "availability",
+            "recommended_for",
+            "claims.context_window_tokens",
+            "claims.max_output_tokens",
+            "claims.modalities",
+            "claims.structured_output"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "google.gemini-nano-banana-2-1.images-api",
+      "vendor": "google",
+      "model_id": "gemini-nano-banana-2.1",
+      "surface": "images-api",
+      "channel": "production",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "images-api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "recommended_for": [
+        "image_generation",
+        "image_editing",
+        "character_consistency",
+        "typography"
+      ],
+      "prompting_constraints": [],
+      "claims": [
+        {
+          "key": "image_capabilities",
+          "value": [
+            "Google Web and Image Search grounding",
+            "up to 14 reference images (up to 4 characters for consistency, up to 10 objects for fidelity)",
+            "configurable thinking levels (minimal, medium default, high)"
+          ]
+        },
+        {
+          "key": "reference_image_limit",
+          "value": 14
+        },
+        {
+          "key": "watermark",
+          "value": "SynthID by default"
+        },
+        {
+          "key": "aspect_ratios",
+          "value": [
+            "1:1",
+            "1:4",
+            "1:8",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:1",
+            "4:3",
+            "4:5",
+            "5:4",
+            "8:1",
+            "9:16",
+            "16:9",
+            "21:9"
+          ]
+        },
+        {
+          "key": "resolutions",
+          "value": [
+            "1K",
+            "2K",
+            "4K"
+          ]
+        }
+      ],
+      "last_verified": "2026-12-04",
+      "source": [
+        {
+          "url": "https://aistudio.google.com/docs/image-generation",
+          "kind": "official_docs",
+          "supports": [
+            "model_id",
+            "recommended_for",
+            "claims.image_capabilities",
+            "claims.reference_image_limit",
+            "claims.watermark",
+            "claims.aspect_ratios",
+            "claims.resolutions"
+          ]
+        },
+        {
+          "url": "https://aistudio.google.com/docs/models/gemini-nano-banana-2.1",
+          "kind": "official_docs",
+          "supports": [
+            "model_id",
+            "channel",
+            "availability",
+            "recommended_for",
+            "claims.image_capabilities",
+            "claims.reference_image_limit",
+            "claims.resolutions"
+          ]
+        }
+      ]
     }
   ]
 }

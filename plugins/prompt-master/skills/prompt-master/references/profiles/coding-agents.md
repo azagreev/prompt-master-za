@@ -83,7 +83,9 @@ Load it with
   completed-task quality/cost/latency, and discard dominated options. Do not turn
   a community benchmark snapshot into a universal ranking.
 - Promise exact worker count, nesting, or per-agent model selection only when the
-  selected surface verifies it. Custom agent files are a separate explicit
+  selected surface verifies it; resolve per-role models through
+  `Per-role model selection` in [agentic.md](../agentic.md), reading the route's
+  capability record (subagent model roles, alias roles) first. Custom agent files are a separate explicit
   configuration request, not ordinary prompt content.
 - Mode: `single-agent` for one loop, `multi-agent root` when at least two
   independent bounded packages exist — then write the root message with

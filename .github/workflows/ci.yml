@@ -122,7 +122,11 @@ jobs:
       - name: Open or update the refresh PR
         run: |
           if git diff --quiet; then echo "no dates moved"; exit 0; fi
-          node scripts/validate-registry.js
+          # Gate on integrity only. Whether some other record is overdue today is
+          # a calendar fact, not a defect of this edit; the full validator would
+          # refuse to publish confirmed records on exactly the days the job is
+          # for. Calendar findings go to the issue below instead.
+          node scripts/validate-registry.js --integrity-only
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -C "$BRANCH"
@@ -135,20 +139,12 @@ jobs:
               -f body="Automated by the registry-sources job: every stored quote of these records was found again on its cited page, so last_verified moved to today. Nothing else changed. Pushes made with GITHUB_TOKEN do not start CI; close and reopen or push to run the gate."
           fi
 
-      - name: Report records whose quotes changed
+      - name: Report what still needs a person
+        # Runs even when an earlier step failed: the report is most needed then.
+        if: always()
         run: |
-          node -e '
-            const r = require(process.argv[1]);
-            const bad = r.records.filter((x) => x.status === "quote_missing" || x.status === "fetch_failed");
-            const lines = bad.map((x) => "- `" + x.id + "` (" + x.status + ")\n" + x.sources
-              .filter((s) => s.status !== "confirmed" && s.status !== "no_evidence")
-              .map((s) => "  - " + s.url + (s.error ? ": " + s.error : "") + s.missing.map((q) => "\n    - missing: " + JSON.stringify(q)).join(""))
-              .join("\n"));
-            require("fs").writeFileSync(process.env.RUNNER_TEMP + "/issue.md", bad.length
-              ? "The registry-sources job could not find these stored quotes. Re-read the pages, fix the records and their evidence (docs/REFRESH_CHECKLIST.md).\n\n" + lines.join("\n")
-              : "");
-          ' "$RUNNER_TEMP/registry-sources.json"
-          title="Registry: quotes need a human re-read"
+          node scripts/registry-attention.js --sources "$RUNNER_TEMP/registry-sources.json" --out "$RUNNER_TEMP/issue.md"
+          title="Registry: records need a human re-read"
           number=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=registry-refresh" --jq '.[0].number // empty')
           if [ ! -s "$RUNNER_TEMP/issue.md" ]; then
             [ -n "$number" ] && gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f state=closed >/dev/null

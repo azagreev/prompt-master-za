@@ -144,6 +144,10 @@
       ],
       "https://platform.claude.com/docs/en/build-with-claude/batch-processing": [
         "The `output-300k-2026-03-24` beta header raises the `max_tokens` cap to 300,000 for batch requests using Claude Opus 5.5"
+      ],
+      "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": [
+        "Most workloads start with Claude Opus 5.5.",
+        "| Complex agentic coding and enterprise work | Claude Opus 5.5 | Multihour autonomous coding agents, large-scale refactoring, complex systems engineering, vision-heavy workflows, computer use |"
       ]
     },
     "anthropic.claude-opus-5.app": {
@@ -210,7 +214,10 @@
         "Caps the advisor’s total output (thinking plus text) per call. Minimum 1024.",
         "| `max_uses` | integer | unlimited | Maximum number of advisor calls allowed in a single turn.",
         "Enables [prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) for the advisor’s own transcript across calls within a conversation.",
-        "supportedPlatforms:\n    Claude API: beta\n    Claude Platform on AWS: beta\n    Claude Models on Google Cloud (Anthropic managed): beta"
+        "supportedPlatforms:\n    Claude API: beta\n    Claude Platform on AWS: beta\n    Claude Models on Google Cloud (Anthropic managed): beta",
+        "**You currently use Sonnet on complex tasks:** Add a higher-tier advisor. Opus keeps total cost similar or lower; Claude Fable 5.2 maximizes the quality lift.",
+        "**You currently use Haiku and want a step up in intelligence:** Add an Opus or Fable advisor. Expect higher cost than Haiku alone, but lower than switching the executor to a larger model.",
+        "pure pass-through model pickers where your users already choose their own cost and quality tradeoff, or workloads where every turn genuinely requires the advisor model’s full capability."
       ]
     },
     "anthropic.managed-agents-2026-04-01.api": {
@@ -224,10 +231,20 @@
         "With the `multiagent_20261001` type, an agent can use all three together, and you can turn each one on or off. By default, `subagents` and `workflows` are both enabled.",
         "With **subagents**, it delegates tasks itself and reads what each subagent reports. With **dynamic workflows**, it writes a workflow: a program that runs many agents in the background",
         "each agent runs in its own **session thread**, a context-isolated event stream with its own conversation history.",
-        "The agent can delegate to the agents that you list in `subagents.predefined_agents`."
+        "The agent can delegate to the agents that you list in `subagents.predefined_agents`.",
+        "It uses its own configuration: model, system prompt, tools, MCP servers, and skills.",
+        "It uses that agent’s model, tools, MCP servers, and skills.",
+        "**Escalation:** Consult a more capable agent or model for a subset of complex subtasks."
       ],
       "https://platform.claude.com/docs/en/release-notes/overview": [
         "We’ve launched [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) in beta on Amazon Bedrock."
+      ],
+      "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": [
+        "| **Orchestrator** | Frontier model runs the loop, delegates the bulk work | Plans, dispatches, and synthesizes | Work that fans out across genuinely independent files, documents, or cases, especially more than one context window of it | How hard the pieces are to coordinate |",
+        "| **Advisor** | Smaller model runs the loop, escalates on demand | Consulted for plans and corrections | Serial work that is hard in spots, such as a coding agent’s many turns between a few real decisions | How often the executor gets stuck |",
+        "Claude Opus 5.5 with Claude Sonnet 5.5 subagents cost about a third less than one Claude Opus 5.5 session per part at its default effort, and scored about the same.",
+        "On an internal coding benchmark on Claude Managed Agents, they were an alternative to lowering effort, not better.",
+        "When the work is one dependent chain, or fits in a single context without a long cost tail, the orchestrator’s model alone at lower effort came out ahead in every case measured on earlier models"
       ]
     },
     "anthropic.claude-code-memory.claude-code": {
@@ -248,10 +265,24 @@
         "Lower effort is faster and cheaper for straightforward tasks, while higher effort provides deeper reasoning for complex problems.",
         "5. The model's default effort: Fable 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5 default to `medium`, and Opus 4.7 defaults to `xhigh`. Other models in the [effort levels table](#adjust-effort-level) default to `high`.",
         "In your user settings file, Claude Code ignores a top-level `effortLevel` key for Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2, and newer models.",
-        "The effort scale is calibrated per model, so the same level name does not represent the same underlying value across models."
+        "The effort scale is calibrated per model, so the same level name does not represent the same underlying value across models.",
+        "for your hardest and longest-running tasks |",
+        "| **`sonnet`** | Uses the latest Sonnet model for daily coding tasks |",
+        "| **`opus`** | Uses the latest Opus model for complex reasoning tasks |",
+        "| **`haiku`** | Uses the fast and efficient Haiku model for simple tasks |",
+        "| **`opusplan`** | Special mode that uses `opus` during plan mode, then switches to `sonnet` for execution |",
+        "are the most capable models in Claude Code, suited to tasks larger than a single sitting.",
+        "**Hand it ambiguous problems**: root-cause investigations, outage debugging, and architecture decisions are where the extra investigation and verification pay off.",
+        "**Size up larger tasks**: give it work you would normally break into pieces.",
+        "No Fable model is the account-type default on any plan or provider. Select one explicitly:"
       ],
       "https://platform.claude.com/docs/en/build-with-claude/effort": [
         "Claude Opus 5.5 supports all five effort levels, and `medium` is the default. Claude Opus 5 and earlier Opus models default to `high`"
+      ],
+      "https://code.claude.com/docs/en/sub-agents": [
+        "**Control costs** by routing tasks to faster, lower-cost models like Haiku",
+        "By default, a subagent you define runs on the same model as the conversation that starts it.",
+        "* **Model alias**: `sonnet`, `opus`, `haiku`, or `fable`"
       ]
     },
     "anthropic.claude-fable-5-2.api": {
@@ -300,6 +331,166 @@
       "https://platform.claude.com/docs/en/build-with-claude/effort-per-message": [
         "betaHeader: mid-conversation-output-config-2026-07-01",
         "supportedModels:\n    - claude-fable-5-2"
+      ],
+      "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": [
+        "is Anthropic’s most capable model open to all customers. It’s built for demanding reasoning and long-horizon agentic work.",
+        "| The highest available capability | Claude Fable 5.2 | Agent sessions that run for hours, multistep deep research, analysis carried through to a finished document, spreadsheet, or deck |"
+      ]
+    },
+    "anthropic.claude-sonnet-5-5.api": {
+      "https://platform.claude.com/docs/en/models/sonnet-5-5/overview": [
+        "Released September 28, 2026.",
+        "Model ID: claude-sonnet-5-5",
+        "| Claude API | claude-sonnet-5-5 |",
+        "| Status | Active (latest) |",
+        "It’s built for everyday coding, agent, and enterprise workloads, such as code generation, data analysis, content creation, visual understanding, and agentic tool use.",
+        "| Context window | 1M tokens |",
+        "| Max output | 128K tokens |",
+        "| Default effort | high |",
+        "| Input → output | Text and images → text |",
+        "| Reliable knowledge cutoff | Jun 2026 |",
+        "| Input | $2 / MTok |",
+        "| Output | $10 / MTok |",
+        "| 5m cache write | $2.50 / MTok |",
+        "| 1h cache write | $4 / MTok |",
+        "| Cache read | $0.10 / MTok |",
+        "| Batch API | 50% discount on input and output |",
+        "| Platforms | Claude API, Amazon Bedrock,",
+        "Claude Sonnet 5.5 supports up to 300k output tokens with the output-300k-2026-03-24 beta header."
+      ],
+      "https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5": [
+        "Adaptive thinking is on by default, and the effort parameter controls thinking depth. Its default on the Claude API is high.",
+        "To turn off up-front thinking on Claude Sonnet 5.5, send thinking: {\"type\": \"between_tools\"} instead of \"disabled\".",
+        "On Claude Sonnet 5.5, a request that sends thinking: {\"type\": \"disabled\"} returns a 400 invalid_request_error",
+        "between_tools is accepted at low, medium, and high effort.",
+        "Manual thinking budgets (thinking: {\"type\": \"enabled\", \"budget_tokens\": N}) return a 400 error.",
+        "Claude Sonnet 5.5 doesn’t support forced tool use.",
+        "Claude Sonnet 5.5 returns a 400 error for any computer use tool version it doesn’t accept, such as computer_20251124 on the Claude API.",
+        "A declined request returns HTTP 200 with stop_reason: \"refusal\"",
+        "\"reasoning_extraction\" means it asks the model to reproduce its internal reasoning in the response text.",
+        "With the compact-2026-09-04 beta header",
+        "With the inline-tools-2026-09-15 beta header",
+        "Send the thinking-binding-controls-2026-08-01 beta header",
+        "Claude Sonnet 5.5 has the same prices as Claude Sonnet 5, except for prompt cache reads, which cost $0.10 USD per million tokens"
+      ],
+      "https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide": [
+        "Sampling parameters return an error. Remove temperature, top_p, and top_k.",
+        "Prefill returns an error. Claude Sonnet 5.5 rejects a prefilled last assistant turn with a 400 error"
+      ],
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5": [
+        "If your prompts ask the model to include its reasoning in the response, remove those instructions, because they invite reasoning_extraction declines.",
+        "With adaptive thinking, read the reasoning from summarized thinking"
+      ],
+      "https://platform.claude.com/docs/en/build-with-claude/effort": [
+        "Claude Sonnet 5.5 supports all five effort levels, and high is the default on the Claude API."
+      ],
+      "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": [
+        "| Speed and capability for everyday coding, agent, and enterprise workloads | Claude Sonnet 5.5 | Code generation, data analysis, content creation, visual understanding, agentic tool use |"
+      ],
+      "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": [
+        "Claude Opus 5.5 with Claude Sonnet 5.5 subagents cost about a third less than one Claude Opus 5.5 session per part at its default effort, and scored about the same."
+      ]
+    },
+    "anthropic.claude-haiku-5-5.api": {
+      "https://platform.claude.com/docs/en/models/haiku-5-5/overview": [
+        "Released October 7, 2026.",
+        "Model ID: claude-haiku-5-5",
+        "| Claude API | claude-haiku-5-5 |",
+        "| Status | Active (latest) |",
+        "Claude Haiku 5.5 is built for high-volume, latency-sensitive work such as classification, routing, extraction, and subagent tasks.",
+        "| Context window | 1M tokens |",
+        "| Max output | 128K tokens |",
+        "| Default effort | medium |",
+        "| Input → output | Text and images → text |",
+        "| Reliable knowledge cutoff | Jun 2026 |",
+        "| Input | $0.10 / MTok for prompts up to 100,000 tokens; $0.50 / MTok for prompts over 100,000 tokens |",
+        "| Output | $0.50 / MTok for prompts up to 100,000 tokens; $2.50 / MTok for prompts over 100,000 tokens |",
+        "| 5m cache write | $0.125 / MTok for prompts up to 100,000 tokens; $0.625 / MTok for prompts over 100,000 tokens |",
+        "| 1h cache write | $0.20 / MTok for prompts up to 100,000 tokens; $1 / MTok for prompts over 100,000 tokens |",
+        "| Cache read | $0.01 / MTok for prompts up to 100,000 tokens; $0.05 / MTok for prompts over 100,000 tokens |",
+        "| Batch API | 50% discount on input and output |",
+        "| Platforms | Claude API, Amazon Bedrock,",
+        "Claude Haiku 5.5 supports up to 300k output tokens with the output-300k-2026-03-24 beta header."
+      ],
+      "https://platform.claude.com/docs/en/models/haiku-5-5/whats-new-haiku-5-5": [
+        "Adaptive thinking is on by default. Although you can still turn thinking off with thinking: {\"type\": \"disabled\"} at high effort or below",
+        "| Manual extended thinking returns an error | Breaking | Replace budget_tokens with adaptive thinking. |",
+        "| Sampling parameters can return an error | Breaking | Omit temperature, top_p, and top_k. |",
+        "| Assistant message prefill returns an error | Breaking | End messages with a user turn. |"
+      ],
+      "https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide": [
+        "On Claude Haiku 5.5, omit temperature, top_p, and top_k and use prompting to guide the model’s behavior instead.",
+        "Claude Haiku 5.5 rejects it with a 400 error, even with thinking turned off."
+      ],
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5": [
+        "On Claude Haiku 5.5, a request that sets budget_tokens returns a 400 error.",
+        "You can also turn thinking off with thinking: {\"type\": \"disabled\"}. This works at low, medium, and high only.",
+        "A declined request returns a response with stop_reason: \"refusal\"",
+        "reasoning_extraction: the request asks the model to reproduce its internal reasoning in the response text.",
+        "Prompts, skills, and tool descriptions that ask Claude Haiku 5.5 to write its thinking or reasoning in the response might be declined with the reasoning_extraction category."
+      ],
+      "https://platform.claude.com/docs/en/build-with-claude/effort": [
+        "Claude Haiku 5.5 supports all five effort levels, and medium is the default."
+      ],
+      "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": [
+        "| The lowest latency and price | Claude Haiku 5.5 | Real-time applications, high-volume intelligent processing, cost-sensitive deployments needing strong reasoning, subagent tasks |"
+      ],
+      "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": [
+        "At the other end, Claude Haiku 5.5 suits high-volume and latency-sensitive work with checkable outputs."
+      ]
+    },
+    "anthropic.claude-mythos-5-2.api": {
+      "https://platform.claude.com/docs/en/models/mythos-5-2/overview": [
+        "Verification required. Released November 9, 2026.",
+        "Model ID: claude-mythos-5-2",
+        "Claude Mythos 5.2 is available only to organizations verified through Anthropic’s verification programs, such as the Cyber Verification Program.",
+        "| Status | Active (verification required) |",
+        "| Context window | 1M tokens |",
+        "| Max output | 128K tokens |",
+        "| Thinking | Adaptive (always on) |",
+        "| Default effort | high |",
+        "| Input → output | Text and images → text |",
+        "| Reliable knowledge cutoff | Jun 2026 |",
+        "| Input | $8 / MTok |",
+        "| Output | $40 / MTok |",
+        "| 5m cache write | $10 / MTok |",
+        "| 1h cache write | $16 / MTok |",
+        "| Cache read | $0.20 / MTok |",
+        "| Platforms | Claude API, Amazon Bedrock (bedrock-runtime), Claude Models on Google Cloud (Google managed), Microsoft Foundry,",
+        "It has the same specifications and pricing as Claude Fable 5.2."
+      ],
+      "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2": [
+        "Adaptive thinking is always on. thinking: {\"type\": \"enabled\"} with budget_tokens and thinking: {\"type\": \"disabled\"} both return a 400 error.",
+        "Claude Fable 5.2 and Claude Mythos 5.2 share these specs:",
+        "Claude Fable 5.2 and Claude Mythos 5.2 require 30-day data retention",
+        "a declined request returns HTTP 200 with stop_reason: \"refusal\"",
+        "For categories with no recommended fallback, such as reasoning_extraction, the refusal stands."
+      ],
+      "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": [
+        "is Anthropic’s most capable model open to all customers. It’s built for demanding reasoning and long-horizon agentic work.",
+        "offers the same capabilities only to organizations verified through Anthropic’s verification programs"
+      ]
+    },
+    "anthropic.claude-fable-5-2.app": {
+      "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan": [
+        "Claude Fable 5.2, Claude Fable 5.1, and Claude Fable 5 are available on all paid plans (Pro, Max, Ultra, Team, and Enterprise).",
+        "select “Fable 5.2,” \"Fable 5.1,\" or “Fable 5” from the model picker.",
+        "You can use up to 50% of your weekly usage limits on Fable models at no extra cost.",
+        "Pro plans and standard seats on Team plans: Fable models aren’t included in your plan's usage limits. You can use them with usage credits",
+        "In Claude Code, Fable 5.2 requires version 2.1.321 or later",
+        "To use Fable models in Claude Cowork, you need to be on the latest version of Claude Desktop."
+      ],
+      "https://platform.claude.com/docs/en/models/fable-5-2/overview": [
+        "Model ID: claude-fable-5-2",
+        "Typical uses include agent sessions that run for hours, multistep deep research, and analysis carried through to a finished document, spreadsheet, or deck."
+      ],
+      "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2": [
+        "Adaptive thinking is always on. thinking: {\"type\": \"enabled\"} with budget_tokens and thinking: {\"type\": \"disabled\"} both return a 400 error.",
+        "For categories with no recommended fallback, such as reasoning_extraction, the refusal stands."
+      ],
+      "https://code.claude.com/docs/en/model-config": [
+        "are the most capable models in Claude Code, suited to tasks larger than a single sitting.",
+        "**Hand it ambiguous problems**: root-cause investigations, outage debugging, and architecture decisions are where the extra investigation and verification pay off."
       ]
     }
   }

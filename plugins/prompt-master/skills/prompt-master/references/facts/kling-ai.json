@@ -18,6 +18,22 @@
       "recommended_for": ["video_generation", "video_editing", "audio_generation"], "prompting_constraints": [],
       "claims": [{ "key": "duration_range_seconds", "value": [3, 15] }, { "key": "resolutions", "value": ["720p", "1080p", "4k"] }, { "key": "video_operations", "value": ["multi-shot", "element references", "voice references", "native audio"] }],
       "last_verified": "2026-12-04", "source": [{ "url": "https://kling.ai/document-api/guides/capability-map/video", "kind": "official_docs", "supports": ["model_id", "claims.duration_range_seconds"] }, { "url": "https://kling.ai/document-api/api/video/3-0-omni/image-to-video", "kind": "official_docs", "supports": ["channel", "availability", "claims.resolutions", "claims.video_operations"] }]
+    },
+    {
+      "id": "kling-ai.kling-4-0.video-api",
+      "vendor": "kling-ai", "model_id": "kling-4.0", "surface": "video-api", "channel": "production",
+      "availability": { "status": "account_gated", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["video_generation", "video_editing", "audio_generation"], "prompting_constraints": ["negative_prompt_unsupported"],
+      "claims": [{ "key": "endpoint", "value": "/omni-video/kling-4.0" }, { "key": "duration_range_seconds", "value": [3, 30] }, { "key": "resolutions", "value": ["720p", "1080p", "4k"] }, { "key": "aspect_ratios", "value": ["21:9", "16:9", "1:1", "9:16", "4:3", "3:4", "adaptive"] }, { "key": "video_operations", "value": ["multi-reference video generation", "video editing"] }, { "key": "audio_support", "value": "native audio (settings audio: native or original)" }, { "key": "negative_prompt_support", "value": false }],
+      "last_verified": "2026-12-04", "source": [{ "url": "https://kling.ai/document-api/guides/capability-map/video", "kind": "official_docs", "supports": ["model_id", "claims.duration_range_seconds", "claims.resolutions", "claims.aspect_ratios"] }, { "url": "https://kling.ai/document-api/api/video/4-0/video-omni", "kind": "official_docs", "supports": ["channel", "availability", "recommended_for", "prompting_constraints", "claims.endpoint", "claims.resolutions", "claims.video_operations", "claims.audio_support", "claims.negative_prompt_support"] }]
+    },
+    {
+      "id": "kling-ai.kling-4-0-flash.video-api",
+      "vendor": "kling-ai", "model_id": "kling-4.0-flash", "surface": "video-api", "channel": "production",
+      "availability": { "status": "account_gated", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["video_generation", "video_editing", "audio_generation"], "prompting_constraints": ["negative_prompt_unsupported"],
+      "claims": [{ "key": "endpoint", "value": "/omni-video/kling-4.0-flash" }, { "key": "duration_range_seconds", "value": [3, 20] }, { "key": "resolutions", "value": ["720p"] }, { "key": "aspect_ratios", "value": ["21:9", "16:9", "1:1", "9:16", "4:3", "3:4", "adaptive"] }, { "key": "video_operations", "value": ["multi-reference video generation", "video editing"] }, { "key": "audio_support", "value": "native audio (settings audio: native or original)" }, { "key": "negative_prompt_support", "value": false }],
+      "last_verified": "2026-12-04", "source": [{ "url": "https://kling.ai/document-api/guides/capability-map/video", "kind": "official_docs", "supports": ["model_id", "claims.duration_range_seconds", "claims.resolutions", "claims.aspect_ratios"] }, { "url": "https://kling.ai/document-api/api/video/4-0-flash/video-omni", "kind": "official_docs", "supports": ["channel", "availability", "recommended_for", "prompting_constraints", "claims.endpoint", "claims.resolutions", "claims.video_operations", "claims.audio_support", "claims.negative_prompt_support"] }]
     }
   ]
 }

@@ -39,6 +39,7 @@ const DEFAULT_CHECKS = [
   // unit suite proves --fetch --bump only moves dates when every quote is found.
   { command: process.execPath, args: ['scripts/check-registry-sources.js', '--offline'] },
   { command: process.execPath, args: ['scripts/test-registry-sources.js'] },
+  { command: process.execPath, args: ['scripts/test-registry-attention.js'] },
   { command: process.execPath, args: ['scripts/test-loader.js'] },
   // Added in v1.47.0, against two defect classes this repo has already paid for.
   // A rule restated in several files drifts apart with nothing watching the
