@@ -107,7 +107,12 @@ check('workflow: steps refuse in order — green CI, preflight, tag, release, ve
   const order = ['Refuse unless the commit', 'Preflight', 'Tag the merged commit', 'Create the GitHub Release', 'Build and attach the ZIP'].map(stepIndex);
   assert(order.every((index) => index >= 0), `missing step: ${order}`);
   assert(order.every((index, i) => i === 0 || index > order[i - 1]), `wrong order: ${order}`);
-  assert(/startswith|-like 'strict-safe\*'/.test(steps[order[0]]) && /-lt 2/.test(steps[order[0]]), 'must require strict-safe on both OSes');
+  // Exact names, success required, and a skipped scheduled run must not veto (PR #36 review).
+  const gate = steps[order[0]];
+  assert(/'strict-safe \(ubuntu-24\.04\)'/.test(gate) && /'strict-safe \(windows-2025\)'/.test(gate), 'must name both OS checks exactly');
+  assert(!/-like 'strict-safe\*'|startswith/.test(gate), 'a prefix match also catches the skipped scheduled run');
+  assert(/conclusion -eq 'success'/.test(gate), 'each OS check needs a successful run');
+  assert(/'failure', 'cancelled', 'timed_out'/.test(gate) && !/'skipped'/.test(gate), 'failures veto, skipped runs do not');
   assert(/release-state\.js --preflight \$env:RELEASE_VERSION/.test(steps[order[1]]) && /refusals/.test(steps[order[1]]), 'preflight must run and print refusals');
   assert(/release-tag\.ps1 -Version \$env:RELEASE_VERSION/.test(steps[order[2]]) && /git push origin "v\$env:RELEASE_VERSION"/.test(steps[order[2]]), 'tag via release-tag.ps1, then push it');
   assert(/release-notes\.js/.test(steps[order[3]]) && /--verify-tag/.test(steps[order[3]]), 'release notes from CHANGELOG on an existing tag');

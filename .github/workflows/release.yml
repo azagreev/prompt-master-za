@@ -61,9 +61,14 @@ jobs:
           if ($env:RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "version must be X.Y.Z, got: $env:RELEASE_VERSION" }
           $sha = (git rev-parse HEAD).Trim()
           $checks = gh api "repos/$env:GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" | Out-String | ConvertFrom-Json
-          $runs = @($checks.check_runs | Where-Object { $_.name -like 'strict-safe*' } | ForEach-Object { $_.conclusion })
-          if (@($runs).Count -lt 2) { throw "strict-safe has not finished on both operating systems for $sha" }
-          if (@($runs | Where-Object { $_ -ne 'success' }).Count) { throw "strict-safe is not green on $sha" }
+          # Name each required check exactly. A scheduled run skips strict-safe on
+          # purpose and leaves a "skipped" run of the same job on the commit, so a
+          # prefix match plus "every run must succeed" would veto a green commit.
+          foreach ($required in @('strict-safe (ubuntu-24.04)', 'strict-safe (windows-2025)')) {
+            $runs = @($checks.check_runs | Where-Object { $_.name -eq $required })
+            if (-not @($runs | Where-Object { $_.conclusion -eq 'success' }).Count) { throw "$required has no successful run on $sha" }
+            if (@($runs | Where-Object { $_.conclusion -in @('failure', 'cancelled', 'timed_out', 'action_required') }).Count) { throw "$required failed on $sha" }
+          }
           Write-Host "ok CI green on $sha"
 
       - name: Preflight (clean tree, versions agree, no tag yet)
