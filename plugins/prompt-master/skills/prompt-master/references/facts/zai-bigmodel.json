@@ -27,7 +27,7 @@
         { "key": "endpoint", "value": "https://api.z.ai/api/paas/v4/chat/completions" },
         { "key": "pricing_snapshot", "value": { "per_million_input_usd": 1.4, "per_million_cached_input_usd": 0.26, "per_million_output_usd": 4.4 } }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.z.ai/guides/llm/glm-5.3", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.structured_output", "claims.endpoint"] },
         { "url": "https://docs.z.ai/guides/tools/stream-tool", "kind": "official_docs", "supports": ["claims.streaming_requirements"] },
@@ -57,7 +57,7 @@
         { "key": "subscription_gated", "value": true },
         { "key": "platforms_supported", "value": ["Claude Code", "Goose", "Codex", "Cline", "OpenCode"] }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.z.ai/devpack/latest-model", "kind": "official_docs", "supports": ["prompting_constraints", "claims.endpoint", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.model_variants", "claims.platforms_supported"] },
         { "url": "https://docs.z.ai/devpack/overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.subscription_gated", "claims.platforms_supported"] },
@@ -128,7 +128,7 @@
         { "key": "modalities", "value": { "input": ["text", "image", "video", "file"], "output": ["text"] } },
         { "key": "pricing_snapshot", "value": { "unit": "plan credits", "input_multiplier": 2.3, "cached_input_multiplier": 0.56, "output_multiplier": 8, "note": "GLM-5.3 costs 6.9 / 1.7 / 24 on the same scale, which is where the advertised 3x quota comes from; off-peak calls are charged at half rate, peak being Monday to Friday 14:00-18:00 UTC+8", "promotion": "November 24 to December 24 (2026): GLM-5.3-Flash usage charged at 50% of the original rate, listed as 1.15 / 0.28 / 4" } }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.z.ai/guides/vlm/glm-5.3-flash", "kind": "official_docs", "supports": ["model_id", "channel", "recommended_for", "prompting_constraints", "claims.thinking_mode", "claims.default_reasoning_effort", "claims.modalities", "claims.pricing_snapshot"] },
         { "url": "https://docs.z.ai/devpack/overview", "kind": "official_docs", "supports": ["availability", "recommended_for", "claims.subscription_gated", "claims.platforms_supported", "claims.pricing_snapshot"] },
@@ -160,7 +160,7 @@
         { "key": "endpoint", "value": "https://api.z.ai/api/paas/v4/" },
         { "key": "pricing_snapshot", "value": { "per_million_input_usd": 1.4, "per_million_cached_input_usd": 0.26, "per_million_output_usd": 4.4 } }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.z.ai/guides/llm/glm-5.2", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens"] },
         { "url": "https://docs.z.ai/guides/capabilities/thinking-mode", "kind": "official_docs", "supports": ["prompting_constraints", "claims.preserve_thinking"] },
@@ -201,7 +201,7 @@
       "recommended_for": ["general", "coding"],
       "prompting_constraints": ["no_cot"],
       "claims": [{ "key": "context_window_tokens", "value": 200000 }, { "key": "max_output_tokens", "value": 128000 }],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [{ "url": "https://docs.z.ai/guides/llm/glm-5.1", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.context_window_tokens", "claims.max_output_tokens"] }, { "url": "https://docs.z.ai/guides/overview/pricing", "kind": "official_docs", "supports": ["channel", "availability"] }]
     },
     {
@@ -214,7 +214,7 @@
       "recommended_for": ["general", "coding"],
       "prompting_constraints": ["no_cot"],
       "claims": [{ "key": "context_window_tokens", "value": 200000 }, { "key": "max_output_tokens", "value": 128000 }],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [{ "url": "https://docs.z.ai/guides/llm/glm-5", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.context_window_tokens", "claims.max_output_tokens"] }, { "url": "https://docs.z.ai/guides/overview/pricing", "kind": "official_docs", "supports": ["channel", "availability"] }]
     },
     {
@@ -227,7 +227,7 @@
       "recommended_for": ["legacy_compatibility", "fast"],
       "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
       "claims": [{ "key": "context_window_tokens", "value": 200000 }, { "key": "max_output_tokens", "value": 128000 }, { "key": "model_variants", "value": ["glm-5-turbo no longer appears in the published OpenAPI model enum, the pricing tables or the documentation index (llms.txt) as of 2026-12-04, although its guide page still answers; treat it as not callable on the standard API — no shutdown was announced"] }],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [{ "url": "https://docs.z.ai/guides/llm/glm-5-turbo", "kind": "official_docs", "supports": ["model_id", "claims.context_window_tokens", "claims.max_output_tokens"] }, { "url": "https://docs.z.ai/openapi.json", "kind": "official_docs", "supports": ["channel", "availability", "claims.model_variants"] }, { "url": "https://docs.z.ai/guides/overview/pricing", "kind": "official_docs", "supports": ["channel", "availability", "claims.model_variants"] }]
     },
     {
@@ -320,7 +320,7 @@
         { "key": "endpoint", "value": "https://api.z.ai/api/paas/v4/chat/completions" },
         { "key": "pricing_snapshot", "value": { "per_million_input_usd": 1.4, "per_million_cached_input_usd": 0.26, "per_million_output_usd": 4.4 } }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.z.ai/guides/llm/glm-5.4", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.default_temperature", "claims.default_top_p", "claims.default_reasoning_effort", "claims.thinking_mode", "claims.structured_output", "claims.image_capabilities"] },
         { "url": "https://docs.z.ai/guides/overview/migrate-to-glm-new", "kind": "official_docs", "supports": ["model_id", "prompting_constraints", "claims.thinking_mode", "claims.default_reasoning_effort", "claims.default_temperature", "claims.default_top_p", "claims.streaming_requirements"] },
@@ -353,7 +353,7 @@
         { "key": "modalities", "value": { "input": ["text", "image", "video", "file"], "output": ["text"] } },
         { "key": "pricing_snapshot", "value": { "unit": "plan credits", "input_multiplier": 4.6, "cached_input_multiplier": 1.1, "output_multiplier": 16, "note": "GLM-5.3 costs 6.9 / 1.7 / 24 on the same scale; off-peak calls are charged at half rate, peak being Monday to Friday 14:00-18:00 UTC+8" } }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.z.ai/devpack/latest-model", "kind": "official_docs", "supports": ["model_id", "prompting_constraints", "claims.endpoint", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.model_variants", "claims.platforms_supported", "claims.modalities"] },
         { "url": "https://docs.z.ai/devpack/overview", "kind": "official_docs", "supports": ["channel", "availability", "recommended_for", "claims.subscription_gated", "claims.platforms_supported", "claims.pricing_snapshot"] },
@@ -388,7 +388,7 @@
         { "key": "endpoint", "value": "https://api.z.ai/api/paas/v4/chat/completions" },
         { "key": "pricing_snapshot", "value": { "per_million_input_usd": 0.37, "per_million_cached_input_usd": 0.075, "per_million_output_usd": 1.25 } }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.z.ai/guides/vlm/glm-5.3-flash", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.thinking_mode", "claims.default_temperature", "claims.default_top_p", "claims.default_reasoning_effort", "claims.reasoning_effort_values", "claims.streaming_requirements", "claims.structured_output", "claims.image_capabilities", "claims.model_variants"] },
         { "url": "https://docs.z.ai/guides/tools/stream-tool", "kind": "official_docs", "supports": ["claims.streaming_requirements"] },

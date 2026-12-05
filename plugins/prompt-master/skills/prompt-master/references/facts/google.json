@@ -315,7 +315,7 @@
       "recommended_for": ["video_generation", "audio_generation"],
       "prompting_constraints": [],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p", "4K"] }, { "key": "platforms_supported", "value": ["Vertex AI (Gemini Enterprise Agent Platform)"] }, { "key": "model_variants", "value": "Vertex AI launch stage GA (released 2025-11-17); retirement date May 4, 2027 or later — a floor, not a scheduled sunset; listed retirement dates refer to support in Gemini Enterprise Agent Platform" }],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [{ "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.clip_durations", "claims.resolutions", "claims.platforms_supported", "claims.model_variants"] }]
     },
     {
@@ -328,7 +328,7 @@
       "recommended_for": ["video_generation", "fast"],
       "prompting_constraints": [],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p"] }, { "key": "platforms_supported", "value": ["Vertex AI (Gemini Enterprise Agent Platform)"] }, { "key": "model_variants", "value": "Vertex AI launch stage GA (released 2025-11-17); retirement date May 4, 2027 or later — a floor, not a scheduled sunset; listed retirement dates refer to support in Gemini Enterprise Agent Platform" }],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [{ "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.clip_durations", "claims.resolutions", "claims.platforms_supported", "claims.model_variants"] }]
     },
     {
@@ -341,7 +341,7 @@
       "recommended_for": ["video_generation", "economy"],
       "prompting_constraints": ["preview_reverify"],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p"] }, { "key": "platforms_supported", "value": ["Vertex AI (Gemini Enterprise Agent Platform)"] }, { "key": "video_operations", "value": ["text-to-video", "image-to-video", "first-and-last-frame interpolation", "extend"] }, { "key": "modalities", "value": { "input": ["text", "image"], "output": ["video", "audio"] } }, { "key": "model_variants", "value": "Vertex AI launch stage Preview (released 2026-04-02), supports extension, no reference images, fixed-quota/provisioned-throughput only" }],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.clip_durations", "claims.resolutions", "claims.platforms_supported", "claims.video_operations", "claims.modalities", "claims.model_variants"] },
         { "url": "https://docs.cloud.google.com/vertex-ai/docs/release-notes", "kind": "official_docs", "supports": ["channel", "availability"] }

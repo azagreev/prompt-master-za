@@ -22,7 +22,7 @@
         { "key": "subscription_gated", "value": true },
         { "key": "platforms_supported", "value": ["Kimi Code Desktop", "Kimi Code CLI", "Kimi Code for VS Code", "Claude Code", "OpenCode", "Codex"] }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://www.kimi.com/code/docs/en/kimi-code/models.html", "kind": "official_docs", "supports": ["model_id", "channel", "recommended_for", "prompting_constraints", "claims.model_variants", "claims.endpoint", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.eligibility", "claims.platforms_supported"] },
         { "url": "https://platform.kimi.ai/docs/guide/product-plans", "kind": "official_docs", "supports": ["availability", "claims.subscription_gated"] },
@@ -202,7 +202,7 @@
         { "key": "agent_swarm_limits", "value": { "current_model": "kimi-k3", "subagents_up_to": 300, "tool_calls_more_than": 4000, "historical_kimi_k2.5": { "subagents_up_to": 100, "tool_calls_more_than": 1500 }, "limit_history": "The official help page says K2.6 introduced the 300-subagent / 4,000+-tool-call upgrade; it currently identifies K3 as the powered model. The original K2.5 launch post reports up to 100 sub-agents and over 1,500 tool calls." } },
         { "key": "subscription_gated", "value": true }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://www.kimi.ai/blog/agent-swarm", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.agent_swarm_limits", "claims.subscription_gated"] },
         { "url": "https://www.kimi.com/en/help/agent/agent-swarm", "kind": "official_docs", "supports": ["model_id", "recommended_for", "claims.agent_swarm_limits"] },

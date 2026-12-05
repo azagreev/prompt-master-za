@@ -41,7 +41,7 @@
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["legacy_compatibility"], "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "model_variants", "value": "Deprecated 2025-04-17; requests using sd3-large, sd3-large-turbo, or sd3-medium are automatically re-routed to the corresponding SD 3.5 API at no extra cost." }],
-      "last_verified": "2026-12-04", "source": [{ "url": "https://docs.stability.ai/release-notes", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.model_variants"] }]
+      "last_verified": "2026-12-05", "source": [{ "url": "https://docs.stability.ai/release-notes", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.model_variants"] }]
     }
   ]
 }
