@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The scheduled run reports instead of failing: `registry-freshness` no longer
+  fails on `schedule` (it stays a gate on push and PR), and `registry-sources`
+  treats a repository setting that blocks its PR (HTTP 403) or issue (issues
+  disabled) as a warning with a compare link, writing the attention list to the
+  run summary. The `registry-refresh` label is created before the issue so the
+  next run finds it. Contract tests in `scripts/test-registry-attention.js`.
 - Add the manual `release` workflow (`.github/workflows/release.yml`): on a
   runner with pwsh it refuses unless the commit's strict-safe CI is green and
   `release-state.js --preflight` passes, then tags with `release-tag.ps1`,

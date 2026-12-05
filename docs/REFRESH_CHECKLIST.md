@@ -23,7 +23,11 @@
    открывает/обновляет PR с ветки `registry/auto-refresh` и одно issue с меткой
    `registry-refresh` со списком пропавших цитат. Человек читает только это issue.
    PR от `GITHUB_TOKEN` не запускает CI сам: закрыть/открыть или запушить, чтобы прогнать гейт.
-   В настройках репозитория должно быть разрешено «Allow GitHub Actions to create … pull requests».
+   Нужны две настройки репозитория: Settings → Actions → General → «Allow GitHub Actions to create
+   and approve pull requests» и Settings → General → Features → Issues. Без них плановый прогон
+   не краснеет: ветка всё равно пушится, а job оставляет предупреждение со ссылкой на открытие PR
+   и кладёт список записей в Summary запуска. `registry-freshness` по расписанию тоже не краснеет
+   (`continue-on-error` только для `schedule`), на push и PR он остаётся гейтом.
 4. **Ручной разбор (только по issue).** Для каждой записи из списка: открыть страницу, понять,
    что изменилось, поправить запись (правила ниже по документу) и её цитаты, прогнать
    `check-registry-sources.js --vendor <v>`, `validate-registry.js --horizon 14`,
