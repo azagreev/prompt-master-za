@@ -16,7 +16,7 @@
       "vendor": "luma-ai", "model_id": "uni-1", "surface": "images-api", "channel": "production",
       "availability": { "status": "account_gated", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["image_generation", "image_editing"], "prompting_constraints": ["negative_prompt_unsupported"],
-      "claims": [{ "key": "endpoint", "value": "/v1/generations" }, { "key": "aspect_ratios", "value": ["3:1", "2:1", "16:9", "3:2", "1:1", "2:3", "9:16", "1:2", "1:3"] }, { "key": "reference_image_limit", "value": 9 }, { "key": "negative_prompt_support", "value": false }, { "key": "image_capabilities", "value": ["web_search grounding", "image_edit", "text rendering"] }],
+      "claims": [{ "key": "endpoint", "value": "/v1/generations" }, { "key": "aspect_ratios", "value": ["3:1", "2:1", "16:9", "3:2", "1:1", "2:3", "9:16", "1:2", "1:3"] }, { "key": "reference_image_limit", "value": { "text_to_image": 9, "image_editing": 8 } }, { "key": "negative_prompt_support", "value": false }, { "key": "image_capabilities", "value": ["web_search grounding", "image_edit", "text rendering"] }],
       "last_verified": "2026-12-04", "source": [{ "url": "https://docs.agents.lumalabs.ai/guides/model/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.reference_image_limit", "claims.image_capabilities"] }, { "url": "https://docs.agents.lumalabs.ai/guides/images/generation/", "kind": "official_docs", "supports": ["prompting_constraints", "claims.endpoint", "claims.aspect_ratios", "claims.negative_prompt_support"] }]
     },
     {
@@ -24,7 +24,7 @@
       "vendor": "luma-ai", "model_id": "uni-1-max", "surface": "images-api", "channel": "production",
       "availability": { "status": "account_gated", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["image_generation", "image_editing"], "prompting_constraints": ["negative_prompt_unsupported"],
-      "claims": [{ "key": "endpoint", "value": "/v1/generations" }, { "key": "aspect_ratios", "value": ["3:1", "2:1", "16:9", "3:2", "1:1", "2:3", "9:16", "1:2", "1:3"] }, { "key": "reference_image_limit", "value": 9 }, { "key": "negative_prompt_support", "value": false }, { "key": "image_capabilities", "value": ["web_search grounding", "image_edit", "text rendering"] }],
+      "claims": [{ "key": "endpoint", "value": "/v1/generations" }, { "key": "aspect_ratios", "value": ["3:1", "2:1", "16:9", "3:2", "1:1", "2:3", "9:16", "1:2", "1:3"] }, { "key": "reference_image_limit", "value": { "text_to_image": 9, "image_editing": 8 } }, { "key": "negative_prompt_support", "value": false }, { "key": "image_capabilities", "value": ["web_search grounding", "image_edit", "text rendering"] }],
       "last_verified": "2026-12-04", "source": [{ "url": "https://docs.agents.lumalabs.ai/guides/model/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.reference_image_limit", "claims.image_capabilities"] }, { "url": "https://docs.agents.lumalabs.ai/guides/images/generation/", "kind": "official_docs", "supports": ["prompting_constraints", "claims.endpoint", "claims.aspect_ratios", "claims.negative_prompt_support"] }]
     }
   ]

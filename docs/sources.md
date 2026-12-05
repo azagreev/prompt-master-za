@@ -1443,10 +1443,18 @@ verbatim quote per cited source in `docs/registry-evidence/<vendor>.json`.
 
 ### Decisions and recorded conflicts
 
-- OpenAI API starting model: api/docs/models says start with GPT-6.2 Astra; the model-selection
-  guide says "For most API workflows, start with GPT-6.2 Sol at medium reasoning effort". The
-  `openai-api` default follows the catalogue (Astra); Sol is a candidate. Revisit if the pages
-  converge.
+- OpenAI API starting model — two criteria, not a conflict (re-read via the OpenAI docs MCP
+  2026-12-05). api/docs/models answers "no task known": "If you're not sure where to start, use
+  GPT-6.2 Astra ... Choose GPT-6.2 Sol to balance intelligence and cost". guides/model-selection
+  answers "typical workload, cost matters": "For most API workflows, start with GPT-6.2 Sol at
+  medium reasoning effort. Choose GPT-6.2 Astra for demanding engineering or analysis"; its fit
+  table ranks Astra first on every type of work. guides/reasoning: "Start with gpt-6.2-astra for
+  most reasoning workloads". Rule applied: (1) a route default fires when only the surface is
+  named and the task is unknown, which is the catalogue's case, so `openai-api` stays on Astra;
+  (2) the narrower page wins for its own case, so `openai-reasoning` is Astra; (3) once the task
+  is known, `recommended_for` tags (Sol everyday coding/agents, Astra demanding work, Terra
+  visual, Luna high-volume) choose instead of the default; (4) two pages answering the same
+  question differently leave the default unchanged and are recorded with both quotes.
 - `gpt-image`: no default. The deprecations page names two successors ("gpt-image-2.6-sunburst or
   gpt-image-2.6-flare"); both are candidates.
 - `openai-multi-agent` / `responses-multi-agent`: default stays GPT-6.1 Sol. The beta guide lists

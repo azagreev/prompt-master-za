@@ -1202,6 +1202,17 @@ try {
   const dev = actualRecords.get('black-forest-labs.flux-2-dev.api');
   assert(dev.channel === 'retired' && dev.availability.status === 'unavailable', 'FLUX.2 [dev] has no hosted API ("Local only … no hosted API") and must stay retired/unavailable on the api surface');
   assert(claimOf('black-forest-labs.flux-2-klein.api', 'reference_image_limit') === 4, 'klein takes at most 4 reference images ("like Pro but max 4 images"), not 8');
+  // Operation-conditioned limits (PR #34 review): a flat maximum lets the media
+  // profile recommend an edit the API rejects.
+  const flux3Size = claimOf('black-forest-labs.flux-3-image.api', 'size_constraints');
+  assert(flux3Size?.max_total_pixels === 16822272 && flux3Size?.max_total_pixels_with_reference_images === 4194304,
+    'FLUX 3 Image must keep the lower pixel cap for requests with reference images ("at most 4194304 with reference images")');
+  assert(claimOf('black-forest-labs.flux-3-image-klein.api', 'size_constraints')?.max_total_pixels_with_reference_images === undefined,
+    'FLUX 3 Klein documents no reference-conditioned pixel cap; do not copy the FLUX 3 Image one');
+  for (const id of ['luma-ai.uni-1.images-api', 'luma-ai.uni-1-max.images-api']) {
+    const refs = claimOf(id, 'reference_image_limit');
+    assert(refs?.text_to_image === 9 && refs?.image_editing === 8, `${id}: "up to 9 reference images ... for text-to-image, or up to 8 for image editing" must stay split by operation`);
+  }
   for (const id of ['black-forest-labs.flux-2-klein.api', 'black-forest-labs.flux-2-pro.api', 'black-forest-labs.flux-2-max.api', 'black-forest-labs.flux-2-dev.api']) {
     assert(claimOf(id, 'guidance_range') === undefined && claimOf(id, 'steps_range') === undefined, `${id}: guidance and steps belong to flex alone; only Flux2FlexInputs declares them`);
   }
