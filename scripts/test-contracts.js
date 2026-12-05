@@ -758,18 +758,18 @@ const cases = [
     const routes = new Map(factsIndex.routing.map((route) => [route.alias, route]));
     const surfaceOf = new Map(factRecords.map((record) => [record.id, record.surface]));
     for (const alias of ['openai-api', 'openai-reasoning']) {
-      assert(routes.get(alias)?.default_record_id === 'openai.gpt-6-astra.api', `${alias} must default to GPT-6 Astra API`);
+      assert(routes.get(alias)?.default_record_id === 'openai.gpt-6-2-astra.api', `${alias} must default to GPT-6.2 Astra API`);
     }
     for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra']) {
       assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must not pick a surface prematurely`);
     }
     for (const alias of ['chatgpt', 'chatgpt chat', 'chatgpt work']) {
       const route = routes.get(alias);
-      const expected = alias === 'chatgpt work' ? 'openai.gpt-6-1-sol.app' : 'openai.gpt-6-astra.app';
+      const expected = alias === 'chatgpt work' ? 'openai.gpt-6-2-sol.app' : 'openai.gpt-6-astra.app';
       assert(route?.default_record_id === expected, `${alias} must default to ${expected}`);
       assert(route.candidate_record_ids.every((id) => surfaceOf.get(id) === 'app'), `${alias} must stay app-only`);
     }
-    assert(routes.get('codex')?.default_record_id === 'openai.gpt-6-1-sol.codex', 'codex must default to the documented GPT-6.1 Sol starting point');
+    assert(routes.get('codex')?.default_record_id === 'openai.gpt-6-2-sol.codex', 'codex must default to the documented GPT-6.2 Sol starting point');
     assert(routes.get('codex').candidate_record_ids.every((id) => surfaceOf.get(id) === 'codex'), 'codex must stay codex-only');
     assert(routes.get('gpt').candidate_record_ids.includes('openai.gpt-5-5.api'), 'GPT-5.5 compatibility candidate must remain reachable');
     const betaRecords = factRecords.filter((record) => record.id === 'openai.responses-multi-agent-v1.api');
@@ -778,7 +778,8 @@ const cases = [
     for (const alias of ['openai-multi-agent', 'responses-multi-agent']) {
       const multiRoute = routes.get(alias);
       assert(multiRoute?.default_record_id === 'openai.gpt-6-1-sol.api', `${alias} must select the explicitly documented GPT-6.1 Sol`);
-      assert(multiRoute.candidate_record_ids.every((id) => id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
+      // The beta guide lists GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol and GPT-5.6 (2026-12-04).
+      assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-6-2-(astra|sol)\.api$/.test(id) || id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
       assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([betaRecords[0].id]), `${alias} must attach its beta capability record`);
     }
 

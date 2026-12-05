@@ -85,11 +85,11 @@
       "surface": "video-api",
       "channel": "production",
       "availability": { "status": "public", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
-      "recommended_for": ["video_generation", "video_editing"],
+      "recommended_for": ["video_generation"],
       "prompting_constraints": ["negative_prompt_unsupported", "positive_constraints_only"],
-      "claims": [{ "key": "negative_prompt_support", "value": false }],
+      "claims": [{ "key": "negative_prompt_support", "value": false }, { "key": "resolutions", "value": ["480p", "720p", "1080p"] }, { "key": "duration_range_seconds", "value": [1, 15] }],
       "last_verified": "2026-12-04",
-      "source": [{ "url": "https://docs.grok.com/developers/model-capabilities/imagine.md", "kind": "official_docs", "supports": ["model_id", "prompting_constraints", "claims.negative_prompt_support"] }, { "url": "https://docs.grok.com/developers/models/grok-imagine-video-1.5.md", "kind": "official_model_card", "supports": ["model_id", "availability"] }, { "url": "https://docs.grok.com/developers/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] }]
+      "source": [{ "url": "https://docs.grok.com/developers/model-capabilities/imagine.md", "kind": "official_docs", "supports": ["model_id", "prompting_constraints", "claims.negative_prompt_support"] }, { "url": "https://docs.grok.com/developers/models/grok-imagine-video-1.5.md", "kind": "official_model_card", "supports": ["model_id", "availability"] }, { "url": "https://docs.grok.com/developers/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.grok.com/developers/model-capabilities/video/overview.md", "kind": "official_docs", "supports": ["recommended_for", "claims.resolutions", "claims.duration_range_seconds"] }]
     },
     {
       "id": "xai.grok-imagine-video.video-api",
@@ -103,6 +103,70 @@
       "claims": [{ "key": "negative_prompt_support", "value": false }],
       "last_verified": "2026-12-04",
       "source": [{ "url": "https://docs.grok.com/developers/models/grok-imagine-video.md", "kind": "official_model_card", "supports": ["model_id", "channel", "availability"] }, { "url": "https://docs.grok.com/developers/model-capabilities/imagine.md", "kind": "official_docs", "supports": ["prompting_constraints", "claims.negative_prompt_support"] }]
+    },
+    {
+      "id": "xai.grok-4-7.api",
+      "vendor": "xai",
+      "model_id": "grok-4.7",
+      "surface": "api",
+      "channel": "production",
+      "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["frontier", "coding", "agentic", "long_context", "structured_output"],
+      "prompting_constraints": ["no_cot", "request_parameters_for_search"],
+      "claims": [
+        { "key": "context_window_tokens", "value": 500000 },
+        { "key": "reasoning_effort_values", "value": ["low", "medium", "high", "xhigh"] },
+        { "key": "default_reasoning_effort", "value": "high" },
+        { "key": "unsupported_parameters", "value": ["stop", "presencePenalty", "frequencyPenalty"] },
+        { "key": "search_filters", "value": { "x": ["allowed_x_handles", "excluded_x_handles", "from_date", "to_date"], "web": ["allowed_domains", "excluded_domains"] } },
+        { "key": "structured_output", "value": true },
+        { "key": "knowledge_cutoff", "value": "May 2026" }
+      ],
+      "last_verified": "2026-12-04",
+      "source": [
+        { "url": "https://docs.grok.com/developers/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.knowledge_cutoff"] },
+        { "url": "https://docs.grok.com/developers/models/grok-4.7.md", "kind": "official_model_card", "supports": ["model_id", "availability", "recommended_for", "claims.context_window_tokens", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.structured_output"] },
+        { "url": "https://docs.grok.com/developers/grok-4-7.md", "kind": "official_docs", "supports": ["model_id", "recommended_for", "claims.context_window_tokens", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.knowledge_cutoff"] },
+        { "url": "https://docs.grok.com/developers/model-capabilities/text/reasoning.md", "kind": "official_docs", "supports": ["prompting_constraints", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.unsupported_parameters"] },
+        { "url": "https://docs.grok.com/developers/tools/web-search.md", "kind": "official_docs", "supports": ["claims.search_filters"] },
+        { "url": "https://docs.grok.com/developers/tools/x-search.md", "kind": "official_docs", "supports": ["claims.search_filters"] }
+      ]
+    },
+    {
+      "id": "xai.grok-imagine-image-2-0.images-api",
+      "vendor": "xai",
+      "model_id": "grok-imagine-image-2.0",
+      "surface": "images-api",
+      "channel": "production",
+      "availability": { "status": "public", "scope": ["images-api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["image_generation", "image_editing"],
+      "prompting_constraints": ["negative_prompt_unsupported", "positive_constraints_only"],
+      "claims": [{ "key": "negative_prompt_support", "value": false }, { "key": "reference_image_limit", "value": 5 }, { "key": "base_url", "value": "https://api.x.ai/v1" }, { "key": "quality_values", "value": ["low", "medium", "auto"] }],
+      "last_verified": "2026-12-04",
+      "source": [
+        { "url": "https://docs.grok.com/developers/models/grok-imagine-image-2.0.md", "kind": "official_model_card", "supports": ["model_id", "availability"] },
+        { "url": "https://docs.grok.com/developers/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "recommended_for"] },
+        { "url": "https://docs.grok.com/developers/model-capabilities/imagine.md", "kind": "official_docs", "supports": ["prompting_constraints", "claims.negative_prompt_support", "claims.reference_image_limit", "claims.base_url"] },
+        { "url": "https://docs.grok.com/developers/model-capabilities/images/generation.md", "kind": "official_docs", "supports": ["claims.quality_values"] }
+      ]
+    },
+    {
+      "id": "xai.grok-imagine-video-1-5-lite.video-api",
+      "vendor": "xai",
+      "model_id": "grok-imagine-video-1.5-lite",
+      "surface": "video-api",
+      "channel": "production",
+      "availability": { "status": "public", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["video_generation", "fast"],
+      "prompting_constraints": ["negative_prompt_unsupported", "positive_constraints_only"],
+      "claims": [{ "key": "negative_prompt_support", "value": false }, { "key": "resolutions", "value": ["480p", "720p", "1080p"] }, { "key": "duration_range_seconds", "value": [1, 15] }],
+      "last_verified": "2026-12-04",
+      "source": [
+        { "url": "https://docs.grok.com/developers/models/grok-imagine-video-1.5-lite.md", "kind": "official_model_card", "supports": ["model_id", "availability"] },
+        { "url": "https://docs.grok.com/developers/models.md", "kind": "official_docs", "supports": ["model_id", "channel"] },
+        { "url": "https://docs.grok.com/developers/model-capabilities/video/overview.md", "kind": "official_docs", "supports": ["recommended_for", "claims.resolutions", "claims.duration_range_seconds"] },
+        { "url": "https://docs.grok.com/developers/model-capabilities/imagine.md", "kind": "official_docs", "supports": ["prompting_constraints", "claims.negative_prompt_support"] }
+      ]
     }
   ]
 }

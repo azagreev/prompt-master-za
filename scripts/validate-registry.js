@@ -402,6 +402,10 @@ const USAGE = [
   '  --today <YYYY-MM-DD>   evaluate freshness against a fixed date instead of today',
   '  --horizon <days>       also WARN for records whose staleness window closes',
   '                         within <days>; already-stale records still error',
+  '  --integrity-only       skip the calendar findings (stale records, passed',
+  '                         sunset dates); report them under "calendar" instead.',
+  '                         For tools that edit the registry and must prove the',
+  '                         edit is sound on a day some records are overdue',
   '  --help, -h             print this help',
   '',
   'Staleness thresholds come from references/policy.json (override the file with',
@@ -453,6 +457,22 @@ function validateRegistry(options = {}) {
   const today = parseIsoDate(todayText);
   const errors = [];
   const warnings = [];
+  // Calendar findings are a property of today's date, not of the registry's
+  // shape: the same files are valid on one day and stale the next. They stay
+  // errors by default (the freshness gate exists to fail on them), but they are
+  // also collected here so --integrity-only can separate "is this edit sound?"
+  // from "is anything overdue?". Conflating the two made the scheduled refresh
+  // job refuse to publish confirmed records on exactly the days some other
+  // record was overdue — the days the job exists for.
+  // Each entry is { kind, id, message }: kind is 'stale' or 'sunset_passed'
+  // (errors unless integrityOnly) or 'expiring' (a --horizon warning).
+  const calendar = [];
+  const calendarErrors = new Set();
+  const calendarError = (kind, id, message) => {
+    calendar.push({ kind, id, message });
+    calendarErrors.add(message);
+    errors.push(message);
+  };
   if (today === null) errors.push(`validation date is not a real ISO date: ${todayText}`);
   const horizonDays = Number.isFinite(options.horizon) ? options.horizon : null;
   const staleness = loadStalenessPolicy(options, errors);
@@ -518,12 +538,14 @@ function validateRegistry(options = {}) {
         // SKILL.md, so the two could disagree and neither side would notice;
         // references/policy.json is now the only place either can be changed.
         const maxAge = stalenessWindow(staleness, record);
-        if (maxAge !== null && age > maxAge) errors.push(`${location}: stale for routing (${age} days; maximum ${maxAge})`);
+        if (maxAge !== null && age > maxAge) calendarError('stale', record.id, `${location}: stale for routing (${age} days; maximum ${maxAge})`);
         // --horizon turns the cliff into a ramp. The registry went red for a
         // week without anyone looking, because nothing said anything until the
         // day a window had already closed.
         else if (maxAge !== null && horizonDays !== null && maxAge - age <= horizonDays) {
-          warnings.push(`${location}: last_verified window expires in ${maxAge - age} days (age ${age}; maximum ${maxAge})`);
+          const message = `${location}: last_verified window expires in ${maxAge - age} days (age ${age}; maximum ${maxAge})`;
+          calendar.push({ kind: 'expiring', id: record.id, message });
+          warnings.push(message);
         }
       }
       if (record.availability?.status === 'sunset_scheduled' && !record.availability.sunset_on) {
@@ -536,7 +558,7 @@ function validateRegistry(options = {}) {
       if (record.availability?.status === 'sunset_scheduled' && record.availability.sunset_on && today !== null) {
         const sunset = parseIsoDate(record.availability.sunset_on);
         if (sunset !== null && sunset <= today) {
-          errors.push(`${location}: sunset_on ${record.availability.sunset_on} has passed; move the record to retired/unavailable or re-verify the date`);
+          calendarError('sunset_passed', record.id, `${location}: sunset_on ${record.availability.sunset_on} has passed; move the record to retired/unavailable or re-verify the date`);
         }
       }
     }
@@ -607,9 +629,11 @@ function validateRegistry(options = {}) {
   }
   validateMarkdownLinks(skillDir, markdownFiles, errors);
 
+  const reported = options.integrityOnly ? errors.filter((error) => !calendarErrors.has(error)) : errors;
   return {
-    ok: errors.length === 0,
-    errors,
+    ok: reported.length === 0,
+    errors: reported,
+    calendar,
     warnings,
     counts: {
       shards: shardInventory.size,
@@ -627,6 +651,7 @@ function parseArgs(argv) {
     if (arg === '--json') options.json = true;
     else if (arg === '--skill-dir' && argv[i + 1]) options.skillDir = argv[++i];
     else if (arg === '--today' && argv[i + 1]) options.today = argv[++i];
+    else if (arg === '--integrity-only') options.integrityOnly = true;
     else if (arg === '--horizon' && argv[i + 1]) {
       const days = Number(argv[++i]);
       if (!Number.isInteger(days) || days < 0) throw new Error(`--horizon expects a non-negative whole number of days, got: ${argv[i]}`);
@@ -646,6 +671,9 @@ function main(argv = process.argv.slice(2)) {
   if (options.json) console.log(JSON.stringify(result, null, 2));
   else {
     for (const warning of result.warnings) console.error(`WARN: ${warning}`);
+    if (options.integrityOnly) {
+      for (const item of result.calendar) if (item.kind !== 'expiring') console.error(`CALENDAR: ${item.message}`);
+    }
     if (result.ok) {
       console.log(`OK registry: shards=${result.counts.shards} records=${result.counts.records} routes=${result.counts.routes} profiles=${result.counts.profiles}${result.warnings.length ? ` warnings=${result.warnings.length}` : ''}`);
     } else {

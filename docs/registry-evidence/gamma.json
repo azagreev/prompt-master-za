@@ -30,6 +30,30 @@
         "#### `themeId` *(optional, defaults to workspace default theme)*",
         "#### `cardSplit` *(optional, defaults to`auto`)*"
       ]
+    },
+    "gamma.gamma-5-agent.generate-api": {
+      "https://developers.gamma.app": [
+        "Gamma 5 agent generation and editing, plus read, search, export, and analytics endpoints, with an [API key](https://gamma.app/settings/api-keys) (any plan) or OAuth.",
+        "API keys are available on all plans, including Free; usage is limited by your credits and your plan's limits",
+        "Generation runs on the Gamma 5 agent. Describe what you want; the agent plans and builds the gamma.",
+        "One prompt, optional template, quality presets, source URLs, and export — the recommended endpoint."
+      ],
+      "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
+        "Start a Gamma 5 agent generation from a `prompt`. This is the recommended endpoint for new presentations, documents, and social posts",
+        "\"/v1.0/agent/generations\":{\"post\":{",
+        "\"numCards\":{\"type\":\"integer\"",
+        "\"minimum\":1,\"maximum\":100",
+        "capped at your plan's maximum (10 on Free, 100 on paid plans)",
+        "\"enum\":[\"document\",\"presentation\",\"social\",\"webpage\"]",
+        "\"enum\":[\"lite\",\"max\",\"standard\"]",
+        "\"additionalInstructions\":{\"type\":\"string\"",
+        "\"themeId\":{\"type\":\"string\"",
+        "\"templateId\":{\"type\":\"string\"",
+        "\"exportAs\":{\"type\":\"string\"",
+        "\"sourceUrls\":{\"maxItems\":10",
+        "\"files\":{\"maxItems\":50",
+        "Optional `pace` sets how long the agent may work: `standard` (the default, up to 20 minutes) or `relaxed`"
+      ]
     }
   }
 }

@@ -26,6 +26,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   registry stays fresh between manual refreshes.
 - Update registry, loader, contract and traceability pins that encoded facts
   the vendors changed; re-anchor mutation G-06 on the SD 3.5 family.
+- Add 39 records for the vendors' new flagships (GPT-6.2 Astra/Sol, GPT-6.1
+  Terra, Claude Sonnet 5.5/Haiku 5.5/Mythos 5.2, Gemini 4 and 3.8 Flash, Grok
+  4.7, GLM-5.4, Kimi K3.1 Pro, gpt-image-2.6, Nano Banana 2.1, FLUX 3, Kling
+  4.0, Seedance 2.5, Luma uni-1 and others) with stored quotes, and move the
+  routing defaults the vendors now recommend; details in `docs/sources.md`.
+- Add per-role model selection for multi-agent prompts (`references/agentic.md`)
+  driven by registry `recommended_for` tags and quoted vendor guidance.
+- Fix the scheduled `registry-sources` job, which could not publish confirmed
+  records on any day another record was overdue: gate the refresh PR with
+  `validate-registry.js --integrity-only`, and always report stale, sunset and
+  quote findings in one issue built by `scripts/registry-attention.js`
+  (21 offline tests).
 
 ## [1.53.1] - 2026-10-15
 

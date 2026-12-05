@@ -30,6 +30,38 @@
         "Voice reference material attribute, fixed value: refer",
         "native: The generated video includes native audio matching the visuals."
       ]
+    },
+    "kling-ai.kling-4-0.video-api": {
+      "https://kling.ai/document-api/guides/capability-map/video": [
+        "Kling 4.0 kling-4.0 Native 30s generation, dynamic motions, omni reference, and precise control over narrative beats",
+        "Duration 3~30s 3~20s 3~15s 3~15s 3~15s 3~10s 5s, 10s 5s, 10s",
+        "Resolution 720p, 1080p, 4K 720p 720p, 1080p 720p, 1080p, 4K 720p, 1080p, 4K 720p, 1080p 720p, 1080p 720p, 1080p",
+        "Aspect Ratio 21:9, 16:9, 1:1, 9:16, 4:3, 3:4, adaptive 21:9, 16:9, 1:1, 9:16, 4:3, 3:4, adaptive 16:9, 1:1, 9:16"
+      ],
+      "https://kling.ai/document-api/api/video/4-0/video-omni": [
+        "'https://api-singapore.klingai.com/omni-video/kling-4.0'",
+        "Enum values：720p1080p4k",
+        "4k: output video with a resolution of 4K",
+        "The Kling 4.0 and Kling 4.0 Flash APIs support multi-reference video generation and video editing through prompts that describe reference roles, scene content, event sequences, and audio requirements.",
+        "`native`: Generates audio alongside the video, matching the visual content.",
+        "The duration of each video and the total video duration must both be between 3 seconds (inclusive) and 30 seconds (inclusive)."
+      ]
+    },
+    "kling-ai.kling-4-0-flash.video-api": {
+      "https://kling.ai/document-api/guides/capability-map/video": [
+        "Kling 4.0 Flash kling-4.0-flash Faster generation, greater value",
+        "Duration 3~30s 3~20s 3~15s 3~15s 3~15s 3~10s 5s, 10s 5s, 10s",
+        "Resolution 720p, 1080p, 4K 720p 720p, 1080p 720p, 1080p, 4K 720p, 1080p, 4K 720p, 1080p 720p, 1080p 720p, 1080p",
+        "Aspect Ratio 21:9, 16:9, 1:1, 9:16, 4:3, 3:4, adaptive 21:9, 16:9, 1:1, 9:16, 4:3, 3:4, adaptive 16:9, 1:1, 9:16"
+      ],
+      "https://kling.ai/document-api/api/video/4-0-flash/video-omni": [
+        "'https://api-singapore.klingai.com/omni-video/kling-4.0-flash'",
+        "resolutionstringOptionalDefault to 720p",
+        "720p: output video with a resolution of 720p",
+        "The Kling 4.0 and Kling 4.0 Flash APIs support multi-reference video generation and video editing through prompts that describe reference roles, scene content, event sequences, and audio requirements.",
+        "`native`: Generates audio alongside the video, matching the visual content.",
+        "The duration of each video and the total video duration must both be between 3 seconds (inclusive) and 20 seconds (inclusive)."
+      ]
     }
   }
 }

@@ -87,6 +87,10 @@
       "https://docs.grok.com/developers/models.md": [
         "| grok-imagine-video-1.5 | $0.080 / sec |",
         "Videos: [Video 1.5](/developers/models/grok-imagine-video-1.5)"
+      ],
+      "https://docs.grok.com/developers/model-capabilities/video/overview.md": [
+        "We recommend `grok-imagine-video-1.5-lite` for simple videos, and `grok-imagine-video-1.5` when you need references, voices, pinned frames, or native 1080p.",
+        "Video editing | Not supported | Not supported | Yes: Source up to 8.7 s |"
       ]
     },
     "xai.grok-imagine-video.video-api": {
@@ -97,6 +101,85 @@
       ],
       "https://docs.grok.com/developers/model-capabilities/imagine.md": [
         "Modify an existing video with a text prompt on `grok-imagine-video`."
+      ]
+    },
+    "xai.grok-4-7.api": {
+      "https://docs.grok.com/developers/models.md": [
+        "| grok-4.7 (< 200k prompt tokens) | 500k | $2.00 | $0.50 | $6.00 |",
+        "| grok-4.7 (≥ 200k prompt tokens) | 500k | $4.00 | $1.00 | $12.00 |",
+        "For everything else, including code, use Grok 4.7. It is the most capable model we’ve built.",
+        "Code: [Grok 4.7](/developers/models/grok-4.7)",
+        "The knowledge cut-off date of Grok 4.7 is May 2026."
+      ],
+      "https://docs.grok.com/developers/models/grok-4.7.md": [
+        "SpaceXSI's frontier model for coding, agentic tasks, and knowledge work.",
+        "- **Model name:** `grok-4.7`",
+        "- **Context window:** 500,000 tokens",
+        "- **Structured outputs:** Yes",
+        "- **Reasoning efforts (supported):** `low`, `medium`, `high`, `xhigh`",
+        "- **Reasoning efforts (default):** `high`",
+        "Available in: us-east-1, us-west-2, us-central-1"
+      ],
+      "https://docs.grok.com/developers/grok-4-7.md": [
+        "Grok 4.7 is SpaceXSI's frontier model built for coding, agentic tasks, and knowledge work.",
+        "| Model name | `grok-4.7` |",
+        "| Context window | 500,000 tokens |",
+        "| Knowledge cutoff | May 2026 |",
+        "| Reasoning | Low, medium, high (default), or xhigh |"
+      ],
+      "https://docs.grok.com/developers/model-capabilities/text/reasoning.md": [
+        "| `grok-4.7` | `reasoning.effort`: `\"low\"` / `\"medium\"` / `\"high\"` (default) / `\"xhigh\"` | Controls reasoning depth (cannot be disabled) |",
+        "If not specified, `reasoning_effort` uses the model's default: `\"high\"` on `grok-4.7`, `grok-4.6`, and `grok-4.5`",
+        "`\"xhigh\"` is available on `grok-4.6` and later.",
+        "`presence_penalty` and `frequency_penalty` are not supported by current Grok models, and `stop` is not supported by reasoning models."
+      ],
+      "https://docs.grok.com/developers/tools/web-search.md": [
+        "| `allowed_domains` | Only search within specific domains (max 5) |",
+        "| `excluded_domains` | Exclude specific domains from search (max 5) |"
+      ],
+      "https://docs.grok.com/developers/tools/x-search.md": [
+        "| `allowed_x_handles` | array of strings | Only consider posts from these handles, written without the `@` (max 20) |",
+        "| `excluded_x_handles` | array of strings | Ignore posts from these handles, written without the `@` (max 20) |",
+        "| `from_date` | string | Start of the [date range](#date-range) (`YYYY-MM-DD`) |",
+        "| `to_date` | string | End of the [date range](#date-range) (`YYYY-MM-DD`) |"
+      ]
+    },
+    "xai.grok-imagine-image-2-0.images-api": {
+      "https://docs.grok.com/developers/models/grok-imagine-image-2.0.md": [
+        "- **Model name:** `grok-imagine-image-2.0`",
+        "- **Modalities:** text, image → image",
+        "Available in: us-east-1, us-west-2"
+      ],
+      "https://docs.grok.com/developers/models.md": [
+        "| grok-imagine-image-2.0 | $0.04 / image |",
+        "Images: [Image 2.0](/developers/models/grok-imagine-image-2.0)"
+      ],
+      "https://docs.grok.com/developers/model-capabilities/imagine.md": [
+        "Use it for image generation, image editing with up to 5 reference images, video generation from text or still images, video editing, and more.",
+        "Multi-image editing supports up to 5 source images in a single request",
+        "base_url=\"https://api.x.ai/v1\","
+      ],
+      "https://docs.grok.com/developers/model-capabilities/images/generation.md": [
+        "Allowed values are `low`, `medium`, and `auto`.",
+        "The parameter is only supported for `grok-imagine-image-2.0`."
+      ]
+    },
+    "xai.grok-imagine-video-1-5-lite.video-api": {
+      "https://docs.grok.com/developers/models/grok-imagine-video-1.5-lite.md": [
+        "- **Model name:** `grok-imagine-video-1.5-lite`",
+        "- **Modalities:** text, image → video",
+        "Available in: us-east-1, us-west-2"
+      ],
+      "https://docs.grok.com/developers/models.md": [
+        "| grok-imagine-video-1.5-lite | $0.020 / sec |"
+      ],
+      "https://docs.grok.com/developers/model-capabilities/video/overview.md": [
+        "We recommend `grok-imagine-video-1.5-lite` for simple videos, and `grok-imagine-video-1.5` when you need references, voices, pinned frames, or native 1080p.",
+        "Resolution | Yes: 480p, 720p, 1080p | Yes: 480p, 720p, 1080p | Yes: 480p, 720p |",
+        "| Duration | Yes: 1–15 s | Yes: 1–15 s | Yes: 1–15 s |"
+      ],
+      "https://docs.grok.com/developers/model-capabilities/imagine.md": [
+        "Use it for image generation, image editing with up to 5 reference images, video generation from text or still images, video editing, and more."
       ]
     }
   }
