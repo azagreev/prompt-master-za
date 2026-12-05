@@ -5,7 +5,7 @@
 
 <p align="center">
   <a href="https://github.com/azagreev/prompt-master-za/releases/latest"><img alt="Latest release" src="https://img.shields.io/badge/release-latest-E9A63C?style=flat-square&labelColor=15181C"></a>
-  <a href="docs/release-evidence/v1.53.1/core-cleanup-verification.json"><img alt="Offline checks: 29/29" src="https://img.shields.io/badge/offline%20checks-29%2F29-E9A63C?style=flat-square&labelColor=15181C"></a>
+  <a href="docs/release-evidence/v1.54.0/README.md"><img alt="Offline checks: 32/32" src="https://img.shields.io/badge/offline%20checks-32%2F32-E9A63C?style=flat-square&labelColor=15181C"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-868E97?style=flat-square&labelColor=15181C"></a>
 </p>
 
@@ -21,10 +21,11 @@ You know what you want. The model does not — and you usually find that out on 
 **Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Cursor,
 Perplexity, Midjourney and other text, coding, research and media tools.
 
-**New in v1.53.1:** a smaller core with the same safety rules, plus checks for
-personalized Codex installations. All model records are retained.
-[29/29 offline checks](docs/release-evidence/v1.53.1/core-cleanup-verification.json)
-· [Astra/Max review](docs/release-evidence/v1.53.1/astra-final-review.md)
+**New in v1.54.0:** the vendors' new flagships (GPT-6.2 Astra and Sol,
+Claude Sonnet 5.5 and Haiku 5.5, Gemini 4, Grok 4.7, GLM-5.4, Kimi K3.1 Pro,
+FLUX 3 and more), every model fact backed by a stored quote from the vendor's
+docs, and per-role model choice for multi-agent prompts.
+[Release evidence](docs/release-evidence/v1.54.0/README.md)
 · [Supported targets](#supported-targets).
 
 ---

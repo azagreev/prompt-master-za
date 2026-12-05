@@ -356,9 +356,21 @@ try {
     assert(routes.get(alias)?.default_record_id === 'openai.gpt-6-2-astra.api', `${alias} must default to GPT-6.2 Astra API`);
     assert(routes.get(alias).candidate_record_ids.includes(astraIds.api), `${alias} must keep GPT-6 Astra reachable`);
   }
-  for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra']) {
+  for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra',
+    'gpt-6.2', 'gpt-6.2-astra', 'gpt-6.2-sol', 'sol 6.2', 'gpt-6.1-terra', 'terra']) {
     assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must require surface resolution`);
   }
+  // v1.54.0 model aliases: each names exactly its model, one record per surface.
+  for (const [alias, model] of [['gpt-6.2-astra', 'gpt-6.2-astra'], ['gpt-6.2-sol', 'gpt-6.2-sol'], ['sol 6.2', 'gpt-6.2-sol'], ['gpt-6.1-terra', 'gpt-6.1-terra'], ['terra', 'gpt-6.1-terra']]) {
+    const ids = routes.get(alias).candidate_record_ids;
+    assert(ids.length === 3 && ids.every((id) => actualRecords.get(id)?.model_id === model), `${alias} must offer only ${model}`);
+    assert(new Set(ids.map((id) => actualRecords.get(id).surface)).size === 3, `${alias} must offer api, app and codex once each`);
+  }
+  assert(routes.get('gpt-6.2').candidate_record_ids.every((id) => /^gpt-6\.2-/.test(actualRecords.get(id)?.model_id)), 'gpt-6.2 must offer only GPT-6.2 models');
+  // gpt-image-2.6: two successors named by the vendor, so no default.
+  assert(!routes.get('gpt-image-2.6').default_record_id && routes.get('gpt-image-2.6').candidate_record_ids.length === 2, 'gpt-image-2.6 must offer Sunburst and Flare without picking one');
+  // Gamma API: the agent API record is account-gated and cannot be a default.
+  assert(!routes.get('gamma api').default_record_id, 'gamma api must not default to an account-gated record');
   for (const alias of ['chatgpt', 'chatgpt chat', 'chatgpt work']) {
     const route = routes.get(alias);
     // Work and Codex: "For most tasks in ChatGPT Work or Codex, start with GPT-6.2
@@ -589,6 +601,7 @@ try {
     // the deprecations page names two successors, "gpt-image-2.6-sunburst or
     // gpt-image-2.6-flare", not one; both are candidates (2026-12-04).
     'grok': 'xai.grok-4-7.api',
+    'haiku': 'anthropic.claude-haiku-5-5.api',
     'kimi': 'moonshot-ai.kimi-k3-1-pro.api',
     'moonshot': 'moonshot-ai.kimi-k3-1-pro.api',
     'nano banana': 'google.gemini-nano-banana-2-1.images-api',
@@ -599,6 +612,7 @@ try {
     'perplexity': 'perplexity.agent-api.agent-api',
     'responses-multi-agent': 'openai.gpt-6-1-sol.api',
     'runway': 'runway.gen4-5.video-api',
+    'sonnet': 'anthropic.claude-sonnet-5-5.api',
     'sonar': 'perplexity.agent-api.agent-api',
     'stability ai': 'stability-ai.sd3-5-large.api',
     'stable diffusion': 'stability-ai.sd3-5-large.api',

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.54.0] - 2026-12-05
+
 - Re-verify every production, preview and beta registry record of all 15 vendors
   against official pages (2026-12-04); the scheduled registry-freshness job was
   red since 2026-11-04. Record lifecycle changes (Fable 5.1, Haiku 4.5 and Sonar
@@ -16,7 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   moved documentation URLs; details and recorded gaps in `docs/sources.md`.
 - Add `anthropic.claude-fable-5-2.api` as the `claude-frontier` default. Move
   `gemini`/`google`/`antigravity` to Gemini 3.6 Flash and `sonar` to the Agent
-  API; `gpt-image` has no default until a gpt-image-2.6 record exists.
+  API; `gpt-image` has no default (the vendor names two successors,
+  gpt-image-2.6-sunburst and -flare).
 - Store verbatim evidence per record and source in `docs/registry-evidence/`
   and add `scripts/check-registry-sources.js` (offline structure check in the
   safe gate; `--fetch --bump` re-dates records whose quotes are all still on
@@ -31,6 +34,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   4.7, GLM-5.4, Kimi K3.1 Pro, gpt-image-2.6, Nano Banana 2.1, FLUX 3, Kling
   4.0, Seedance 2.5, Luma uni-1 and others) with stored quotes, and move the
   routing defaults the vendors now recommend; details in `docs/sources.md`.
+- Add model aliases `sonnet`, `haiku`, `gpt-6.2`, `gpt-6.2-astra`, `gpt-6.2-sol`,
+  `sol 6.2`, `gpt-6.1-terra`, `terra`, `gpt-image-2.6` and `gamma api`
+  (89 routes; binding-audit baseline `docs/release-evidence/v1.54.0/`).
+- Keep operation-conditioned limits: FLUX 3 Image caps output at 4.19 MP with
+  reference images; Luma Uni takes 9 references for generation, 8 for editing.
 - Add per-role model selection for multi-agent prompts (`references/agentic.md`)
   driven by registry `recommended_for` tags and quoted vendor guidance.
 - Fix the scheduled `registry-sources` job, which could not publish confirmed
@@ -2337,6 +2345,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.54.0]: https://github.com/azagreev/prompt-master-za/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/azagreev/prompt-master-za/compare/v1.53.0...v1.53.1
 [1.53.0]: https://github.com/azagreev/prompt-master-za/compare/v1.52.0...v1.53.0
 [1.52.0]: https://github.com/azagreev/prompt-master-za/compare/v1.51.0...v1.52.0
