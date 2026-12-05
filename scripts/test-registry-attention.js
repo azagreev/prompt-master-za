@@ -289,5 +289,29 @@ check('workflow: the refresh PR is gated on integrity only, and the report alway
   assert(steps.indexOf(pr) < steps.indexOf(report), 'report must come after the PR step');
 });
 
+// The scheduled run reports through a PR and an issue; a repository setting
+// that forbids either must degrade to a warning and the run summary, not to a
+// red run that repeats every day (2026-12-05: HTTP 403 on the PR, 410 on issues).
+check('workflow: repository settings degrade to a warning, not a red run', () => {
+  const ci = fs.readFileSync(path.join(ROOT, '.github/workflows/ci.yml'), 'utf8');
+  const job = ci.split('\n  registry-sources:\n')[1]?.split(/\n  [a-z][\w-]*:\n/)[0];
+  const steps = job.split('\n      - name: ').slice(1);
+  const pr = steps.find((step) => step.startsWith('Open or update the refresh PR'));
+  const report = steps.find((step) => step.startsWith('Report what still needs a person'));
+  assert(/not permitted to create or approve pull requests" "\$RUNNER_TEMP\/pr\.err" \|\| exit 1/.test(pr),
+    'only the Actions-may-not-open-PRs refusal may be tolerated');
+  assert(/::warning title=Refresh PR not opened::/.test(pr) && /compare\/\$base\.\.\.\$BRANCH/.test(pr),
+    'a refused PR must leave a warning with the compare link');
+  assert(/--jq \.has_issues\)" != "true"/.test(report), 'report must check whether issues are enabled');
+  assert(/::warning title=Registry issue not opened::/.test(report), 'disabled issues must leave a warning');
+  assert(/cat "\$RUNNER_TEMP\/issue\.md"; \} >> "\$GITHUB_STEP_SUMMARY"/.test(report), 'the list must reach the run summary');
+  assert(report.indexOf('GITHUB_STEP_SUMMARY') < report.indexOf('.has_issues'), 'summary must be written before the issues check exits');
+  assert(/repos\/\$GITHUB_REPOSITORY\/labels" -f name=registry-refresh/.test(report), 'the lookup label must be created before the issue');
+
+  const freshness = ci.split('\n  registry-freshness:\n')[1]?.split(/\n  [a-z][\w-]*:\n/)[0];
+  assert(/continue-on-error: \$\{\{ github\.event_name == 'schedule' \}\}/.test(freshness),
+    'registry-freshness must stay a gate on push and PR but not fail the daily run');
+});
+
 console.log(`\n${passed} passed, ${failures} failed`);
 process.exitCode = failures ? 1 : 0;

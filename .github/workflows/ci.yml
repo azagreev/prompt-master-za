@@ -85,6 +85,11 @@ jobs:
           node-version: 22.17.0
 
       - name: Registry freshness (offline)
+        # On push and PR this is a gate. On the daily clock a stale record is a
+        # calendar fact, not a defect of any change: registry-sources turns the
+        # same findings into a refresh PR and a tracking issue, so a red status
+        # here would only repeat them as a failure e-mail.
+        continue-on-error: ${{ github.event_name == 'schedule' }}
         env:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/validate-registry.js --horizon 14
@@ -132,12 +137,32 @@ jobs:
           git switch -C "$BRANCH"
           git commit -am "registry: re-verify quoted records ($(date -u +%F))"
           git push --force origin "$BRANCH"
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}&state=open" --jq 'length')
-          if [ "$open" = "0" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Registry: re-verified records ($(date -u +%F))" \
-              -f head="$BRANCH" -f base="${{ github.event.repository.default_branch }}" \
-              -f body="Automated by the registry-sources job: every stored quote of these records was found again on its cited page, so last_verified moved to today. Nothing else changed. Pushes made with GITHUB_TOKEN do not start CI; close and reopen or push to run the gate."
+          base="${{ github.event.repository.default_branch }}"
+          title="Registry: re-verified records ($(date -u +%F))"
+          number=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}&state=open" --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            # The force-push already updated the open PR; keep its title dated.
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -f title="$title" >/dev/null
+            echo "Refresh PR updated: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$number" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          if url=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -f head="$BRANCH" -f base="$base" \
+              -f body="Automated by the registry-sources job: every stored quote of these records was found again on its cited page, so last_verified moved to today. Nothing else changed. Pushes made with GITHUB_TOKEN do not start CI; close and reopen or push to run the gate." \
+              --jq .html_url 2>"$RUNNER_TEMP/pr.err"); then
+            echo "Refresh PR opened: $url" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cat "$RUNNER_TEMP/pr.err" >&2
+          # A repository setting, not a defect of the registry: the branch is
+          # pushed, so say how to open it instead of turning the run red.
+          grep -q "not permitted to create or approve pull requests" "$RUNNER_TEMP/pr.err" || exit 1
+          compare="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$base...$BRANCH?expand=1"
+          echo "::warning title=Refresh PR not opened::Actions may not open pull requests in this repository. Branch $BRANCH is pushed; open it at $compare, or enable Settings > Actions > General > Allow GitHub Actions to create and approve pull requests."
+          {
+            echo "### Refresh PR not opened"
+            echo "Branch \`$BRANCH\` is pushed with the re-verified dates. [Open the PR]($compare)."
+            echo "To let this job open it, enable *Settings > Actions > General > Allow GitHub Actions to create and approve pull requests*."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report what still needs a person
         # Runs even when an earlier step failed: the report is most needed then.
@@ -145,15 +170,34 @@ jobs:
         run: |
           node scripts/registry-attention.js --sources "$RUNNER_TEMP/registry-sources.json" --out "$RUNNER_TEMP/issue.md"
           title="Registry: records need a human re-read"
-          number=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=registry-refresh" --jq '.[0].number // empty')
+          if [ -s "$RUNNER_TEMP/issue.md" ]; then
+            { echo "## $title"; cat "$RUNNER_TEMP/issue.md"; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_issues)" != "true" ]; then
+            # Issues are switched off: the run summary above is the only place
+            # the list can go. A setting, so a warning rather than a red run.
+            if [ -s "$RUNNER_TEMP/issue.md" ]; then
+              echo "::warning title=Registry issue not opened::Issues are disabled in this repository, so the list of records that need a person is in this run's summary. Enable Settings > General > Features > Issues to get it as a tracking issue."
+            fi
+            exit 0
+          fi
+          number=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=registry-refresh" --jq '[.[] | select(.pull_request == null)][0].number // empty')
           if [ ! -s "$RUNNER_TEMP/issue.md" ]; then
-            [ -n "$number" ] && gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f state=closed >/dev/null
+            if [ -n "$number" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f state=closed -f state_reason=completed >/dev/null
+            fi
             exit 0
           fi
           if [ -n "$number" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -F body=@"$RUNNER_TEMP/issue.md" >/dev/null
+            echo "Tracking issue updated: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/issues/$number" >> "$GITHUB_STEP_SUMMARY"
           else
-            gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -F body=@"$RUNNER_TEMP/issue.md" -f "labels[]=registry-refresh" >/dev/null
+            # The open issue is found by this label next time, so make sure it
+            # exists: a label the API drops would open a new issue every day.
+            gh api "repos/$GITHUB_REPOSITORY/labels" -f name=registry-refresh -f color=d93f0b \
+              -f description="Registry records the scheduled job could not re-verify" >/dev/null 2>&1 || true
+            url=$(gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$title" -F body=@"$RUNNER_TEMP/issue.md" -f "labels[]=registry-refresh" --jq .html_url)
+            echo "Tracking issue opened: $url" >> "$GITHUB_STEP_SUMMARY"
           fi
 
   # Keep the historical job ID for any external required-check rule.
