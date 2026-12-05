@@ -1,0 +1,209 @@
+OK: 17/17 safe-gate self-tests passed
+OK: 69/69 registry validation tests passed
+97 cited source(s) have no stored quote (legacy/retired records mostly; --verbose lists them)
+evidence coverage: 145/183 records have a quote for every cited source
+PASS normalize folds markdown, curly quotes, dashes and whitespace
+PASS offline: valid evidence passes with full coverage
+PASS offline: a quote for a URL the record does not cite is an error
+PASS offline: evidence for an unknown record is an error
+PASS offline: a too-short quote proves nothing and is an error
+PASS offline: a missing source is a warning, an error only with --strict-coverage
+PASS fetch+bump: every quote found -> confirmed and last_verified moves, one line only
+PASS fetch+bump: a vanished quote -> quote_missing, named, and nothing is bumped
+PASS fetch+bump: a record without evidence is never bumped
+PASS --bump without --fetch is refused
+OK: 10/10 registry-sources tests passed
+PASS baseline: the shipped registry has no integrity errors today
+PASS reverse/regression: without --integrity-only a stale record is still an error
+PASS positive: --integrity-only passes the same registry on the same date
+PASS calendar findings are reported in both modes, with kind and id
+PASS sunset dates that passed are classified as calendar, not integrity
+PASS --horizon findings are calendar warnings, never errors
+PASS negative: --integrity-only still fails on a real integrity defect
+PASS negative: --integrity-only still fails on an unreachable record
+PASS CLI: --integrity-only exits 0 and prints CALENDAR lines; plain run exits 1
+PASS parseArgs accepts --integrity-only and still rejects unknown flags
+PASS builder: nothing to report gives an empty body (the workflow closes the issue)
+PASS builder: quote_missing and fetch_failed are listed with url, error and missing quote
+PASS builder: each calendar kind gets its own section, deduplicated by id
+PASS builder: a stale record with no stored quotes is reported (the old issue step missed it)
+PASS builder: a missing quote report and integrity errors are surfaced, not swallowed
+PASS builder: output is deterministic
+PASS readSourcesReport: missing file, bad JSON and wrong shape are errors
+PASS CLI: --out is required, unknown flags are rejected
+PASS regression: confirmed record is bumped and publishable while others are stale and reported
+PASS regression: a clean day writes an empty issue body
+PASS workflow: the refresh PR is gated on integrity only, and the report always runs
+
+21 passed, 0 failed
+OK: 453/453 loader tests passed
+OK: 25/25 rules have exactly one owner (26 runtime markdown files scanned, 2 open near-copy finding(s) reported above)
+WARN: G-03 open decision restatement, owed a rule owner: "Prefer primary sources only when they are authoritative and domain-appropriate; otherwise use the best available source hierarchy." - Source-hierarchy policy stated twice (references/quality-gate.md and references/profiles/research-browser.md) with no owner. Owed a rule; found by G-03 on 2026-09-06, not fixed in v1.52.0 because both files are outside this wave.
+WARN: G-03 open decision restatement, owed a rule owner: "keep going only when the choice is reversible, in scope, and below authority, cost, risk, policy/security, and external-impact thresholds." - The continuation sentence remains copied in references/templates.md and profiles. SKILL.md now points to references/agentic.md, whose Risk Ladder retains the full approval boundary; the remaining template/profile copies still need owner/transclusion alignment. Found by G-03 on 2026-09-06.
+OK: 11/11 reachability tests passed (51 runtime files, 51 reachable from SKILL.md)
+ok - table rows are well-formed (id, full match, output) (706 rows)
+ok - G-04 [F08][RC-3] question_budget.quote is a verbatim sentence of the core file it cites (ceiling 3, quote found verbatim in plugins/prompt-master/skills/prompt-master/SKILL.md)
+ok - G-04 [F08][RC-3] every invariant cites a sentence that exists verbatim in the core file it names (6 invariants, 13 core citations all resolve)
+ok - totality: all 114,688 input combinations match exactly one most-specific row (114688/114688 inputs enumerated exhaustively in 59 ms)
+ok - T-12 [F08][RC-3] core invariants hold on all 114,688 inputs (6 invariants clean over 114688 winning-row evaluations)
+ok - consistency: main table has no identical-match rows with differing outputs (no conflicts)
+ok - scenario coverage: every scenario id maps to exactly one existing row (127/127 scenarios covered)
+ok - T-13 [F08][RC-3] every scenario_rows entry carries the expected_output of its row (deep equality) (127/127 scenarios carry an expected_output equal to their row)
+ok - negative fixture rejected: PM-056 taste-branch vs "no variants without request" collision detected (flagged: neg-pm056-a-generic-no-variants-rule vs neg-pm056-b-taste-branch-labels)
+ok - negative fixture rejected: two different "Variants suppressed" tokens collision detected (flagged: neg-suppress-a-canonical-token vs neg-suppress-b-alternate-wording (tokens: ["Variants suppressed:"] | ["Variant suppressed due to risk tier:"]))
+ok - negative fixture as a whole reports exactly the two known collisions (no more, no fewer) (2/2 known collisions, nothing extra)
+ok - negative fixture rejected: invariant oracle flags exactly the rows that break core (incl. an R6 row emitting variants) (3 of 5 fixture rows flagged, exactly as declared)
+
+OK: 12/12 decision-table checks passed (full sweep 59 ms)
+OK binding audit: 41 rows, 0 violation(s), 6 deliberate exception(s), matches the committed artefact
+ok    CI, nothing built — silent (dist/ is legitimately absent there)
+ok    untagged version, nothing built — silent (no nagging mid-development)
+ok    THE HISTORICAL FAILURE: tagged, artefact never delivered here
+ok    artefact present, sidecar missing — error
+ok    artefact present, sidecar records a different build — error
+ok    sidecar is not a digest at all — error
+ok    delivered and verifiable — silent
+ok    no version resolved — silent rather than guessing
+
+OK: 8/8 dist-delivery cases passed
+cross-check OK: 10 matrix row(s) delegate all 16 case(s) of this harness, each to exactly one row
+sandbox: a copy of the tree in 0.05s (the repository is never written to)
+
+BASELINE OK   scripts/test-contracts.js (0.17s)
+BASELINE OK   scripts/test-decision-table.js (0.14s)
+BASELINE OK   scripts/test-golden-regex.js (0.09s)
+BASELINE OK   scripts/validate-rules.js (0.10s)
+
+BITES         T-07   the precedence bullet goes back to an absolute "only the top tier survives" (0.12s)
+BITES         T-08a  Template M loses the consequence-boundary sentence, so its reviewer ban is absolute again (0.11s)
+BITES         T-08b  PM-061 loses the policy carve-out from its Do-not-apply clause (0.09s)
+BITES         T-08c  the R-021 copy in coding-agents.md loses its transclusion markers (0.07s)
+BITES         T-09   a golden fixture that must fail its scenario is marked as passing (0.06s)
+BITES         T-10   the review template goes back to "new Important findings only" (0.13s)
+BITES         T-11   the "### Codex" heading is renamed, so the host has no section any more (0.15s)
+BITES         G-05   the Codex section stops naming AGENTS.md while the description still promises it (0.14s)
+BITES         T-12   row-0423 (R5, variants requested) emits a variant again and drops its suppression token (0.16s)
+BITES         T-13a  one scenario_rows entry reverts to a bare row-id string with no expected output (0.15s)
+BITES         T-13b  one scenario expected_output disagrees with the row it names (0.13s)
+BITES         G-04a  the core sentence an invariant cites is reworded and the invariant is not (0.19s)
+BITES         G-04b  question_budget.quote states a ceiling the core file never wrote (0.21s)
+BITES         G-03a  a registered rule is pasted into a second file without markers (0.09s)
+BITES         G-03b  an unregistered decision sentence is restated in a second file (0.09s)
+BITES         G-03c  a known_shared_phrases exemption goes stale and stops matching anything (0.09s)
+
+16/16 mutations were caught
+OK: 50/50 pattern registry tests passed
+OK: 6/6 pattern routing tests passed
+OK: 3/3 pattern package tests passed
+OK: 9/9 runtime inventory tests passed
+OK: 41/41 provenance tests passed
+OK: 13/13 portable verification contracts passed
+OK: 16/16 source contract tests passed; 42 shortening mutations rejected
+OK: 29/29 hook fixtures passed
+OK Codex layout: runtime_files=51 adversarial=10/10 installed=10/10
+OK: 6/6 Codex hook tests passed
+{
+  "ok": true,
+  "baseline_profiles": 9,
+  "mutations": 8,
+  "envelope_baseline": 9,
+  "envelope_mutations": 9
+}
+{
+  "ok": true,
+  "errors": [],
+  "summary": {
+    "acceptance_ids_mapped": 27,
+    "assertions": 32,
+    "cases": 8,
+    "fixtures": 21,
+    "orphans": 0
+  }
+}
+{
+  "ok": true,
+  "baseline_cases": 8,
+  "mutations": 13
+}
+Checking version consistency...
+  version carriers: plugins/prompt-master/.claude-plugin/plugin.json, plugins/prompt-master/.codex-plugin/plugin.json, .claude-plugin/marketplace.json, CHANGELOG.md
+  version = 1.54.0
+Checking SKILL.md frontmatter fields...
+Checking pattern registry and count consistency...
+  patterns = 66 indexed, 65 active, 1 tombstone(s)
+Checking CRLF line endings in tracked *.md and *.ps1...
+Checking SKILL.md body byte budget...
+  SKILL.md body = 23187 bytes (budget: 24000)
+Checking CHANGELOG footer link...
+Checking templates.md ToC sync...
+Checking Template / pattern cross-references...
+Checking canonical registry and routing graph...
+  shards=18 records=183 routes=89 profiles=7
+Checking tracked runtime inventory...
+  files=51
+Checking registry-only volatile facts...
+Checking knob-tool enumerations...
+Checking Routing Index tie-breaks...
+Checking split profile contracts...
+Checking GLM / Z.AI coverage...
+Checking agentic runtime safety...
+Checking candidate / variant set policy...
+Checking public docs claim hygiene...
+Checking live Claude runner exclusion from safe gates...
+Checking Advisor / Managed Agents registry and profiles...
+Checking golden scenario coverage...
+Checking source contract test wiring...
+
+
+Results: 0 error(s), 1 warning(s)
+PASSED
+Warnings:
+  WARN:  HEAD version 1.54.0 has no git tag v1.54.0; create and push it before release (pwsh scripts/release-tag.ps1; git push origin v1.54.0)
+OK: 259/259 offline golden fixtures passed
+OK: 17/17 run-golden safety tests passed
+release tooling: node=v22.23.5 git=/usr/bin/git pwsh=(missing) ssh-keygen=ssh-keygen
+temporary root: /tmp/pm-release-tooling-tcejd6
+ok   T-04 [F11][RC-1] a corrupted dist pair is an error in a linked worktree checked out at the tag
+ok   T-05 [F11][RC-1] an unreadable .git is an error, not "the release is tagged"
+ok   G-01 [F10][RC-1] every JSON file carrying the plugin version is owned by VERSION_FILES
+ok   G-02 [F11][RC-1] no release script parses git's ref files by hand
+
+FAIL T-01 [F01][RC-1] pwsh not available
+FAIL T-02 [F01][RC-1] pwsh not available
+FAIL T-03 [F10][RC-1] pwsh not available
+FAIL T-06 [F02][RC-1] pwsh not available
+FAILED: 4/8 release tooling tests failed (1.5s)
+FAIL (exit 1): node scripts/test-release-tooling.js
+OK: 85/85 traceability checks passed (23 live rows: 13 proven by v151, 10 by v152 over 16 cases)
+v151 mutation harness: 13 mutation(s) + 4 control(s), jobs=2
+delegated to v152: 10 entries (16 case(s) in scripts/w1-harness/v152-prove-decision-tests-bite.js)
+8 mutation(s) run one test via --only; every control runs its file whole
+matrix: tests/traceability/review-2026-09-06.json
+temporary root: /tmp/pm-v151-bite-a9VB1W
+
+BITES       T-01 [F01][RC-1] restore the -Tag switch in bump-version.ps1, so a tag can again be created on an uncommitted bump (0.5s)
+BITES       T-02 [F01][RC-1] drop the release-input cleanliness refusal from releasePreflight, so release-tag.ps1 tags a dirty tree (0.3s)
+BITES       T-03 [F10][RC-1] remove .claude-plugin/marketplace.json from VERSION_FILES, the exact drift that shipped in v1.46.0-v1.48.0 (0.4s)
+BROKEN      control scripts/test-release-tooling.js does not pass on an unmutated copy (exit 1, 2.1s)
+    FAIL T-01 [F01][RC-1] pwsh not available
+    FAIL T-02 [F01][RC-1] pwsh not available
+    FAIL T-03 [F10][RC-1] pwsh not available
+    FAIL T-06 [F02][RC-1] pwsh not available
+    FAILED: 4/8 release tooling tests failed (1.4s)
+BITES       T-04 [F11][RC-1] resolve tags by looking for a loose ref file instead of asking git, so a linked worktree (whose .git is a file) reports the release as untagged (1.1s)
+BITES       T-05 [F11][RC-1] restore the fail-open catch in lint.js (lint.js:196 before the fix): a repository git cannot read is treated as tagged (1.1s)
+BITES       T-06 [F02][RC-1] restore the pre-fix -Upload: no HEAD == tag-commit precondition and no ZIP/tag blob parity, so whatever the working tree holds is published (0.7s)
+BITES       G-01 [F10][RC-1] ship a new JSON manifest that carries the plugin version without registering it as a version carrier — the way marketplace.json first drifted (0.7s)
+BITES       G-02 [F11][RC-1] reintroduce a hand-rolled read of git's ref storage in lint.js (0.7s)
+BITES       T-14 [F07][RC-5] drop the builtin_tools claim from openai.gpt-5-6-terra.api, which its family siblings Sol and Luna carry, without adding an exception (0.8s)
+BITES       G-06 [F07][RC-5] drop the cfg_scale_range claim from stability-ai.sd3-5-medium.api, carried by every other record of the SD 3.5 family — a vendor the parity check would never have looked at if it were keyed to OpenAI (re-anchored 2026-12-04: the Sonar family went legacy and left the production parity groups) (0.8s)
+BITES       T-15 [F07][RC-5] remove the unsupported_parameters claim from openai.gpt-6-astra.api, restoring the silence that reads as "no restriction" (0.7s)
+BITES       T-17 [F12][RC-7] put the prose negative block back into the README Midjourney example (0.5s)
+BITES       T-16 [F09][RC-6] drop regions from the loader's availability again, so anthropic.claude-mythos-5.app reaches a prompt as gated with no statement of where (1.3s)
+OK          control scripts/lint.js passes unmutated (0.8s)
+OK          control scripts/test-registry.js passes unmutated (0.6s)
+OK          control scripts/test-loader.js passes unmutated (1.0s)
+
+FAILED: 1/17 case(s) did not hold (8.0s)
+FAIL (exit 1): node scripts/w1-harness/v151-prove-review-tests-bite.js
+SUMMARY expected=32 executed=32 passed=30 failed=2 skipped=0

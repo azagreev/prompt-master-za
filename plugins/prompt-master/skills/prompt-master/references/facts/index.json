@@ -101,6 +101,16 @@
     { "alias": "gpt-6-sol", "candidate_record_ids": ["openai.gpt-6-sol.api", "openai.gpt-6-sol.app", "openai.gpt-6-sol.codex"] },
     { "alias": "gpt-6.1", "candidate_record_ids": ["openai.gpt-6-1-sol.api", "openai.gpt-6-1-sol.app", "openai.gpt-6-1-sol.codex", "openai.gpt-6-1-terra.api", "openai.gpt-6-1-terra.app", "openai.gpt-6-1-terra.codex"] },
     { "alias": "gpt-6.1-sol", "candidate_record_ids": ["openai.gpt-6-1-sol.api", "openai.gpt-6-1-sol.app", "openai.gpt-6-1-sol.codex"] },
-    { "alias": "sol 6.1", "candidate_record_ids": ["openai.gpt-6-1-sol.api", "openai.gpt-6-1-sol.app", "openai.gpt-6-1-sol.codex"] }
+    { "alias": "sol 6.1", "candidate_record_ids": ["openai.gpt-6-1-sol.api", "openai.gpt-6-1-sol.app", "openai.gpt-6-1-sol.codex"] },
+    { "alias": "sonnet", "default_record_id": "anthropic.claude-sonnet-5-5.api", "candidate_record_ids": ["anthropic.claude-sonnet-5-5.api", "anthropic.claude-sonnet-4-6.api"] },
+    { "alias": "haiku", "default_record_id": "anthropic.claude-haiku-5-5.api", "candidate_record_ids": ["anthropic.claude-haiku-5-5.api", "anthropic.claude-haiku-4-5-20251001.api"] },
+    { "alias": "gamma api", "candidate_record_ids": ["gamma.gamma-5-agent.generate-api", "gamma.generate-api.generate-api"] },
+    { "alias": "gpt-6.2", "candidate_record_ids": ["openai.gpt-6-2-astra.api", "openai.gpt-6-2-sol.api", "openai.gpt-6-2-astra.app", "openai.gpt-6-2-sol.app", "openai.gpt-6-2-astra.codex", "openai.gpt-6-2-sol.codex"] },
+    { "alias": "gpt-6.2-astra", "candidate_record_ids": ["openai.gpt-6-2-astra.api", "openai.gpt-6-2-astra.app", "openai.gpt-6-2-astra.codex"] },
+    { "alias": "gpt-6.2-sol", "candidate_record_ids": ["openai.gpt-6-2-sol.api", "openai.gpt-6-2-sol.app", "openai.gpt-6-2-sol.codex"] },
+    { "alias": "sol 6.2", "candidate_record_ids": ["openai.gpt-6-2-sol.api", "openai.gpt-6-2-sol.app", "openai.gpt-6-2-sol.codex"] },
+    { "alias": "gpt-6.1-terra", "candidate_record_ids": ["openai.gpt-6-1-terra.api", "openai.gpt-6-1-terra.app", "openai.gpt-6-1-terra.codex"] },
+    { "alias": "terra", "candidate_record_ids": ["openai.gpt-6-1-terra.api", "openai.gpt-6-1-terra.app", "openai.gpt-6-1-terra.codex"] },
+    { "alias": "gpt-image-2.6", "candidate_record_ids": ["openai.gpt-image-2-6-sunburst.images-api", "openai.gpt-image-2-6-flare.images-api"] }
   ]
 }

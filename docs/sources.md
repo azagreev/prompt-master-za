@@ -1460,9 +1460,9 @@ verbatim quote per cited source in `docs/registry-evidence/<vendor>.json`.
 - `openai-multi-agent` / `responses-multi-agent`: default stays GPT-6.1 Sol. The beta guide lists
   GPT-6.2 Astra/Sol as supported (now candidates) but recommends none.
 - Gamma 5 agent API is `account_gated`, so it cannot be a default.
-- New aliases (`sonnet`, `haiku`, `gpt-6.2`, `gpt-6.2-astra`, `gpt-6.2-sol`, `terra`,
-  `gpt-image-2.6`, `gamma api`) are deferred to the next release: the binding audit pins the alias
-  count to the newest release artefact. The records are reachable through existing aliases.
+- New aliases (`sonnet`, `haiku`, `gpt-6.2`, `gpt-6.2-astra`, `gpt-6.2-sol`, `sol 6.2`,
+  `gpt-6.1-terra`, `terra`, `gpt-image-2.6`, `gamma api`) shipped with v1.54.0 together with
+  the binding-audit baseline `docs/release-evidence/v1.54.0/binding-audit.json` (89 routes).
 - `zai-bigmodel.glm-5-3-flashx.api` has a T-14 exception for `architecture` and
   `platforms_supported` (published only for the open-weight Flash).
 
