@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Add the manual `release` workflow (`.github/workflows/release.yml`): on a
+  runner with pwsh it refuses unless the commit's strict-safe CI is green and
+  `release-state.js --preflight` passes, then tags with `release-tag.ps1`,
+  creates the GitHub Release from the CHANGELOG section
+  (`scripts/release-notes.js`) and attaches the ZIP through
+  `package-skill.ps1 -Upload`. 13 offline tests in
+  `scripts/test-release-workflow.js`.
+
 ## [1.54.0] - 2026-12-05
 
 - Re-verify every production, preview and beta registry record of all 15 vendors

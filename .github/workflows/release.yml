@@ -1,0 +1,95 @@
+name: release
+
+# Publishes a release that is already merged to the default branch: the same
+# steps as docs/REFRESH_CHECKLIST.md "Релиз — обязательные шаги" 4-7, run on a
+# GitHub runner that has pwsh. Only a person starts it (workflow_dispatch).
+#
+# Order matters and each step refuses rather than repairs:
+#   1. the commit's own CI must be green (strict-safe on both OSes);
+#   2. release-state.js --preflight: clean tree, all version carriers agree,
+#      the requested version is the committed one, no tag exists yet;
+#   3. release-tag.ps1 tags HEAD; the tag is pushed;
+#   4. the GitHub Release takes its notes from the CHANGELOG section;
+#   5. package-skill.ps1 -Upload attaches the ZIP only if every entry equals
+#      the tag's tree (validate-provenance.js).
+# A tag pushed with GITHUB_TOKEN does not start ci.yml, so the tag/version
+# check that the tag-push run would do is step 2 here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish, X.Y.Z (must equal the committed version)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  checks: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NO_LIVE_MODEL_CALLS: '1'
+      # The input reaches scripts as data, never as interpolated code.
+      RELEASE_VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check out the default branch with history and tags
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.17.0
+
+      - name: Refuse unless the commit's CI is green
+        run: |
+          if ($env:RELEASE_VERSION -notmatch '^\d+\.\d+\.\d+$') { throw "version must be X.Y.Z, got: $env:RELEASE_VERSION" }
+          $sha = (git rev-parse HEAD).Trim()
+          $checks = gh api "repos/$env:GITHUB_REPOSITORY/commits/$sha/check-runs?per_page=100" | Out-String | ConvertFrom-Json
+          $runs = @($checks.check_runs | Where-Object { $_.name -like 'strict-safe*' } | ForEach-Object { $_.conclusion })
+          if (@($runs).Count -lt 2) { throw "strict-safe has not finished on both operating systems for $sha" }
+          if (@($runs | Where-Object { $_ -ne 'success' }).Count) { throw "strict-safe is not green on $sha" }
+          Write-Host "ok CI green on $sha"
+
+      - name: Preflight (clean tree, versions agree, no tag yet)
+        run: |
+          $report = node scripts/lib/release-state.js --preflight $env:RELEASE_VERSION | Out-String | ConvertFrom-Json
+          if (-not $report.ok) { $report.refusals | ForEach-Object { Write-Host "REFUSED: $_" }; exit 1 }
+          Write-Host "ok $($report.tag) -> $($report.head)"
+
+      - name: Tag the merged commit and push the tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ./scripts/release-tag.ps1 -Version $env:RELEASE_VERSION
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git push origin "v$env:RELEASE_VERSION"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Create the GitHub Release from the CHANGELOG section
+        run: |
+          node scripts/release-notes.js $env:RELEASE_VERSION --out "$env:RUNNER_TEMP/notes.md"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release create "v$env:RELEASE_VERSION" --title "v$env:RELEASE_VERSION" --notes-file "$env:RUNNER_TEMP/notes.md" --verify-tag
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Build and attach the ZIP (verified against the tag tree)
+        run: |
+          ./scripts/package-skill.ps1 -Upload
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release view "v$env:RELEASE_VERSION" --json url,assets --jq '.url, (.assets[].name)'

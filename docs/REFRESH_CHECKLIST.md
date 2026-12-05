@@ -176,6 +176,12 @@
    `git commit -m "chore: bump to vX.Y.Z"`. Никогда `git add -A`.
 3. **PR и merge:** тег ставится на смёрженный коммит — так фактически ставились все
    теги v1.45.1…v1.50.0.
+**Одной кнопкой (шаги 4-7):** после merge запусти Actions → `release` → Run workflow с
+версией `X.Y.Z`. Workflow отказывается, если strict-safe на коммите не зелёный или
+`release-state.js --preflight` не прошёл; затем ставит тег `release-tag.ps1`, пушит его,
+создаёт Release с текстом секции CHANGELOG (`scripts/release-notes.js`) и прикладывает ZIP
+через `package-skill.ps1 -Upload`. Вручную — шаги ниже.
+
 4. **Тег (обязательно):** `./scripts/release-tag.ps1` (можно `-Version X.Y.Z` как
    страховку) на смёрженном коммите. Скрипт отказывается и НЕ создаёт ничего, если
    release-inputs не закоммичены, копии версии расходятся, тег уже существует или
