@@ -54,7 +54,7 @@ const MUTATIONS = [
   {
     name: 'o3 back to production',
     file: `${FACTS}/openai.json`,
-    find: '"model_id": "o3",\n      "surface": "api",\n      "channel": "deprecated",',
+    find: '"model_id": "o3",\n      "surface": "api",\n      "channel": "retired",',
     replace: '"model_id": "o3",\n      "surface": "api",\n      "channel": "production",',
     expect: 'must not be production',
   },

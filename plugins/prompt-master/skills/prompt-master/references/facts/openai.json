@@ -630,15 +630,15 @@
       "vendor": "openai",
       "model_id": "o3",
       "surface": "api",
-      "channel": "deprecated",
-      "availability": { "status": "sunset_scheduled", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-12-11" },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["api"], "regions": ["global"], "sunset_on": "2026-12-11" },
       "recommended_for": ["legacy_compatibility", "general"],
       "prompting_constraints": ["no_cot", "deprecated_do_not_default"],
       "claims": [
         { "key": "version", "value": "o3-2025-04-16" },
         { "key": "shutdown_on", "value": "2026-12-11" }
       ],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-06",
       "source": [{ "url": "https://developers.openai.com/api/docs/models/o3", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.version"] }, { "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["channel", "availability", "claims.shutdown_on"] }]
     },
     {
