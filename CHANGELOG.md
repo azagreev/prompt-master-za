@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.55.0] - 2026-12-06
+
+- Goal before instructions: Intent Extraction now extracts **Goal** (the
+  outcome the task serves) before Task, and the prompt states it first. Under
+  `no questions`, a request that names only a step or method with no purpose,
+  result, or recipient gets one `Assumed goal:` line outside the fence. When the
+  user's method cannot reach the goal (the XY case), the prompt keeps the method
+  and tells the executor to name the mismatch. Break down, Simplify, Split, and
+  Adapt of a pasted prompt are exempt. Details in the new conditional
+  `references/intent.md`; new pattern PM-067 (registry 67 IDs, 66 active).
+  Contracts `[INT-01]`…`[INT-19]` in `scripts/test-contracts.js`; `[INT-19]`
+  pins the whole reviewed rule text (`tests/contract/intent-text.json`).
+  To return to the previous behaviour, install v1.54.0.
+- Golden checks gain tiers: `form` failures fail the run (`ASSERT_FAIL`),
+  `meaning` failures are reported as `SIGNAL`; answers are normalised (CRLF/CR
+  to LF, non-breaking spaces to spaces) before matching, and
+  `scripts/run-golden.js` stages `references/intent.md` with SKILL.md when the
+  file exists.
+- Registry: `openai.o3.api` moved to retired after its sunset date.
+
 - The scheduled run reports instead of failing: `registry-freshness` no longer
   fails on `schedule` (it stays a gate on push and PR), and `registry-sources`
   treats a repository setting that blocks its PR (HTTP 403) or issue (issues
@@ -2359,6 +2379,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.55.0]: https://github.com/azagreev/prompt-master-za/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/azagreev/prompt-master-za/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/azagreev/prompt-master-za/compare/v1.53.0...v1.53.1
 [1.53.0]: https://github.com/azagreev/prompt-master-za/compare/v1.52.0...v1.53.0
