@@ -1,6 +1,6 @@
 # Intent
 
-Load this file before an `Assumed goal:` line, or when the request names a method or step with no stated purpose, result, or recipient. It holds the detail of the goal rule; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
+Load this file before a domain question, an `Assumed goal:`/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient. It holds the detail of the goal and domain rules; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
 
 ## Goal
 
@@ -22,6 +22,14 @@ The value of an `Assumed goal:` line is an outcome, never the step restated: it 
 
 When the user's method does not lead to the goal (the XY case), keep the user's method and tell the executor to name the mismatch and the alternative; put one risk line outside the fence. The user's explicit choice of method outranks the output contract (SKILL.md, precedence), so the prompt never swaps the method silently.
 
-## Assumption line
+## Domain
 
-The `Assumed goal:` line is one line outside the fence, with the other assumption lines (SKILL.md, Output format item 4), never inside the prompt the user pastes. The label stays in English exactly as written; the value is in the user's language.
+The domain is unclear when the situation fits two or more fields whose prompts would differ in role, checks, or vocabulary. Derive the field from the situation the user describes, not from the label they put on it: a "design" question about a leaking pipe is plumbing.
+
+Ask the domain as a confirmation: name your hypothesis and give two or three answer options plus a free-text escape. Under `no questions`, or when the budget is spent, write `Assumed domain: [domain]` outside the fence and list the open fork in the assumptions note.
+
+A user who says they do not know the field gets the blindspot pass (PM-056), never a domain question. A taste task and a targetless Decompiler of a pasted prompt have no domain slot: taste is drained by a prototype or a spec, and the pasted prompt already carries its field.
+
+## Assumption lines
+
+Each `Assumed goal:` and `Assumed domain:` line is one line outside the fence, with the other assumption lines (SKILL.md, Output format item 4), never inside the prompt the user pastes. The label stays in English exactly as written; the value is in the user's language. Under `no questions`, write every open fork in the note as a statement, never as a question to the user.

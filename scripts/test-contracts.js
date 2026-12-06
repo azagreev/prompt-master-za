@@ -379,7 +379,7 @@ const cases = [
     );
     requireMatch(
       sources.skill,
-      /Three files are conditional and named nowhere else:[\s\S]{0,400}\[intent\.md\]\(references\/intent\.md\) before an `Assumed goal:` line, or when the request names a method or step with no stated purpose, result, or recipient\./,
+      /Three files are conditional and named nowhere else:[\s\S]{0,400}\[intent\.md\]\(references\/intent\.md\) before a domain question, an `Assumed goal:`\/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient\./,
       '[INT-03] SKILL.md must load intent.md for the goal rule'
     );
     const goal = markdownSection(sources.intent, 'Goal');
@@ -388,8 +388,8 @@ const cases = [
     requireMatch(goal, /never the step restated: it does not begin with the requested verb/, '[INT-06] Assumed goal: value must be an outcome, not the step');
     requireMatch(goal, /keep the user's method and tell the executor to name the mismatch and the alternative/, '[INT-07] XY case must keep the method and name the mismatch');
     requireMatch(goal, /an operation on something that already exists[\s\S]{0,120}even when the object is named/, '[INT-08] a step on an existing object counts as no stated goal');
-    const line = markdownSection(sources.intent, 'Assumption line');
-    requireMatch(line, /is one line outside the fence, with the other assumption lines \(SKILL\.md, Output format item 4\), never inside the prompt the user pastes/, '[INT-09] Assumed goal: is one line outside the fence, with the other assumption lines');
+    const line = markdownSection(sources.intent, 'Assumption lines');
+    requireMatch(line, /Each `Assumed goal:` and `Assumed domain:` line is one line outside the fence, with the other assumption lines \(SKILL\.md, Output format item 4\), never inside the prompt the user pastes/, '[INT-09] Assumed goal: is one line outside the fence, with the other assumption lines');
     requireMatch(line, /The label stays in English exactly as written; the value is in the user's language\./, '[INT-10] Assumed goal: label in English, value in the user language');
     requireMatch(goal, /A goal counts as stated when the request gives a purpose \("so that", "чтобы"\), a result, or a recipient\./, '[INT-11] a purpose, result, or recipient counts as a stated goal');
     requireMatch(goal, /A result is a new artifact the user wants to exist together with what it does/, '[INT-12] a result is a new artifact with what it does');
@@ -398,6 +398,19 @@ const cases = [
     requireMatch(goal, /reads the task the prompt is for, not the prompt-engineering operation itself\. Break down, Simplify, Split, or Adapt of a pasted prompt gets no `Assumed goal:` line unless the pasted task itself is a bare step; a context-file request gets none\./, '[INT-15] prompt-engineering operations get no Assumed goal: line');
     requireMatch(goal, /and names what the step is for\./, '[INT-16] Assumed goal: value names what the step is for');
     requireMatch(goal, /put one risk line outside the fence\. The user's explicit choice of method outranks the output contract \(SKILL\.md, precedence\), so the prompt never swaps the method silently\./, '[INT-17] XY: one risk line, the method is never swapped silently');
+    // Iteration 5: the domain slot.
+    requireMatch(
+      primacy,
+      /→ `Assumed goal: \[goal\]`\. Then domain, after any fix-history question, never for a taste task or targetless Decompiler: if unclear, ask while budget remains, else `Assumed domain: \[domain\]` plus the open fork\./,
+      '[INT-20] domain slot: after format and fix history, never for taste or targetless Decompiler; Assumed domain: when no question remains'
+    );
+    requireMatch(sources.skill, /keeping the target → format → domain order above/, '[INT-21] readiness gate keeps the target → format → domain order');
+    requireMatch(sources.skill, /After the fixed target\/format\/domain order the most decisive fork/, '[INT-22] open forks come after the target/format/domain order');
+    const domain = markdownSection(sources.intent, 'Domain');
+    requireMatch(domain, /Derive the field from the situation the user describes, not from the label they put on it/, '[INT-23] domain is derived from the situation, not the label');
+    requireMatch(domain, /Ask the domain as a confirmation: name your hypothesis and give two or three answer options plus a free-text escape\./, '[INT-24] domain question is a confirmation with options');
+    requireMatch(domain, /A user who says they do not know the field gets the blindspot pass \(PM-056\), never a domain question\./, '[INT-25] unknown field goes to the blindspot pass');
+    requireMatch(markdownSection(sources.intent, 'Assumption lines'), /Under `no questions`, write every open fork in the note as a statement, never as a question to the user\./, '[INT-26] under no questions, open forks are statements, not questions');
     // [INT-19] Exact text: every paragraph of intent.md and of the PM-067 section
     // must equal the reviewed copy in tests/contract/intent-text.json, so a
     // reworded, flipped, or deleted sentence fails even where no regex above
