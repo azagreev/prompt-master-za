@@ -26,10 +26,10 @@ When the user's method does not lead to the goal (the XY case), keep the user's 
 
 The domain is unclear when the situation fits two or more fields whose prompts would differ in role, checks, or vocabulary. Derive the field from the situation the user describes, not from the label they put on it: a "design" question about a leaking pipe is plumbing.
 
-Ask the domain as a confirmation: name your hypothesis and give two or three answer options plus a free-text escape. Under `no questions`, or when the budget is spent, write `Assumed domain: [domain]` outside the fence and list the open fork in the assumptions note.
+Ask the domain as a confirmation: name your hypothesis and give two or three answer options plus a free-text escape. Under `no questions`, when the budget is spent, or when the question goes unanswered, write `Assumed domain: [domain]` outside the fence and list the open fork in the assumptions note.
 
-A user who says they do not know the field gets the blindspot pass (PM-056), never a domain question. A taste task and a targetless Decompiler of a pasted prompt have no domain slot: taste is drained by a prototype or a spec, and the pasted prompt already carries its field.
+A user new to the field (SKILL.md, question-drainability check) gets the blindspot pass (PM-056), never a domain question. A taste task and a targetless Decompiler of a pasted prompt have no domain slot: taste is drained by a prototype or a spec, and a targetless Decompiler only restructures the pasted prompt, so its field is not re-decided.
 
 ## Assumption lines
 
-Each `Assumed goal:` and `Assumed domain:` line is one line outside the fence, with the other assumption lines (SKILL.md, Output format item 4), never inside the prompt the user pastes. The label stays in English exactly as written; the value is in the user's language. Under `no questions`, write every open fork in the note as a statement, never as a question to the user.
+Each `Assumed goal:` and `Assumed domain:` line is one line outside the fence, with the other assumption lines (SKILL.md, Output format item 4), never inside the prompt the user pastes. The label stays in English exactly as written; the value is in the user's language. Under `no questions`, write the open goal or domain fork as a statement, never as a question to the user.
