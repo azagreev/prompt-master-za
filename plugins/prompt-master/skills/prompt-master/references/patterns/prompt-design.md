@@ -149,3 +149,12 @@ profiles and facts.
 **Do not apply when:** a mandated template or policy fixes the sections, or a measurable length bound already governs the artifact.
 **Canonical owner:** patterns.
 **Related:** PM-015, PM-065.
+
+<a id="pm-067-goal-unstated-step-or-method-instead-of-outcome"></a>
+## PM-067 — Goal unstated: step or method instead of outcome
+**Applies when:** the request names an operation or a method (refactor, translate, parse with regex) but not the outcome it serves, its result, or its recipient.
+**Failure:** the prompt optimises the step and misses the outcome; a method that cannot reach the goal is executed faithfully and the mismatch surfaces only after delivery.
+**Repair:** state the goal before any instruction as "X so that Y"; under `no questions` add one `Assumed goal:` line outside the fence whose value names the outcome rather than restating the step; keep the user's method and tell the executor to name a mismatch with the goal and the alternative.
+**Do not apply when:** the request already gives a purpose, a result (a new artifact together with what it does), or a recipient; an operation on something that already exists is a step even when it is the whole request (references/intent.md, Goal).
+**Canonical owner:** patterns.
+**Related:** PM-001, PM-015, PM-056.

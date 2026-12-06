@@ -27,6 +27,7 @@ const { validateRules } = require('./validate-rules');
 const sources = {
   skill: read('plugins/prompt-master/skills/prompt-master/SKILL.md'),
   agentic: read('plugins/prompt-master/skills/prompt-master/references/agentic.md'),
+  intent: read('plugins/prompt-master/skills/prompt-master/references/intent.md'),
   templates: read('plugins/prompt-master/skills/prompt-master/references/templates.md'),
   orchestration: read('plugins/prompt-master/skills/prompt-master/references/patterns/orchestration.md'),
   evaluationReview: read('plugins/prompt-master/skills/prompt-master/references/patterns/evaluation-review.md'),
@@ -362,6 +363,36 @@ function moveR4BoundaryToUnselectedSection(text) {
 let mutationProbeCount = 0;
 
 const cases = [
+  // Iteration 3 (plan 2026-12): the goal rule. Each requireMatch pins one
+  // sentence the live check depends on; deleting or rewording it must fail here.
+  function intentGoalContracts() {
+    const primacy = markdownSection(sources.skill, 'PRIMACY ZONE — Identity, Hard Rules, Output Lock');
+    requireMatch(
+      primacy,
+      /Under `no questions`, a named method or step with no stated purpose, result, or recipient → `Assumed goal: \[goal\]`/,
+      '[INT-01] Assumed goal: line must be limited to no-questions and a step without purpose, result, or recipient'
+    );
+    requireMatch(
+      sources.skill,
+      /Always: \*\*Goal\*\* \(the outcome the task serves, stated before instructions; Task is a step toward it\), \*\*Task\*\*/,
+      '[INT-02] Intent Extraction must extract Goal before Task'
+    );
+    requireMatch(
+      sources.skill,
+      /\[intent\.md\]\(references\/intent\.md\) before an `Assumed goal:` line, or when the request names a method or step without its purpose\./,
+      '[INT-03] SKILL.md must load intent.md for the goal rule'
+    );
+    const goal = markdownSection(sources.intent, 'Goal');
+    requireMatch(goal, /State the goal as "X so that Y" before any instruction/, '[INT-04] intent.md must put the goal before instructions');
+    requireMatch(goal, /The `Assumed goal:` line is written only under `no questions`\./, '[INT-05] intent.md must keep the Assumed goal: line no-questions only');
+    requireMatch(goal, /never the step restated: it does not begin with the requested verb/, '[INT-06] Assumed goal: value must be an outcome, not the step');
+    requireMatch(goal, /keep the user's method and tell the executor to name the mismatch and the alternative/, '[INT-07] XY case must keep the method and name the mismatch');
+    requireMatch(goal, /an operation on something that already exists[\s\S]{0,120}even when the object is named/, '[INT-08] a step on an existing object counts as no stated goal');
+    const line = markdownSection(sources.intent, 'Assumption line');
+    requireMatch(line, /stands outside the fence[\s\S]{0,80}never inside the prompt the user pastes/, '[INT-09] Assumed goal: line stays outside the fence');
+    requireMatch(line, /the label stays in English exactly as written, the value is in the user's language/, '[INT-10] Assumed goal: label in English, value in the user language');
+  },
+
   function canonicalTrustAndNetworkBoundary() {
     const trust = markdownSection(sources.agentic, 'Canonical Trust Boundary');
     for (const [category, pattern] of [
