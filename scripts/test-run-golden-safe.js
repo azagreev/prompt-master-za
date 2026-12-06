@@ -447,7 +447,8 @@ const cases = [
     const withIntent = runTierProbe(['form', 'form'], { [rel]: '# Intent\nprobe rule text\n' });
     assert(/System prompt: \d+ B \(SKILL\.md \+ references\/intent\.md\) staged/.test(withIntent.stdout || ''), `intent.md must be staged with SKILL.md: ${(withIntent.stdout || '').match(/System prompt.*/)}`);
     const size = (o) => Number(((o.stdout || '').match(/System prompt: (\d+) B/) || [])[1]);
-    assert(size(withIntent) > size(without), 'the staged prompt must grow by the intent.md text');
+    const added = Buffer.byteLength('\n\n<!-- references/intent.md, staged by scripts/run-golden.js -->\n# Intent\nprobe rule text\n', 'utf8');
+    assert(size(withIntent) - size(without) === added, `the staged prompt must grow by exactly the marker plus the intent.md text (${added} B), grew by ${size(withIntent) - size(without)} B`);
   },
 
   function formFailureIsAssertFail() {
