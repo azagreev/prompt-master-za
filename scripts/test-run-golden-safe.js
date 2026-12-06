@@ -220,13 +220,21 @@ const cases = [
       call.system_prompt_source === 'file',
       'system prompt must reach claude via --append-system-prompt-file, never inlined on the command line'
     );
+    // The staged prompt is SKILL.md alone, or SKILL.md plus references/intent.md
+    // once that file exists in the repository (the exact join is pinned by
+    // intentReferenceIsStagedWhenPresent).
+    const intentMdPath = path.join(path.dirname(skillMdPath), 'references', 'intent.md');
+    const skillText = fs.readFileSync(skillMdPath, 'utf8');
+    const expectedPrompt = fs.existsSync(intentMdPath)
+      ? `${skillText}\n\n<!-- references/intent.md, staged by scripts/run-golden.js -->\n${fs.readFileSync(intentMdPath, 'utf8')}`
+      : skillText;
     const expectedSkillSha256 = crypto
       .createHash('sha256')
-      .update(fs.readFileSync(skillMdPath, 'utf8'), 'utf8')
+      .update(expectedPrompt, 'utf8')
       .digest('hex');
     assert(
       call.system_prompt?.sha256 === expectedSkillSha256,
-      'file-mode system prompt must deliver the exact SKILL.md content to the fake'
+      'file-mode system prompt must deliver the exact staged SKILL.md (+ references/intent.md when present) content to the fake'
     );
     assert(!Object.hasOwn(call, 'argv'), 'fake marker must not store raw argv');
   },

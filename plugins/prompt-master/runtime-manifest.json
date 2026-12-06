@@ -25,6 +25,7 @@
     "references/facts/stability-ai.json",
     "references/facts/xai.json",
     "references/facts/zai-bigmodel.json",
+    "references/intent.md",
     "references/modes/context-files.md",
     "references/modes/openai-workflows.md",
     "references/patterns.md",
