@@ -401,7 +401,7 @@ const cases = [
     // Iteration 5: the domain slot.
     requireMatch(
       primacy,
-      /→ `Assumed goal: \[goal\]`\. Then domain, read from the situation not its label, after fix history, not for taste or targetless Decompiler: if unclear, ask if budget remains, else `Assumed domain: \[domain\]`\./,
+      /→ `Assumed goal: \[goal\]`\. Then domain, read from the situation not its label, after fix history, not for taste or targetless Decompiler: if unclear, ask while budget remains, else `Assumed domain: \[domain\]`\./,
       '[INT-20] domain slot: read from the situation, after format and fix history, never for taste or targetless Decompiler; Assumed domain: when no question remains'
     );
     requireMatch(sources.skill, /keeping the target → format → domain order above/, '[INT-21] readiness gate keeps the target → format → domain order');

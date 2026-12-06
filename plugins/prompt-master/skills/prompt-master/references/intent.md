@@ -24,11 +24,11 @@ When the user's method does not lead to the goal (the XY case), keep the user's 
 
 ## Domain
 
-The domain is unclear when the situation fits two or more fields whose prompts would differ in role, checks, or vocabulary. Derive the field from the situation the user describes, not from the label they put on it: a "design" question about a leaking pipe is plumbing.
+The domain is unclear when the situation fits two or more fields whose prompts would differ in role, checks, or vocabulary. Derive the field from the situation the user describes, not from the label they put on it: a "design" question about a leaking pipe is plumbing. Domain is not a readiness dimension; an unclear domain is an open fork asked in its slot.
 
 Ask the domain as a confirmation: name your hypothesis and give two or three answer options plus a free-text escape. Under `no questions`, when the budget is spent, or when the question goes unanswered, write `Assumed domain: [domain]` outside the fence and list the open fork in the assumptions note.
 
-A user new to the field (SKILL.md, question-drainability check) gets the blindspot pass (PM-056), never a domain question. A taste task and a targetless Decompiler of a pasted prompt have no domain slot: taste is drained by a prototype or a spec, and a targetless Decompiler only restructures the pasted prompt, so its field is not re-decided.
+A user new to the field (SKILL.md, question-drainability check) gets the blindspot pass (PM-056), never a domain question. A taste task and a targetless Decompiler of a pasted prompt have no domain slot: taste is drained by a prototype, and a targetless Decompiler only restructures the pasted prompt, so its field is not re-decided.
 
 ## Assumption lines
 
