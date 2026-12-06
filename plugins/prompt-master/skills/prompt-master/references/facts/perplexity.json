@@ -59,7 +59,7 @@
       "recommended_for": ["legacy_compatibility", "research"],
       "prompting_constraints": ["request_parameters_for_search", "citation_fields_client_side", "deprecated_do_not_default"],
       "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }, { "key": "model_variants", "value": "Sonar Chat Completions support ended 2026-09-27; synchronous and streaming requests keep working but are reformulated as Agent API requests (suggested Agent API effort: fast); asynchronous Sonar requests are no longer supported" }],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide", "kind": "official_docs", "supports": ["prompting_constraints", "claims.search_driver", "claims.citation_fields"] },
         { "url": "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview", "kind": "official_docs", "supports": ["channel", "availability", "claims.model_variants"] },
@@ -76,7 +76,7 @@
       "recommended_for": ["legacy_compatibility", "research"],
       "prompting_constraints": ["no_cot", "request_parameters_for_search", "citation_fields_client_side", "deprecated_do_not_default"],
       "claims": [{ "key": "search_driver", "value": "user message only" }, { "key": "citation_fields", "value": ["citations", "search_results"] }, { "key": "model_variants", "value": "Sonar Chat Completions support ended 2026-09-27; synchronous and streaming requests keep working but are reformulated as Agent API requests (suggested Agent API effort: low); asynchronous Sonar requests are no longer supported" }],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.perplexity.ai/docs/legacy/sonar/models/sonar-reasoning-pro", "kind": "official_docs", "supports": ["model_id", "prompting_constraints"] },
         { "url": "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide", "kind": "official_docs", "supports": ["prompting_constraints", "claims.search_driver", "claims.citation_fields"] },
@@ -100,7 +100,7 @@
         { "key": "pricing_snapshot", "value": "reasoning, citation, and search-query tokens billed separately" },
         { "key": "model_variants", "value": "Sonar Chat Completions support ended 2026-09-27; synchronous and streaming requests keep working but are reformulated as Agent API requests (suggested Agent API effort: high); asynchronous Sonar requests are no longer supported" }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-05",
       "source": [
         { "url": "https://docs.perplexity.ai/docs/legacy/sonar/models/sonar-deep-research", "kind": "official_docs", "supports": ["model_id", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.pricing_snapshot"] },
         { "url": "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide", "kind": "official_docs", "supports": ["claims.search_driver", "claims.citation_fields"] },
