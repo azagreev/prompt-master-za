@@ -1,6 +1,6 @@
 # Intent
 
-Load this file before an `Assumed goal:` line, or when the request names a method or step with no stated purpose, result, or recipient. It holds the detail of the goal rule; SKILL.md keeps the order of slots and the question budget, and wins on any conflict.
+Load this file before an `Assumed goal:` line, or when the request names a method or step with no stated purpose, result, or recipient. It holds the detail of the goal rule; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
 
 ## Goal
 
@@ -16,7 +16,7 @@ A goal counts as stated when the request gives a purpose ("so that", "чтобы
 
 The `Assumed goal:` line is written only under `no questions`. Goal is not a readiness dimension: a missing goal never blocks the prompt.
 
-The rule reads the task the prompt is for, not the prompt-engineering operation itself: Break down, Simplify, Split, or Adapt of a pasted prompt and a context-file request get no `Assumed goal:` line unless the pasted task itself is a bare step.
+The rule reads the task the prompt is for, not the prompt-engineering operation itself. Break down, Simplify, Split, or Adapt of a pasted prompt gets no `Assumed goal:` line unless the pasted task itself is a bare step; a context-file request gets none.
 
 The value of an `Assumed goal:` line is an outcome, never the step restated: it does not begin with the requested verb ("refactor", "translate", "разбери", "отсортируй") and names what the step is for.
 

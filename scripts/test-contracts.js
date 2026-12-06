@@ -379,7 +379,7 @@ const cases = [
     );
     requireMatch(
       sources.skill,
-      /\[intent\.md\]\(references\/intent\.md\) before an `Assumed goal:` line, or when the request names a method or step with no stated purpose, result, or recipient\./,
+      /Three files are conditional and named nowhere else:[\s\S]{0,400}\[intent\.md\]\(references\/intent\.md\) before an `Assumed goal:` line, or when the request names a method or step with no stated purpose, result, or recipient\./,
       '[INT-03] SKILL.md must load intent.md for the goal rule'
     );
     const goal = markdownSection(sources.intent, 'Goal');
@@ -395,10 +395,33 @@ const cases = [
     requireMatch(goal, /A result is a new artifact the user wants to exist together with what it does/, '[INT-12] a result is a new artifact with what it does');
     requireMatch(goal, /"Find the bug in this SQL query and fix it" names a step on an existing query, even though the fix is the whole request/, '[INT-13] a step stays a step even when it is the whole request');
     requireMatch(goal, /Goal is not a readiness dimension: a missing goal never blocks the prompt\./, '[INT-14] a missing goal never blocks the prompt');
-    requireMatch(goal, /reads the task the prompt is for, not the prompt-engineering operation itself: Break down, Simplify, Split, or Adapt of a pasted prompt and a context-file request get no `Assumed goal:` line/, '[INT-15] prompt-engineering operations get no Assumed goal: line');
+    requireMatch(goal, /reads the task the prompt is for, not the prompt-engineering operation itself\. Break down, Simplify, Split, or Adapt of a pasted prompt gets no `Assumed goal:` line unless the pasted task itself is a bare step; a context-file request gets none\./, '[INT-15] prompt-engineering operations get no Assumed goal: line');
     requireMatch(goal, /and names what the step is for\./, '[INT-16] Assumed goal: value names what the step is for');
     requireMatch(goal, /put one risk line outside the fence\. The user's explicit choice of method outranks the output contract \(SKILL\.md, precedence\), so the prompt never swaps the method silently\./, '[INT-17] XY: one risk line, the method is never swapped silently');
-    requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
+    // [INT-19] Exact text: every paragraph of intent.md and of the PM-067 section
+    // must equal the reviewed copy in tests/contract/intent-text.json, so a
+    // reworded, flipped, or deleted sentence fails even where no regex above
+    // looks. Changing the rule text means updating that file in the same PR.
+    const pinned = JSON.parse(read('tests/contract/intent-text.json'));
+    const paragraphsOf = (text) => text.replace(/\r\n?/g, '\n').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    const design = read('plugins/prompt-master/skills/prompt-master/references/patterns/prompt-design.md').replace(/\r\n?/g, '\n');
+    const pm067Start = design.indexOf('<a id="pm-067-');
+    assert(pm067Start !== -1, '[INT-19] missing PM-067 section');
+    const pm067Next = design.indexOf('\n<a id="', pm067Start + 1);
+    const linesOf = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean);
+    const pm067 = design.slice(pm067Start, pm067Next === -1 ? design.length : pm067Next);
+    for (const [label, actual, expected] of [
+      ['references/intent.md', paragraphsOf(sources.intent), pinned.intent],
+      ['PM-067', linesOf(pm067), pinned.pm067],
+    ]) {
+      const missing = expected.filter((p) => !actual.includes(p));
+      const extra = actual.filter((p) => !expected.includes(p));
+      assert(
+        missing.length === 0 && extra.length === 0 && actual.length === expected.length,
+        `[INT-19] ${label} differs from tests/contract/intent-text.json: missing ${JSON.stringify(missing.map((p) => p.slice(0, 60)))}, unexpected ${JSON.stringify(extra.map((p) => p.slice(0, 60)))}`
+      );
+    }
+    requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
   },
 
   function canonicalTrustAndNetworkBoundary() {
