@@ -113,11 +113,72 @@ function validateScenarios(scenarios) {
       }
     }
     if (assertionCount === 0) errors.push(`${label}: no assertions defined`);
+    if ('tier' in scenario) errors.push(...tierErrors(scenario, label));
   }
   return errors;
 }
 
-function evaluateScenario(scenario, output) {
+// Ярусы утверждений (план 2026-12, находка В-5 ревью v5). Сценарий может
+// нести tier: { mustMatch: [...], mustNotMatch: [...] } — по ярусу на каждое
+// утверждение, в том же порядке. form — критерий (провал = ASSERT_FAIL),
+// meaning — лексическое приближение смысла, сигнал для ручного разбора
+// (провал = SIGNAL, приёмку не валит). Утверждение без яруса — form, то есть
+// сценарии без поля tier ведут себя как раньше.
+const TIERS = ['form', 'meaning'];
+
+function tierErrors(scenario, label) {
+  const errors = [];
+  const t = scenario.tier;
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return [`${label}: tier must be an object { mustMatch?, mustNotMatch? }`];
+  for (const key of Object.keys(t)) {
+    if (!['mustMatch', 'mustNotMatch'].includes(key)) { errors.push(`${label}: tier.${key} is not an assertion field`); continue; }
+    const list = t[key];
+    const n = (scenario[key] || []).length;
+    if (!Array.isArray(list) || list.length !== n) errors.push(`${label}: tier.${key} must list one tier per ${key} assertion (${n})`);
+    else list.forEach((v, i) => { if (!TIERS.includes(v)) errors.push(`${label}: tier.${key}[${i}] must be form | meaning, got ${JSON.stringify(v)}`); });
+  }
+  return errors;
+}
+
+function tierOf(scenario, field, index) {
+  const list = scenario.tier && scenario.tier[field];
+  return Array.isArray(list) && TIERS.includes(list[index]) ? list[index] : 'form';
+}
+
+// Ответ модели приводится к одному виду до любой проверки: CRLF и одиночный CR
+// становятся LF, неразрывные пробелы (U+00A0, U+2007, U+202F) — обычным
+// пробелом. Без этого ответ с Windows-переводами строк не проходит якоря
+// вида (?:^|\n), а неразрывный пробел после метки обходит запреты с \s.
+function normalizeOutput(output) {
+  return String(output == null ? '' : output).replace(/\r\n?/g, '\n').replace(/[\u00A0\u2007\u202F]/g, ' ');
+}
+
+function evaluateScenarioByTier(scenario, rawOutput) {
+  const output = normalizeOutput(rawOutput);
+  const out = { form: [], meaning: [] };
+  (scenario.mustMatch || []).forEach((pattern, i) => {
+    const compiled = compilePattern(pattern, 'i');
+    if (compiled.error) out.form.push(`invalid /${pattern}/i: ${compiled.error}`);
+    else if (!compiled.regex.test(output)) out[tierOf(scenario, 'mustMatch', i)].push(`missing /${pattern}/i`);
+  });
+  (scenario.mustNotMatch || []).forEach((pattern, i) => {
+    const compiled = compilePattern(pattern, 'i');
+    if (compiled.error) out.form.push(`invalid /${pattern}/i: ${compiled.error}`);
+    else if (hasForbiddenMatch(output, pattern)) out[tierOf(scenario, 'mustNotMatch', i)].push(`forbidden /${pattern}/i present`);
+  });
+  return out;
+}
+
+// Вердикт живого прогона: PASS, ASSERT_FAIL (провал яруса form) или SIGNAL
+// (провалы только яруса meaning).
+function goldenVerdict(scenario, output) {
+  const byTier = evaluateScenarioByTier(scenario, output);
+  const verdict = byTier.form.length ? 'ASSERT_FAIL' : byTier.meaning.length ? 'SIGNAL' : 'PASS';
+  return { verdict, form: byTier.form, meaning: byTier.meaning };
+}
+
+function evaluateScenario(scenario, rawOutput) {
+  const output = normalizeOutput(rawOutput);
   const problems = [];
   for (const pattern of scenario.mustMatch || []) {
     const compiled = compilePattern(pattern, 'i');
@@ -133,11 +194,15 @@ function evaluateScenario(scenario, output) {
 }
 
 module.exports = {
+  TIERS,
   clauseBounds,
   evaluateScenario,
+  evaluateScenarioByTier,
+  goldenVerdict,
   hasForbiddenMatch,
   hasNegationBefore,
   isLocallyNegated,
+  normalizeOutput,
   isReasoningLeakPattern,
   validateScenarios,
 };

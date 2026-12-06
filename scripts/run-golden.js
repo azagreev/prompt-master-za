@@ -5,9 +5,16 @@
 // (`claude -p`) с SKILL.md, поданным как дополнительный системный промпт, и
 // проверяет инварианты ответа (mustMatch / mustNotMatch, regex с флагом i).
 //
-// Это приближение: references/ подгружаются моделью только если она сама
-// решит их прочитать, поэтому инварианты опираются на правила, живущие в
-// SKILL.md. FAIL — сигнал для ручного разбора, не строгий вердикт.
+// Это приближение: из references/ подаётся только intent.md (если он есть),
+// остальные файлы модель не видит, поэтому прочие инварианты опираются на
+// правила, живущие в SKILL.md. FAIL — сигнал для ручного разбора, не строгий
+// вердикт.
+//
+// Ярусы (план 2026-12): у сценария может быть поле tier — ярус каждого
+// утверждения. Провал утверждения яруса form — ASSERT_FAIL (считается в
+// failed и в коде выхода); провал только утверждений яруса meaning — SIGNAL:
+// печатается для ручного разбора, в failed не входит. Сценарии без tier —
+// всё form, как раньше. Сводка: строка SUMMARY и строка TIERS.
 //
 // Использование:
 //   PROMPT_MASTER_ALLOW_CLAUDE_RUNNER=1 node scripts/run-golden.js --only id
@@ -21,12 +28,20 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { evaluateScenario } = require('./golden-assertions');
+const { goldenVerdict } = require('./golden-assertions');
 
 const repoRoot = path.join(__dirname, '..');
 const skillPath = path.join(
   repoRoot,
   'plugins/prompt-master/skills/prompt-master/SKILL.md'
+);
+// references/intent.md (план 2026-12): если файл есть, он подаётся модели вместе
+// с SKILL.md. В живой сессии скилл открывает его сам по условию загрузки; здесь
+// он подаётся всегда, поэтому прогон проверяет, работают ли правила, когда их
+// прочитали, а не решит ли модель их прочитать.
+const intentPath = path.join(
+  repoRoot,
+  'plugins/prompt-master/skills/prompt-master/references/intent.md'
 );
 const scenariosPath = path.join(repoRoot, 'tests/golden/scenarios.json');
 
@@ -146,7 +161,12 @@ if (!only && !maxScenarios && process.env.PROMPT_MASTER_ALLOW_FULL_GOLDEN !== '1
   process.exit(2);
 }
 
-const skill = fs.readFileSync(skillPath, 'utf8');
+const skillOnly = fs.readFileSync(skillPath, 'utf8');
+const intentText = fs.existsSync(intentPath) ? fs.readFileSync(intentPath, 'utf8') : null;
+const skill = intentText == null
+  ? skillOnly
+  : `${skillOnly}\n\n<!-- references/intent.md, staged by scripts/run-golden.js -->\n${intentText}`;
+const stagedParts = intentText == null ? 'SKILL.md' : 'SKILL.md + references/intent.md';
 const { scenarios } = JSON.parse(fs.readFileSync(scenariosPath, 'utf8'));
 
 let toRun = only ? scenarios.filter((s) => s.id === only) : scenarios;
@@ -175,6 +195,8 @@ console.log(
 let executed = 0;
 let passed = 0;
 let failed = 0;
+let signals = 0;
+const tierFailures = { form: 0, meaning: 0 };
 const suiteStarted = Date.now();
 
 // Stage SKILL.md as a file so its full content never lands on the command line
@@ -189,7 +211,7 @@ fs.writeFileSync(skillPromptFile, skill, 'utf8');
 process.on('exit', () => {
   try { fs.rmSync(promptDir, { recursive: true, force: true }); } catch { /* best effort */ }
 });
-console.log(`System prompt: ${skillBytes} B staged to a temp file, passed via --append-system-prompt-file (arg-limit safe).`);
+console.log(`System prompt: ${skillBytes} B (${stagedParts}) staged to a temp file, passed via --append-system-prompt-file (arg-limit safe).`);
 
 for (const s of toRun) {
   if (Date.now() - suiteStarted > suiteTimeoutMs) {
@@ -219,14 +241,18 @@ for (const s of toRun) {
     continue;
   }
   const out = res.stdout || '';
-  const problems = evaluateScenario(s, out);
-  if (problems.length) {
-    failed++;
-    console.log(`ASSERT_FAIL after ${elapsed}ms`);
+  const v = goldenVerdict(s, out);
+  if (v.form.length) tierFailures.form++;
+  if (v.meaning.length) tierFailures.meaning++;
+  if (v.verdict !== 'PASS') {
+    if (v.verdict === 'ASSERT_FAIL') failed++;
+    else { passed++; signals++; }
+    console.log(v.verdict === 'ASSERT_FAIL' ? `ASSERT_FAIL after ${elapsed}ms` : `SIGNAL after ${elapsed}ms (meaning tier only; review by hand, not a failure)`);
     console.log(`    id: ${s.id}`);
     console.log(`    model: ${model}`);
     console.log(`    why: ${s.why}`);
-    for (const p of problems) console.log(`    ${p}`);
+    for (const p of v.form) console.log(`    [form] ${p}`);
+    for (const p of v.meaning) console.log(`    [meaning] ${p}`);
     console.log(`    --- output (first 500 chars) ---`);
     console.log(
       out
@@ -242,5 +268,6 @@ for (const s of toRun) {
 }
 
 const notRun = toRun.length - executed;
-console.log(`\nSUMMARY planned=${toRun.length} executed=${executed} passed=${passed} failed=${failed} not_run=${notRun}`);
+console.log(`\nSUMMARY planned=${toRun.length} executed=${executed} passed=${passed} failed=${failed} not_run=${notRun} signals=${signals}`);
+console.log(`TIERS form: ${tierFailures.form} scenario(s) failed (criterion); meaning: ${tierFailures.meaning} scenario(s) with a signal (review by hand)`);
 process.exit(failed || notRun ? 1 : 0);
