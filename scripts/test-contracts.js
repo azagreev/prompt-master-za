@@ -379,7 +379,7 @@ const cases = [
     );
     requireMatch(
       sources.skill,
-      /\[intent\.md\]\(references\/intent\.md\) before an `Assumed goal:` line, or when the request names a method or step without its purpose\./,
+      /\[intent\.md\]\(references\/intent\.md\) before an `Assumed goal:` line, or when the request names a method or step with no stated purpose, result, or recipient\./,
       '[INT-03] SKILL.md must load intent.md for the goal rule'
     );
     const goal = markdownSection(sources.intent, 'Goal');
@@ -389,8 +389,16 @@ const cases = [
     requireMatch(goal, /keep the user's method and tell the executor to name the mismatch and the alternative/, '[INT-07] XY case must keep the method and name the mismatch');
     requireMatch(goal, /an operation on something that already exists[\s\S]{0,120}even when the object is named/, '[INT-08] a step on an existing object counts as no stated goal');
     const line = markdownSection(sources.intent, 'Assumption line');
-    requireMatch(line, /stands outside the fence[\s\S]{0,80}never inside the prompt the user pastes/, '[INT-09] Assumed goal: line stays outside the fence');
-    requireMatch(line, /the label stays in English exactly as written, the value is in the user's language/, '[INT-10] Assumed goal: label in English, value in the user language');
+    requireMatch(line, /is one line outside the fence, with the other assumption lines \(SKILL\.md, Output format item 4\), never inside the prompt the user pastes/, '[INT-09] Assumed goal: is one line outside the fence, with the other assumption lines');
+    requireMatch(line, /The label stays in English exactly as written; the value is in the user's language\./, '[INT-10] Assumed goal: label in English, value in the user language');
+    requireMatch(goal, /A goal counts as stated when the request gives a purpose \("so that", "чтобы"\), a result, or a recipient\./, '[INT-11] a purpose, result, or recipient counts as a stated goal');
+    requireMatch(goal, /A result is a new artifact the user wants to exist together with what it does/, '[INT-12] a result is a new artifact with what it does');
+    requireMatch(goal, /"Find the bug in this SQL query and fix it" names a step on an existing query, even though the fix is the whole request/, '[INT-13] a step stays a step even when it is the whole request');
+    requireMatch(goal, /Goal is not a readiness dimension: a missing goal never blocks the prompt\./, '[INT-14] a missing goal never blocks the prompt');
+    requireMatch(goal, /reads the task the prompt is for, not the prompt-engineering operation itself: Break down, Simplify, Split, or Adapt of a pasted prompt and a context-file request get no `Assumed goal:` line/, '[INT-15] prompt-engineering operations get no Assumed goal: line');
+    requireMatch(goal, /and names what the step is for\./, '[INT-16] Assumed goal: value names what the step is for');
+    requireMatch(goal, /put one risk line outside the fence\. The user's explicit choice of method outranks the output contract \(SKILL\.md, precedence\), so the prompt never swaps the method silently\./, '[INT-17] XY: one risk line, the method is never swapped silently');
+    requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
   },
 
   function canonicalTrustAndNetworkBoundary() {
