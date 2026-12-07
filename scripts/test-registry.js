@@ -1748,6 +1748,90 @@ try {
   console.error(`FAIL T-15 [F07][RC-5] astra-api-documented-limits: ${error.message}`);
 }
 
+// ── K1-APP-SRC (#51): every claim of an app record is sourced and quoted ─────
+// An app's UI (modes, quality presets, effort levels) is documented in help
+// centres and product docs, not in API references, and help centres are the
+// pages most likely to be unreachable from the agent's network. Issue #51: the
+// Gamma app record carried app_modes with no official_support source and no
+// stored quote. validate-registry.js only requires *some* source to list the
+// claim; check-registry-sources.js --offline only warns when a cited URL has no
+// quote. Neither stops a claim whose only backing is an announcement or a URL
+// nobody quoted. Rule: each claim of a record with surface "app" has at least
+// one source of kind official_support or official_docs that lists
+// claims.<key> and has a non-empty verbatim quote list in
+// docs/registry-evidence/<vendor>.json.
+//
+// APP_CLAIM_SOURCING_DEBT is the frozen list of pairs that predate the rule.
+// It may only shrink: a new pair fails, and a listed pair that now complies
+// fails too until it is removed from the list.
+const APP_CLAIM_SOURCING_DEBT = new Set([
+  'anthropic.claude-fable-5.app redeployed_on',
+  'anthropic.claude-mythos-5.app redeployed_on',
+  'anthropic.claude-opus-5.app version_released_on',
+  'midjourney.v8-1.app version_released_on',
+  'midjourney.v8-1.app style_reference',
+  'midjourney.v8-1.app knobs',
+  'midjourney.v8-1.app edit_engine_fallback',
+  'midjourney.v7.app omni_reference',
+  'openai.gpt-6-sol.app effort_levels',
+  'openai.gpt-6-sol.app app_modes',
+  'openai.gpt-6-sol.app platforms_supported',
+  'openai.gpt-6-sol.app eligibility',
+  'openai.gpt-5-6-sol.app effort_levels',
+  'openai.gpt-5-6-sol.app app_modes',
+  'openai.gpt-5-6-sol.app shutdown_on',
+  'openai.gpt-5-6-sol.app platforms_supported',
+  'openai.gpt-5-6-terra.app effort_levels',
+  'openai.gpt-5-6-terra.app app_modes',
+  'openai.gpt-5-6-terra.app shutdown_on',
+  'openai.gpt-5-6-terra.app platforms_supported',
+  'openai.gpt-5-6-luna.app effort_levels',
+  'openai.gpt-5-6-luna.app app_modes',
+  'openai.gpt-5-6-luna.app platforms_supported',
+]);
+const APP_CLAIM_SOURCE_KINDS = new Set(['official_support', 'official_docs']);
+
+try {
+  const factsDir = path.join(repoRoot, 'plugins/prompt-master/skills/prompt-master/references/facts');
+  const evidenceDir = path.join(repoRoot, 'docs/registry-evidence');
+  const violations = [];
+  const seenDebt = new Set();
+  let appClaims = 0;
+  for (const file of fs.readdirSync(factsDir).sort()) {
+    if (!file.endsWith('.json') || file === 'index.json' || file === 'schema.json') continue;
+    const shard = readJson(path.join(factsDir, file));
+    const evidenceFile = path.join(evidenceDir, file);
+    const evidence = fs.existsSync(evidenceFile) ? (readJson(evidenceFile).records || {}) : {};
+    for (const record of shard.records || []) {
+      if (record.surface !== 'app') continue;
+      const quotes = evidence[record.id] || {};
+      for (const claim of record.claims || []) {
+        appClaims += 1;
+        const pair = `${record.id} ${claim.key}`;
+        const backed = (record.source || []).some((source) => APP_CLAIM_SOURCE_KINDS.has(source.kind)
+          && (source.supports || []).includes(`claims.${claim.key}`)
+          && Array.isArray(quotes[source.url])
+          && quotes[source.url].some((quote) => typeof quote === 'string' && quote.trim().length > 0));
+        if (APP_CLAIM_SOURCING_DEBT.has(pair)) {
+          seenDebt.add(pair);
+          if (backed) violations.push(`${pair}: now sourced and quoted; remove it from APP_CLAIM_SOURCING_DEBT`);
+        } else if (!backed) {
+          violations.push(`${pair}: no official_support|official_docs source citing claims.${claim.key} with a stored verbatim quote in docs/registry-evidence/${file}`);
+        }
+      }
+    }
+  }
+  for (const pair of APP_CLAIM_SOURCING_DEBT) {
+    if (!seenDebt.has(pair)) violations.push(`${pair}: listed in APP_CLAIM_SOURCING_DEBT but no such app claim exists; remove it`);
+  }
+  assert(appClaims > 0, 'found no app claims at all; the facts path is wrong');
+  assert(violations.length === 0, `\n  ${violations.map((v) => `[K1-APP-SRC] ${v}`).join('\n  ')}`);
+  passed++;
+} catch (error) {
+  failed++;
+  console.error(`FAIL K1-APP-SRC app-claims-sourced-and-quoted (#51): ${error.message}`);
+}
+
 if (failed) {
   console.error(`\n${failed}/${passed + failed} registry mutation tests failed`);
   process.exitCode = 1;

@@ -33,6 +33,18 @@ const PROFILE = `${SKILL}/references/profiles/builders-workflows.md`;
 const SCENARIOS = 'tests/golden/scenarios.json';
 const CONTRACTS = 'scripts/test-contracts.js';
 const GOLDEN = 'scripts/test-golden-regex.js';
+const GAMMA_FACTS = `${SKILL}/references/facts/gamma.json`;
+const GAMMA_EVIDENCE = 'docs/registry-evidence/gamma.json';
+const REGISTRY_TEST = 'scripts/test-registry.js';
+const VALIDATE_REGISTRY = 'scripts/validate-registry.js';
+const GAMMA_APP = 'gamma.gamma-app.app';
+const AGENT_HELP = 'https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma';
+
+function gammaApp(data) {
+  const record = data.records.find((r) => r.id === GAMMA_APP);
+  if (!record) throw new Error(`${GAMMA_APP} is gone`);
+  return record;
+}
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
 
 const TEMPLATE_O = '## Template O — Deck / Presentation Brief';
@@ -140,6 +152,58 @@ const MUTATIONS = [
     },
     run: GOLDEN,
     expect: ['deck-gamma-classic-breaks: mustNotMatch[0] is caught by no expectedPass:false fixture'],
+  },
+  // Issue #51: app claims must be backed by official_support|official_docs
+  // with a stored verbatim quote. S1 is caught by the pre-existing
+  // validate-registry rule; S2-S4 only by test-registry.js [K1-APP-SRC].
+  {
+    id: 'K1-S1',
+    name: 'Gamma app record loses its official_support source for app_modes',
+    file: GAMMA_FACTS,
+    editJson: (data) => {
+      const record = gammaApp(data);
+      const before = record.source.length;
+      record.source = record.source.filter((s) => !(s.kind === 'official_support' && s.supports.includes('claims.app_modes')));
+      if (record.source.length === before) throw new Error('no official_support source for claims.app_modes');
+    },
+    run: VALIDATE_REGISTRY,
+    expect: ['claim app_modes has no supporting source'],
+  },
+  {
+    id: 'K1-S2',
+    name: 'app_modes source downgraded from official_support to official_announcement',
+    file: GAMMA_FACTS,
+    editJson: (data) => {
+      const source = gammaApp(data).source.find((s) => s.url === AGENT_HELP && s.kind === 'official_support');
+      if (!source) throw new Error(`no official_support source ${AGENT_HELP}`);
+      source.kind = 'official_announcement';
+    },
+    run: REGISTRY_TEST,
+    expect: ['[K1-APP-SRC] gamma.gamma-app.app app_modes: no official_support|official_docs source'],
+  },
+  {
+    id: 'K1-S3',
+    name: 'verbatim quotes for the app_modes help article are dropped from registry evidence',
+    file: GAMMA_EVIDENCE,
+    editJson: (data) => {
+      const sources = data.records[GAMMA_APP];
+      if (!sources || !sources[AGENT_HELP]) throw new Error(`no stored quotes for ${AGENT_HELP}`);
+      delete sources[AGENT_HELP];
+    },
+    run: REGISTRY_TEST,
+    expect: ['[K1-APP-SRC] gamma.gamma-app.app app_modes: no official_support|official_docs source'],
+  },
+  {
+    id: 'K1-S4',
+    name: 'a new app claim is added with only an official_announcement source',
+    file: GAMMA_FACTS,
+    editJson: (data) => {
+      const record = gammaApp(data);
+      record.claims.push({ key: 'k1_s4_unsourced', value: 'x' });
+      record.source.push({ url: 'https://gamma.app/blog/k1-s4', kind: 'official_announcement', supports: ['claims.k1_s4_unsourced'] });
+    },
+    run: REGISTRY_TEST,
+    expect: ['[K1-APP-SRC] gamma.gamma-app.app k1_s4_unsourced: no official_support|official_docs source'],
   },
 ];
 
