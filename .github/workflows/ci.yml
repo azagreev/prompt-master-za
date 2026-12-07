@@ -24,11 +24,15 @@ jobs:
   # strict-safe is split by test-safe.js group (#88): one job carrying every check
   # under one limit was cancelled with no step named, because the step budgets
   # added up to twice the job limit. Each job's timeout-minutes is the sum of its
-  # group's check budgets (scripts/test-ci-groups.js holds that) plus 1 minute for
-  # checkout and setup (20-24s on windows-2025 in jobs 146890016673/146903192874),
-  # rounded up. No job-level name: release.yml requires '<job id> (<os>)'.
-  # fast: 36 checks, budgets 34 x 10s + 35s + 80s = 455s -> 9 min; its checks took
-  # 42-44s on windows-2025 (a136802, 39a2bc6). Keeps the historical job id.
+  # group's step budgets rounded up to a minute, plus 1 minute for checkout and
+  # setup (20-24s on windows-2025 in jobs 146890016673/146903192874), so a slow
+  # step is killed by its own budget, with its name, before the job is cancelled
+  # (scripts/test-ci-groups.js holds that, and that each job's command line lists
+  # exactly its group). Budgets: test-safe.js DEFAULT_CHECKS. No job-level name:
+  # release.yml requires '<job id> (<os>)'. No continue-on-error, || or step if:.
+  # fast: 35 steps at the 120s default + test-ci-groups 130s = 4330s -> 73 + 1 =
+  # 74 min. A backstop, not an expectation: the group took 42-44s on windows-2025
+  # (a136802, 39a2bc6), and every step is killed at 120s on its own.
   strict-safe:
     if: github.event_name != 'schedule'
     strategy:
@@ -36,7 +40,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 9
+    timeout-minutes: 74
     steps:
       - name: Check out repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -55,8 +59,8 @@ jobs:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/test-safe.js --strict --group fast
 
-  # provers: budgets 125s + 480s + 140s = 745s -> 14 min; test-live-harness and
-  # the K4 prover took 244.5s on windows-2025 (a136802), 271.4s (f3ceab5).
+  # provers: budgets 185s + 700s + 205s = 1090s -> 19 + 1 = 20 min; test-live-harness
+  # and the K4 prover took 244.5s on windows-2025 (a136802), 271.4s (f3ceab5).
   strict-safe-provers:
     if: github.event_name != 'schedule'
     strategy:
@@ -64,7 +68,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 14
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -83,8 +87,8 @@ jobs:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/test-safe.js --strict --group provers
 
-  # release: budgets 105s + 360s = 465s -> 9 min; took 217s on windows-2025
-  # (39a2bc6), 187s (a136802).
+  # release: budgets 240s + 580s = 820s -> 14 + 1 = 15 min; took 217s on
+  # windows-2025 (39a2bc6), 187s (a136802).
   strict-safe-release:
     if: github.event_name != 'schedule'
     strategy:
@@ -92,7 +96,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 9
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
