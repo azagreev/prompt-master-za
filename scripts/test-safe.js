@@ -91,6 +91,13 @@ const DEFAULT_CHECKS = [
   // Added for presentations piece K2 (spec 0002, A4 "no new numbers"): the
   // model-free number check. Only its self-test runs here, with bad inputs.
   { command: process.execPath, args: ['scripts/test-prompt-numbers.js'] },
+  // Added for K2b (issues #50, #57): A4 narrowed to decidable checks (allow:
+  // table rows against the sources; forbid: distinctive attachment numbers;
+  // the rest is unverified signal). This harness mutates a temp copy of the
+  // library (first block only, no distinctiveness threshold, markdown-only
+  // tables, unverified changes ok, no 'no-data-table') and requires the
+  // self-test to fail.
+  { command: process.execPath, args: ['scripts/w1-harness/k2b-prove-label-guard-bites.js'] },
   { command: process.execPath, args: ['scripts/test-run-golden-safe.js'] },
   // Added in v1.51.0 (25 -> 28), against the root causes of the 2026-09-06
   // review. RC-1: release state was read from files and from the working tree,
