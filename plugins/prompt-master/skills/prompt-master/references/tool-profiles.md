@@ -25,6 +25,20 @@ The execution mode is resolved after the surface, not with it: see
 After resolving Chat versus Work, use `chatgpt chat` or `chatgpt work` from
 the registry; `chatgpt` remains the unresolved-family compatibility alias.
 
+### Presentation tie-break
+
+Generic deck words mark the artifact type, not a route: presentation, deck,
+slides, pitch deck, .pptx, «презентация», «преза», «слайды», «питч-дек»,
+«колода», «доклад со слайдами». They load the presentation reference listed
+among the conditional files in `SKILL.md` (Reference Files) and select no row
+by themselves.
+
+- Select the Gamma row only when Gamma is named ("a deck in Gamma", «презентация в Gamma»).
+- With no named tool, ask the ordinary target question: "make me a deck for the board" or «сделай презентацию для совета» gets the target question, never the Gamma row.
+- A deck for a named tool keeps that tool's row: "a presentation in Claude" uses the Claude row and still loads the presentation reference.
+- "Copilot" alone stays GitHub Copilot, a coding tool; only Copilot in PowerPoint or PowerPoint Copilot is a deck tool.
+- "Pitch" without "deck" (pitch an idea to the team, a podcast pitch; «питч» без «дек») and "keynote" in the sense of a talk («доклад», «выступление» without slides) are not triggers: they load nothing and keep the request's own row.
+
 ## Routing index
 
 | Route (legacy-compatible) | Match / preserved aliases | Primary profile | Fact lookup | Add-on only for explicit composite |
@@ -56,7 +70,7 @@ the registry; `chatgpt` remains the unresolved-family compatibility alias.
 | **Cline** | Cline, Claude Dev | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **GitHub Copilot** | GitHub Copilot inline completion | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Bolt / v0 / Lovable / Figma Make / Google Stitch** | Named no-code/low-code or UI generator | [builders-workflows](profiles/builders-workflows.md) | `none (evergreen-only)` | — |
-| **Gamma / AI presentations** | Gamma, slides, deck, presentation | [builders-workflows](profiles/builders-workflows.md) | [route: `gamma`](facts/index.json) | — |
+| **Gamma / AI presentations** | Gamma, Gamma app, Gamma API | [builders-workflows](profiles/builders-workflows.md) | [route: `gamma`](facts/index.json) | — |
 | **Devin / SWE-agent** | Devin, SWE-agent | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Perplexity** | Perplexity, Sonar, research/search Comet question | [research-browser](profiles/research-browser.md) | [route: `perplexity`](facts/index.json) | — |
 | **Manus / multi-agent orchestrators** | Manus, web-research orchestrator, Comet mission | [research-browser](profiles/research-browser.md) | `none (evergreen-only)` | — |
