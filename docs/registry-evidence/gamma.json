@@ -23,10 +23,12 @@
       ],
       "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it": [
         "There are three levels, each trading off speed, quality, and credit usage:",
-        "delivers quick, solid results for everyday creations, and uses the fewest credits.",
-        "is the recommended balance of quality and speed for most work.",
-        "puts our strongest models to work at full effort, for the gammas that matter most.",
-        "you won’t be able to change the power mode after you’ve started the conversation."
+        "Lite delivers quick, solid results for everyday creations, and uses the fewest credits.",
+        "Standard is the recommended balance of quality and speed for most work.",
+        "Max puts our strongest models to work at full effort, for the gammas that matter most. It uses more credits and can take longer to complete.",
+        "you won’t be able to change the power mode after you’ve started the conversation.",
+        "Every plan includes Lite and has a default level, and paid plans unlock more of the ladder:",
+        "Pro: Lite, Standard, and Max."
       ]
     },
     "gamma.generate-api.generate-api": {
