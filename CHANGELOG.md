@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.59.0] - 2026-12-07
+
+- Domain slot: before offering options, the skill infers the request's domain
+  from the situation and confirms it in one question when questions are
+  allowed; under `no questions` it writes an `Assumed domain:` line next to
+  `Assumed goal:`. The rule lives in `references/intent.md`, which SKILL.md now
+  also loads before a domain question (iteration 5, #45).
+
 ## [1.58.0] - 2026-12-07
 
 - Presentations reference: a request whose artifact is a presentation (slides,
@@ -2405,6 +2413,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.59.0]: https://github.com/azagreev/prompt-master-za/compare/v1.58.0...v1.59.0
 [1.58.0]: https://github.com/azagreev/prompt-master-za/compare/v1.57.0...v1.58.0
 [1.55.0]: https://github.com/azagreev/prompt-master-za/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/azagreev/prompt-master-za/compare/v1.53.1...v1.54.0
