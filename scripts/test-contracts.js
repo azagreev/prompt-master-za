@@ -443,7 +443,7 @@ const cases = [
       sources.skill,
       // K3 (docs/specs/0003): the count word is no longer pinned here; [PRS-02]
       // checks that it equals the number of files the sentence lists.
-      /files are conditional and named nowhere else:[\s\S]{0,800}\[intent\.md\]\(references\/intent\.md\) before any clarifying question, an `Assumed goal:`\/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words, conflicting or over 5 requirements[.;]/,
+      /files are conditional and named nowhere else:[\s\S]{0,800}\[intent\.md\]\(references\/intent\.md\) before any clarifying question, an `Assumed goal:`\/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words, or has clashing or over 5 requirements[.;]/,
       '[INT-03] SKILL.md must load intent.md for the intent rules'
     );
     const goal = markdownSection(sources.intent, 'Goal');

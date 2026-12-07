@@ -1,6 +1,6 @@
 # Intent
 
-Load this file before any clarifying question, an `Assumed goal:`/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words, conflicting or over 5 requirements. It holds the detail of the intent rules; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
+Load this file before any clarifying question, an `Assumed goal:`/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words, or has clashing or over 5 requirements. It holds the detail of the intent rules; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
 
 ## Goal
 
