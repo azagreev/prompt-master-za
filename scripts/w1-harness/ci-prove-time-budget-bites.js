@@ -6,16 +6,22 @@
 // #88: strict-safe (windows-2025) was cancelled at its 10-minute job limit with
 // no step named, because one job carried every check and the step budgets added
 // up to twice the job limit. K4 had already merged at 83% of that limit with a
-// green status. The guard splits the gate into groups with a job each, and makes
-// every check print and defend its headroom. A guard that is red before the fix
-// proves nothing about its fidelity — a weak guard is red too — so every "must
-// fail" case of the contract is put here as a mutation of a throwaway copy, and
-// the named case of test-ci-groups.js must fail on it with its own tag.
+// green status. The guard splits the gate into groups with a job each, makes each
+// job limit the sum of its steps' budgets plus setup (a slow step is killed by its
+// own timeout, with its name, first), checks that each CI job really runs its
+// group through main(), that nothing in a group job swallows a red step, and that
+// release.yml loops over a parsed list of every group job. There is no per-step
+// ratio rule any more (PR 90 review in #88); TIME lines stay as a log signal. A
+// guard that is red before the fix proves nothing about its fidelity — a weak
+// guard is red too — so every "must fail" case of the contract is put here as a
+// mutation of a throwaway copy, and the named case of test-ci-groups.js must fail
+// on it with its own tag.
 //
 // Mutations act at the module boundary (code appended to the copy of
-// test-safe.js that rewires its exports) or on data (ci.yml, release.yml, the
-// declared ratio). An anchor that does not match fails the harness: never skips.
-// The unmutated copy must pass the whole test first (the control).
+// test-safe.js that rewires its exports, or prepended to rewrite the command line
+// main() sees) or on data (ci.yml, release.yml, a constant). An anchor that does
+// not match fails the harness: never skips. The unmutated copy must pass the
+// whole test first (the control).
 //
 //   node scripts/w1-harness/ci-prove-time-budget-bites.js
 
@@ -70,6 +76,15 @@ function append(dir, code) {
   edit(dir, 'scripts/test-safe.js', (text) => `${text}\n;(() => {\nconst __m = module.exports;\n${code}\n})();\n`);
 }
 
+// Code prepended to test-safe.js runs before main() reads process.argv; it acts
+// only when the copy is run as a command, never when the test requires it.
+function prepend(dir, code) {
+  edit(dir, 'scripts/test-safe.js', (text) => {
+    const shebang = text.startsWith('#!') ? text.slice(0, text.indexOf('\n') + 1) : '';
+    return `${shebang}if (require.main === module) {\n${code}\n}\n${text.slice(shebang.length)}`;
+  });
+}
+
 function replaceOnce(pattern, replacement) {
   return (text) => (pattern.test(text) ? text.replace(pattern, replacement) : null);
 }
@@ -105,6 +120,19 @@ const __wrapRun = (drop, fix) => {
 
 const scriptOfJs = `const __script = (c) => (c.args || []).find((a) => /\\.js$/.test(a)) || '';`;
 
+// The PR 90 rule put back: a passing step that used more than 60% of its budget
+// (read from its own TIME line) is counted as failed.
+const RATIO_BACK = `
+let __over = 0;
+const __seen = (l) => { const m = l.match(/^TIME .* (\\d+)\\/(\\d+)\\s*$/); if (m && Number(m[1]) > Number(m[2]) * 0.6) __over++; return false; };
+__wrapRun(__seen, () => {});
+for (const k of ['runChecks', 'runChecksParallel']) {
+  const f = __m[k];
+  __m[k] = (...a) => { __over = 0; const r = f(...a); const fix = (s) => { if (__over) { s.failed += __over; s.passed -= __over; } return s; }; return r && typeof r.then === 'function' ? r.then(fix) : fix(r); };
+}`;
+
+const FIRST_GROUP = JSON.stringify(require(path.join(ROOT, 'scripts/test-safe.js')).CHECK_GROUPS[0]);
+
 const MUTATIONS = [
   // --- every check is in exactly one group --------------------------------
   { tag: 'new-step-without-group', expect: 'groups-cover-all', // the K5 merge, done wrong
@@ -118,6 +146,8 @@ const MUTATIONS = [
     apply: (d) => append(d, `const o = __m.parseArgs; __m.parseArgs = (a) => { const r = { ...o(a) }; delete r.group; return r; };`) },
   { tag: 'unknown-group-accepted', expect: 'group-flag-parsed',
     apply: (d) => append(d, `const o = __m.parseArgs; __m.parseArgs = (a) => { try { return o(a); } catch (e) { const i = a.indexOf('--group'); if (i < 0) throw e; return { strict: true, jobs: 1, group: a[i + 1] }; } };`) },
+  { tag: 'second-group-wins', expect: 'group-flag-parsed',
+    apply: (d) => append(d, `const o = __m.parseArgs; __m.parseArgs = (a) => { const g = a.map((x, i) => (x === '--group' ? i : x.startsWith('--group=') ? -i - 1 : null)).filter((x) => x !== null); if (g.length < 2) return o(a); const k = g[0] >= 0 ? g[0] : -g[0] - 1; return o(a.filter((_, i) => i !== k && !(g[0] >= 0 && i === k + 1))); };`) },
   // --- groups <-> ci.yml jobs ---------------------------------------------
   { tag: 'group-without-ci-job', expect: 'groups-match-ci-jobs',
     apply: (d) => append(d, `__m.CHECK_GROUPS = [...__m.CHECK_GROUPS, 'orphan']; const o = __m.checksForGroup; __m.checksForGroup = (n) => (n === 'orphan' ? [] : o(n));`) },
@@ -125,7 +155,23 @@ const MUTATIONS = [
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(test-safe\.js[^\n]*--group[ =])(\S+)/, '$1$2-renamed')) },
   { tag: 'ci-job-without-group', expect: 'groups-match-ci-jobs',
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(test-safe\.js[^\n]*?) --group[ =]\S+/, '$1')) },
-  // --- budgets ------------------------------------------------------------
+  // --- main(): each CI job runs exactly its group (PR 90 review) ----------
+  { tag: 'main-runs-first-group-everywhere', expect: 'main-group-mapping',
+    apply: (d) => prepend(d, `const a = process.argv; for (let i = 0; i < a.length; i++) { if (a[i] === '--group') a[i + 1] = ${FIRST_GROUP}; else if (a[i].startsWith('--group=')) a[i] = '--group=' + ${FIRST_GROUP}; }`) },
+  { tag: 'main-ignores-group', expect: 'main-group-mapping',
+    apply: (d) => prepend(d, `const a = process.argv; for (let i = a.length - 1; i >= 0; i--) { if (a[i] === '--group') a.splice(i, 2); else if (a[i].startsWith('--group=')) a.splice(i, 1); }`) },
+  { tag: 'main-second-group-wins', expect: 'main-group-mapping',
+    apply: (d) => prepend(d, `const a = process.argv; const i = a.indexOf('--group'); if (i >= 0 && a.indexOf('--group', i + 1) > 0) a.splice(i, 2);`) },
+  // --- strict-safe jobs cannot swallow a red step -------------------------
+  { tag: 'ci-job-continue-on-error', expect: 'ci-job-hygiene',
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(    timeout-minutes:[^\n]*\n)(    steps:\n[\s\S]*?test-safe\.js)/m, '$1    continue-on-error: true\n$2')) },
+  { tag: 'ci-step-continue-on-error', expect: 'ci-job-hygiene',
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(\s+)(run: node scripts\/test-safe\.js)/m, '$1continue-on-error: true\n$1$2')) },
+  { tag: 'ci-step-or-true', expect: 'ci-job-hygiene',
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(\s+run: node scripts\/test-safe\.js[^\n]*)$/m, '$1 || true')) },
+  { tag: 'ci-step-if', expect: 'ci-job-hygiene',
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(\s+)(run: node scripts\/test-safe\.js)/m, "$1if: github.event_name == 'push'\n$1$2")) },
+  // --- budgets: sum of a group <= its job limit (#88) ---------------------
   { tag: 'job-limit-below-group-sum', expect: 'group-budget-fits-job',
     apply: (d) => {
       for (const id of groupJobIds(d)) {
@@ -135,15 +181,31 @@ const MUTATIONS = [
         ));
       }
     } },
-  { tag: 'k4-budget-back-to-300s', expect: 'measured-budgets',
-    apply: (d) => append(d, `${scriptOfJs} const k = __m.DEFAULT_CHECKS.find((c) => __script(c) === '${K4}'); if (!k) throw new Error('no K4'); k.timeoutMs = 300000;`) },
+  { tag: 'step-budget-raised-over-job-limit', expect: 'group-budget-fits-job', // a step budget the job limit never sees
+    apply: (d) => append(d, `${scriptOfJs} const k = __m.DEFAULT_CHECKS.find((c) => __script(c) === '${K4}'); if (!k) throw new Error('no K4'); k.timeoutMs += 3600000;`) },
+  { tag: 'job-limit-padded', expect: 'group-budget-fits-job',
+    apply: (d) => {
+      const id = groupJobIds(d)[0];
+      edit(d, '.github/workflows/ci.yml', replaceOnce(
+        new RegExp(`(^  ${id}:\\n[\\s\\S]*?^    timeout-minutes:[ \\t]*)(\\d+)`, 'm'),
+        (match, head, n) => `${head}${Number(n) + 30}`,
+      ));
+    } },
+  { tag: 'k4-budget-back-to-480s', expect: 'measured-budgets',
+    apply: (d) => append(d, `${scriptOfJs} const k = __m.DEFAULT_CHECKS.find((c) => __script(c) === '${K4}'); if (!k) throw new Error('no K4'); k.timeoutMs = 480000;`) },
+  { tag: 'v151-budget-back-to-360s', expect: 'measured-budgets',
+    apply: (d) => append(d, `${scriptOfJs} const k = __m.DEFAULT_CHECKS.find((c) => __script(c) === '${V151}'); if (!k) throw new Error('no v151'); k.timeoutMs = 360000;`) },
+  { tag: 'local-default-10s', expect: 'local-budgets',
+    apply: (d) => edit(d, 'scripts/test-safe.js', replaceOnce(/const DEFAULT_CHECK_TIMEOUT_MS = \d+;/, 'const DEFAULT_CHECK_TIMEOUT_MS = 10000;')) },
+  { tag: 'group-shrinks-budget', expect: 'local-budgets', // the PR 90 fast-group default of 10s
+    apply: (d) => edit(d, 'scripts/test-safe.js', replaceOnce(/(function checkTimeoutMs\([^)]*\) \{\n)/, "$1  if (process.argv.some((a) => a === '--group' || a.startsWith('--group='))) return 10000;\n")) },
   { tag: 'k4-in-release-group', expect: 'group-placement',
     apply: (d) => append(d, `${scriptOfJs}
 const o = __m.checksForGroup;
 const k4 = __m.DEFAULT_CHECKS.find((c) => __script(c) === '${K4}');
 const gRel = __m.CHECK_GROUPS.find((g) => o(g).some((c) => __script(c) === '${V151}'));
 __m.checksForGroup = (n) => (n == null ? o(n) : n === gRel ? [...o(n), k4] : o(n).filter((c) => c !== k4));`) },
-  // --- release.yml requires every job -------------------------------------
+  // --- release.yml requires every job, by its parsed list -----------------
   { tag: 'release-names-wrong-os', expect: 'release-requires-all-jobs',
     apply: (d) => edit(d, '.github/workflows/release.yml', replaceOnce(/\(windows-2025\)'/, "(windows-2022)'")) },
   { tag: 'release-forgets-a-job', expect: 'release-requires-all-jobs',
@@ -151,26 +213,42 @@ __m.checksForGroup = (n) => (n == null ? o(n) : n === gRel ? [...o(n), k4] : o(n
       const id = groupJobIds(d).slice(-1)[0];
       edit(d, '.github/workflows/release.yml', replaceOnce(new RegExp(`,?\\s*'${id} \\(windows-2025\\)'`), ''));
     } },
+  { tag: 'release-name-only-in-comment', expect: 'release-requires-all-jobs', // a literal search would pass this
+    apply: (d) => {
+      const id = groupJobIds(d).slice(-1)[0];
+      edit(d, '.github/workflows/release.yml', (text) => {
+        const cut = replaceOnce(new RegExp(`,?\\s*'${id} \\(windows-2025\\)'`), '')(text);
+        return cut && replaceOnce(/^(\s*)(\$requiredChecks = @\()/m, `$1# '${id} (windows-2025)' is covered below\n$1$2`)(cut);
+      });
+    } },
+  { tag: 'release-name-outside-list', expect: 'release-requires-all-jobs',
+    apply: (d) => {
+      const id = groupJobIds(d).slice(-1)[0];
+      edit(d, '.github/workflows/release.yml', (text) => {
+        const cut = replaceOnce(new RegExp(`,?\\s*'${id} \\(windows-2025\\)'`), '')(text);
+        return cut && replaceOnce(/^(\s*)(Write-Host "ok CI green)/m, `$1Write-Host '${id} (windows-2025)'\n$1$2`)(cut);
+      });
+    } },
   { tag: 'ci-job-renamed', expect: 'release-requires-all-jobs',
     apply: (d) => {
       const id = groupJobIds(d).slice(-1)[0];
       edit(d, '.github/workflows/ci.yml', replaceOnce(new RegExp(`^  ${id}:$`, 'm'), `  ${id}-renamed:`));
     } },
-  // --- runtime: TIME lines and the 60% rule (#88 control case) ------------
-  { tag: 'ratio-raised-to-1-seq', expect: 'budget-sequential',
-    apply: (d) => edit(d, 'scripts/test-safe.js', replaceOnce(/const BUDGET_FAIL_RATIO = 0\.6;/, 'const BUDGET_FAIL_RATIO = 1;')) },
-  { tag: 'ratio-raised-to-1-par', expect: 'budget-parallel',
-    apply: (d) => edit(d, 'scripts/test-safe.js', replaceOnce(/const BUDGET_FAIL_RATIO = 0\.6;/, 'const BUDGET_FAIL_RATIO = 1;')) },
-  { tag: 'ratio-not-exported', expect: 'budget-ratio-data',
-    apply: (d) => append(d, `__m.BUDGET_FAIL_RATIO = undefined;`) },
-  { tag: 'time-lines-hidden-seq', expect: 'budget-sequential',
+  { tag: 'release-loop-select-first', expect: 'release-loop-covers-list',
+    apply: (d) => edit(d, '.github/workflows/release.yml', replaceOnce(/foreach \(\$required in \$requiredChecks\)/, 'foreach ($required in ($requiredChecks | Select-Object -First 2))')) },
+  { tag: 'release-loop-break', expect: 'release-loop-covers-list',
+    apply: (d) => edit(d, '.github/workflows/release.yml', replaceOnce(/(foreach \(\$required in \$requiredChecks\) \{\n)/, "$1            if ($required -like '*-release*') { break }\n")) },
+  { tag: 'release-list-reassigned', expect: 'release-requires-all-jobs',
+    apply: (d) => edit(d, '.github/workflows/release.yml', replaceOnce(/^(\s*)(foreach \(\$required in \$requiredChecks\))/m, '$1$$requiredChecks = $$requiredChecks[0..1]\n$1$2')) },
+  // --- runtime: TIME lines are a signal, not a ratio rule -----------------
+  { tag: 'ratio-rule-back-seq', expect: 'time-sequential',
+    apply: (d) => append(d, `${STREAM_FILTER}\n${RATIO_BACK}`) },
+  { tag: 'ratio-rule-back-par', expect: 'time-parallel',
+    apply: (d) => append(d, `${STREAM_FILTER}\n${RATIO_BACK}`) },
+  { tag: 'time-lines-hidden-seq', expect: 'time-sequential',
     apply: (d) => append(d, `${STREAM_FILTER}\n__wrapRun((l) => /^TIME /.test(l), () => {});`) },
-  { tag: 'time-lines-hidden-par', expect: 'budget-parallel',
+  { tag: 'time-lines-hidden-par', expect: 'time-parallel',
     apply: (d) => append(d, `${STREAM_FILTER}\n__wrapRun((l) => /^TIME /.test(l), () => {});`) },
-  { tag: 'budget-branch-off-seq', expect: 'budget-sequential',
-    apply: (d) => append(d, `${STREAM_FILTER}\n__wrapRun((l) => /^FAIL \\(budget/.test(l), (s, n) => { s.failed -= n; s.passed += n; });`) },
-  { tag: 'budget-branch-off-par', expect: 'budget-parallel',
-    apply: (d) => append(d, `${STREAM_FILTER}\n__wrapRun((l) => /^FAIL \\(budget/.test(l), (s, n) => { s.failed -= n; s.passed += n; });`) },
 ];
 
 function runTest(dir, only) {

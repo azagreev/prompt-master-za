@@ -173,14 +173,12 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 360000, toolchain: true, group: 'release' },
   // Added for #88 (strict-safe cancelled at its job limit, no step named). The
   // contract: every check is in exactly one group, every group is one CI job whose
-  // timeout-minutes covers its budgets, release.yml requires every such job on both
-  // OSes, and each check prints TIME and fails past 60% of its budget. The second
-  // line puts each "must fail" case of that contract in front of the test as a
-  // mutation of a throwaway copy. Budgets: no windows-2025 run exists yet, so the
-  // local time (Linux, 4 cores, node 22; 3 runs each: 4.15s and 7.3s, dominated by
-  // 2s sleeper stubs) times the largest windows-2025/local ratio in #88
-  // (test-live-harness 61.6s / 6.5s = 9.5x), doubled: 4.15 x 9.5 x 2 = 78.9s -> 80s;
-  // 7.3 x 9.5 x 2 = 138.7s -> 140s. Replace with a runner measurement once one exists.
+  // timeout-minutes is the sum of its steps' budgets plus a minute of setup, each
+  // job's own command line lists (--list) exactly its group, no group job can
+  // swallow a red step, and release.yml loops over a parsed list of every group job
+  // on both OSes. Each check prints TIME as a signal; there is no per-step ratio
+  // rule (PR 90 review). The second line puts each "must fail" case of that
+  // contract in front of the test as a mutation of a throwaway copy.
   { command: process.execPath, args: ['scripts/test-ci-groups.js'], timeoutMs: 80000, group: 'fast' },
   { command: process.execPath, args: ['scripts/w1-harness/ci-prove-time-budget-bites.js'], timeoutMs: 140000, group: 'provers' },
 ];
