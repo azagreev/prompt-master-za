@@ -162,6 +162,96 @@ for (const [name, definitions, expectedFragment] of [
   }
 }
 
+// Тест сверен с требованием (issue #52, класс B; 0003 шаг 1). Проверка «кусается»
+// выше не видит теста, который требует больше, чем AC. Правило, а не текст
+// сценария: условия AC — данные в tests/golden/ac-conditions.json, выполнено ли
+// условие — решает запрос сценария (detect), а не автор.
+//   - у каждого deck-* сценария есть поле ac и хороший образец "minimal": true
+//     (минимальный по AC), который проходит все утверждения;
+//   - условие не выполнено → в минимальном образце нет условных элементов (значит,
+//     ни один mustMatch их не требует), а минимальный образец с добавленным
+//     условным элементом тоже проходит (значит, ни один mustNotMatch его не
+//     запрещает);
+//   - условие выполнено → без любого условного элемента минимальный образец
+//     проваливается (требование действительно предъявлено);
+//   - каждое условие, на которое опирается хоть один deck-* сценарий, встречается
+//     в паре: где-то выполнено и где-то нет.
+function acConditionProblems(deckScenarios, allFixtures, acData) {
+  const problems = [];
+  const clauses = acData.clauses || {};
+  const usage = new Map();
+  const passes = (s, text) => evaluateScenario(s, text).length === 0;
+  for (const s of deckScenarios) {
+    if (!Array.isArray(s.ac) || s.ac.length === 0) { problems.push(`${s.id}: deck-* scenarios name their AC clauses in "ac" (keys of tests/golden/ac-conditions.json)`); continue; }
+    const minimal = allFixtures.filter((f) => f.id === s.id && f.minimal === true);
+    if (minimal.length !== 1 || !minimal[0].expectedPass) { problems.push(`${s.id}: needs exactly one expectedPass:true fixture marked "minimal": true (минимальный по AC)`); continue; }
+    const sample = minimal[0].output;
+    for (const [field, list] of [['mustMatch', s.mustMatch || []], ['mustNotMatch', s.mustNotMatch || []]]) {
+      list.forEach((pattern, i) => {
+        if (!passes({ id: s.id, [field]: [pattern] }, sample)) problems.push(`${s.id}: ${field}[${i}] fails on the minimal-by-AC sample — the test asks for more than the AC (or the sample is not minimal-correct)`);
+      });
+    }
+    for (const clauseId of s.ac) {
+      const clause = clauses[clauseId];
+      if (!clause) { problems.push(`${s.id}: unknown AC clause ${clauseId}`); continue; }
+      for (const [condId, cond] of Object.entries(clause.conditions || {})) {
+        const holds = new RegExp(cond.detect, 'i').test(s.request || '');
+        const key = `${clauseId}/${condId}`;
+        if (!usage.has(key)) usage.set(key, new Set());
+        usage.get(key).add(holds);
+        for (const [element, pattern] of Object.entries(cond.elements || {})) {
+          const rx = new RegExp(pattern, 'gi');
+          if (holds) {
+            if (!new RegExp(pattern, 'i').test(sample)) problems.push(`${s.id}: ${key} holds, but the minimal-by-AC sample lacks ${element}`);
+            else if (passes(s, sample.replace(rx, ''))) problems.push(`${s.id}: ${key} holds (request), but no assertion requires ${element}: the minimal sample without it still passes`);
+          } else {
+            if (new RegExp(pattern, 'i').test(sample)) problems.push(`${s.id}: ${key} does not hold (request), so the minimal-by-AC sample must not carry the conditional ${element}`);
+          }
+        }
+        if (!holds && cond.optional_sample && !passes(s, `${sample}\n\n${cond.optional_sample}`)) {
+          problems.push(`${s.id}: ${key} does not hold, yet adding the optional conditional element fails the scenario — a mustNotMatch forbids what the AC leaves optional`);
+        }
+      }
+    }
+  }
+  for (const [key, seen] of usage) {
+    if (seen.size !== 2) problems.push(`${key}: deck-* scenarios cover only the case where the condition ${seen.has(true) ? 'holds' : 'does not hold'}; add the paired scenario`);
+  }
+  return problems;
+}
+
+{
+  const acData = JSON.parse(fs.readFileSync(path.join(repoRoot, 'tests/golden/ac-conditions.json'), 'utf8'));
+  // Самопроверки правила на синтетике: безусловное требование условного элемента
+  // ловится, корректная пара проходит, одиночный сценарий без пары ловится.
+  const probeData = { clauses: { 'AC-X': { conditions: { exact: { detect: 'fixed order', elements: { template: 'template' }, optional_sample: 'A template is optional.' } } } } };
+  const probeA = { id: 'deck-probe-a', ac: ['AC-X'], request: 'deck, fixed order', mustMatch: ['target 8', 'template'] };
+  const probeB = { id: 'deck-probe-b', ac: ['AC-X'], request: 'deck', mustMatch: ['target 8'] };
+  const fxA = { id: 'deck-probe-a', minimal: true, expectedPass: true, output: 'target 8, use a template' };
+  const fxB = { id: 'deck-probe-b', minimal: true, expectedPass: true, output: 'target 8' };
+  for (const [name, scenarios, fxs, want] of [
+    ['correct pair', [probeA, probeB], [fxA, fxB], ''],
+    ['unconditional requirement (the 772fb6f shape)', [probeA, { ...probeB, mustMatch: ['target 8', 'template'] }], [fxA, fxB], 'mustMatch[1] fails on the minimal-by-AC sample'],
+    ['condition holds but nothing requires the element', [{ ...probeA, mustMatch: ['target 8'] }, probeB], [fxA, fxB], 'no assertion requires template'],
+    ['optional element forbidden when the condition is absent', [probeA, { ...probeB, mustNotMatch: ['template'] }], [fxA, fxB], 'a mustNotMatch forbids what the AC leaves optional'],
+    ['minimal sample carries the optional element', [probeA, probeB], [fxA, { ...fxB, output: 'target 8, template' }], 'must not carry the conditional template'],
+    ['no pair', [probeA], [fxA], 'add the paired scenario'],
+    ['no minimal sample', [probeA, probeB], [fxA], 'needs exactly one expectedPass:true fixture marked "minimal": true'],
+  ]) {
+    const got = acConditionProblems(scenarios, fxs, probeData);
+    const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
+    if (!ok) {
+      console.error(`FAIL ac-condition probe ${name}: ${got.join('; ') || 'no problem reported'}`);
+      process.exit(1);
+    }
+  }
+  const acProblems = acConditionProblems(scenarioList.filter((x) => x.id.startsWith('deck-')), fixtures, acData);
+  if (acProblems.length) {
+    for (const problem of acProblems) console.error(`FAIL deck AC: ${problem}`);
+    process.exit(1);
+  }
+}
+
 // A fixture may carry a review tag ([Fnn][RC-n], tests/traceability/review-2026-09-06.json).
 // When it does, the tag is printed with the failure, so a red fixture names the
 // review finding it belongs to instead of only a scenario name.

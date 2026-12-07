@@ -1,5 +1,9 @@
 {
   "vendor": "gamma",
+  "retrieved_via": {
+    "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma": "firecrawl",
+    "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it": "firecrawl"
+  },
   "records": {
     "gamma.gamma-app.app": {
       "https://gamma.app/products/presentations": [

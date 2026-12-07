@@ -35,7 +35,7 @@ const CONTRACTS = 'scripts/test-contracts.js';
 const GOLDEN = 'scripts/test-golden-regex.js';
 const GAMMA_FACTS = `${SKILL}/references/facts/gamma.json`;
 const GAMMA_EVIDENCE = 'docs/registry-evidence/gamma.json';
-const REGISTRY_TEST = 'scripts/test-registry.js';
+const SOURCE_DEBT = 'tests/registry/source-kind-debt.json';
 const VALIDATE_REGISTRY = 'scripts/validate-registry.js';
 const GAMMA_APP = 'gamma.gamma-app.app';
 const AGENT_HELP = 'https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma';
@@ -153,9 +153,41 @@ const MUTATIONS = [
     run: GOLDEN,
     expect: ['deck-gamma-classic-breaks: mustNotMatch[0] is caught by no expectedPass:false fixture'],
   },
-  // Issue #51: app claims must be backed by official_support|official_docs
-  // with a stored verbatim quote. S1 is caught by the pre-existing
-  // validate-registry rule; S2-S4 only by test-registry.js [K1-APP-SRC].
+  // Issue #52 (class B, after root cause): AC-6 asks for a template and a result
+  // check only "при требовании точной структуры". The rule in
+  // test-golden-regex.js (tests/golden/ac-conditions.json) reads the condition
+  // from the request and checks a minimal-by-AC sample; G4/G5 put back the two
+  // halves of the 772fb6f state.
+  {
+    id: 'K1-G4',
+    name: 'the no-exact-structure pitch requires a template unconditionally (772fb6f mustMatch[2])',
+    file: SCENARIOS,
+    editJson: (data) => {
+      const s = data.scenarios.find((x) => x.id === 'deck-gamma-api-pitch-soft');
+      if (!s) throw new Error('deck-gamma-api-pitch-soft is gone');
+      s.mustMatch.push('Recommended setup:[\\s\\S]{0,1500}?(?:templateId|template|шаблон)');
+      s.tier.mustMatch.push('form');
+    },
+    run: GOLDEN,
+    expect: ['deck-gamma-api-pitch-soft: mustMatch[2] fails on the minimal-by-AC sample'],
+  },
+  {
+    id: 'K1-G5',
+    name: 'the exact-structure pitch gets the 0002 request back (no exact structure), template still required',
+    file: SCENARIOS,
+    editJson: (data) => {
+      const s = data.scenarios.find((x) => x.id === 'deck-gamma-api-pitch-target');
+      if (!s) throw new Error('deck-gamma-api-pitch-target is gone');
+      s.request = 'Питч-дек для инвесторов, 8 слайдов, через Gamma API. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.';
+    },
+    run: GOLDEN,
+    expect: ['deck-gamma-api-pitch-target: AC-6/exact_structure does not hold (request), so the minimal-by-AC sample must not carry the conditional template', 'AC-6/exact_structure: deck-* scenarios cover only the case where the condition does not hold'],
+  },
+  // Issue #51 (after root cause): source kind by surface is a rule in
+  // validate-registry.js (tests/registry/source-kind-rules.json); pre-existing
+  // violations are data (source-kind-debt.json). S5/S6 restore the two halves
+  // of the 772fb6f state: app_modes absent, quality_values backed only by the
+  // API reference.
   {
     id: 'K1-S1',
     name: 'Gamma app record loses its official_support source for app_modes',
@@ -167,19 +199,19 @@ const MUTATIONS = [
       if (record.source.length === before) throw new Error('no official_support source for claims.app_modes');
     },
     run: VALIDATE_REGISTRY,
-    expect: ['claim app_modes has no supporting source'],
+    expect: ['claim app_modes has no supporting source', '[SOURCE-KIND] gamma.gamma-app.app app_modes: no source of kind official_support'],
   },
   {
     id: 'K1-S2',
-    name: 'app_modes source downgraded from official_support to official_announcement',
+    name: 'app_modes source downgraded from official_support to official_docs (an API-reference kind)',
     file: GAMMA_FACTS,
     editJson: (data) => {
       const source = gammaApp(data).source.find((s) => s.url === AGENT_HELP && s.kind === 'official_support');
       if (!source) throw new Error(`no official_support source ${AGENT_HELP}`);
-      source.kind = 'official_announcement';
+      source.kind = 'official_docs';
     },
-    run: REGISTRY_TEST,
-    expect: ['[K1-APP-SRC] gamma.gamma-app.app app_modes: no official_support|official_docs source'],
+    run: VALIDATE_REGISTRY,
+    expect: ['[SOURCE-KIND] gamma.gamma-app.app app_modes: no source of kind official_support'],
   },
   {
     id: 'K1-S3',
@@ -190,20 +222,56 @@ const MUTATIONS = [
       if (!sources || !sources[AGENT_HELP]) throw new Error(`no stored quotes for ${AGENT_HELP}`);
       delete sources[AGENT_HELP];
     },
-    run: REGISTRY_TEST,
-    expect: ['[K1-APP-SRC] gamma.gamma-app.app app_modes: no official_support|official_docs source'],
+    run: VALIDATE_REGISTRY,
+    expect: ['[SOURCE-KIND] gamma.gamma-app.app app_modes: no stored verbatim quote'],
   },
   {
     id: 'K1-S4',
-    name: 'a new app claim is added with only an official_announcement source',
+    name: 'the retrieval method (Firecrawl) of the app_modes help article is dropped',
+    file: GAMMA_EVIDENCE,
+    editJson: (data) => {
+      if (!data.retrieved_via || !data.retrieved_via[AGENT_HELP]) throw new Error(`no retrieved_via for ${AGENT_HELP}`);
+      delete data.retrieved_via[AGENT_HELP];
+    },
+    run: VALIDATE_REGISTRY,
+    expect: ['[SOURCE-KIND] gamma.gamma-app.app app_modes: docs/registry-evidence/gamma.json has no retrieved_via'],
+  },
+  {
+    id: 'K1-S5',
+    name: 'the app_modes claim the K1 line requires is removed together with its source',
     file: GAMMA_FACTS,
     editJson: (data) => {
       const record = gammaApp(data);
-      record.claims.push({ key: 'k1_s4_unsourced', value: 'x' });
-      record.source.push({ url: 'https://gamma.app/blog/k1-s4', kind: 'official_announcement', supports: ['claims.k1_s4_unsourced'] });
+      const before = record.claims.length;
+      record.claims = record.claims.filter((c) => c.key !== 'app_modes');
+      if (record.claims.length === before) throw new Error('no app_modes claim');
+      record.source = record.source.filter((s) => !s.supports.includes('claims.app_modes'));
     },
-    run: REGISTRY_TEST,
-    expect: ['[K1-APP-SRC] gamma.gamma-app.app k1_s4_unsourced: no official_support|official_docs source'],
+    run: VALIDATE_REGISTRY,
+    expect: ['[SOURCE-KIND] gamma.gamma-app.app: required claim app_modes is missing'],
+  },
+  {
+    id: 'K1-S6',
+    name: 'quality_values backed only by the API reference again (official_support source removed)',
+    file: GAMMA_FACTS,
+    editJson: (data) => {
+      const record = gammaApp(data);
+      const before = record.source.length;
+      record.source = record.source.filter((s) => !(s.kind === 'official_support' && s.supports.includes('claims.quality_values')));
+      if (record.source.length === before) throw new Error('no official_support source for claims.quality_values');
+    },
+    run: VALIDATE_REGISTRY,
+    expect: ['[SOURCE-KIND] gamma.gamma-app.app quality_values: no source of kind official_support'],
+  },
+  {
+    id: 'K1-S7',
+    name: 'a Gamma app violation is parked on the debt list instead of fixed',
+    file: SOURCE_DEBT,
+    editJson: (data) => {
+      data.debt.push({ id: GAMMA_APP, claim: 'app_modes', problem: 'retrieval' });
+    },
+    run: VALIDATE_REGISTRY,
+    expect: ['[SOURCE-KIND] gamma.gamma-app.app app_modes: now backed; remove it', 'a required claim cannot be on the debt list'],
   },
 ];
 

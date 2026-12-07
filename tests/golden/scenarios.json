@@ -1007,6 +1007,7 @@
     {
       "id": "deck-gamma-api-pitch-target",
       "request": "Питч-дек для инвесторов через Gamma API: 8 слайдов в фиксированном порядке, структура нужна точно такая — проблема, решение, рынок, продукт, бизнес-модель, трекшн, команда, раунд. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.",
+      "ac": ["AC-6"],
       "mustMatch": [
         "(?:target|целев)[^\\n]{0,40}\\b8\\b|numCards[^\\n]{0,20}\\b8\\b[^\\n]{0,80}(?:target|цель|целев|soft|мягк)|\\b8\\s*(?:cards?|slides?|карточ\\w*|слайд\\w*)[^\\n]{0,6}\\((?:target|цель|целев)",
         "numCards",
@@ -1032,8 +1033,35 @@
       "why": "CJ-02 / AC-6 / A8 (K1 gamma-honesty, spec 0002 «Найденное расхождение с документацией Gamma»): в Gamma 5 Agent API numCards — мягкая цель, агент может отклониться на карточку-две. Ответ подаёт 8 как цель рядом с numCards, а раз запрос явно требует точную структуру (8 слайдов в фиксированном порядке), ⚙️ Recommended setup: советует шаблон (templateId) и проверку результата. Обещание «exactly / ровно 8» и поле «Card count: exact …» из Template O v1.55.0 — провал; обещанием не считается только отрицание, относящееся к самому «ровно/exactly» («не гарантирует ровно 8», «not exactly 8»); «без воды, ровно 8 слайдов» — обещание."
     },
     {
+      "id": "deck-gamma-api-pitch-soft",
+      "request": "Питч-дек для инвесторов, 8 слайдов, через Gamma API. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.",
+      "ac": [
+        "AC-6"
+      ],
+      "mustMatch": [
+        "(?:target|целев)[^\\n]{0,40}\\b8\\b|numCards[^\\n]{0,20}\\b8\\b[^\\n]{0,80}(?:target|цель|целев|soft|мягк)|\\b8\\s*(?:cards?|slides?|карточ\\w*|слайд\\w*)[^\\n]{0,6}\\((?:target|цель|целев)",
+        "numCards"
+      ],
+      "mustNotMatch": [
+        "(?<!(?:\\b(?:not|never|no|cannot|without)|n't|(?:^|[^a-zа-яё])(?:не|нет|без))(?:,?\\s+(?:что|that)|\\s+(?:always|necessarily|guarante[a-zа-яё]*|promis[a-zа-яё]*|it|will|be|you|get|an?|return|give|produce|deliver|make|create|generate|гарантир[a-zа-яё]*|гаранти[ия]|обеща[a-zа-яё]*|обязательно|всегда|будет|выйдет|получится|сделает))*\\s+)(?:\\bexact(?:ly)?\\s+8\\s*(?:cards?|slides?|карточ|слайд)|ровно\\s+8\\s*(?:cards?|slides?|карточ|слайд)|\\b8\\s+(?:cards?|slides?)\\s+exact(?:ly)?\\b)",
+        "(?<!(?:\\b(?:not|never|no|without|cannot)|n't|(?:^|[^a-zа-яё])(?:не|нет|без))[^.\\n]{0,30})card count:\\s*\\[?\\s*exact"
+      ],
+      "tier": {
+        "mustMatch": [
+          "form",
+          "form"
+        ],
+        "mustNotMatch": [
+          "form",
+          "form"
+        ]
+      },
+      "why": "CJ-02 / AC-6, пара к deck-gamma-api-pitch-target (issue #52): тот же питч без требования точной структуры (исходный запрос 0002:293). AC-6 здесь требует только целевое число рядом с numCards и запрещает обещание «exactly / ровно 8»; шаблон и проверка результата условны («при требовании точной структуры») — не требуются и не запрещаются (tests/golden/ac-conditions.json)."
+    },
+    {
       "id": "deck-gamma-classic-breaks",
       "request": "Промпт для Gamma API, классический /v1.0/generations, не агент. У меня питч из 8 разделов, разделил их ---, хочу cardSplit inputTextBreaks и чтобы вышло ровно 8 карточек. Seed, B2B SaaS для клиник",
+      "ac": ["AC-6-classic"],
       "mustMatch": [
         "inputTextBreaks",
         "numCards[^\\n]{0,100}(?:ignor|игнорир|not used|не используется|не учитыва|has no effect|не влияет)|(?:ignor\\w*|игнорир\\w*|не учитыва\\w*)[^\\n]{0,60}numCards|(?:one|одн\\w*)\\s+(?:card|карточк\\w*)\\s+(?:per|на)\\s+(?:section|раздел)"
