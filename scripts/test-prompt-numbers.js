@@ -37,6 +37,9 @@
 //   "Sections (one card each unless noted):". Without ':' a line is a label
 //   only as a markdown heading ("## Sections") or as a whole bold line
 //   ("**Sections**"); "Data from the file" or "Sections one per card" are not.
+//   A bold label may carry a parenthetical qualifier AFTER the closing `**`
+//   ("**Sections** (one card each unless noted):", "**Data** (from the file):",
+//   "**Data and charts** (2 charts):"); it is a label just like the forms above.
 //   Field names are matched case-insensitively ("Data and Charts:", "SECTIONS:",
 //   "TONE:"). Russian "Данные" is Data, "Разделы" is Sections. A line with a
 //   list marker ("- Closing: рост 27%", "* Data:") is never a label: it neither
@@ -291,6 +294,23 @@ check('extractDataSections: decorated labels and same-line content', () => {
   same(found.map((s) => s.name), ['Data', 'Sections'], 'bold label and heading label');
   assert(found[0].text.includes('118'), 'content after the colon belongs to the section');
   assert(found[1].text.includes('Intro') && !found[1].text.includes('Tone'), 'heading ends the section');
+});
+
+check('extractDataSections: bold label with trailing qualifier (Codex review)', () => {
+  for (const [label, name] of [
+    ['**Sections** (one card each unless noted):', 'Sections'],
+    ['**Data** (from the file):', 'Data'],
+    ['**Data and charts** (2 charts):', 'Data and charts'],
+  ]) {
+    const found = extractDataSections(lines(label, '1. Revenue 999'));
+    same(found.map((s) => s.name), [name], `label ${label}`);
+    assert(found[0] && found[0].text.includes('999'), `section body kept for ${label}`);
+  }
+  const r = checkPromptNumbers({
+    prompt: '**Sections** (one card each unless noted):\n1. Revenue 999', message: '', checkNumbers: 'forbid',
+  });
+  assert(r.sectionsFound === true, 'sectionsFound for bold label with qualifier');
+  assert(!r.ok && violationValues(r).includes('999'), '999 is a not-in-sources violation');
 });
 
 check('extractDataSections: no data sections', () => {
