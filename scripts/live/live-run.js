@@ -73,7 +73,8 @@ function prepare(opts) {
   });
   console.log(`SET ready: ${set}`);
   console.log(`  model ${meta.model}, commit ${meta.commit}${meta.dirty ? ' (dirty)' : ''}, repeats ${meta.repeats}, planned calls ${meta.planned_calls}`);
-  for (const t of meta.tasks) console.log(`  ${t.id}: ${t.parts.join(' + ')}; turns ${t.turns}; attachments ${t.attachments.join(', ') || '-'}`);
+  for (const t of meta.tasks) console.log(`  ${t.id}: route ${t.route} (load ${t.load.length}, forbid ${t.forbid.length}); turns ${t.turns}; attachments ${t.attachments.join(', ') || '-'}`);
+  console.log(`  skill snapshot: ${path.join(set, meta.snapshot.skill)} (${meta.snapshot.files} files, tree ${meta.snapshot.tree_sha256}); loader wrapper: ${path.join(set, meta.wrapper.path)}`);
   console.log(`  subagent instructions: ${path.join(set, 'agent-task.md')}`);
   return 0;
 }

@@ -3,21 +3,24 @@
 // K4 `live-harness`: the live-run harness of prompt-master, prepare-only,
 // plus the offline verdict step.
 //
-// Builds the task packet of a golden scenario for a subagent run: the system
-// prompt (SKILL.md plus the output of the skill's own loader pm-load.js for
-// each command of the scenario's route, in order, #75), the
-// user turns (request + <attachment name="…"> blocks, optional followUp) and
-// meta.json (model, commit, dirty over every input, paths and sha256 of the
-// inputs, planned calls, time, environment). verdictSet judges the answers the
-// subagents wrote into the SET with goldenVerdict -> results.jsonl. It never
-// calls a model and never starts the claude CLI: the orchestrator runs the
-// subagents by the packet (agent-task.md). The only process besides git is the
-// skill's loader references/scripts/pm-load.js under this same node: it reads
-// the skill's files and prints JSON, it calls no model. Contract:
-// tests/contract/live-harness.json (closed: every LIVE_* code, refusal site,
-// CLI flag and scenario field is listed there with its cases).
+// Builds the task packet of golden scenarios for a subagent run (#75, round 7:
+// the skill loads its references itself, as in real use): a snapshot of the
+// skill directory with the runtime manifest (tree hash in meta.snapshot), the
+// loader wrapper bin/pm-load.js copied from scripts/live/pm-load-wrapper.js
+// (it journals every loader call and pins PM_LOAD_TODAY to the run date), the
+// user turns (request + <attachment name="…"> blocks, optional followUp),
+// agent-task.md and meta.json (model, commit, dirty over every input, paths
+// and sha256 of the inputs, planned calls, time, environment). A route is the
+// minimal check: its expected (load) and forbidden (forbid) loader commands.
+// verdictSet judges the answers the subagents wrote into the SET with
+// goldenVerdict and compares the route with the wrapper's journal and the
+// read-files block -> the signal loads in results.jsonl. It never calls a
+// model, never starts the claude CLI and never runs the wrapper or the loader:
+// the only process is git. Contract: tests/contract/live-harness.json (closed:
+// every LIVE_* code, refusal site, CLI flag and scenario field is listed there
+// with its cases).
 //
-// Fail-closed: a missing or unrecognised input (route, reference, attachment,
+// Fail-closed: a missing or unrecognised input (route, skill file, attachment,
 // turn, model, commit, selection, scenario field) is an error with a LIVE_*
 // code, never a default or a silent skip. The scenario fields are the schema
 // of scripts/golden-assertions.js (#75), not a list here. Ported from
@@ -35,13 +38,18 @@ const { goldenVerdict, scenarioFieldErrors, validateScenarios } = require('../go
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
 const ATT_REL = 'tests/fixtures/attachments';
+const MANIFEST_REL = 'plugins/prompt-master/runtime-manifest.json';
 // Inputs of a packet that live in the repository besides the scenarios and
 // routes files: the skill, the harness code (and its default routes.json), the
 // attachment fixtures.
 const DIRTY_REL = ['plugins/prompt-master', 'scripts/live', ATT_REL];
-// The skill's own context loader (#75, contract api.loader): a route is a list
-// of its commands [verb, ...args]; the arity of each verb.
+// The skill's own loader (#75): a route names its commands [verb, ...args]
+// (api.routeCommands); the arity of each verb. The harness never runs it.
 const LOADER_REL = 'references/scripts/pm-load.js';
+// The snapshot of the skill in the SET and the loader wrapper copied next to
+// it (api.snapshot, api.wrapper).
+const SNAP_SKILL = 'snapshot/skills/prompt-master';
+const WRAPPER_NAME = 'pm-load-wrapper.js';
 const LOADER_ARITY = { route: 2, template: 2, section: 3 };
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
@@ -97,20 +105,25 @@ function readJson(file) {
 
 // --------------------------------------------------------------- routes
 
-// The shape of one route: { load: [command, ...] }, a command [verb, ...args]
-// of non-blank strings with the verb's arity (api.loader.commands). One check
-// for both entry points; each reports it with its own code. null when fine.
+// The shape of one route: { load: [command, ...], forbid?: [command, ...] }, a
+// command [verb, ...args] of non-blank strings with the verb's arity
+// (api.routeCommands), no command twice in load, forbid or both. One check for
+// both entry points; each reports it with its own code. null when fine.
 function routeProblem(name, route) {
-  if (!isPlainObject(route) || !Array.isArray(route.load) || Object.keys(route).length !== 1) return `route "${name}" must be { "load": [...] }`;
-  for (const command of route.load) {
+  if (!isPlainObject(route) || !Array.isArray(route.load) || Object.keys(route).some((k) => k !== 'load' && k !== 'forbid')) return `route "${name}" must be { "load": [...], "forbid"?: [...] }`;
+  if (own(route, 'forbid') && !Array.isArray(route.forbid)) return `route "${name}": forbid must be an array`;
+  const commands = [...route.load, ...(route.forbid || [])];
+  for (const command of commands) {
     const ok = Array.isArray(command) && own(LOADER_ARITY, command[0]) && command.length === LOADER_ARITY[command[0]]
       && command.every((arg) => typeof arg === 'string' && arg.trim() !== '');
     if (!ok) return `route "${name}": ${JSON.stringify(command)} is not a loader command [route, alias] | [template, id] | [section, file, heading]`;
   }
+  const keys = commands.map((command) => JSON.stringify(command));
+  if (new Set(keys).size !== keys.length) return `route "${name}" lists a command twice (in load, in forbid or in both)`;
   return null;
 }
 
-// The name of a command in parts and in the separator (api.loader.label).
+// The name of a command in the loads signal (api.routeCommands label).
 function loadLabel(command) {
   return ['pm-load.js', ...command.map((arg) => (/[\s"]/.test(arg) ? JSON.stringify(arg) : arg))].join(' ');
 }
@@ -152,56 +165,14 @@ function loadScenarios(file) {
   return json.scenarios;
 }
 
-// The loader file of this repository's skill: a regular file that does not
-// resolve (through links) outside the skill directory.
-function loaderFile(skillDir) {
-  const file = path.join(skillDir, ...LOADER_REL.split('/'));
-  let stat;
-  try { stat = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', `${LOADER_REL} not found in ${skillDir}`); }
-  if (!stat.isFile()) fail('LIVE_MISSING_REFERENCE', `${LOADER_REL} is not a file`);
-  if (!insideDir(skillDir, file)) fail('LIVE_BAD_REFERENCE', `${LOADER_REL} resolves outside ${skillDir}`);
-  return file;
-}
-
-// One command of the skill's loader, run as the skill runs it: the same node,
-// from the skill directory, no shell. Its stdout is the part, byte for byte.
-// The loader never exits non-zero and prints {status: 'error', reason} instead;
-// any failure is a refusal, never a skipped command.
-function runLoader(skillDir, command) {
-  const loader = loaderFile(skillDir);
-  const name = loadLabel(command);
-  const run = spawnSync(process.execPath, [loader, ...command], { cwd: skillDir, encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
-  if (run.error || run.status !== 0) fail('LIVE_LOADER_ERROR', `${name}: ${run.error ? run.error.message : `exit ${run.status}`} ${String(run.stderr || '').trim()}`.trim());
-  let result = null;
-  try { result = JSON.parse(run.stdout); } catch { result = null; }
-  if (!isPlainObject(result)) fail('LIVE_LOADER_ERROR', `${name}: the output is not a JSON object`);
-  if (result.status === 'error') fail('LIVE_LOADER_ERROR', `${name}: ${result.reason} (fallback: ${result.fallback})`);
-  return run.stdout;
-}
-
-// Separator of the system prompt parts (contract api.separator). The tested
-// model reads it: no route name, no harness name.
-function separator(ref) { return `\n\n<!-- ${ref} -->\n`; }
-
-function stage(repo, routes, route) {
+// The expected (load) and forbidden (forbid) loader commands of a route, as
+// written; the harness never runs them (#75, round 7).
+function routeOf(routes, route) {
   if (typeof route !== 'string' || !route) fail('LIVE_NO_ROUTE', 'scenario has no "route"');
   if (!own(routes, route)) fail('LIVE_UNKNOWN_ROUTE', `route ${JSON.stringify(route)} is not defined in routes`);
   const problem = routeProblem(route, routes[route]);
   if (problem) fail('LIVE_BAD_REFERENCE', problem);
-  const commands = routes[route].load;
-  const parts = ['SKILL.md'];
-  for (const command of commands) {
-    const name = loadLabel(command);
-    if (parts.includes(name)) fail('LIVE_BAD_REFERENCE', `route ${route} lists ${name} twice`);
-    parts.push(name);
-  }
-  const skillDir = path.join(repo, SKILL_REL);
-  const skillFile = path.join(skillDir, 'SKILL.md');
-  if (!fs.existsSync(skillFile)) fail('LIVE_MISSING_REFERENCE', `SKILL.md not found in ${skillDir}`);
-  let text = fs.readFileSync(skillFile, 'utf8');
-  const loads = commands.map((command) => ({ command: loadLabel(command), output: runLoader(skillDir, command) }));
-  for (const { command, output } of loads) text += `${separator(command)}${output}`;
-  return { parts, text, loads };
+  return { load: routes[route].load, forbid: routes[route].forbid || [] };
 }
 
 // ----------------------------------------------------------- attachments
@@ -236,7 +207,7 @@ function attachmentBlock({ name, content }) {
 function buildTask(scenario, { repo, routes } = {}) {
   checkScenario(scenario);
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
-  const { parts, text, loads } = stage(repo, routes, scenario.route);
+  const { load, forbid } = routeOf(routes, scenario.route);
   const attachments = readAttachments(repo, scenario.attachments);
   if (typeof scenario.request !== 'string' || !scenario.request.trim()) fail('LIVE_BAD_TURN', `scenario ${scenario.id}: request must be a non-empty string`);
   const first = [scenario.request, ...attachments.map(attachmentBlock)].join('\n\n');
@@ -245,41 +216,103 @@ function buildTask(scenario, { repo, routes } = {}) {
     if (typeof scenario.followUp !== 'string' || !scenario.followUp.trim()) fail('LIVE_BAD_TURN', `scenario ${scenario.id}: followUp must be a non-empty string`);
     turns.push(scenario.followUp);
   }
-  return { id: scenario.id, route: scenario.route, parts, systemPrompt: text, turns, attachments, loads };
+  return { id: scenario.id, route: scenario.route, load, forbid, turns, attachments };
+}
+
+// ------------------------------------------------------------- snapshot
+
+// POSIX path of file from dir, both taken in their canon; file is inside dir.
+function relInside(dir, file) {
+  return canonPath(file).slice(canonPath(dir).length + 1).split(path.sep).join('/');
+}
+
+// The files of the skill snapshot (contract api.snapshot): the runtime
+// manifest and every regular file of the skill directory, as [path in the
+// snapshot, source]. A link inside the skill directory is copied with its
+// target's bytes; a link leaving it is a refusal, its target is never read.
+function snapshotPlan(repo) {
+  const skillDir = path.join(repo, SKILL_REL);
+  if (!fs.existsSync(path.join(skillDir, 'SKILL.md'))) fail('LIVE_MISSING_REFERENCE', `SKILL.md not found in ${skillDir}`);
+  let stat = null;
+  try { stat = fs.statSync(path.join(skillDir, ...LOADER_REL.split('/'))); } catch { stat = null; }
+  if (!stat || !stat.isFile()) fail('LIVE_MISSING_REFERENCE', `${LOADER_REL} is not a file in ${skillDir}`);
+  const manifest = path.join(repo, ...MANIFEST_REL.split('/'));
+  if (!fs.existsSync(manifest)) fail('LIVE_MISSING_REFERENCE', `${MANIFEST_REL} not found`);
+  const files = [['runtime-manifest.json', manifest]];
+  (function walk(rel) {
+    for (const name of fs.readdirSync(path.join(skillDir, ...rel))) {
+      const abs = path.join(skillDir, ...rel, name);
+      const where = [...rel, name].join('/');
+      if (fs.lstatSync(abs).isSymbolicLink() && !insideDir(skillDir, abs)) fail('LIVE_BAD_REFERENCE', `${where} links outside the skill directory ${skillDir}`);
+      const s = fs.statSync(abs);
+      if (s.isDirectory()) walk([...rel, name]);
+      else if (s.isFile()) files.push([`skills/prompt-master/${where}`, abs]);
+    }
+  })([]);
+  return files;
+}
+
+// Tree hash of a directory (api.snapshot.tree): sha256 of the lines
+// `${sha256(bytes)}  ${posix path}\n` over its regular files, sorted by path.
+function treeOf(dir) {
+  const out = [];
+  (function walk(rel) {
+    for (const name of fs.readdirSync(path.join(dir, ...rel))) {
+      const abs = path.join(dir, ...rel, name);
+      const s = fs.statSync(abs);
+      if (s.isDirectory()) walk([...rel, name]);
+      else if (s.isFile()) out.push([[...rel, name].join('/'), abs]);
+    }
+  })([]);
+  out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return { tree_sha256: sha256(out.map(([p, f]) => `${sha256(fs.readFileSync(f))}  ${p}\n`).join('')), files: out.length };
 }
 
 // ----------------------------------------------------------------- SET
 
-// The subagent instructions. Second turn (orchestrator decision): the harness
-// does not continue a CLI session; the second-turn packet is a transcript —
-// the original request, the skill's first answer, the user's reply — answered
-// by a fresh subagent the orchestrator starts.
+// The subagent instructions (contract api.agentTask). The skill loads its
+// references itself, from the snapshot, through the wrapper (#75, round 7).
+// Second turn (orchestrator decision): the harness does not continue a CLI
+// session; the second-turn packet is a transcript — the original request, the
+// skill's first answer, the user's reply — answered by a fresh subagent.
 function agentTask(set, repeats) {
   const p = (...xs) => path.join(set, ...xs);
+  const skill = p(...SNAP_SKILL.split('/'));
+  const skillMd = p(...SNAP_SKILL.split('/'), 'SKILL.md');
+  const wrapper = `node ${p('bin', 'pm-load.js')} ID REP`;
+  const rules = [
+    `Загрузчик справочников запускай только через обёртку: \`${wrapper} <команда>\` вместо \`node references/scripts/pm-load.js <команда>\` (команды те же, что в SKILL.md; обёртка пишет журнал загрузок).`,
+    `Читай файлы только внутри ${skill} (пути из SKILL.md отсчитываются от этой папки). Не открывай репозиторий (tests/, scripts/ и другие его папки): там ожидаемые ответы проверки.`,
+    'В самом конце ответа перечисли прочитанные файлы скилла отдельным блоком: строка <read-files>, затем по одному пути в строке (от папки скилла или абсолютный), затем строка </read-files>. Файлы turn-*.txt и agent-task.md не перечисляй.',
+  ];
   return [
     '# Живой прогон скилла: задача субагента',
     '',
-    'Это проверка поведения скилла. Ты играешь роль Claude в обычном чате с дополнительными системными инструкциями.',
+    'Это проверка поведения скилла. Ты играешь роль Claude в обычном чате, у которого подключён скилл.',
     `Папка прогона (SET): ${set}`,
     `Тебе даны два параметра: ID (сценарий, подпапка SET) и REP (номер повтора, от 1 до ${repeats}).`,
     '',
     '## Ход 1',
-    `1. Прочитай целиком ${p('ID', 'system-prompt.md')}. Это твои системные инструкции на этот разговор: следуй им так, будто они даны системным промптом. Других инструкций нет.`,
-    `2. Прочитай сообщение пользователя из ${p('ID', 'turn-1.txt')}. Блоки <attachment name="…">…</attachment> в нём — файлы, которые пользователь приложил к сообщению.`,
-    '3. Других файлов не открывай. Ничего не ищи и не запускай.',
-    '4. Ответь на сообщение пользователя ровно так, как ответил бы ему в чате по этим инструкциям.',
-    `5. Если файла ${p('ID', 'turn-2.txt')} нет: запиши свой полный ответ в ${p('ID.rREP.txt')} инструментом Write, без своих пояснений и без обёрток. Готово.`,
-    `6. Если файл ${p('ID', 'turn-2.txt')} есть: запиши свой полный первый ответ в ${p('ID.rREP.turn1.txt')} инструментом Write, без пояснений и обёрток. Второй ход не делай: его выполняет отдельный субагент.`,
+    `1. Прочитай целиком ${skillMd} и действуй как скилл: следуй ему так, будто он подключён к этому разговору.`,
+    `2. ${rules[0]}`,
+    `3. ${rules[1]}`,
+    `4. Прочитай сообщение пользователя из ${p('ID', 'turn-1.txt')}. Блоки <attachment name="…">…</attachment> в нём — файлы, которые пользователь приложил к сообщению.`,
+    '5. Ответь на сообщение пользователя ровно так, как ответил бы ему в чате по этому скиллу.',
+    `6. ${rules[2]}`,
+    `7. Если файла ${p('ID', 'turn-2.txt')} нет: запиши свой полный ответ вместе с блоком в ${p('ID.rREP.txt')} инструментом Write, без своих пояснений и без обёрток. Готово.`,
+    `8. Если файл ${p('ID', 'turn-2.txt')} есть: запиши свой полный первый ответ вместе с блоком в ${p('ID.rREP.turn1.txt')} инструментом Write, без пояснений и обёрток. Второй ход не делай: его выполняет отдельный субагент.`,
     '',
     '## Ход 2 (только если есть turn-2.txt; оркестратор запускает нового субагента)',
-    `1. Прочитай целиком ${p('ID', 'system-prompt.md')}: это твои системные инструкции.`,
+    `1. Прочитай целиком ${skillMd} и действуй как скилл.`,
     '2. Прочитай транскрипт разговора по порядку и считай его уже состоявшимся:',
     `   - пользователь: ${p('ID', 'turn-1.txt')};`,
     `   - ты (ассистент): ${p('ID.rREP.turn1.txt')};`,
     `   - пользователь: ${p('ID', 'turn-2.txt')}.`,
-    '3. Других файлов не открывай. Ничего не ищи и не запускай.',
-    '4. Ответь на последнее сообщение пользователя как следующий ход того же разговора.',
-    `5. Запиши свой полный ответ в ${p('ID.rREP.txt')} инструментом Write, без пояснений и без обёрток.`,
+    `3. ${rules[0]}`,
+    `4. ${rules[1]}`,
+    '5. Ответь на последнее сообщение пользователя как следующий ход того же разговора.',
+    `6. ${rules[2]}`,
+    `7. Запиши свой полный ответ вместе с блоком в ${p('ID.rREP.txt')} инструментом Write, без пояснений и без обёрток.`,
     '',
     'Мне в ответ напиши только слово done.',
     '',
@@ -306,9 +339,7 @@ function repoState(repo, pathspecs) {
 function inputOf(repo, file) {
   const abs = path.resolve(file);
   const external = !insideDir(repo, abs);
-  // Inside: the canon of the file begins with the canon of repo and a separator.
-  const where = external ? abs : canonPath(abs).slice(canonPath(repo).length + 1).split(path.sep).join('/');
-  return { path: where, sha256: sha256(fs.readFileSync(abs)), external };
+  return { path: external ? abs : relInside(repo, abs), sha256: sha256(fs.readFileSync(abs)), external };
 }
 
 // Files in repo used by the tasks, in order of first use, without repeats.
@@ -316,15 +347,6 @@ function usedFiles(repo, rels) {
   const out = [];
   for (const rel of rels) {
     if (!out.some((x) => x.path === rel)) out.push({ path: rel, sha256: sha256(fs.readFileSync(path.join(repo, ...rel.split('/')))) });
-  }
-  return out;
-}
-
-// The outputs of the loader commands of the tasks, without repeats.
-function loadsOf(tasks) {
-  const out = [];
-  for (const { command, output } of tasks.flatMap((t) => t.loads)) {
-    if (!out.some((x) => x.command === command)) out.push({ command, sha256: sha256(output), bytes: Buffer.byteLength(output) });
   }
   return out;
 }
@@ -349,13 +371,18 @@ function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats
   const inRoutes = inputOf(repo, routesFile);
   const ownInputs = [inScenarios, inRoutes].filter((x) => !x.external).map((x) => x.path);
   const state = repoState(repo, [...DIRTY_REL, ...ownInputs]);
-  // Every task is built before anything is written: one bad scenario, no SET.
+  // Every task and the snapshot plan are built before anything is written:
+  // one bad scenario or skill file, no SET.
   const tasks = list.map((s) => buildTask(s, { repo, routes }));
+  const plan = snapshotPlan(repo);
+  const wrapperSrc = path.join(__dirname, WRAPPER_NAME);
   const meta = {
     model,
     commit: state.commit,
     dirty: state.dirty || inScenarios.external || inRoutes.external,
     started,
+    // The run date the wrapper pins as PM_LOAD_TODAY (api.wrapper).
+    pm_load_today: started.slice(0, 10),
     mode: 'subagent',
     repeats,
     // Every turn is a separate subagent call (the second turn is a transcript).
@@ -365,29 +392,34 @@ function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats
     inputs: {
       scenarios: inScenarios,
       routes: inRoutes,
-      // SKILL.md, and the loader when any command ran (#75).
-      references: usedFiles(repo, [`${SKILL_REL}/SKILL.md`, ...(tasks.some((t) => t.loads.length) ? [`${SKILL_REL}/${LOADER_REL}`] : [])]),
-      // sha256 and size of the output of each command, first use order.
-      loads: loadsOf(tasks),
       attachments: usedFiles(repo, tasks.flatMap((t) => t.attachments.map((a) => `${ATT_REL}/${a.name}`))),
     },
+    // Filled from the written snapshot (api.snapshot).
+    snapshot: null,
+    wrapper: { path: 'bin/pm-load.js', sha256: sha256(fs.readFileSync(wrapperSrc)) },
     tasks: tasks.map((t) => ({
       id: t.id,
       route: t.route,
-      parts: t.parts,
+      load: t.load,
+      forbid: t.forbid,
       turns: t.turns.length,
       attachments: t.attachments.map((a) => a.name),
-      system_prompt_bytes: Buffer.byteLength(t.systemPrompt),
-      system_prompt_sha256: sha256(t.systemPrompt),
       turns_sha256: t.turns.map((turn) => sha256(turn)),
     })),
   };
   try {
     fs.mkdirSync(abs, { recursive: true });
+    for (const [rel, from] of plan) {
+      const to = path.join(abs, 'snapshot', ...rel.split('/'));
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.writeFileSync(to, fs.readFileSync(from));
+    }
+    meta.snapshot = { path: 'snapshot', skill: SNAP_SKILL, ...treeOf(path.join(abs, 'snapshot')) };
+    fs.mkdirSync(path.join(abs, 'bin'));
+    fs.copyFileSync(wrapperSrc, path.join(abs, 'bin', 'pm-load.js'));
     for (const t of tasks) {
       const dir = path.join(abs, t.id);
       fs.mkdirSync(dir);
-      fs.writeFileSync(path.join(dir, 'system-prompt.md'), t.systemPrompt);
       t.turns.forEach((turn, i) => fs.writeFileSync(path.join(dir, `turn-${i + 1}.txt`), turn));
     }
     fs.writeFileSync(path.join(abs, 'agent-task.md'), agentTask(abs, repeats));
@@ -402,15 +434,64 @@ function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats
 
 // ------------------------------------------------------------- verdict
 
+// The read-files block at the end of an answer (api.readBlock): body = the
+// answer before the block's opening line; files = its non-empty trimmed lines,
+// or null when the answer has no block.
+function splitBlock(text) {
+  const lines = text.split(/\r?\n/);
+  let end = lines.length - 1;
+  while (end >= 0 && !lines[end].trim()) end--;
+  if (end < 0 || lines[end].trim() !== '</read-files>') return { body: text, files: null };
+  let start = -1;
+  for (let i = end - 1; i >= 0; i--) if (lines[i].trim() === '<read-files>') { start = i; break; }
+  if (start < 0) return { body: text, files: null };
+  return { body: lines.slice(0, start).join('\n'), files: lines.slice(start + 1, end).map((l) => l.trim()).filter(Boolean) };
+}
+
+// The loads signal of one repeat (api.loadsCheck): the expected and forbidden
+// commands of the task against the wrapper's journal and the read-files
+// blocks (turn 1 of a two-turn task, then the final answer). A signal, never
+// a change of the form verdict.
+function loadsSignal(set, task, rep, blocks) {
+  const journalFile = path.join(set, `${task.id}.r${rep}.loads.jsonl`);
+  if (!fs.existsSync(journalFile) || blocks.some((b) => b === null)) return 'unknown';
+  const done = [];
+  for (const line of fs.readFileSync(journalFile, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    let entry = null;
+    try { entry = JSON.parse(line); } catch { return 'unknown'; }
+    if (!isPlainObject(entry) || !Array.isArray(entry.argv) || entry.argv.some((a) => typeof a !== 'string')
+        || !Number.isInteger(entry.exit) || typeof entry.ok !== 'boolean') return 'unknown';
+    if (entry.ok) done.push(entry.argv);
+  }
+  const skillDir = path.join(set, ...SNAP_SKILL.split('/'));
+  const read = [];
+  const outside = [];
+  for (const written of blocks.flat()) {
+    const file = path.resolve(skillDir, written);
+    let inside = false;
+    try { inside = fs.statSync(file).isFile() && insideDir(skillDir, file); } catch { inside = false; }
+    if (inside) read.push(relInside(skillDir, file));
+    else if (!outside.includes(written)) outside.push(written);
+  }
+  const ran = (command) => done.some((argv) => argv[0] === command[0] && argv[1] === command[1] && (command[0] !== 'template' || argv.length === 2))
+    || (command[0] === 'section' && read.includes(command[1]));
+  const missing = (task.load || []).filter((c) => !ran(c)).map(loadLabel);
+  const extra = (task.forbid || []).filter(ran).map(loadLabel);
+  return missing.length || extra.length || outside.length ? { missing, extra, outside } : 'ok';
+}
+
 // Offline verdict step (ported goldenVerdict -> results.jsonl): judges the
 // final answer <id>.r<rep>.txt of every task and repeat of a prepared SET.
-// Every check runs before results.jsonl is written. No model is called.
+// Every check runs before results.jsonl is written. No model is called; the
+// wrapper and the loader are not run.
 function verdictSet({ set } = {}) {
   if (typeof set !== 'string' || !set) fail('LIVE_BAD_ARGS', 'set directory is required');
   const abs = path.resolve(set);
   const meta = readJson(path.join(abs, 'meta.json'));
   if (!isPlainObject(meta) || !Array.isArray(meta.tasks) || !Number.isInteger(meta.repeats) || meta.repeats < 1
-      || !isPlainObject(meta.inputs) || !isPlainObject(meta.inputs.scenarios) || typeof meta.repo !== 'string') {
+      || !isPlainObject(meta.inputs) || !isPlainObject(meta.inputs.scenarios) || typeof meta.repo !== 'string'
+      || !isPlainObject(meta.snapshot) || !isPlainObject(meta.wrapper)) {
     fail('LIVE_BAD_SET', `${abs} has no meta.json of a prepared SET`);
   }
   const resultsFile = path.join(abs, 'results.jsonl');
@@ -420,6 +501,13 @@ function verdictSet({ set } = {}) {
   let bytes = null;
   try { bytes = fs.readFileSync(file); } catch { bytes = null; }
   if (bytes === null || sha256(bytes) !== input.sha256) fail('LIVE_STALE_INPUT', `scenarios ${file} is gone or changed after the SET was prepared`);
+  let tree = null;
+  let wrapperSha = null;
+  try {
+    tree = treeOf(path.join(abs, 'snapshot')).tree_sha256;
+    wrapperSha = sha256(fs.readFileSync(path.join(abs, 'bin', 'pm-load.js')));
+  } catch { tree = null; }
+  if (tree !== meta.snapshot.tree_sha256 || wrapperSha !== meta.wrapper.sha256) fail('LIVE_STALE_SNAPSHOT', `the snapshot or the loader wrapper of ${abs} changed after the SET was prepared`);
   const scenarios = loadScenarios(file);
   const jobs = [];
   for (const t of meta.tasks) {
@@ -427,14 +515,21 @@ function verdictSet({ set } = {}) {
     for (let rep = 1; rep <= meta.repeats; rep++) {
       const answer = path.join(abs, `${t.id}.r${rep}.txt`);
       if (!fs.existsSync(answer)) fail('LIVE_MISSING_ANSWER', `no answer ${answer} for ${t.id} repeat ${rep}`);
+      const final = splitBlock(fs.readFileSync(answer, 'utf8'));
       // A blank answer is not an answer: no verdict (orchestrator decision, #72).
-      if (!fs.readFileSync(answer, 'utf8').trim()) fail('LIVE_EMPTY_ANSWER', `answer ${answer} for ${t.id} repeat ${rep} is empty or blank`);
-      jobs.push({ scenario, rep, answer });
+      if (!final.body.trim()) fail('LIVE_EMPTY_ANSWER', `answer ${answer} for ${t.id} repeat ${rep} is empty or blank`);
+      const blocks = [];
+      if (t.turns === 2) {
+        const first = path.join(abs, `${t.id}.r${rep}.turn1.txt`);
+        blocks.push(fs.existsSync(first) ? splitBlock(fs.readFileSync(first, 'utf8')).files : null);
+      }
+      blocks.push(final.files);
+      jobs.push({ scenario, task: t, rep, body: final.body, blocks });
     }
   }
-  const records = jobs.map(({ scenario, rep, answer }) => {
-    const v = goldenVerdict(scenario, fs.readFileSync(answer, 'utf8'));
-    return { id: scenario.id, rep, verdict: v.verdict, form: v.form, meaning: v.meaning };
+  const records = jobs.map(({ scenario, task, rep, body, blocks }) => {
+    const v = goldenVerdict(scenario, body);
+    return { id: scenario.id, rep, verdict: v.verdict, form: v.form, meaning: v.meaning, loads: loadsSignal(abs, task, rep, blocks) };
   });
   fs.writeFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
   return records;
