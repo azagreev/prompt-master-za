@@ -142,6 +142,15 @@ const DEFAULT_CHECKS = [
   // Budget: 83-108s here (jobs=6, and jobs=2 — a two-core runner's job count);
   // doubled again for a runner assumed twice as slow, 420s keeps ~2x headroom.
   { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 420000, toolchain: true },
+  // Added for #88 (strict-safe cancelled at its job limit, no step named). The
+  // contract: every check is in exactly one group, every group is one CI job whose
+  // timeout-minutes covers its budgets, release.yml requires every such job on both
+  // OSes, and each check prints TIME and fails past 60% of its budget. The second
+  // line puts each "must fail" case of that contract in front of the test as a
+  // mutation of a throwaway copy. Budgets: ~3s and ~7s on Linux (both dominated by
+  // 2s sleeper stubs, not by process count); windows-2025 not measured yet.
+  { command: process.execPath, args: ['scripts/test-ci-groups.js'], timeoutMs: 30000, group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/ci-prove-time-budget-bites.js'], timeoutMs: 120000, group: 'provers' },
 ];
 
 function createClaudeDenyGuard(options = {}) {
