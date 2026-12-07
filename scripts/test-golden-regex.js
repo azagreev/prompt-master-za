@@ -132,6 +132,40 @@ for (const [name, definitions, expectedFragment] of [
   }
 }
 
+// Presentation feature (docs/specs/0003, «Клиентские пути»): a deck-* scenario
+// is a client path in executable form. Each carries a tier for every assertion,
+// and at least one passing and one failing offline sample, each marked with
+// its source: synthetic before the live gate, live once a live answer is
+// copied in. A fixture source, when present, is one of those two values.
+{
+  const FIXTURE_SOURCES = ['synthetic', 'live'];
+  for (const fixture of fixtures) {
+    if (fixture.source !== undefined && !FIXTURE_SOURCES.includes(fixture.source)) {
+      console.error(`FAIL ${fixture.name}: fixture source must be synthetic | live, got ${JSON.stringify(fixture.source)}`);
+      process.exit(1);
+    }
+    if (fixture.id.startsWith('deck-') && fixture.source === undefined) {
+      console.error(`FAIL ${fixture.name}: deck-* fixtures carry source: synthetic | live`);
+      process.exit(1);
+    }
+  }
+  for (const s of scenarioList.filter((x) => x.id.startsWith('deck-'))) {
+    const tierProblems = validateScenarios([{ ...s, tier: s.tier || null }]);
+    const fullTier = s.tier
+      && (!s.mustMatch || (s.tier.mustMatch || []).length === s.mustMatch.length)
+      && (!s.mustNotMatch || (s.tier.mustNotMatch || []).length === s.mustNotMatch.length);
+    if (!fullTier || tierProblems.length) {
+      console.error(`FAIL ${s.id}: deck-* scenarios carry a tier for every assertion${tierProblems.length ? `: ${tierProblems.join('; ')}` : ''}`);
+      process.exit(1);
+    }
+    const own = fixtures.filter((f) => f.id === s.id);
+    if (!own.some((f) => f.expectedPass === true) || !own.some((f) => f.expectedPass === false)) {
+      console.error(`FAIL ${s.id}: deck-* scenarios need at least one passing and one failing offline fixture`);
+      process.exit(1);
+    }
+  }
+}
+
 // A fixture may carry a review tag ([Fnn][RC-n], tests/traceability/review-2026-09-06.json).
 // When it does, the tag is printed with the failure, so a red fixture names the
 // review finding it belongs to instead of only a scenario name.

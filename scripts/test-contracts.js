@@ -379,7 +379,9 @@ const cases = [
     );
     requireMatch(
       sources.skill,
-      /Three files are conditional and named nowhere else:[\s\S]{0,400}\[intent\.md\]\(references\/intent\.md\) before an `Assumed goal:` line, or when the request names a method or step with no stated purpose, result, or recipient\./,
+      // K3 (docs/specs/0003): the count word is no longer pinned here; [PRS-02]
+      // checks that it equals the number of files the sentence lists.
+      /files are conditional and named nowhere else:[\s\S]{0,800}\[intent\.md\]\(references\/intent\.md\) before an `Assumed goal:` line, or when the request names a method or step with no stated purpose, result, or recipient[.;]/,
       '[INT-03] SKILL.md must load intent.md for the goal rule'
     );
     const goal = markdownSection(sources.intent, 'Goal');
@@ -422,6 +424,113 @@ const cases = [
       );
     }
     requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
+  },
+
+  // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,
+  // «Структура presentations.md»; docs/specs/0003, K3, CJ-11, CJ-12).
+  // references/presentations.md loads when the requested artifact is a
+  // presentation, whatever the route; generic deck words mark the artifact
+  // type and no longer select the Gamma row. Red until K3 is implemented.
+  function presentationsLoadCondition() {
+    const refs = markdownSection(sources.skill, 'Reference Files');
+    const list = refs.match(/(\w+) files are conditional and named nowhere else:([^\n]*)/);
+    assert(list, '[PRS-02] SKILL.md Reference Files must keep the "<N> files are conditional" sentence');
+    const words = { two: 2, three: 3, four: 4, five: 5, six: 6 };
+    const links = [...list[2].matchAll(/\]\((references\/[^)\s]+\.md)\)/g)].map((m) => m[1]);
+    assert(
+      words[list[1].toLowerCase()] === links.length,
+      `[PRS-02] "${list[1]} files are conditional" must equal the ${links.length} conditional file(s) the sentence lists: ${links.join(', ')}`
+    );
+    assert(
+      links.includes('references/presentations.md'),
+      '[PRS-01] SKILL.md must list [presentations.md](references/presentations.md) among the conditional files'
+    );
+    const at = list[2].indexOf('[presentations.md](references/presentations.md)');
+    const clause = list[2].slice(at).split(/;|\.(?=\s|$)/)[0];
+    for (const [label, pattern] of [
+      ['presentation', /\bpresentation\b/i],
+      ['slides', /\bslides\b/i],
+      ['deck', /\bdeck\b/i],
+      ['pitch deck', /\bpitch deck\b/i],
+      ['.pptx', /\.pptx\b/i],
+      ['route independence', /\b(?:whatever|regardless of|any|every)\b[^;]{0,40}\broute\b/i],
+    ]) {
+      requireMatch(clause, pattern, `[PRS-01] the presentations.md load condition must name ${label} (AC-1): ${clause}`);
+    }
+    assert(!/\bpitch\b(?! deck)/i.test(clause), `[PRS-01] "pitch" alone is not a deck trigger; write "pitch deck": ${clause}`);
+  },
+
+  function presentationsReferenceShipped() {
+    const manifest = JSON.parse(sources.runtimeManifest);
+    assert(
+      manifest.files.includes('references/presentations.md'),
+      '[PRS-03] plugins/prompt-master/runtime-manifest.json must ship references/presentations.md'
+    );
+    const file = path.join(repoRoot, 'plugins/prompt-master/skills/prompt-master/references/presentations.md');
+    assert(fs.existsSync(file), '[PRS-03] references/presentations.md must exist');
+  },
+
+  function presentationsReferenceSections() {
+    const rel = 'plugins/prompt-master/skills/prompt-master/references/presentations.md';
+    assert(fs.existsSync(path.join(repoRoot, rel)), '[PRS-04] references/presentations.md must exist');
+    const text = read(rel).replace(/\r\n?/g, '\n');
+    // One list of sections, in this order, each a level-2 heading the loader
+    // can open by exact name (0002, «Структура presentations.md»).
+    const expected = ['Questions', 'Narratives', 'Charts', 'Density', 'Data grounding', 'Layout defaults', 'Adapters'];
+    const actual = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
+    assert(
+      JSON.stringify(actual) === JSON.stringify(expected),
+      `[PRS-04] presentations.md level-2 headings must be exactly ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`
+    );
+    const loader = require(path.join(repoRoot, 'plugins/prompt-master/skills/prompt-master/references/scripts/pm-load.js'));
+    for (const heading of expected) {
+      let result;
+      try { result = loader.section('references/presentations.md', heading); }
+      catch (error) { throw new Error(`[PRS-04] pm-load.js section references/presentations.md "${heading}" failed: ${error.message}`); }
+      assert(result.heading === heading && result.level === 2, `[PRS-04] pm-load.js must open "## ${heading}" exactly, got ${result.heading} (level ${result.level})`);
+    }
+    requireMatch(text, /SKILL\.md[^.]{0,200}\bwins on any conflict\b/, '[PRS-05] presentations.md must state that SKILL.md wins on any conflict (as intent.md)');
+    assert(!/^\|\s*[AB]\d{1,2}[a-e]?\s*\|/m.test(text), '[PRS-06] the layer A/B check tables live in tests/, never in presentations.md (0002, «Где что живёт»)');
+    for (const heading of ['Layout defaults', 'Adapters']) {
+      const body = markdownSection(text, heading).replace(/^## .*\n/, '').trim();
+      assert(body.length > 0, `[PRS-07] "## ${heading}" must not be empty in K3`);
+    }
+    // Hard layout rules from 0002 «Layout defaults»; guides may be overridden,
+    // these are not weakened without an explicit request.
+    const layout = markdownSection(text, 'Layout defaults');
+    for (const [label, pattern] of [
+      ['no overflow or overlap', /overflow/i],
+      ['contrast 4.5:1', /4[.,]5\s*:\s*1/],
+      ['bar axis starts at zero', /(?:bar|column)[^\n]{0,120}\bzero\b|\bzero\b[^\n]{0,120}(?:bar|column)/i],
+      ['no 3D pie', /\b3-?D pie/i],
+      ['no dual Y axes', /\b(?:dual|two) Y[- ]ax[ie]s/i],
+      ['edge margin 0.5 in', /0[.,]5\s*(?:in\b|inch|")/i],
+    ]) {
+      requireMatch(layout, pattern, `[PRS-08] Layout defaults must keep the hard rule: ${label}`);
+    }
+  },
+
+  function presentationTieBreak() {
+    const index = sources.profileIndex.replace(/\r\n?/g, '\n');
+    // The Gamma row is chosen only by the word Gamma: every alias in its Match
+    // cell names Gamma (0002, «Presentation tie-break»).
+    const gammaRows = index.split('\n').filter((line) => /^\|/.test(line) && /\[route: `gamma`\]/.test(line));
+    assert(gammaRows.length === 1, `[PRS-09] expected one routing row with route \`gamma\`, got ${gammaRows.length}`);
+    const matchCell = gammaRows[0].split('|')[2] || '';
+    const generic = matchCell.split(',').map((a) => a.trim()).filter((a) => a && !/Gamma/i.test(a));
+    assert(generic.length === 0, `[PRS-09] the Gamma row must not match generic deck words; aliases without Gamma: ${JSON.stringify(generic)}`);
+    const tie = markdownSection(index, 'Presentation tie-break', 3);
+    requireMatch(tie, /artifact type/i, '[PRS-10] generic deck words mark the artifact type, not a route');
+    for (const word of ['presentation', 'deck', 'slides', 'pitch deck', '.pptx', 'презентация', 'преза', 'слайды', 'питч-дек', 'колода', 'доклад со слайдами']) {
+      assert(tie.toLowerCase().includes(word), `[PRS-11] Presentation tie-break must list the trigger "${word}"`);
+    }
+    requireMatch(tie, /\bGamma\b[^.]{0,160}\b(?:only|named)\b|\bonly\b[^.]{0,120}\bGamma\b/i, '[PRS-12] the Gamma row is selected only when Gamma is named');
+    requireMatch(tie, /\b(?:no|without|unnamed)\b[^.]{0,80}\b(?:tool|target)\b[^.]{0,200}\b(?:ask|asks|question)\b[^.]{0,80}\btarget\b/i, '[PRS-13] a deck without a named tool gets the ordinary target question (CJ-11)');
+    requireMatch(tie, /\bClaude\b[^.]{0,200}\brow\b|\brow\b[^.]{0,200}\bClaude\b/i, '[PRS-14] a deck for a named tool (e.g. Claude) keeps that tool\'s row');
+    requireMatch(tie, /\bCopilot\b[^.]{0,200}\bGitHub Copilot\b/, '[PRS-15] "Copilot" alone stays GitHub Copilot (CJ-12)');
+    requireMatch(tie, /PowerPoint Copilot|Copilot in PowerPoint/, '[PRS-15] only "Copilot in PowerPoint" / "PowerPoint Copilot" is a deck tool');
+    requireMatch(tie, /\b(?:pitch|питч)\b[^.]{0,120}\b(?:without|no|без)\b[^.]{0,40}(?:deck|дек)/i, '[PRS-16] "pitch" without "deck" is not a trigger (CJ-12)');
+    requireMatch(tie, /\bkeynote\b/i, '[PRS-16] "keynote" in the sense of a talk is not a trigger');
   },
 
   function canonicalTrustAndNetworkBoundary() {
