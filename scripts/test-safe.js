@@ -91,6 +91,11 @@ const DEFAULT_CHECKS = [
   // Added for presentations piece K2 (spec 0002, A4 "no new numbers"): the
   // model-free number check. Only its self-test runs here, with bad inputs.
   { command: process.execPath, args: ['scripts/test-prompt-numbers.js'] },
+  // Added for K2b (issue #50): the label-form guard of the self-test above was
+  // fixed form by form twice while the class stayed open. This harness mutates
+  // a temp copy of the library (emphasis, list prefixes, unknown-label, the old
+  // positional regex) and requires the self-test to fail with a K2b check.
+  { command: process.execPath, args: ['scripts/w1-harness/k2b-prove-label-guard-bites.js'] },
   { command: process.execPath, args: ['scripts/test-run-golden-safe.js'] },
   // Added in v1.51.0 (25 -> 28), against the root causes of the 2026-09-06
   // review. RC-1: release state was read from files and from the working tree,

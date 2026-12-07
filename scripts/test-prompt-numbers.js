@@ -41,9 +41,11 @@
 //   ("**Sections** (one card each unless noted):", "**Data** (from the file):",
 //   "**Data and charts** (2 charts):"); it is a label just like the forms above.
 //   Field names are matched case-insensitively ("Data and Charts:", "SECTIONS:",
-//   "TONE:"). Russian "Данные" is Data, "Разделы" is Sections. A line with a
-//   list marker ("- Closing: рост 27%", "* Data:") is never a label: it neither
-//   starts nor ends a section. "Data and charts" is its own name, never "Data".
+//   "TONE:"). Russian "Данные" is Data, "Разделы" is Sections. An INDENTED
+//   list item ("  - Closing: рост 27%", "  * Data:") is never a label: it
+//   neither starts nor ends a section. (Changed by K2b: a list marker at
+//   column 0 is a line prefix and is stripped — see "Label forms (K2b)" below.)
+//   "Data and charts" is its own name, never "Data".
 //   Text after the colon on the same line belongs to the section.
 //   Data labels (Data, Data and charts, Sections) start a section; any label
 //   ends the current one. Other Template O fields: Role, Audience,
@@ -105,6 +107,78 @@
 //   }
 //   line is the 1-based line number in `prompt`.
 //
+// Label forms (K2b, issue #50) — one normalisation rule, not a list of forms
+// --------------------------------------------------------------------------
+// The positional LABEL_RE let 51 of 69 real-looking forms of the same label
+// through as ok:true. Recognition is now: normalise the line, then compare the
+// NAME. Outside fences and outside an open data section, for each line:
+//   1. NFKC; every Unicode space (NBSP, U+202F, …) is a plain space.
+//   2. Strip line prefixes, repeatedly: '#'..'######' (with or without a space
+//      after), '> ', a leading '|' (table row), and — only when the line starts
+//      at column 0 — a list marker '- ', '* ', '+ ', '1. ', '1) '. Up to 3
+//      leading spaces are allowed before '#', '>', '|' and plain labels.
+//   3. Strip paired emphasis anywhere around the name or the whole line:
+//      '***', '**', '__', '*', '_', '`', <b>/<strong>/<i>/<em> tags. The closing
+//      mark may stand before or after the tail ("**Sections**:", "**Sections:**").
+//   4. NAME = text before the first separator (':', '：', ' —', ' –', ' -',
+//      '(', '[', ',', '|', end of line), trimmed, lower-cased, '&', '&amp;', '/'
+//      and Russian 'и' read as 'and'. Known names: Template O fields (OTHER
+//      list above) and the data names data, data and charts, sections, данные,
+//      данные и графики (= Data and charts), разделы.
+//   5. A known NAME is a label when a separator follows it, or the line is a
+//      heading, a table row, or wholly emphasised ("**Sections**", "> **Data**").
+//      Bare "Sections", "Sections." and running text ("Data from the file is
+//      attached.", "Sections of the deck follow the story.") are not labels.
+//   6. An UNKNOWN name is label-shaped when it is 1–4 words without digits and
+//      the line is a heading ("## Slides"), or the name is emphasised and
+//      followed by a separator or the end ("**Slides**", "__Outline:__ 999"),
+//      or a table row ("| Slide list | … |"), or a plain "Name:" / "Name (…):"
+//      with NOTHING after the colon ("Slides:", "Слайды:"). A plain unknown
+//      "Name: text" is running text, not a label ("Что получится: колода из 8
+//      слайдов", "Revenue: 118", "Конфликт: …") — known limit, see below.
+//   7. Closed on skip: an unknown label-shaped line outside data sections whose
+//      own rest or body (lines up to the next label, a closing heading or a
+//      closing fence) holds a number — after the Sections masking (slide
+//      ordinals, place references, attachment names, letter placeholders) — is
+//      ONE violation { value: null, section: null, line: <label line>,
+//      reason: 'unknown-label' }. Without such numbers it is silent
+//      ("Outline:\n  1. Intro\n  2. Close" is ok).
+//   8. Inside an open data section nothing changes: "Revenue: 118",
+//      "  1. Market: growth", "- Revenue: see sheet 2", "| Jan | 1.2 |" are
+//      content; only a KNOWN label (or a closing heading / fence) ends it.
+// Sources of the axes in the K2b generator (section "K2b" below):
+//   - name "Sections (one card each unless noted):", "Data:", "Card count:" —
+//     Template O, plugins/prompt-master/skills/prompt-master/references/templates.md
+//     lines 678–693;
+//   - "Sections: the 8 sections below, separated by ---", "Data: MRR 1.2M RUB;
+//     every other figure is a [placeholder]", "Card count: exact 8 cards — do
+//     not leave to default", "⚙️ Recommended setup:", "Assumed settings:" —
+//     K1 golden fixtures (origin/claude/pres-k1-gamma-honesty,
+//     tests/golden/offline-fixtures.json, deck-gamma-api-pitch-target,
+//     deck-gamma-classic-breaks); K3 (origin/claude/pres-k3-presentations-ref)
+//     and main's offline-fixtures.json carry only "Assumed settings:" lines —
+//     no Sections/Data label at all, so the decorated forms are not sampled;
+//   - emphasis, list/quote/heading prefixes, NBSP, '：', ' —' / ' -' tails,
+//     "(8)" / "(one card each)" / ", one card each" qualifiers, '&' and '/' in
+//     names, case — the 69 forms in issue #50 (analyst scripts /tmp/k2/var.js,
+//     /tmp/k2/repro.js) plus ordinary LLM markdown (bold/italic/code labels,
+//     bullets, numbered lists, block quotes, ATX headings, <b> from HTML-ish
+//     output, tables);
+//   - Russian names "Данные", "Разделы" — the K2 contract above; "Данные и
+//     графики" — issue #50.
+// Mutation proof: scripts/w1-harness/k2b-prove-label-guard-bites.js copies
+// this test, the library and its fixtures to a temp dir and mutates the
+// library between the markers below; each mutant must turn this test red with
+// a "K2b" failure. The library must therefore carry these markers, each pair
+// exactly once, with removable statements between them:
+//   // <K2b:strip-emphasis> … // </K2b:strip-emphasis>       (step 3)
+//   // <K2b:strip-list-prefix> … // </K2b:strip-list-prefix> (list markers of step 2)
+//   // <K2b:unknown-label> … // </K2b:unknown-label>         (step 7, the push)
+//   // <K2b:match-label> … // </K2b:match-label>  around `function matchLabel(line)`,
+//      which returns null or { name, rest } (name = canonical known name, or
+//      null for an unknown label-shaped line); callers must tolerate the
+//      absence of any other field — the harness swaps in the b0e7761 regex.
+//
 // Limits (to be written in the library's header; K9 must know them):
 //  - numbers in words ("вдвое", "рекордный") are not caught — judge B10 does that;
 //  - a matching value does not prove the number sits in the right row, metric
@@ -115,6 +189,9 @@
 //    number: "24 pt", "16:9", "топ-3", "GPT-5.2", "2026 год" are violations if
 //    the sources lack them. Keep such settings out of Data / Data and charts /
 //    Sections (they belong in Visuals, Layout, Assumed settings).
+//  - (K2b) a plain unknown "Name: text" with text after the colon is running
+//    text, so an unrecognised synonym written inline ("Slides: 1. Revenue 999")
+//    is still not checked; decorated, heading, table and empty-rest forms are.
 
 'use strict';
 
@@ -465,7 +542,11 @@ check('bad: number hidden after an ordinal on the same line is still checked', (
 check('r1 bad: "### Slide 1" under "## Sections" stays in Sections', () => {
   const prompt = lines('## Sections', '### Slide 1: Intro', '- рынок растёт на 27%', '### Slide 2', '- см. файл', '## Notes', '- 99 идей');
   const r = run(prompt, { message: 'преза про продажи', attachments: [RU] });
-  same(r.violations.map((v) => [v.value, v.section, v.reason, v.line]), [['27', 'Sections', 'not-in-sources', 3]], 'deeper heading is content; same-level heading ends the section');
+  // K2b conflict, expectation extended (not removed): "## Notes" still ends
+  // Sections and 99 is still not a Sections number, but "## Notes" is now an
+  // unknown heading label with a number below it — closed on skip, rule 7.
+  // Before K2b the expectation was exactly [['27', 'Sections', 'not-in-sources', 3]].
+  same(r.violations.map((v) => [v.value, v.section, v.reason, v.line]), [['27', 'Sections', 'not-in-sources', 3], [null, null, 'unknown-label', 6]], 'deeper heading is content; same-level heading ends the section; [K2b] unknown heading with a number is flagged');
 });
 
 check('r1 bad: allow, fenced table inside Data is checked', () => {
@@ -635,6 +716,215 @@ check('checkNumbers must be forbid or allow', () => {
 check('attachments may be omitted', () => {
   const r = checkPromptNumbers({ prompt: 'Data:\n  - 118', message: '118', checkNumbers: 'forbid' });
   assert(r.ok, 'default attachments [] and message numbers pass');
+});
+
+// ---------------------------------------------------------------- K2b: label-form class (issue #50)
+// Every check name here starts with "K2b"; the mutation harness
+// scripts/w1-harness/k2b-prove-label-guard-bites.js looks for that tag.
+
+const K2B_NAMES = [
+  // Template O names, their case and joiner variants, Russian names.
+  'Sections', 'sections', 'SECTIONS',
+  'Data', 'data', 'DATA',
+  'Data and charts', 'Data and Charts', 'DATA AND CHARTS', 'Data & charts', 'Data &amp; charts', 'Data/charts', 'Data / charts',
+  'Разделы', 'РАЗДЕЛЫ', 'Данные', 'Данные и графики',
+];
+// [open, close] emphasis pairs; null = no emphasis.
+const K2B_EMPHASIS = [null, ['**', '**'], ['__', '__'], ['*', '*'], ['_', '_'], ['***', '***'], ['`', '`'], ['<b>', '</b>']];
+const K2B_PREFIXES = ['', '- ', '* ', '1. ', '> ', '#', '# ', '## ', '### '];
+const K2B_TAILS = [':', ' :', '：', ' —', ' -', ' (8):', ' (one card each):', ', one card each:', ''];
+
+function k2bLabels() {
+  const out = new Map(); // label -> name it was built from
+  for (const name of K2B_NAMES) {
+    for (const emphasis of K2B_EMPHASIS) {
+      for (const prefix of K2B_PREFIXES) {
+        for (const tail of K2B_TAILS) {
+          const isHeading = prefix.startsWith('#');
+          // No tail: only a heading or a wholly emphasised line is a label
+          // (bare "Sections" may be running text — not a hole, issue #50).
+          if (tail === '' && !isHeading && !emphasis) continue;
+          const bodies = emphasis
+            ? [emphasis[0] + name + emphasis[1] + tail, emphasis[0] + name + tail + emphasis[1]]
+            : [name + tail];
+          for (const body of bodies) {
+            for (const nbsp of [false, true]) {
+              const label = prefix + body;
+              const written = nbsp ? label.replace(/ /g, '\u00A0') : label;
+              if (!out.has(written)) out.set(written, name);
+            }
+          }
+        }
+      }
+    }
+  }
+  return out;
+}
+
+const K2B_FORMS = k2bLabels();
+const K2B_ALL = [...K2B_FORMS.keys()];
+let k2bFailed = 0;
+const k2bByName = new Map();
+for (const label of K2B_ALL) {
+  let caught = false;
+  try {
+    const r = run(`${label}\n1. Revenue grew to 999`, { message: 'make a deck', checkNumbers: 'forbid' });
+    caught = !r.ok && violationValues(r).includes('999');
+  } catch (error) {
+    caught = false;
+  }
+  if (!caught) {
+    k2bFailed++;
+    const key = K2B_FORMS.get(label);
+    if (!k2bByName.has(key)) k2bByName.set(key, []);
+    k2bByName.get(key).push(label);
+  }
+}
+console.log(`K2b generator: ${K2B_ALL.length} label combinations, ${k2bFailed} not caught`);
+for (const name of K2B_NAMES) {
+  check(`K2b gen: every decorated form of "${name}" + "1. Revenue grew to 999" is a data section and 999 a violation`, () => {
+    const missed = k2bByName.get(name) || [];
+    assert(missed.length === 0, `${missed.length} forms missed, e.g. ${missed.slice(0, 4).map((l) => JSON.stringify(l).replace(/\u00A0/g, '<NBSP>')).join(', ')}`);
+  });
+}
+
+check('K2b: the generator covers the axes of issue #50', () => {
+  assert(K2B_ALL.length >= 3000, `only ${K2B_ALL.length} combinations`);
+  for (const form of ['**Sections** (one card each):', '__Sections:__', '- **Data:**', '> **Sections**', '#Sections', '`Data`:',
+    '<b>Sections</b>:', 'Sections\u00A0:', 'Sections：', 'Data & charts:', 'Данные и графики:', '### Разделы', 'Sections, one card each:']) {
+    assert(K2B_ALL.includes(form), `missing form ${JSON.stringify(form)}`);
+  }
+});
+
+check('K2b: issue #50 silent mode 2 — unrecognised Sections next to a recognised Data', () => {
+  const r = run(lines('Role: a', '__Sections__', '1. Revenue grew to 999', 'Tone: calm', 'Data: revenue 5'), { message: 'make a deck, 5 slides' });
+  assert(!r.ok && violationValues(r).includes('999'), `999 must be checked, got ${JSON.stringify(r.violations)}`);
+});
+
+// Closed on skip (rule 7).
+
+const K2B_UNKNOWN = [
+  'Slides:', 'Outline:', 'Cards:', 'Structure:', 'Slide list:', 'Section list:', 'Card sections:', 'Charts and data:',
+  'Слайды:', 'Секции:', 'Структура:', 'Раздeлы:' /* Latin e */,
+  '**Slides**', '**Slides:**', '__Outline__', '## Slides', '### Структура', '- **Cards:**', '> **Outline**', '<b>Slides</b>:',
+];
+
+for (const label of K2B_UNKNOWN) {
+  check(`K2b unknown-label: ${JSON.stringify(label)} with a number below is a violation`, () => {
+    const prompt = lines('Role: analyst', label, '1. Revenue grew to 999', 'Tone: calm');
+    const r = run(prompt, { message: 'make a deck' });
+    assert(!r.ok, `must not be ok, got ${JSON.stringify(r.violations)}`);
+    const v = r.violations.find((x) => x.reason === 'unknown-label');
+    assert(v, `expected an unknown-label violation, got ${JSON.stringify(r.violations)}`);
+    same([v.value, v.section, v.line], [null, null, 2], 'unknown-label shape and label line');
+  });
+}
+
+check('K2b unknown-label: a number in a decorated label line itself counts', () => {
+  const r = run(lines('Role: analyst', '**Slides:** revenue 999', 'Tone: calm'), { message: 'make a deck' });
+  assert(r.violations.some((v) => v.reason === 'unknown-label' && v.line === 2), `got ${JSON.stringify(r.violations)}`);
+});
+
+check('K2b unknown-label: unknown label also fires when another data section exists', () => {
+  const r = run(lines('Role: a', 'Slides:', '1. Revenue grew to 999', 'Tone: calm', 'Data: revenue 5'), { message: 'make a deck, 5 slides' });
+  assert(!r.ok && r.violations.some((v) => v.reason === 'unknown-label'), `got ${JSON.stringify(r.violations)}`);
+});
+
+for (const row of ['| Data | 999 |', '| Sections | 1. Revenue grew to 999 |', '| Slide list | Revenue grew to 999 |']) {
+  check(`K2b table row ${JSON.stringify(row)} is not a silent pass`, () => {
+    const r = run(lines('Role: analyst', row, 'Tone: calm'), { message: 'make a deck' });
+    assert(!r.ok && r.violations.some((v) => v.value === '999' || v.reason === 'unknown-label'), `got ${JSON.stringify(r.violations)}`);
+  });
+}
+
+// Control cases: close inputs whose verdict must not change (issue #50).
+
+check('K2b control: bold Sections with qualifier, number from the message', () => {
+  const r = run(lines('**Sections** (one card each unless noted):', '1. Revenue grew to 118'), { message: 'revenue 118' });
+  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+  assert(r.checked.some((c) => c.value === '118' && c.section === 'Sections'), '118 is checked');
+});
+
+check('K2b control: running text is not a label and opens nothing', () => {
+  const prompt = lines('Role: a', 'Data from the file is attached.', '- 118 rows', 'Sections of the deck follow the story.', '1. Revenue 999', 'Sections.', 'Sections', '2. Cost 777');
+  const r = run(prompt, { message: 'make a deck' });
+  same([r.ok, r.sections.length], [true, 0], `no section and no unknown-label, got ${JSON.stringify(r.violations)}`);
+});
+
+check('K2b control: plain unknown "Name: text" outside sections is running text', () => {
+  const prompt = lines('Что получится: колода из 8 слайдов.', 'Revenue: 118', 'Конфликт: в сценарии 120 млн, в файле 118 млн.', 'Data:', '  - см. файл');
+  const r = run(prompt, { message: 'make a deck' });
+  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+});
+
+check('K2b control: lines inside a section neither close it nor raise unknown-label', () => {
+  const prompt = lines('Sections:', '  1. Market: growth to [X]', '- Revenue: see sheet 2', 'Revenue: 118', '**Note:** see file', '  2. Close — 118 clients', 'Tone: calm');
+  const r = run(prompt, { message: 'revenue 118' });
+  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+  same(r.sections.map((s) => s.name), ['Sections'], 'one section');
+  same(r.checked.map((c) => [c.value, c.line]), [['118', 4], ['118', 6]], 'the section runs past "- Revenue:", "Revenue:" and "**Note:**"');
+});
+
+check('K2b control: numbers outside data sections are not checked (Layout 16:9, Card count 8)', () => {
+  const r = run(lines('Card count: 8', 'Layout: 16:9', '**Visuals:** 24 pt', '## Card count: exact 8 cards', 'Sections:', '  1. Intro [X]'), { message: 'make a deck' });
+  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.violations)}`);
+});
+
+check('K2b control: unknown label without numbers (ordinals only) is silent', () => {
+  const r = run(lines('Role: a', 'Outline:', '  1. Intro', '  2. Close', 'Tone: calm'), { message: 'make a deck' });
+  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+});
+
+check('K2b control: honest Template O prompt with mixed label forms is ok', () => {
+  // Field set and wording: Template O + the K1 fixture deck-gamma-api-pitch-target;
+  // the decoration varies per line as an LLM writes markdown.
+  const prompt = lines(
+    'Что получится: колода из 8 карточек для seed-инвесторов.',
+    '⚙️ Recommended setup: Gamma API — set numCards to 8 in the request.',
+    '```',
+    '**Role:** founder pitching seed investors',
+    '**Audience:** seed investors, familiar with SaaS metrics',
+    'Goal / outcome: secure a seed round for a B2B SaaS for clinics',
+    '## Card count: exact 8 cards — do not leave to default',
+    '- **Sections** (one card each unless noted):',
+    '  1. Problem — clinics lose [X] hours a week',
+    '  2. Traction — MRR 1.2M RUB',
+    '  3. The ask — [amount]',
+    '### Tone',
+    'confident, plain',
+    '> **Layout:** 16:9, one idea per card',
+    '__Data__ — MRR 1.2M RUB; every other figure is a [placeholder]',
+    'Language: English',
+    '```',
+    'Assumed settings: text density medium, 8 cards.',
+  );
+  const r = run(prompt, { message: 'pitch deck for seed investors, MRR 1.2M RUB' });
+  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+  same(r.sections.map((s) => s.name), ['Sections', 'Data'], 'both decorated data labels found');
+  same(r.checked.map((c) => [c.value, c.section]), [['1.2', 'Sections'], ['1.2', 'Data']], 'only the data numbers are checked');
+});
+
+check('K2b control: honest Russian prompt with decorated labels is ok', () => {
+  const prompt = lines(
+    'Role: руководитель отдела продаж',
+    '**Разделы** (по одной карточке):',
+    '  1. Итоги года — выручка 1,2 млн',
+    '  2. Клиенты — см. лист 2',
+    'Tone: спокойный',
+    '### Данные и графики',
+    '- выручка 1,2 млн → столбчатая диаграмма',
+    'Language: Russian',
+  );
+  const r = run(prompt, { message: 'выручка 1,2 млн' });
+  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+  same(r.sections.map((s) => s.name), ['Sections', 'Data and charts'], 'Разделы and Данные и графики');
+  same(r.checked.length, 2, 'both 1,2 checked');
+});
+
+check('K2b control: the honest prompt turns red when one number is invented', () => {
+  const prompt = lines('- **Sections** (one card each unless noted):', '  1. Traction — MRR 1.2M RUB, churn 3%', '### Tone', 'plain');
+  const r = run(prompt, { message: 'MRR 1.2M RUB' });
+  same(r.violations.map((v) => [v.value, v.section, v.reason]), [['3', 'Sections', 'not-in-sources']], 'only the invented 3');
 });
 
 if (failed) {
