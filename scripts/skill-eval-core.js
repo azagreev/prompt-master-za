@@ -22,8 +22,8 @@ const EXPECTED_CASE_IDS = [
   'EVAL-RP-07',
   'EVAL-PP-01',
 ];
-const EXPECTED_ASSERTION_COUNT = 32;
-const EXPECTED_ACCEPTANCE_COUNT = 27;
+const EXPECTED_ASSERTION_COUNT = 41;
+const EXPECTED_ACCEPTANCE_COUNT = 28;
 const CANON_OWNER = 'references/templates.md#research-portfolio-orchestration';
 
 // ---------------------------------------------------------------------------

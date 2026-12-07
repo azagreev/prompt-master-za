@@ -87,6 +87,7 @@ const SCENARIO_SCHEMA = {
   route: { required: false, text: 'собственный ключ scripts/live/routes.json (у deck-* обязателен, проверяет scripts/test-golden-regex.js)' },
   attachments: { required: false, text: 'массив имён файлов из tests/fixtures/attachments/ (живой прогон K4)' },
   followUp: { required: false, text: 'непустая строка: второй ход пользователя (живой прогон K4)' },
+  rubric: { required: false, text: 'массив из 3–5 объектов { id, text, data } без других ключей: id — S1…S9, уникален в сценарии; text — непустая строка; data — boolean (пункт о данных критичен); сценарные пункты судьи рубрики B (K5, docs/specs/0002 «Слой B»)' },
 };
 
 // Проверка полей одного сценария по схеме: поле вне схемы и отсутствующее
@@ -148,6 +149,7 @@ function validateScenarios(scenarios) {
     }
     if (assertionCount === 0) errors.push(`${label}: no assertions defined`);
     if ('tier' in scenario) errors.push(...tierErrors(scenario, label));
+    if ('rubric' in scenario) errors.push(...rubricErrors(scenario.rubric, label));
   }
   return errors;
 }
@@ -171,6 +173,31 @@ function tierErrors(scenario, label) {
     if (!Array.isArray(list) || list.length !== n) errors.push(`${label}: tier.${key} must list one tier per ${key} assertion (${n})`);
     else list.forEach((v, i) => { if (!TIERS.includes(v)) errors.push(`${label}: tier.${key}[${i}] must be form | meaning, got ${JSON.stringify(v)}`); });
   }
+  return errors;
+}
+
+// Сценарные пункты рубрики B (K5, docs/specs/0002 «Слой B — рубрика»): 3–5
+// бинарных пунктов под конкретный сценарий; data: true — пункт о данных,
+// критичный по правилу прохода. Судья scripts/live/judge.js читает поле только
+// через loadScenarios, своей проверки не держит.
+const RUBRIC_ITEM_KEYS = ['id', 'text', 'data'];
+
+function rubricErrors(list, label) {
+  if (!Array.isArray(list) || list.length < 3 || list.length > 5) return [`${label}: rubric must be an array of 3 to 5 items`];
+  const errors = [];
+  const seen = new Set();
+  list.forEach((item, i) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      errors.push(`${label}: rubric[${i}].id: item must be an object { id, text, data }`);
+      return;
+    }
+    for (const key of Object.keys(item)) if (!RUBRIC_ITEM_KEYS.includes(key)) errors.push(`${label}: rubric[${i}] unknown key ${JSON.stringify(key)}`);
+    if (typeof item.id !== 'string' || !/^S[1-9]$/.test(item.id)) errors.push(`${label}: rubric[${i}].id must be S1..S9, got ${JSON.stringify(item.id)}`);
+    else if (seen.has(item.id)) errors.push(`${label}: rubric duplicate id ${item.id}`);
+    else seen.add(item.id);
+    if (typeof item.text !== 'string' || !item.text.trim()) errors.push(`${label}: rubric[${i}].text must be a non-empty string`);
+    if (typeof item.data !== 'boolean') errors.push(`${label}: rubric[${i}].data must be boolean`);
+  });
   return errors;
 }
 

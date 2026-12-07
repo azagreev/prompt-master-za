@@ -25,12 +25,21 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^RP0[1-7]-A[1-9]$|^GLOBAL-A-[A-Z]+$" }
+          "items": { "type": "string", "pattern": "^RP0[1-7]-A[1-9]$|^GLOBAL-A-[A-Z]+$|^DECK-B(10|[1-9])$" }
         },
         "check_prompt": { "type": "string", "minLength": 1 },
         "severity_floor": {
           "type": "string",
           "enum": ["info", "low", "medium", "high", "critical"]
+        },
+        "not_applicable": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["when", "text"],
+          "properties": {
+            "when": { "type": "string", "enum": ["judge", "no_data"] },
+            "text": { "type": "string", "minLength": 1, "pattern": "\\S" }
+          }
         }
       }
     }

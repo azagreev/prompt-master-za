@@ -535,4 +535,6 @@ function verdictSet({ set } = {}) {
   return records;
 }
 
-module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, canonPath, samePath, insideDir };
+// splitBlock is exported for the K5 judge (scripts/live/judge.js): the only
+// parse of the block at the end of an answer (tests/contract/rubric-judge.json).
+module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, splitBlock, canonPath, samePath, insideDir };

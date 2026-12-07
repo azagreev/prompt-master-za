@@ -3,6 +3,16 @@
   "closed_world": true,
   "acceptance": [
     {
+      "id": "P02-B",
+      "owner": "test_author",
+      "closure_phase": "G2A",
+      "test_ids": ["scripts/test-live-judge.js#RJ-10", "scripts/test-live-judge.js#RJ-11", "scripts/test-live-judge.js#RJ-12", "scripts/test-live-judge.js#RJ-13"],
+      "evidence_kind": "review_record",
+      "evidence_paths": ["tests/skill-evals/review-rubric.json"],
+      "required_hashes": [],
+      "assertion_ids": ["DECK-B1", "DECK-B10", "DECK-B2", "DECK-B3", "DECK-B4", "DECK-B5", "DECK-B6", "DECK-B7", "DECK-B9"]
+    },
+    {
       "id": "R38-E01",
       "owner": "test_runner",
       "closure_phase": "G2A",

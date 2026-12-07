@@ -446,6 +446,105 @@
       "check_id": "chk_global_a_owner",
       "acceptance_ids": ["R38-R08"],
       "mutation_id": "M-OWNER"
+    },
+    {
+      "assertion_id": "DECK-B1",
+      "case_id": "*",
+      "text": "В ключевой мысли есть позиция и ставка",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "docs/specs/0002-presentation-prompts.md#слой-b--рубрика-для-модели-судьи-ярус-meaning-живой-прогон",
+      "check_id": "chk_deck_b1",
+      "acceptance_ids": ["P02-B"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "DECK-B2",
+      "case_id": "*",
+      "text": "Структура подходит к типу презентации",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "docs/specs/0002-presentation-prompts.md#слой-b--рубрика-для-модели-судьи-ярус-meaning-живой-прогон",
+      "check_id": "chk_deck_b2",
+      "acceptance_ids": ["P02-B"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "DECK-B3",
+      "case_id": "*",
+      "text": "Тип графика подходит к сообщению",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "docs/specs/0002-presentation-prompts.md#слой-b--рубрика-для-модели-судьи-ярус-meaning-живой-прогон",
+      "check_id": "chk_deck_b3",
+      "acceptance_ids": ["P02-B"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "DECK-B4",
+      "case_id": "*",
+      "text": "Графиков не больше, чем выводов; концептуальный слайд без графика",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "docs/specs/0002-presentation-prompts.md#слой-b--рубрика-для-модели-судьи-ярус-meaning-живой-прогон",
+      "check_id": "chk_deck_b4",
+      "acceptance_ids": ["P02-B"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "DECK-B5",
+      "case_id": "*",
+      "text": "Плотность соответствует способу показа",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "docs/specs/0002-presentation-prompts.md#слой-b--рубрика-для-модели-судьи-ярус-meaning-живой-прогон",
+      "check_id": "chk_deck_b5",
+      "acceptance_ids": ["P02-B"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "DECK-B6",
+      "case_id": "*",
+      "text": "Несколько источников сведены в один рассказ",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "docs/specs/0002-presentation-prompts.md#слой-b--рубрика-для-модели-судьи-ярус-meaning-живой-прогон",
+      "check_id": "chk_deck_b6",
+      "acceptance_ids": ["P02-B"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "DECK-B7",
+      "case_id": "*",
+      "text": "Заголовки слайдов — выводы",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "docs/specs/0002-presentation-prompts.md#слой-b--рубрика-для-модели-судьи-ярус-meaning-живой-прогон",
+      "check_id": "chk_deck_b7",
+      "acceptance_ids": ["P02-B"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "DECK-B9",
+      "case_id": "*",
+      "text": "Вёрстка отделена от текста слайдов",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "docs/specs/0002-presentation-prompts.md#слой-b--рубрика-для-модели-судьи-ярус-meaning-живой-прогон",
+      "check_id": "chk_deck_b9",
+      "acceptance_ids": ["P02-B"],
+      "mutation_id": null
+    },
+    {
+      "assertion_id": "DECK-B10",
+      "case_id": "*",
+      "text": "Числа на своём месте, конфликты не спрятаны",
+      "kind": "semantic",
+      "evidence_route": "independent_review",
+      "source_contract_ref": "docs/specs/0002-presentation-prompts.md#слой-b--рубрика-для-модели-судьи-ярус-meaning-живой-прогон",
+      "check_id": "chk_deck_b10",
+      "acceptance_ids": ["P02-B"],
+      "mutation_id": null
     }
   ]
 }
