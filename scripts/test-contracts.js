@@ -510,113 +510,152 @@ const cases = [
     }
   },
 
-  // Review round 1 of K3 (issues #53, #54, #55): the reference holds only what
-  // K3 ships, every [doc] claim is tied to a quoted source, and every method
-  // tag has a status and a check layer in docs/sources.md.
+  // Rule guards for issues #53, #54, #55 (after the analyst's root cause: a
+  // piece's row in spec 0003 was never turned into a checkable contract).
+  // No section names, tool names or hosts are written into this test: the
+  // section boundary is data (tests/contract/presentations-sections.json), the
+  // tool names come from the routing index in tool-profiles.md, and a [doc]
+  // source is any URL that docs/sources.md or the registry evidence holds.
   function presentationsReviewGuards() {
-    const text = read('plugins/prompt-master/skills/prompt-master/references/presentations.md').replace(/\r\n?/g, '\n');
+    // Every violation is listed, not only the first one.
+    const violations = [];
+    const check = (condition, message) => { if (!condition) violations.push(message); };
+    const map = JSON.parse(read('tests/contract/presentations-sections.json'));
+    const text = read(map.reference).replace(/\r\n?/g, '\n');
+    const headings = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
     const body = (heading) => markdownSection(text, heading).replace(/^## .*\n/, '');
+    const statusTag = /\[(research|practice|heuristic|doc|design)\b[^\]]*\]/g;
 
-    // [PRS-17] (#53) Stubs until their piece lands. The limit for each section
-    // is lifted in the PR of its piece: Questions in K7, Charts in K8, Data
-    // grounding in K9 — that PR removes the heading from this list.
-    for (const heading of ['Questions', 'Charts', 'Data grounding']) {
-      const lines = body(heading).split('\n').map((l) => l.trim()).filter(Boolean);
-      assert(lines.length >= 1 && lines.length <= 2, `[PRS-17] "## ${heading}" is a stub until its piece lands: 1–2 lines, got ${lines.length}`);
-      for (const line of lines) {
-        assert(!/^(?:[-*+]\s|\d+[.)]\s|\|)/.test(line), `[PRS-17] "## ${heading}" is a stub: no list items or table rows: ${line}`);
-        assert(!/\[(?:doc|research|practice|heuristic)\b/.test(line), `[PRS-17] "## ${heading}" is a stub: no tagged rules: ${line}`);
+    // [PRS-17] (#53) The piece boundary is data. Every section of the reference
+    // has one row in the map (owner piece, stub or filled) and the map has no
+    // other rows; a stub section holds the map's stub line and nothing else; a
+    // filled section is not empty. A section whose map row lists table rows
+    // holds no table row of another piece. The owner's PR edits the map row.
+    assert(typeof map.stub === 'string' && map.stub.trim(), '[PRS-17] presentations-sections.json must define the stub line');
+    assert(Array.isArray(map.sections) && map.sections.length > 0, '[PRS-17] presentations-sections.json must list the sections');
+    const mapped = map.sections.map((s) => s.heading);
+    check(JSON.stringify(mapped) === JSON.stringify(headings), `[PRS-17] the sections of the reference and of presentations-sections.json must match, in order: reference ${JSON.stringify(headings)}, map ${JSON.stringify(mapped)}`);
+    for (const section of map.sections) {
+      check(/^K\d+$/.test(section.owner || ''), `[PRS-17] "${section.heading}" needs an owner piece (Kn) in presentations-sections.json`);
+      check(['stub', 'filled'].includes(section.status), `[PRS-17] "${section.heading}" status must be stub or filled, got ${JSON.stringify(section.status)}`);
+      const content = body(section.heading).trim();
+      if (section.status === 'stub') {
+        check(content === map.stub.trim(), `[PRS-17] "## ${section.heading}" is a stub until ${section.owner} lands: it holds only the stub line, got: ${content.slice(0, 160)}`);
+        continue;
+      }
+      check(content && content !== map.stub.trim(), `[PRS-17] "## ${section.heading}" is filled in the map but is empty or a stub`);
+      if (section.rows) {
+        const tableRows = content.split('\n').filter((l) => /^\|/.test(l.trim()));
+        const dataRows = tableRows.filter((l, i) => !/^\|[\s:|-]+\|\s*$/.test(l) && !(i + 1 < tableRows.length && /^\|[\s:|-]+\|\s*$/.test(tableRows[i + 1])));
+        for (const row of dataRows) {
+          const key = (row.split('|')[1] || '').trim();
+          check(Object.prototype.hasOwnProperty.call(section.rows, key), `[PRS-17] "## ${section.heading}" row "${key}" has no owner in presentations-sections.json (rows)`);
+        }
       }
     }
-    // [PRS-17] Adapters: only the Gamma 5 API row plus one line for the other
-    // tools. Lifted in the PR of each adapter's piece (spec 0002, K10/K11).
-    const adapters = body('Adapters');
-    const rows = adapters.split('\n').filter((l) => /^\|/.test(l)).slice(2);
-    assert(rows.length === 1 && /^\|\s*Gamma 5 API\s*\|/.test(rows[0]), `[PRS-17] Adapters must hold only the Gamma 5 API row in K3, got ${JSON.stringify(rows.map((r) => r.split('|')[1].trim()))}`);
-    requireMatch(adapters, /^Other tools:[^\n]*generic brief/m, '[PRS-17] Adapters must keep one "Other tools: ... generic brief" line');
-    assert(!/^\s*(?:[-*+]\s|\d+[.)]\s)/m.test(adapters), '[PRS-17] Adapters holds no list of other tools in K3');
 
-    // [PRS-18] (#54) Every [doc] claim names a host that is quoted in
-    // docs/sources.md (Presentations) or docs/registry-evidence/*.json. A claim
-    // line without a host names a tool whose [doc] host is given elsewhere in
-    // the reference. help.gamma.app needs a quote in the evidence files.
-    const sourcesText = read('docs/sources.md').replace(/\r\n?/g, '\n');
-    const presStart = sourcesText.search(/^## Presentations\b/m);
-    assert(presStart >= 0, '[PRS-18] docs/sources.md must have a Presentations section');
-    const presTail = sourcesText.slice(presStart);
-    const nextHeading = presTail.slice(3).search(/^## /m);
-    const presSources = nextHeading >= 0 ? presTail.slice(0, nextHeading + 3) : presTail;
+    // [PRS-18] (#54) Closed by default. A line of the reference that names a
+    // tool from the routing index of tool-profiles.md is a claim about that
+    // tool and carries a [doc] tag; every [doc] tag is followed by a URL that
+    // docs/sources.md holds or that has a quote in docs/registry-evidence/*.json.
+    const profilesRel = 'plugins/prompt-master/skills/prompt-master/references/tool-profiles.md';
+    const profiles = read(profilesRel).replace(/\r\n?/g, '\n');
+    const routingStart = profiles.search(/^## Routing index\b/m);
+    assert(routingStart >= 0, '[PRS-18] tool-profiles.md must keep the Routing index');
+    const routingTail = profiles.slice(routingStart);
+    const routingEnd = routingTail.slice(3).search(/^## /m);
+    const routing = routingEnd >= 0 ? routingTail.slice(0, routingEnd + 3) : routingTail;
+    // A word the profiles use in lower case is an ordinary word ("video",
+    // "code"), not a tool name; a name has a word in mixed case.
+    let corpus = profiles;
+    const profilesDir = path.join(repoRoot, path.dirname(profilesRel), 'profiles');
+    for (const name of fs.readdirSync(profilesDir).filter((n) => n.endsWith('.md'))) corpus += `\n${fs.readFileSync(path.join(profilesDir, name), 'utf8')}`;
+    const prose = corpus.replace(/`[^`\n]*`/g, ' ').replace(/\]\([^)]*\)/g, ']').replace(/https?:\/\/\S+/g, ' ');
+    const ordinary = new Set(prose.match(/(?<![\w./-])[a-z][a-z0-9-]*(?![\w./-])/g) || []);
+    const toolNames = new Set();
+    for (const m of routing.matchAll(/^\|\s*\*\*(.+?)\*\*/gm)) {
+      for (const raw of m[1].split(' / ')) {
+        const part = raw.replace(/\s+—.*$/, '').replace(/\([^)]*\)/g, '').trim();
+        for (const candidate of [part, part.split(/\s+/)[0]]) {
+          const words = candidate.split(/\s+/);
+          if (!words.some((w) => /[A-Z]/.test(w) && /[a-z]/.test(w))) continue;
+          if (words.some((w) => ordinary.has(w.toLowerCase()))) continue;
+          toolNames.add(candidate);
+        }
+      }
+    }
+    assert(toolNames.size > 0, '[PRS-18] no tool names found in the Routing index of tool-profiles.md');
+    const toolPattern = new RegExp(`(?<![\\w.-])(?:${[...toolNames].map(escapeRegex).join('|')})(?![\\w-])`);
+    const normUrl = (u) => u.replace(/[.,;:)>\]|`'"]+$/, '').replace(/\/$/, '');
+    const knownUrls = new Set([...read('docs/sources.md').matchAll(/https?:\/\/[^\s)>|`'"\]]+/g)].map((m) => normUrl(m[0])));
     const evidenceDir = path.join(repoRoot, 'docs/registry-evidence');
-    const quoted = new Map(); // host -> number of quotes in the evidence files
     for (const name of fs.readdirSync(evidenceDir).filter((n) => n.endsWith('.json'))) {
       const evidence = JSON.parse(fs.readFileSync(path.join(evidenceDir, name), 'utf8'));
       for (const record of Object.values(evidence.records || {})) {
         for (const [url, quotes] of Object.entries(record || {})) {
-          let host;
-          try { host = new URL(url).hostname; } catch { continue; }
-          const n = Array.isArray(quotes) ? quotes.filter((q) => typeof q === 'string' && q.trim()).length : 0;
-          quoted.set(host, (quoted.get(host) || 0) + n);
+          if (Array.isArray(quotes) && quotes.some((q) => typeof q === 'string' && q.trim())) knownUrls.add(normUrl(url));
         }
       }
     }
-    const sourceHosts = new Set([...presSources.matchAll(/https?:\/\/([^/\s)>|]+)/g)].map((m) => m[1].toLowerCase()));
-    const hostPattern = /\b((?:[a-z0-9-]+\.)+(?:app|com|ai|io|org|net|dev|co|gov|edu))\b/gi;
-    const preamble = text.slice(0, text.search(/^## /m));
-    const claims = text.slice(preamble.length).split('\n').filter((l) => /\[doc\]/.test(l));
-    assert(claims.length > 0, '[PRS-18] expected at least one [doc] claim in presentations.md');
-    const toolHosts = new Map(); // first word of the tool cell -> hosts
-    for (const line of claims) {
-      const hosts = [...line.slice(line.indexOf('[doc]')).matchAll(hostPattern)].map((m) => m[1].toLowerCase());
-      const tool = /^\|/.test(line) ? (line.split('|')[1] || '').trim().split(/\s+/)[0] : '';
-      if (tool && hosts.length) toolHosts.set(tool, [...(toolHosts.get(tool) || []), ...hosts]);
-    }
-    for (const line of claims) {
-      let hosts = [...line.slice(line.indexOf('[doc]')).matchAll(hostPattern)].map((m) => m[1].toLowerCase());
-      if (!hosts.length) {
-        for (const [tool, toolHostList] of toolHosts) if (new RegExp(`\\b${escapeRegex(tool)}\\b`).test(line)) hosts.push(...toolHostList);
-      }
-      assert(hosts.length > 0, `[PRS-18] a [doc] claim must name its documentation host or a tool whose [doc] host is given: ${line.trim()}`);
-      for (const host of hosts) {
-        if (host === 'help.gamma.app') {
-          assert(quoted.get(host) > 0, `[PRS-18] [doc] on help.gamma.app needs a quote in docs/registry-evidence/*.json: ${line.trim()}`);
-          continue;
+    for (const heading of headings) {
+      for (const line of body(heading).split('\n').map((l) => l.trim()).filter(Boolean)) {
+        const tool = line.match(toolPattern);
+        const docAt = line.search(/\[doc\b/);
+        if (tool) check(docAt >= 0, `[PRS-18] "## ${heading}": a line that names ${tool[0]} is a claim about the tool and needs a [doc] tag with its source URL: ${line}`);
+        if (docAt < 0) continue;
+        const urls = [...line.slice(docAt).matchAll(/https?:\/\/[^\s)>|`'"\]]+/g)].map((m) => normUrl(m[0]));
+        check(urls.length > 0, `[PRS-18] "## ${heading}": a [doc] tag needs a source URL after it: ${line}`);
+        for (const url of urls) {
+          check(knownUrls.has(url), `[PRS-18] "## ${heading}": [doc] source ${url} is neither in docs/sources.md nor quoted in docs/registry-evidence/*.json: ${line}`);
         }
-        assert(sourceHosts.has(host) || quoted.get(host) > 0, `[PRS-18] [doc] host ${host} has no URL in docs/sources.md (Presentations) and no quote in docs/registry-evidence: ${line.trim()}`);
       }
     }
 
-    // [PRS-19] (#55) Every method rule in docs/sources.md (Presentations) has a
-    // status and a check layer (A, B, or Layout defaults), and every
-    // [research]/[practice]/[heuristic] tag in the reference has a row there.
-    const table = presSources.split('\n').filter((l) => /^\|/.test(l));
-    const headerAt = table.findIndex((l) => /^\|\s*Rule \(section\)\s*\|\s*Status\s*\|\s*Layer\s*\|\s*Source\s*\|/.test(l));
-    assert(headerAt >= 0, '[PRS-19] docs/sources.md Presentations must keep the "| Rule (section) | Status | Layer | Source |" table');
-    const ruleRows = table.slice(headerAt + 2).map((line) => {
-      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-      const section = ((cells[0] || '').match(/\(([^(),]+)(?:,[^()]*)?\)\s*$/) || [])[1] || '';
-      return { line, cells, section: section.trim(), status: ((cells[1] || '').match(/^(research|practice|heuristic)\b/) || [])[1] || '' };
-    });
-    assert(ruleRows.length > 0, '[PRS-19] the method rules table is empty');
-    const sectionNames = ['Questions', 'Narratives', 'Charts', 'Density', 'Data grounding', 'Layout defaults', 'Adapters'];
-    for (const row of ruleRows) {
-      assert(row.cells.length === 4, `[PRS-19] a method rule row needs 4 cells: ${row.line}`);
-      assert(sectionNames.includes(row.section), `[PRS-19] a method rule must name its reference section in parentheses: ${row.line}`);
-      assert(row.status, `[PRS-19] a method rule needs a status (research, practice, heuristic): ${row.line}`);
-      const layers = row.cells[2].split(/,\s*/);
-      assert(layers.length > 0 && layers.every((l) => /^(?:A \(A\d{1,2}[a-e]?\)|B \(B\d{1,2}[a-e]?\)|Layout defaults)$/.test(l)), `[PRS-19] a method rule needs a check layer: A (An), B (Bn), or Layout defaults: ${row.line}`);
-      assert(row.cells[3].length > 0, `[PRS-19] a method rule needs a source: ${row.line}`);
+    // [PRS-19] (#55) Closed by default. Every rule line of a filled section (a
+    // paragraph, list item, or table data row; a lead-in ending in ":" is not a
+    // rule) carries a status: research, practice, heuristic, doc, or design.
+    // Every research/practice/heuristic tag has a row in the method rules table
+    // of docs/sources.md with that section, status, a check layer and a source.
+    for (const section of map.sections.filter((s) => s.status === 'filled')) {
+      const lines = body(section.heading).split('\n').map((l) => l.trim()).filter(Boolean);
+      lines.forEach((line, i) => {
+        if (/^\|[\s:|-]+\|$/.test(line)) return; // table separator
+        if (/^\|/.test(line) && /^\|[\s:|-]+\|$/.test(lines[i + 1] || '')) return; // table header
+        if (/:$/.test(line)) return; // lead-in to a list
+        check(new RegExp(statusTag.source).test(line), `[PRS-19] "## ${section.heading}": a rule needs a status [research|practice|heuristic|doc|design]: ${line}`);
+      });
     }
-    for (const heading of sectionNames) {
+    const sourcesText = read('docs/sources.md').replace(/\r\n?/g, '\n');
+    const sourceLines = sourcesText.split('\n');
+    const headerAt = sourceLines.findIndex((l) => /^\|\s*Rule \(section\)\s*\|\s*Status\s*\|\s*Layer\s*\|\s*Source\s*\|/.test(l));
+    check(headerAt >= 0, '[PRS-19] docs/sources.md must keep the "| Rule (section) | Status | Layer | Source |" method rules table');
+    const ruleRows = [];
+    for (let i = headerAt + 2; headerAt >= 0 && i < sourceLines.length && /^\|/.test(sourceLines[i]); i++) {
+      const line = sourceLines[i];
+      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+      const section = (((cells[0] || '').match(/\(([^(),]+)(?:,[^()]*)?\)\s*$/) || [])[1] || '').trim();
+      ruleRows.push({ line, cells, section, status: ((cells[1] || '').match(/^(research|practice|heuristic)\b/) || [])[1] || '' });
+    }
+    for (const row of ruleRows) {
+      check(row.cells.length === 4, `[PRS-19] a method rule row needs 4 cells: ${row.line}`);
+      check(headings.includes(row.section), `[PRS-19] a method rule must name its reference section in parentheses: ${row.line}`);
+      check(row.status, `[PRS-19] a method rule needs a status (research, practice, heuristic): ${row.line}`);
+      const layers = row.cells[2].split(/,\s*/);
+      check(layers.every((l) => /^(?:A \(A\d{1,2}[a-e]?\)|B \(B\d{1,2}[a-e]?\)|Layout defaults)$/.test(l)), `[PRS-19] a method rule needs a check layer: A (An), B (Bn), or Layout defaults: ${row.line}`);
+      check(row.cells[3].length > 0, `[PRS-19] a method rule needs a source: ${row.line}`);
+    }
+    for (const heading of headings) {
       for (const m of body(heading).matchAll(/\[(research|practice|heuristic)(?::\s*([^\]]+))?[^\]]*\]/g)) {
         const [tag, kind, source] = m;
         const candidates = ruleRows.filter((r) => r.section === heading && r.status === kind);
-        assert(candidates.length > 0, `[PRS-19] ${tag} in "## ${heading}" has no ${kind} row for that section in docs/sources.md`);
+        check(candidates.length > 0, `[PRS-19] ${tag} in "## ${heading}" has no ${kind} row for that section in docs/sources.md`);
         const key = source ? (source.match(/[\p{L}][\p{L}.\-–]{2,}/u) || [])[0] : '';
         if (key) {
-          assert(candidates.some((r) => r.line.toLowerCase().includes(key.toLowerCase())), `[PRS-19] ${tag} in "## ${heading}": no ${kind} row in docs/sources.md cites "${key}"`);
+          check(candidates.some((r) => r.line.toLowerCase().includes(key.toLowerCase())), `[PRS-19] ${tag} in "## ${heading}": no ${kind} row in docs/sources.md cites "${key}"`);
         }
       }
     }
+    assert(violations.length === 0, `${violations.length} violation(s):\n  ${violations.join('\n  ')}`);
   },
 
   function presentationTieBreak() {

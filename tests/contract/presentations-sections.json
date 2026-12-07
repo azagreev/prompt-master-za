@@ -1,0 +1,14 @@
+{
+  "_comment": "Piece boundary of references/presentations.md as data (spec 0003, «Граница куска — данные»; issue #53). One row per level-2 section, in order: owner piece and status. A stub section holds only the stub line; a filled section is not empty. rows (optional) lists the table rows a filled section may hold and the piece that owns each. The owner's PR changes its row here, never the test (scripts/test-contracts.js, PRS-17).",
+  "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+  "stub": "Filled in a later release; until then follow SKILL.md and Template O.",
+  "sections": [
+    { "heading": "Questions", "owner": "K7", "status": "stub" },
+    { "heading": "Narratives", "owner": "K3", "status": "filled" },
+    { "heading": "Charts", "owner": "K8", "status": "stub" },
+    { "heading": "Density", "owner": "K3", "status": "filled" },
+    { "heading": "Data grounding", "owner": "K9", "status": "stub" },
+    { "heading": "Layout defaults", "owner": "K3", "status": "filled" },
+    { "heading": "Adapters", "owner": "K3", "status": "filled", "rows": { "Gamma 5 API": "K3" } }
+  ]
+}

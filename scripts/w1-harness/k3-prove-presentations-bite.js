@@ -36,6 +36,7 @@ const SCENARIOS = 'tests/golden/scenarios.json';
 const FIXTURES = 'tests/golden/offline-fixtures.json';
 const TABLE = 'tests/contract/decision-table.json';
 const SOURCES = 'docs/sources.md';
+const MAP = 'tests/contract/presentations-sections.json';
 
 const CONTRACTS = 'scripts/test-contracts.js';
 const REACH = 'scripts/test-reachability.js';
@@ -180,34 +181,49 @@ const MUTATIONS = [
     editJson(f) { const x = f.fixtures.find((e) => e.id === 'deck-no-target'); if (!x) throw new Error('gone'); delete x.source; } },
   { name: 'deck-no-target has no scenario_rows entry', file: TABLE, run: DECISION, expect: 'deck-no-target',
     editJson(t) { if (!t.scenario_rows['deck-no-target']) throw new Error('gone'); delete t.scenario_rows['deck-no-target']; } },
-  // Review round 1 guards (issues #53, #54, #55): PRS-17 stubs, PRS-18 [doc]
-  // hosts, PRS-19 status and check layer of every method rule.
-  { name: '#53 Charts stub grows a rule list', file: PRES, run: CONTRACTS, expect: 'PRS-17',
-    find: /^(## Charts\n\n[^\n]+\n)/m, replace: '$1\n- One chart per conclusion; each chart states its message.\n' },
-  { name: '#53 Questions stub grows to three lines', file: PRES, run: CONTRACTS, expect: 'PRS-17',
-    find: /^(## Questions\n\n)[^\n]+\n/m, replace: '$1Ask a meaning fork only when its answer changes the brief.\nDeck count stays a knob.\nDensity stays a knob.\n' },
-  { name: '#53 Data grounding stub gets a table row', file: PRES, run: CONTRACTS, expect: 'PRS-17',
-    find: /^(## Data grounding\n\n[^\n]+\n)/m, replace: '$1| Number | Source |\n' },
-  { name: '#53 Adapters gets a second tool row', file: PRES, run: CONTRACTS, expect: 'PRS-17',
-    find: /^(\| Gamma 5 API \|[^\n]*\n)/m, replace: '$1| Beautiful.ai | theme | the brief | [practice] |\n' },
-  { name: '#53 Adapters loses the other-tools line', file: PRES, run: CONTRACTS, expect: 'PRS-17',
-    find: /^Other tools:[^\n]*\n?/m, replace: '' },
-  { name: '#54 Gamma [doc] claim cites help.gamma.app without evidence', file: PRES, run: CONTRACTS, expect: 'PRS-18',
-    find: /\[doc\] developers\.gamma\.app/, replace: '[doc] help.gamma.app' },
-  { name: '#54 Gamma [doc] claim cites an unsourced host', file: PRES, run: CONTRACTS, expect: 'PRS-18',
-    find: /\[doc\] developers\.gamma\.app/, replace: '[doc] docs.slidesbot.com' },
-  { name: '#54 [doc] claim with no host and no tool', file: PRES, run: CONTRACTS, expect: 'PRS-18',
-    find: /Numeric limits are \[heuristic\]/, replace: 'Numeric limits are [doc]' },
-  { name: '#55 method rule loses its check layer', file: SOURCES, run: CONTRACTS, expect: 'PRS-19',
-    find: /(\(Density\) \| practice \| )A \(A5\), B \(B5\)/, replace: '$1' },
-  { name: '#55 method rule gets an unknown layer', file: SOURCES, run: CONTRACTS, expect: 'PRS-19',
-    find: /(\(Density\) \| heuristic \| )A \(A5\)/, replace: '$1C' },
-  { name: '#55 method rule loses its status', file: SOURCES, run: CONTRACTS, expect: 'PRS-19',
-    find: /\| practice (\| B \(B2\) \| Kawasaki)/, replace: '| $1' },
-  { name: '#55 tagged rule has no row in docs/sources.md', file: SOURCES, run: CONTRACTS, expect: 'PRS-19',
-    find: /^\| Read-without-presenter deck[^\n]*\n/m, replace: '' },
-  { name: '#55 new tag in the reference without a sources row', file: PRES, run: CONTRACTS, expect: 'PRS-19',
-    find: /(Numeric limits are \[heuristic\]\.)/, replace: '$1 Six bullets is the hard limit [research: Tufte].' },
+  // Rule guards for issues #53, #54, #55 (after the analyst's root cause).
+  // Each `expect` quotes the injected text, so a mutation counts as caught only
+  // by its own violation, even while the baseline has other violations.
+  // #53 PRS-17: the piece boundary is the map in tests/contract.
+  { name: '#53 a stub section (Charts) gets a rule', file: PRES, run: CONTRACTS, expect: '"## Charts" is a stub until',
+    find: /^(## Charts\n\n)[^\n]+\n/m, replace: '$1Use one chart per conclusion [heuristic].\n' },
+  { name: '#53 a stub section (Questions) grows a second line', file: PRES, run: CONTRACTS, expect: '"## Questions" is a stub until',
+    find: /^(## Questions\n\n[^\n]+\n)/m, replace: '$1\nDeck count stays a knob [design].\n' },
+  { name: '#53 the map loses a section of the reference', file: MAP, run: CONTRACTS, expect: 'must match, in order',
+    editJson(t) { const i = t.sections.findIndex((s) => s.status === 'filled'); if (i < 0) throw new Error('gone'); t.sections.splice(i, 1); } },
+  { name: '#53 the map marks a filled section as a stub', file: MAP, run: CONTRACTS, expect: 'is a stub until',
+    editJson(t) { const s = t.sections.find((x) => x.status === 'filled'); if (!s) throw new Error('gone'); s.status = 'stub'; } },
+  { name: '#53 the map row has no owner piece', file: MAP, run: CONTRACTS, expect: 'needs an owner piece',
+    editJson(t) { delete t.sections[0].owner; } },
+  { name: '#53 Adapters gets a table row of another piece', file: PRES, run: CONTRACTS, expect: 'row "Copilot in PowerPoint" has no owner',
+    find: /^(\| Gamma 5 API \|[^\n]*\n)/m, replace: '$1| Copilot in PowerPoint | theme | the brief | [design] |\n' },
+  { name: '#53 a filled section (Adapters) is emptied', file: PRES, run: CONTRACTS, expect: '"## Adapters" is filled in the map but is empty',
+    find: /(## Adapters\n)[\s\S]*$/, replace: '$1\n' },
+  // #54 PRS-18: a line that names a tool from tool-profiles.md needs [doc] + URL.
+  { name: '#54 an untagged claim about a tool', file: PRES, run: CONTRACTS, expect: 'names DeepSeek is a claim about the tool',
+    find: /^(## Density\n\n)/m, replace: '$1DeepSeek always keeps the exact slide count.\n\n' },
+  { name: '#54 a [doc] claim with a host, not a URL', file: PRES, run: CONTRACTS, expect: 'a [doc] tag needs a source URL after it: Gamma exports native',
+    find: /^(## Layout defaults\n\n)/m, replace: '$1Gamma exports native .pptx files [doc] help.gamma.app.\n\n' },
+  { name: '#54 a [doc] URL neither in sources.md nor quoted in evidence', file: PRES, run: CONTRACTS, expect: 'https://api-docs.deepseek.com/guides/pptx is neither',
+    find: /^(## Layout defaults\n\n)/m, replace: '$1DeepSeek chat exports native .pptx files [doc: https://api-docs.deepseek.com/guides/pptx].\n\n' },
+  { name: '#54 a [doc] tag on a rule without any tool and URL', file: PRES, run: CONTRACTS, expect: 'a [doc] tag needs a source URL after it: Decks close on one ask',
+    find: /^(## Narratives\n\n)/m, replace: '$1Decks close on one ask [doc].\n\n' },
+  // #55 PRS-19: every rule of a filled section has a status; method statuses
+  // have a row with a check layer in docs/sources.md.
+  { name: '#55 an untagged method rule in prose', file: PRES, run: CONTRACTS, expect: 'needs a status [research|practice|heuristic|doc|design]: Slides with more than 7 words',
+    find: /^(## Layout defaults\n\n)/m, replace: '$1Slides with more than 7 words are forgotten twice as fast.\n\n' },
+  { name: '#55 an untagged table row', file: PRES, run: CONTRACTS, expect: 'needs a status [research|practice|heuristic|doc|design]: | Quarterly review',
+    find: /(## Narratives\n[\s\S]*?\n\|[-| :]+\|\n)/, replace: '$1| Quarterly review | wins → misses → asks | none |\n' },
+  { name: '#55 an untagged list item', file: PRES, run: CONTRACTS, expect: 'needs a status [research|practice|heuristic|doc|design]: - Never more than six slides',
+    find: /^(## Density\n\n)/m, replace: '$1- Never more than six slides per section.\n\n' },
+  { name: '#55 a method tag without a row in docs/sources.md', file: PRES, run: CONTRACTS, expect: 'cites "Tufte"',
+    find: /^(## Density\n\n)/m, replace: '$1Six bullets is the hard limit [research: Tufte].\n\n' },
+  { name: '#55 a sources row loses its check layer', file: SOURCES, run: CONTRACTS, expect: 'needs a check layer',
+    find: /^(\|[^|\n]*\(Density\) \| [a-z][^|\n]* \| )[^|\n]+\|/m, replace: '$1|' },
+  { name: '#55 a sources row loses its status', file: SOURCES, run: CONTRACTS, expect: 'needs a status (research, practice, heuristic)',
+    find: /^(\|[^|\n]*\(Narratives\) \| )[a-z][^|\n]*( \|)/m, replace: '$1$2' },
+  { name: '#55 a sources row names no reference section', file: SOURCES, run: CONTRACTS, expect: 'must name its reference section',
+    find: /\(Narratives\)( \|)/, replace: '(Storyline)$1' },
 ];
 
 function copyTree(from, to) {
