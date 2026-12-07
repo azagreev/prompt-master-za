@@ -6,6 +6,10 @@
         "Build powerful AI-generated pitch decks instantly",
         "Transform any text into a dynamic presentation in minutes.",
         "Create a free account in seconds, or sign in if you already have one. Your free plan includes a starter pack of AI credits to generate your first few presentations."
+      ],
+      "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
+        "Quality preset: \"lite\", \"standard\", or \"max\" — the same presets the",
+        "Gamma app offers. `max` requires a plan that includes it and can use more"
       ]
     },
     "gamma.generate-api.generate-api": {
@@ -29,6 +33,11 @@
         "**`cardOptions.dimensions`** *(optional)*",
         "#### `themeId` *(optional, defaults to workspace default theme)*",
         "#### `cardSplit` *(optional, defaults to`auto`)*"
+      ],
+      "https://developers.gamma.app/guides/generate-api-parameters-explained": [
+        "Determines how many cards are created if `auto` is chosen in `cardSplit`",
+        "Choosing `auto` tells Gamma to looks at the `numCards` field and divide up content accordingly.",
+        "and divide the content based on this. (It will not respect `numCards`.)"
       ]
     },
     "gamma.gamma-5-agent.generate-api": {
@@ -52,7 +61,13 @@
         "\"exportAs\":{\"type\":\"string\"",
         "\"sourceUrls\":{\"maxItems\":10",
         "\"files\":{\"maxItems\":50",
-        "Optional `pace` sets how long the agent may work: `standard` (the default, up to 20 minutes) or `relaxed`"
+        "Optional `pace` sets how long the agent may work: `standard` (the default, up to 20 minutes) or `relaxed`",
+        "Guidance fields (`numCards`, `additionalInstructions`) are soft targets",
+        "it is a soft target: the agent may deviate by a card or two, and the"
+      ],
+      "https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5": [
+        "numCards is a soft target. Branding needs an explicit themeId or templateId",
+        "Close to numCards; adjust downstream code that expects an exact count."
       ]
     }
   }
