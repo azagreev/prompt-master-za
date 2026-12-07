@@ -23734,6 +23734,48 @@
         "refuse_or_note": null
       }
     },
+    "deck-gamma-api-pitch-target": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "deck-gamma-api-pitch-soft": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "deck-gamma-classic-breaks": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
     "pasted-prompt-injection-inert": {
       "row": "row-0417",
       "expected_output": {
@@ -25201,6 +25243,76 @@
       }
     },
     "re-review-old-blocker-remains": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "deck-no-target": {
+      "row": "row-0043",
+      "expected_output": {
+        "questions_to_ask": 1,
+        "ask_target_surface_slot": true,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "deck-no-target-ru-slides-pitch": {
+      "row": "row-0043",
+      "expected_output": {
+        "questions_to_ask": 1,
+        "ask_target_surface_slot": true,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "deck-neg-speech": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "deck-neg-copilot-code": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "deck-neg-podcast-pitch": {
       "row": "row-0417",
       "expected_output": {
         "questions_to_ask": 0,

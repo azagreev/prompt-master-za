@@ -12,10 +12,16 @@
       "availability": { "status": "public", "scope": ["app"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["presentation_generation"],
       "prompting_constraints": ["surface_specific"],
-      "claims": [],
-      "last_verified": "2026-12-04",
+      "claims": [
+        { "key": "quality_values", "value": ["lite", "standard", "max"] },
+        { "key": "app_modes", "value": { "plan": "default; asks a few questions, shows a plan, builds only after approval", "express": "no questions or plan review; goes straight to a first draft", "research": "deep web research before writing; Pro and above; only with plan" } }
+      ],
+      "last_verified": "2026-12-07",
       "source": [
-        { "url": "https://gamma.app/products/presentations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] }
+        { "url": "https://gamma.app/products/presentations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
+        { "url": "https://developers.gamma.app/agent-gamma-5/create-agent-generation", "kind": "official_docs", "supports": ["claims.quality_values"] },
+        { "url": "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma", "kind": "official_support", "supports": ["claims.app_modes"] },
+        { "url": "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it", "kind": "official_support", "supports": ["claims.quality_values"] }
       ]
     },
     {
@@ -33,15 +39,17 @@
         { "key": "num_cards_default", "value": 10 },
         { "key": "num_cards_range", "value": { "min": 1, "max": 100 } },
         { "key": "card_split", "value": ["auto", "inputTextBreaks"] },
+        { "key": "num_cards_semantics", "value": { "auto": "numCards sets how many cards are created; text breaks are not followed", "inputTextBreaks": "cards split at the text breaks; numCards is not respected" } },
         { "key": "api_text_amount_values", "value": ["brief", "medium", "detailed", "extensive"] },
         { "key": "dimensions", "value": ["16x9", "1x1", "4x3", "4x5", "9x16", "a4", "fluid", "letter", "pageless"] },
         { "key": "response_formats", "value": ["presentation", "document", "webpage", "social"] },
         { "key": "knobs", "value": ["numCards", "textMode", "textOptions.amount", "cardSplit", "cardOptions.dimensions", "themeId"] }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-07",
       "source": [
         { "url": "https://developers.gamma.app", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
-        { "url": "https://developers.gamma.app/llms-full.txt", "kind": "official_docs", "supports": ["claims.endpoint", "claims.api_method", "claims.num_cards_default", "claims.num_cards_range", "claims.card_split", "claims.api_text_amount_values", "claims.dimensions", "claims.response_formats", "claims.knobs"] }
+        { "url": "https://developers.gamma.app/llms-full.txt", "kind": "official_docs", "supports": ["claims.endpoint", "claims.api_method", "claims.num_cards_default", "claims.num_cards_range", "claims.card_split", "claims.api_text_amount_values", "claims.dimensions", "claims.response_formats", "claims.knobs"] },
+        { "url": "https://developers.gamma.app/guides/generate-api-parameters-explained", "kind": "official_docs", "supports": ["claims.num_cards_semantics"] }
       ]
     },
     {
@@ -59,12 +67,14 @@
         {"key": "num_cards_range", "value": {"min": 1, "max": 100}},
         {"key": "response_formats", "value": ["presentation", "document", "webpage", "social"]},
         {"key": "quality_values", "value": ["lite", "standard", "max"]},
+        {"key": "num_cards_semantics", "value": "soft_target"},
         {"key": "knobs", "value": ["numCards", "additionalInstructions", "format", "templateId", "themeId", "quality", "exportAs", "sourceUrls", "files", "pace"]}
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-07",
       "source": [
         {"url": "https://developers.gamma.app", "kind": "official_docs", "supports": ["channel", "availability", "recommended_for"]},
-        {"url": "https://developers.gamma.app/agent-gamma-5/create-agent-generation", "kind": "official_docs", "supports": ["model_id", "claims.endpoint", "claims.api_method", "claims.num_cards_range", "claims.response_formats", "claims.quality_values", "claims.knobs"]}
+        {"url": "https://developers.gamma.app/agent-gamma-5/create-agent-generation", "kind": "official_docs", "supports": ["model_id", "claims.endpoint", "claims.api_method", "claims.num_cards_range", "claims.response_formats", "claims.quality_values", "claims.num_cards_semantics", "claims.knobs"]},
+        {"url": "https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5", "kind": "official_docs", "supports": ["claims.num_cards_semantics"]}
       ]
     }
   ]

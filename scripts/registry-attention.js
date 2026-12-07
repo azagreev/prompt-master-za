@@ -5,7 +5,9 @@
 //
 // Two inputs, because they answer different questions:
 //   - the check-registry-sources report: which stored quotes were not found
-//     again (quote_missing) or whose page could not be read (fetch_failed);
+//     again on the rendered page (quote_missing), whose page could not be read
+//     (fetch_failed), or whose quote is not in the raw HTML and no browser
+//     rendered the page (unrendered: unknown, not missing; issue #39);
 //   - validate-registry's calendar findings, computed after the bump: records
 //     still stale, sunset dates that passed, and windows closing within the
 //     horizon. A record the bump confirmed is no longer on this list, so what
@@ -30,6 +32,7 @@ const USAGE = [
 ].join('\n');
 
 const QUOTE_STATUSES = new Set(['quote_missing', 'fetch_failed']);
+const UNSEEN_STATUSES = new Set(['unrendered']);
 
 function readSourcesReport(file) {
   if (!file) return { error: 'no --sources report was given' };
@@ -42,11 +45,14 @@ function readSourcesReport(file) {
   }
 }
 
-function quoteSection(report) {
-  const bad = report.records.filter((record) => QUOTE_STATUSES.has(record.status));
+// A section is about sources, so a record belongs to it when any of its
+// sources has one of the section's statuses. The record's own status is a
+// priority fold and would hide its lower-ranked sources (issue #71).
+function quoteSection(report, statuses = QUOTE_STATUSES) {
+  const bad = report.records.filter((record) => (record.sources || []).some((source) => statuses.has(source.status)));
   return bad.map((record) => {
     const sources = (record.sources || [])
-      .filter((source) => QUOTE_STATUSES.has(source.status))
+      .filter((source) => statuses.has(source.status))
       .map((source) => `  - ${source.url}${source.error ? `: ${source.error}` : ''}`
         + (source.missing || []).map((quote) => `\n    - missing: ${JSON.stringify(quote)}`).join(''));
     return [`- \`${record.id}\` (${record.status})`, ...sources].join('\n');
@@ -67,6 +73,7 @@ function buildAttention({ sources, calendar = [], integrityErrors = [] }) {
   if (sources?.error) add('Quote check did not run', [`- ${sources.error}`]);
   else if (sources?.report) {
     add('Stored quotes not found again', quoteSection(sources.report));
+    add('Page not seen (quote not in the raw HTML, page not rendered)', quoteSection(sources.report, UNSEEN_STATUSES));
     add('Quote check errors', (sources.report.errors || []).map((error) => `- ${error}`));
   }
   add('Stale for routing', calendarSection(calendar, 'stale'));

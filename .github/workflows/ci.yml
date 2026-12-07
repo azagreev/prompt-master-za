@@ -122,9 +122,26 @@ jobs:
       - name: Re-check stored quotes and bump confirmed records
         env:
           NO_LIVE_MODEL_CALLS: '1'
-        run: node scripts/check-registry-sources.js --fetch --bump --report "$RUNNER_TEMP/registry-sources.json"
+        # A quote not in the raw HTML is looked for again on the page a headless
+        # browser rendered (single-page-app docs, issue #39). The runner image
+        # ships Google Chrome; without one such quotes are "unrendered", not
+        # "missing".
+        run: |
+          export REGISTRY_BROWSER="$(command -v google-chrome || command -v chromium || command -v chromium-browser || true)"
+          echo "browser: ${REGISTRY_BROWSER:-none}"
+          node scripts/check-registry-sources.js --fetch --bump --report "$RUNNER_TEMP/registry-sources.json"
+
+      - name: Dry run on a feature branch
+        # A manual run from any branch other than the default one checks the
+        # pages and shows the result here, but opens or updates nothing.
+        if: always() && github.ref_name != github.event.repository.default_branch
+        run: |
+          node scripts/registry-attention.js --sources "$RUNNER_TEMP/registry-sources.json" --out "$RUNNER_TEMP/issue.md"
+          { echo "## Dry run on ${GITHUB_REF_NAME}: nothing published"; cat "$RUNNER_TEMP/issue.md"; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/issue.md"
 
       - name: Open or update the refresh PR
+        if: github.ref_name == github.event.repository.default_branch
         run: |
           if git diff --quiet; then echo "no dates moved"; exit 0; fi
           # Gate on integrity only. Whether some other record is overdue today is
@@ -166,7 +183,7 @@ jobs:
 
       - name: Report what still needs a person
         # Runs even when an earlier step failed: the report is most needed then.
-        if: always()
+        if: always() && github.ref_name == github.event.repository.default_branch
         run: |
           node scripts/registry-attention.js --sources "$RUNNER_TEMP/registry-sources.json" --out "$RUNNER_TEMP/issue.md"
           title="Registry: records need a human re-read"

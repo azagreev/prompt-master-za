@@ -52,7 +52,9 @@ function usage() {
     '  --fetch                fetch cited pages and look for every stored quote',
     '  --bump                 with --fetch: set last_verified=today on confirmed records',
     '  --vendor <name>        limit to one shard (repeatable)',
-    '  --page-cache <dir>     reuse/store fetched page text in <dir>',
+    '  --page-cache <dir>     reuse/store fetched page text in <dir> (<key>.txt raw, <key>.rendered.txt rendered)',
+    '  --browser <path>       headless Chrome/Chromium for pages whose quotes are not in the raw HTML',
+    '                         (default: $REGISTRY_BROWSER). Without one such quotes are "unrendered", not "missing"',
     '  --report <file>        write the JSON report to <file>',
     '  --today YYYY-MM-DD     pin the date used by --bump',
     '  --strict-coverage      offline: error (not warn) when a cited source has no quotes',
@@ -65,6 +67,7 @@ function usage() {
 function parseArgs(argv) {
   const options = {
     mode: 'offline', bump: false, vendors: [], pageCache: null, report: null, today: null, strictCoverage: false,
+    browser: process.env.REGISTRY_BROWSER || null,
     factsDir: FACTS_DIR, evidenceDir: EVIDENCE_DIR,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -77,6 +80,7 @@ function parseArgs(argv) {
     else if (arg === '--vendor' && argv[i + 1]) options.vendors.push(argv[++i]);
     else if (arg === '--page-cache' && argv[i + 1]) options.pageCache = argv[++i];
     else if (arg === '--report' && argv[i + 1]) options.report = argv[++i];
+    else if (arg === '--browser' && argv[i + 1]) options.browser = argv[++i];
     else if (arg === '--today' && argv[i + 1]) options.today = argv[++i];
     else if (arg === '--facts-dir' && argv[i + 1]) options.factsDir = path.resolve(argv[++i]);
     else if (arg === '--evidence-dir' && argv[i + 1]) options.evidenceDir = path.resolve(argv[++i]);
@@ -137,22 +141,50 @@ function fetchUrl(url) {
   return { ok: true, text };
 }
 
-function cachedFetch(url, cacheDir, memo) {
-  if (memo.has(url)) return memo.get(url);
+// Many vendor docs are single-page apps: the raw HTML is a shell and the text
+// arrives with JavaScript. curl cannot tell "the quote left the page" from "I
+// never saw the page", so a quote absent from the raw HTML is looked for again
+// in the DOM a headless browser built. Only a quote absent from the rendered
+// page is reported as missing (issue #39).
+function renderUrl(url, browser) {
+  const result = spawnSync(browser, [
+    '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--hide-scrollbars',
+    '--virtual-time-budget=15000', '--dump-dom', url,
+  ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 90000 });
+  if (result.error) return { ok: false, error: `render: ${result.error.message}` };
+  if (result.status !== 0) return { ok: false, error: `render: browser exit ${result.status}${result.stderr ? `: ${result.stderr.trim().split('\n').pop()}` : ''}` };
+  const html = result.stdout || '';
+  if (!html.trim()) return { ok: false, error: 'render: empty DOM' };
+  return { ok: true, text: htmlToText(html) };
+}
+
+function cacheKey(url) {
+  return crypto.createHash('sha1').update(url).digest('hex').slice(0, 12);
+}
+
+// kind 'raw' (curl) or 'rendered' (browser). The cache lets tests feed both
+// without a network or a browser.
+function cachedPage(kind, url, options, memo) {
+  const memoKey = `${kind} ${url}`;
+  if (memo.has(memoKey)) return memo.get(memoKey);
   let page = null;
-  const key = crypto.createHash('sha1').update(url).digest('hex').slice(0, 12);
-  const cacheFile = cacheDir ? path.join(cacheDir, `${key}.txt`) : null;
+  const cacheDir = options.pageCache;
+  const cacheFile = cacheDir ? path.join(cacheDir, `${cacheKey(url)}${kind === 'raw' ? '' : '.rendered'}.txt`) : null;
   if (cacheFile && fs.existsSync(cacheFile)) page = { ok: true, text: fs.readFileSync(cacheFile, 'utf8') };
-  else {
-    page = fetchUrl(url);
-    if (page.ok && cacheFile) {
-      fs.mkdirSync(cacheDir, { recursive: true });
-      fs.writeFileSync(cacheFile, page.text);
-    }
+  else if (kind === 'raw') page = fetchUrl(url);
+  else if (!options.browser) page = { ok: false, error: 'no browser to render the page (--browser or REGISTRY_BROWSER)' };
+  else page = renderUrl(url, options.browser);
+  if (page.ok && cacheFile && !fs.existsSync(cacheFile)) {
+    fs.mkdirSync(cacheDir, { recursive: true });
+    fs.writeFileSync(cacheFile, page.text);
   }
   if (page.ok) page.normalized = normalize(page.text);
-  memo.set(url, page);
+  memo.set(memoKey, page);
   return page;
+}
+
+function missingOn(page, quotes) {
+  return quotes.filter((quote) => !page.normalized.includes(normalize(quote)));
 }
 
 function loadShards(factsDir, vendors) {
@@ -232,16 +264,29 @@ function checkQuotes(shard, evidence, memo, options) {
       const entry = { url: source.url, status: 'confirmed', missing: [] };
       if (!quotes.length) entry.status = 'no_evidence';
       else {
-        const page = cachedFetch(source.url, options.pageCache, memo);
-        if (!page.ok) { entry.status = 'fetch_failed'; entry.error = page.error; }
-        else {
-          entry.missing = quotes.filter((quote) => !page.normalized.includes(normalize(quote)));
-          if (entry.missing.length) entry.status = 'quote_missing';
-        }
+        const raw = cachedPage('raw', source.url, options, memo);
+        const rawMissing = raw.ok ? missingOn(raw, quotes) : quotes;
+        if (rawMissing.length) {
+          const rendered = cachedPage('rendered', source.url, options, memo);
+          if (rendered.ok) {
+            entry.seen_by = 'rendered';
+            entry.missing = missingOn(rendered, rawMissing);
+            if (entry.missing.length) entry.status = 'quote_missing';
+          } else if (!raw.ok) {
+            entry.status = 'fetch_failed';
+            entry.error = `${raw.error}; ${rendered.error}`;
+          } else {
+            // The page was read, the quote is not in its raw HTML, and nothing
+            // rendered it: unknown, not missing.
+            entry.status = 'unrendered';
+            entry.error = rendered.error;
+            entry.missing = rawMissing;
+          }
+        } else entry.seen_by = 'raw';
       }
       result.sources.push(entry);
     }
-    const order = ['quote_missing', 'fetch_failed', 'no_evidence'];
+    const order = ['quote_missing', 'fetch_failed', 'unrendered', 'no_evidence'];
     for (const status of order) {
       if (result.sources.some((source) => source.status === status)) { result.status = status; break; }
     }
@@ -311,15 +356,19 @@ function main(argv) {
     const counts = {};
     for (const record of report.records) {
       counts[record.status] = (counts[record.status] || 0) + 1;
-      if (record.status === 'quote_missing' || record.status === 'fetch_failed') {
+      if (record.status === 'quote_missing' || record.status === 'fetch_failed' || record.status === 'unrendered') {
         console.log(`${record.status.toUpperCase()}: ${record.id}`);
         for (const source of record.sources) {
-          if (source.status === 'fetch_failed') console.log(`  ${source.url}: ${source.error}`);
+          if (source.status === 'fetch_failed' || source.status === 'unrendered') console.log(`  ${source.url}: ${source.error}`);
           for (const quote of source.missing) console.log(`  ${source.url}: missing "${quote}"`);
         }
       }
     }
-    console.log(`records: ${JSON.stringify(counts)}${report.bumped !== undefined ? `; bumped ${report.bumped}` : ''}`);
+    const viaRender = report.records.flatMap((record) => record.sources).filter((source) => source.status === 'confirmed' && source.seen_by === 'rendered').length;
+    report.confirmed_only_rendered = viaRender;
+    // The evidence for #39: pages whose quotes curl could not see.
+    for (const url of new Set(report.records.flatMap((record) => record.sources).filter((source) => source.status === 'confirmed' && source.seen_by === 'rendered').map((source) => source.url))) console.log(`RENDERED: ${url}`);
+    console.log(`records: ${JSON.stringify(counts)}${report.bumped !== undefined ? `; bumped ${report.bumped}` : ''}; sources confirmed only after rendering: ${viaRender}`);
   } else {
     const total = shards.reduce((n, shard) => n + shard.data.records.length, 0);
     const covered = shards.reduce((n, shard) => n + shard.data.records.filter((record) => {
@@ -337,4 +386,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 2; }
 }
 
-module.exports = { normalize, htmlToText, main, parseArgs };
+module.exports = { normalize, htmlToText, main, parseArgs, cacheKey, renderUrl };
