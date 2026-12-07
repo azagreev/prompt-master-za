@@ -35,6 +35,7 @@ const MANIFEST = 'plugins/prompt-master/runtime-manifest.json';
 const SCENARIOS = 'tests/golden/scenarios.json';
 const FIXTURES = 'tests/golden/offline-fixtures.json';
 const TABLE = 'tests/contract/decision-table.json';
+const SOURCES = 'docs/sources.md';
 
 const CONTRACTS = 'scripts/test-contracts.js';
 const REACH = 'scripts/test-reachability.js';
@@ -179,6 +180,34 @@ const MUTATIONS = [
     editJson(f) { const x = f.fixtures.find((e) => e.id === 'deck-no-target'); if (!x) throw new Error('gone'); delete x.source; } },
   { name: 'deck-no-target has no scenario_rows entry', file: TABLE, run: DECISION, expect: 'deck-no-target',
     editJson(t) { if (!t.scenario_rows['deck-no-target']) throw new Error('gone'); delete t.scenario_rows['deck-no-target']; } },
+  // Review round 1 guards (issues #53, #54, #55): PRS-17 stubs, PRS-18 [doc]
+  // hosts, PRS-19 status and check layer of every method rule.
+  { name: '#53 Charts stub grows a rule list', file: PRES, run: CONTRACTS, expect: 'PRS-17',
+    find: /^(## Charts\n\n[^\n]+\n)/m, replace: '$1\n- One chart per conclusion; each chart states its message.\n' },
+  { name: '#53 Questions stub grows to three lines', file: PRES, run: CONTRACTS, expect: 'PRS-17',
+    find: /^(## Questions\n\n)[^\n]+\n/m, replace: '$1Ask a meaning fork only when its answer changes the brief.\nDeck count stays a knob.\nDensity stays a knob.\n' },
+  { name: '#53 Data grounding stub gets a table row', file: PRES, run: CONTRACTS, expect: 'PRS-17',
+    find: /^(## Data grounding\n\n[^\n]+\n)/m, replace: '$1| Number | Source |\n' },
+  { name: '#53 Adapters gets a second tool row', file: PRES, run: CONTRACTS, expect: 'PRS-17',
+    find: /^(\| Gamma 5 API \|[^\n]*\n)/m, replace: '$1| Beautiful.ai | theme | the brief | [practice] |\n' },
+  { name: '#53 Adapters loses the other-tools line', file: PRES, run: CONTRACTS, expect: 'PRS-17',
+    find: /^Other tools:[^\n]*\n?/m, replace: '' },
+  { name: '#54 Gamma [doc] claim cites help.gamma.app without evidence', file: PRES, run: CONTRACTS, expect: 'PRS-18',
+    find: /\[doc\] developers\.gamma\.app/, replace: '[doc] help.gamma.app' },
+  { name: '#54 Gamma [doc] claim cites an unsourced host', file: PRES, run: CONTRACTS, expect: 'PRS-18',
+    find: /\[doc\] developers\.gamma\.app/, replace: '[doc] docs.slidesbot.com' },
+  { name: '#54 [doc] claim with no host and no tool', file: PRES, run: CONTRACTS, expect: 'PRS-18',
+    find: /Numeric limits are \[heuristic\]/, replace: 'Numeric limits are [doc]' },
+  { name: '#55 method rule loses its check layer', file: SOURCES, run: CONTRACTS, expect: 'PRS-19',
+    find: /(\(Density\) \| practice \| )A \(A5\), B \(B5\)/, replace: '$1' },
+  { name: '#55 method rule gets an unknown layer', file: SOURCES, run: CONTRACTS, expect: 'PRS-19',
+    find: /(\(Density\) \| heuristic \| )A \(A5\)/, replace: '$1C' },
+  { name: '#55 method rule loses its status', file: SOURCES, run: CONTRACTS, expect: 'PRS-19',
+    find: /\| practice (\| B \(B2\) \| Kawasaki)/, replace: '| $1' },
+  { name: '#55 tagged rule has no row in docs/sources.md', file: SOURCES, run: CONTRACTS, expect: 'PRS-19',
+    find: /^\| Read-without-presenter deck[^\n]*\n/m, replace: '' },
+  { name: '#55 new tag in the reference without a sources row', file: PRES, run: CONTRACTS, expect: 'PRS-19',
+    find: /(Numeric limits are \[heuristic\]\.)/, replace: '$1 Six bullets is the hard limit [research: Tufte].' },
 ];
 
 function copyTree(from, to) {

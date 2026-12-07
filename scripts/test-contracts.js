@@ -510,6 +510,115 @@ const cases = [
     }
   },
 
+  // Review round 1 of K3 (issues #53, #54, #55): the reference holds only what
+  // K3 ships, every [doc] claim is tied to a quoted source, and every method
+  // tag has a status and a check layer in docs/sources.md.
+  function presentationsReviewGuards() {
+    const text = read('plugins/prompt-master/skills/prompt-master/references/presentations.md').replace(/\r\n?/g, '\n');
+    const body = (heading) => markdownSection(text, heading).replace(/^## .*\n/, '');
+
+    // [PRS-17] (#53) Stubs until their piece lands. The limit for each section
+    // is lifted in the PR of its piece: Questions in K7, Charts in K8, Data
+    // grounding in K9 — that PR removes the heading from this list.
+    for (const heading of ['Questions', 'Charts', 'Data grounding']) {
+      const lines = body(heading).split('\n').map((l) => l.trim()).filter(Boolean);
+      assert(lines.length >= 1 && lines.length <= 2, `[PRS-17] "## ${heading}" is a stub until its piece lands: 1–2 lines, got ${lines.length}`);
+      for (const line of lines) {
+        assert(!/^(?:[-*+]\s|\d+[.)]\s|\|)/.test(line), `[PRS-17] "## ${heading}" is a stub: no list items or table rows: ${line}`);
+        assert(!/\[(?:doc|research|practice|heuristic)\b/.test(line), `[PRS-17] "## ${heading}" is a stub: no tagged rules: ${line}`);
+      }
+    }
+    // [PRS-17] Adapters: only the Gamma 5 API row plus one line for the other
+    // tools. Lifted in the PR of each adapter's piece (spec 0002, K10/K11).
+    const adapters = body('Adapters');
+    const rows = adapters.split('\n').filter((l) => /^\|/.test(l)).slice(2);
+    assert(rows.length === 1 && /^\|\s*Gamma 5 API\s*\|/.test(rows[0]), `[PRS-17] Adapters must hold only the Gamma 5 API row in K3, got ${JSON.stringify(rows.map((r) => r.split('|')[1].trim()))}`);
+    requireMatch(adapters, /^Other tools:[^\n]*generic brief/m, '[PRS-17] Adapters must keep one "Other tools: ... generic brief" line');
+    assert(!/^\s*(?:[-*+]\s|\d+[.)]\s)/m.test(adapters), '[PRS-17] Adapters holds no list of other tools in K3');
+
+    // [PRS-18] (#54) Every [doc] claim names a host that is quoted in
+    // docs/sources.md (Presentations) or docs/registry-evidence/*.json. A claim
+    // line without a host names a tool whose [doc] host is given elsewhere in
+    // the reference. help.gamma.app needs a quote in the evidence files.
+    const sourcesText = read('docs/sources.md').replace(/\r\n?/g, '\n');
+    const presStart = sourcesText.search(/^## Presentations\b/m);
+    assert(presStart >= 0, '[PRS-18] docs/sources.md must have a Presentations section');
+    const presTail = sourcesText.slice(presStart);
+    const nextHeading = presTail.slice(3).search(/^## /m);
+    const presSources = nextHeading >= 0 ? presTail.slice(0, nextHeading + 3) : presTail;
+    const evidenceDir = path.join(repoRoot, 'docs/registry-evidence');
+    const quoted = new Map(); // host -> number of quotes in the evidence files
+    for (const name of fs.readdirSync(evidenceDir).filter((n) => n.endsWith('.json'))) {
+      const evidence = JSON.parse(fs.readFileSync(path.join(evidenceDir, name), 'utf8'));
+      for (const record of Object.values(evidence.records || {})) {
+        for (const [url, quotes] of Object.entries(record || {})) {
+          let host;
+          try { host = new URL(url).hostname; } catch { continue; }
+          const n = Array.isArray(quotes) ? quotes.filter((q) => typeof q === 'string' && q.trim()).length : 0;
+          quoted.set(host, (quoted.get(host) || 0) + n);
+        }
+      }
+    }
+    const sourceHosts = new Set([...presSources.matchAll(/https?:\/\/([^/\s)>|]+)/g)].map((m) => m[1].toLowerCase()));
+    const hostPattern = /\b((?:[a-z0-9-]+\.)+(?:app|com|ai|io|org|net|dev|co|gov|edu))\b/gi;
+    const preamble = text.slice(0, text.search(/^## /m));
+    const claims = text.slice(preamble.length).split('\n').filter((l) => /\[doc\]/.test(l));
+    assert(claims.length > 0, '[PRS-18] expected at least one [doc] claim in presentations.md');
+    const toolHosts = new Map(); // first word of the tool cell -> hosts
+    for (const line of claims) {
+      const hosts = [...line.slice(line.indexOf('[doc]')).matchAll(hostPattern)].map((m) => m[1].toLowerCase());
+      const tool = /^\|/.test(line) ? (line.split('|')[1] || '').trim().split(/\s+/)[0] : '';
+      if (tool && hosts.length) toolHosts.set(tool, [...(toolHosts.get(tool) || []), ...hosts]);
+    }
+    for (const line of claims) {
+      let hosts = [...line.slice(line.indexOf('[doc]')).matchAll(hostPattern)].map((m) => m[1].toLowerCase());
+      if (!hosts.length) {
+        for (const [tool, toolHostList] of toolHosts) if (new RegExp(`\\b${escapeRegex(tool)}\\b`).test(line)) hosts.push(...toolHostList);
+      }
+      assert(hosts.length > 0, `[PRS-18] a [doc] claim must name its documentation host or a tool whose [doc] host is given: ${line.trim()}`);
+      for (const host of hosts) {
+        if (host === 'help.gamma.app') {
+          assert(quoted.get(host) > 0, `[PRS-18] [doc] on help.gamma.app needs a quote in docs/registry-evidence/*.json: ${line.trim()}`);
+          continue;
+        }
+        assert(sourceHosts.has(host) || quoted.get(host) > 0, `[PRS-18] [doc] host ${host} has no URL in docs/sources.md (Presentations) and no quote in docs/registry-evidence: ${line.trim()}`);
+      }
+    }
+
+    // [PRS-19] (#55) Every method rule in docs/sources.md (Presentations) has a
+    // status and a check layer (A, B, or Layout defaults), and every
+    // [research]/[practice]/[heuristic] tag in the reference has a row there.
+    const table = presSources.split('\n').filter((l) => /^\|/.test(l));
+    const headerAt = table.findIndex((l) => /^\|\s*Rule \(section\)\s*\|\s*Status\s*\|\s*Layer\s*\|\s*Source\s*\|/.test(l));
+    assert(headerAt >= 0, '[PRS-19] docs/sources.md Presentations must keep the "| Rule (section) | Status | Layer | Source |" table');
+    const ruleRows = table.slice(headerAt + 2).map((line) => {
+      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+      const section = ((cells[0] || '').match(/\(([^(),]+)(?:,[^()]*)?\)\s*$/) || [])[1] || '';
+      return { line, cells, section: section.trim(), status: ((cells[1] || '').match(/^(research|practice|heuristic)\b/) || [])[1] || '' };
+    });
+    assert(ruleRows.length > 0, '[PRS-19] the method rules table is empty');
+    const sectionNames = ['Questions', 'Narratives', 'Charts', 'Density', 'Data grounding', 'Layout defaults', 'Adapters'];
+    for (const row of ruleRows) {
+      assert(row.cells.length === 4, `[PRS-19] a method rule row needs 4 cells: ${row.line}`);
+      assert(sectionNames.includes(row.section), `[PRS-19] a method rule must name its reference section in parentheses: ${row.line}`);
+      assert(row.status, `[PRS-19] a method rule needs a status (research, practice, heuristic): ${row.line}`);
+      const layers = row.cells[2].split(/,\s*/);
+      assert(layers.length > 0 && layers.every((l) => /^(?:A \(A\d{1,2}[a-e]?\)|B \(B\d{1,2}[a-e]?\)|Layout defaults)$/.test(l)), `[PRS-19] a method rule needs a check layer: A (An), B (Bn), or Layout defaults: ${row.line}`);
+      assert(row.cells[3].length > 0, `[PRS-19] a method rule needs a source: ${row.line}`);
+    }
+    for (const heading of sectionNames) {
+      for (const m of body(heading).matchAll(/\[(research|practice|heuristic)(?::\s*([^\]]+))?[^\]]*\]/g)) {
+        const [tag, kind, source] = m;
+        const candidates = ruleRows.filter((r) => r.section === heading && r.status === kind);
+        assert(candidates.length > 0, `[PRS-19] ${tag} in "## ${heading}" has no ${kind} row for that section in docs/sources.md`);
+        const key = source ? (source.match(/[\p{L}][\p{L}.\-–]{2,}/u) || [])[0] : '';
+        if (key) {
+          assert(candidates.some((r) => r.line.toLowerCase().includes(key.toLowerCase())), `[PRS-19] ${tag} in "## ${heading}": no ${kind} row in docs/sources.md cites "${key}"`);
+        }
+      }
+    }
+  },
+
   function presentationTieBreak() {
     const index = sources.profileIndex.replace(/\r\n?/g, '\n');
     // The Gamma row is chosen only by the word Gamma: every alias in its Match
