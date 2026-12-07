@@ -513,9 +513,10 @@ const cases = [
   // Rule guards for issues #53, #54, #55 (after the analyst's root cause: a
   // piece's row in spec 0003 was never turned into a checkable contract).
   // No section names, tool names or hosts are written into this test: the
-  // section boundary is data (tests/contract/presentations-sections.json), the
-  // tool names come from the routing index in tool-profiles.md, and a [doc]
-  // source is any URL that docs/sources.md or the registry evidence holds.
+  // section boundary, the statuses and the presentation tools are data
+  // (tests/contract/presentations-sections.json), the other tool names come
+  // from the routing index in tool-profiles.md, and a [doc] source is a quote
+  // stored in docs/registry-evidence and bound to the claim in docs/sources.md.
   function presentationsReviewGuards() {
     // Every violation is listed, not only the first one.
     const violations = [];
@@ -524,7 +525,8 @@ const cases = [
     const text = read(map.reference).replace(/\r\n?/g, '\n');
     const headings = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
     const body = (heading) => markdownSection(text, heading).replace(/^## .*\n/, '');
-    const statusTag = /\[(research|practice|heuristic|doc|design)\b[^\]]*\]/g;
+    assert(Array.isArray(map.statuses) && map.statuses.length > 0, '[PRS-18 D5] presentations-sections.json must list the statuses (statuses)');
+    const statusTag = new RegExp(`\\[(${map.statuses.join('|')})\\b[^\\]]*\\]`, 'g');
 
     // [PRS-17] (#53) The piece boundary is data. Every section of the reference
     // has one row in the map (owner piece, stub or filled) and the map has no
@@ -554,10 +556,27 @@ const cases = [
       }
     }
 
-    // [PRS-18] (#54) Closed by default. A line of the reference that names a
-    // tool from the routing index of tool-profiles.md is a claim about that
-    // tool and carries a [doc] tag; every [doc] tag is followed by a URL that
-    // docs/sources.md holds or that has a quote in docs/registry-evidence/*.json.
+    // [PRS-18] (#54) A [doc] claim maps to a verbatim evidence quote. Spec 0003
+    // ред. 6 (0003:72): the quote is bound to the claim, not to a host or URL.
+    // Requirement as cases (analyst, issue #54 comment 7485477192):
+    //   pass — a [doc] claim with a row in the claim table of docs/sources.md
+    //          whose quote is stored in docs/registry-evidence and holds every
+    //          literal of the claim; a tool line with [design] and a decision
+    //          row; a rule naming no tool with [design]; [research: …] with a
+    //          method-rule row (PRS-19); a stub section; one quote bound to two
+    //          claims.
+    //   fail — a [doc] URL with no stored quote (D2); a [doc] line with no row
+    //          (D1); a row quote not stored (D2); a literal (`code`, number) in
+    //          no bound quote (D3); a tool from the dictionary with a status
+    //          other than doc and no decision row (D4); an Adapters row without
+    //          [doc] or with a tool outside the dictionary (D4); the intro
+    //          status list differs from the map, or says rules may be untagged
+    //          (D5); a table row with no claim in the reference (reverse).
+    // Offline. What a quote MEANS is review only: the machine proves that the
+    // quote exists, is bound to this claim, and holds its literals.
+    // Mutation proof: scripts/w1-harness/k3-prove-presentations-bite.js.
+    const { normalize } = require(path.join(repoRoot, 'scripts/check-registry-sources.js'));
+    const { extractNumbers } = require(path.join(repoRoot, 'scripts/lib/prompt-numbers.js'));
     const profilesRel = 'plugins/prompt-master/skills/prompt-master/references/tool-profiles.md';
     const profiles = read(profilesRel).replace(/\r\n?/g, '\n');
     const routingStart = profiles.search(/^## Routing index\b/m);
@@ -585,31 +604,115 @@ const cases = [
       }
     }
     assert(toolNames.size > 0, '[PRS-18] no tool names found in the Routing index of tool-profiles.md');
-    const toolPattern = new RegExp(`(?<![\\w.-])(?:${[...toolNames].map(escapeRegex).join('|')})(?![\\w-])`);
+    // The dictionary of tool names: the Routing index plus the presentation
+    // tools of AC-7 (map field `tools`), which are not routing targets.
+    assert(Array.isArray(map.tools) && map.tools.length > 0, '[PRS-18] presentations-sections.json must list the presentation tools of AC-7 (tools)');
+    const dictionary = new Set([...toolNames, ...map.tools]);
+    const names = [...dictionary].sort((a, b) => b.length - a.length);
+    const toolPattern = new RegExp(`(?<![\\w.-])(?:${names.map(escapeRegex).join('|')})(?![\\w-])`, 'g');
+    assert(typeof map.adapters === 'string' && headings.includes(map.adapters), '[PRS-18] presentations-sections.json must name the adapters section (adapters), and the reference must hold it');
+    assert(typeof map.decision === 'string' && map.decision.trim(), '[PRS-18] presentations-sections.json must define the Evidence cell of a decision row (decision)');
     const normUrl = (u) => u.replace(/[.,;:)>\]|`'"]+$/, '').replace(/\/$/, '');
-    const knownUrls = new Set([...read('docs/sources.md').matchAll(/https?:\/\/[^\s)>|`'"\]]+/g)].map((m) => normUrl(m[0])));
+
+    // Quote store: docs/registry-evidence/*.json, `records` (registry record id)
+    // and `reference` (claim id, for tools without a registry record).
+    const stored = new Map(); // `${id} ${url}` -> normalized quotes
+    const quotedUrls = new Map(); // url -> normalized quotes under any id
     const evidenceDir = path.join(repoRoot, 'docs/registry-evidence');
     for (const name of fs.readdirSync(evidenceDir).filter((n) => n.endsWith('.json'))) {
       const evidence = JSON.parse(fs.readFileSync(path.join(evidenceDir, name), 'utf8'));
-      for (const record of Object.values(evidence.records || {})) {
-        for (const [url, quotes] of Object.entries(record || {})) {
-          if (Array.isArray(quotes) && quotes.some((q) => typeof q === 'string' && q.trim())) knownUrls.add(normUrl(url));
+      for (const group of [evidence.records, evidence.reference]) {
+        for (const [id, urls] of Object.entries(group || {})) {
+          for (const [url, quotes] of Object.entries(urls || {})) {
+            const list = (Array.isArray(quotes) ? quotes : []).filter((q) => typeof q === 'string' && q.trim()).map(normalize);
+            if (!list.length) continue;
+            const key = `${id} ${normUrl(url)}`;
+            stored.set(key, [...(stored.get(key) || []), ...list]);
+            quotedUrls.set(normUrl(url), [...(quotedUrls.get(normUrl(url)) || []), ...list]);
+          }
         }
       }
     }
+
+    // Claim table of docs/sources.md: one row per claim (or per claim and quote).
+    const claimSources = read('docs/sources.md').replace(/\r\n?/g, '\n').split('\n');
+    const claimHeaderAt = claimSources.findIndex((l) => /^\|\s*Claim \(section\)\s*\|\s*Evidence \(record id, URL\)\s*\|\s*Quote\s*\|\s*Retrieved \(date, how\)\s*\|\s*$/.test(l));
+    check(claimHeaderAt >= 0, '[PRS-18 D1] docs/sources.md must keep the claim table "| Claim (section) | Evidence (record id, URL) | Quote | Retrieved (date, how) |"');
+    const claimRows = [];
+    for (let i = claimHeaderAt + 2; claimHeaderAt >= 0 && i < claimSources.length && /^\|/.test(claimSources[i]); i++) {
+      const line = claimSources[i];
+      const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim().replace(/\\\|/g, '|'));
+      const claimCell = (cells[0] || '').match(/^(.+?)\s*\(([^()]+)\)$/) || [];
+      const row = { line, fragment: claimCell[1] || '', section: (claimCell[2] || '').trim(), decision: (cells[1] || '') === map.decision.trim(), used: false };
+      check(cells.length === 4, `[PRS-18 D1] a claim row needs 4 cells: ${line}`);
+      check(row.fragment.length >= 12 && headings.includes(row.section), `[PRS-18 D1] a claim row needs "<verbatim fragment of the rule, 12+ characters> (<section of the reference>)": ${line}`);
+      if (row.decision) {
+        check([...row.fragment.matchAll(toolPattern)].length > 0, `[PRS-18 D4] a decision row names no tool of the dictionary: ${line}`);
+      } else {
+        const ev = (cells[1] || '').match(/^(\S+?),\s*(https?:\/\/\S+)$/);
+        row.id = ev ? ev[1] : '';
+        row.url = ev ? normUrl(ev[2]) : '';
+        row.quote = normalize(cells[2] || '');
+        check(ev, `[PRS-18 D2] a claim row needs Evidence "<record id>, <URL>" or "${map.decision}": ${line}`);
+        check(/^\d{4}-\d{2}-\d{2},\s*\S/.test(cells[3] || ''), `[PRS-18 D2] a claim row needs Retrieved "<YYYY-MM-DD>, <how>": ${line}`);
+        if (ev) check((stored.get(`${row.id} ${row.url}`) || []).includes(row.quote), `[PRS-18 D2] the quote of a claim row is not stored under ${row.id} ${row.url} in docs/registry-evidence/*.json (after normalize): ${cells[2]}`);
+      }
+      claimRows.push(row);
+    }
+
+    const hasLiteral = (haystack, literal, number) => new RegExp(number
+      ? `(?<![\\d.,])${escapeRegex(literal)}(?![\\d]|[.,]\\d)`
+      : `(?<![\\w])${escapeRegex(normalize(literal))}(?![\\w])`).test(haystack);
     for (const heading of headings) {
       for (const line of body(heading).split('\n').map((l) => l.trim()).filter(Boolean)) {
-        const tool = line.match(toolPattern);
-        const docAt = line.search(/\[doc\b/);
-        if (tool) check(docAt >= 0, `[PRS-18] "## ${heading}": a line that names ${tool[0]} is a claim about the tool and needs a [doc] tag with its source URL: ${line}`);
-        if (docAt < 0) continue;
-        const urls = [...line.slice(docAt).matchAll(/https?:\/\/[^\s)>|`'"\]]+/g)].map((m) => normUrl(m[0]));
+        const plain = line.replace(statusTag, ' ');
+        const tools = [...new Set([...plain.matchAll(toolPattern)].map((m) => m[0]))];
+        const docTags = [...line.matchAll(/\[doc\b([^\]]*)\]/g)];
+        if (!docTags.length) {
+          if (!tools.length) continue;
+          const decided = claimRows.filter((r) => r.decision && r.section === heading && line.includes(r.fragment));
+          decided.forEach((r) => { r.used = true; });
+          check(decided.length > 0, `[PRS-18 D4] "## ${heading}": a line that names ${tools.join(', ')} is a claim about the tool and needs a [doc] tag with its source URL, or a decision row ("${map.decision}") in the claim table of docs/sources.md: ${line}`);
+          continue;
+        }
+        const urls = docTags.flatMap((t) => [...t[1].matchAll(/https?:\/\/[^\s)>|`'"\]]+/g)].map((m) => normUrl(m[0])));
         check(urls.length > 0, `[PRS-18] "## ${heading}": a [doc] tag needs a source URL after it: ${line}`);
         for (const url of urls) {
-          check(knownUrls.has(url), `[PRS-18] "## ${heading}": [doc] source ${url} is neither in docs/sources.md nor quoted in docs/registry-evidence/*.json: ${line}`);
+          check(quotedUrls.has(url), `[PRS-18 D2] "## ${heading}": no quote is stored under ${url} in docs/registry-evidence/*.json, so it is not a source: ${line}`);
         }
+        if (!urls.length) continue;
+        const bound = claimRows.filter((r) => !r.decision && r.section === heading && urls.includes(r.url) && line.includes(r.fragment));
+        bound.forEach((r) => { r.used = true; });
+        check(bound.length > 0, `[PRS-18 D1] "## ${heading}": a [doc] claim has no row in the claim table of docs/sources.md (same section and URL, Claim a verbatim fragment of this line): ${line}`);
+        // D3: every literal of the line (code and numbers) is in its bound
+        // quotes; with no bound row, in any quote under its URLs (an upper
+        // bound: a literal missing there can never be bound).
+        const quotes = (bound.length ? bound.map((r) => r.quote) : urls.flatMap((u) => quotedUrls.get(u) || [])).join('\n');
+        const claimText = line.replace(statusTag, ' ').replace(/https?:\/\/\S+/g, ' ');
+        const code = [...claimText.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]);
+        const numbers = extractNumbers(claimText.replace(/`[^`\n]*`/g, ' ')).map((n) => n.value);
+        for (const literal of [...new Set(code)]) check(hasLiteral(quotes, literal, false), `[PRS-18 D3] "## ${heading}": literal \`${literal}\` of a [doc] claim is in none of its ${bound.length ? 'bound quotes' : 'stored quotes'}: ${line}`);
+        for (const literal of [...new Set(numbers)]) check(hasLiteral(quotes, literal, true), `[PRS-18 D3] "## ${heading}": number ${literal} of a [doc] claim is in none of its ${bound.length ? 'bound quotes' : 'stored quotes'}: ${line}`);
       }
     }
+    // D4: a data row of the adapters table is a claim about a tool by its
+    // structure: the tool is in the dictionary and the row carries [doc].
+    const adapterRows = body(map.adapters).split('\n').map((l) => l.trim()).filter((l) => /^\|/.test(l));
+    adapterRows.forEach((row, i) => {
+      if (/^\|[\s:|-]+\|$/.test(row) || /^\|[\s:|-]+\|$/.test(adapterRows[i + 1] || '')) return;
+      const tool = (row.split('|')[1] || '').trim();
+      check(dictionary.has(tool), `[PRS-18 D4] "## ${map.adapters}" row "${tool}": the tool is not in the dictionary (Routing index of tool-profiles.md or tools in presentations-sections.json)`);
+      check(/\[doc\b/.test(row), `[PRS-18 D4] "## ${map.adapters}" row "${tool}" is a claim about the tool and needs [doc: URL]: ${row}`);
+    });
+    for (const row of claimRows.filter((r) => !r.used)) {
+      check(false, `[PRS-18 reverse] a claim row has no claim in "## ${row.section}" of the reference (no line holds its fragment${row.decision ? '' : ' with the same [doc] URL'}): ${row.line}`);
+    }
+    // D5: the status list is data; the intro defines exactly those statuses
+    // and says every rule carries one.
+    const intro = text.slice(0, text.search(/^## /m));
+    const introStatuses = [...intro.matchAll(/\*\*\[([a-z]+)\]\*\*/g)].map((m) => m[1]);
+    check(JSON.stringify([...introStatuses].sort()) === JSON.stringify([...map.statuses].sort()), `[PRS-18 D5] the reference intro must define exactly the statuses of presentations-sections.json: intro ${JSON.stringify(introStatuses)}, map ${JSON.stringify(map.statuses)}`);
+    check(intro.includes(map.statusRule), `[PRS-18 D5] the reference intro must say: "${map.statusRule}"`);
 
     // [PRS-19] (#55) Closed by default. Every rule line of a filled section (a
     // paragraph, list item, or table data row; a lead-in ending in ":" is not a
@@ -622,7 +725,7 @@ const cases = [
         if (/^\|[\s:|-]+\|$/.test(line)) return; // table separator
         if (/^\|/.test(line) && /^\|[\s:|-]+\|$/.test(lines[i + 1] || '')) return; // table header
         if (/:$/.test(line)) return; // lead-in to a list
-        check(new RegExp(statusTag.source).test(line), `[PRS-19] "## ${section.heading}": a rule needs a status [research|practice|heuristic|doc|design]: ${line}`);
+        check(new RegExp(statusTag.source).test(line), `[PRS-19] "## ${section.heading}": a rule needs a status [${map.statuses.join('|')}]: ${line}`);
       });
     }
     const sourcesText = read('docs/sources.md').replace(/\r\n?/g, '\n');

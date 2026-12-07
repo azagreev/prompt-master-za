@@ -1,5 +1,5 @@
 {
-  "_comment": "Piece boundary of references/presentations.md as data (spec 0003, «Граница куска — данные»; issue #53). One row per level-2 section, in order: owner piece and status. A stub section holds only the stub line; a filled section is not empty. rows (optional) lists the table rows a filled section may hold and the piece that owns each. The owner's PR changes its row here, never the test (scripts/test-contracts.js, PRS-17).",
+  "_comment": "Piece boundary of references/presentations.md as data (spec 0003, «Граница куска — данные»; issue #53). One row per level-2 section, in order: owner piece and status. A stub section holds only the stub line; a filled section is not empty. rows (optional) lists the table rows a filled section may hold and the piece that owns each. The owner's PR changes its row here, never the test (scripts/test-contracts.js, PRS-17). statuses, statusRule, tools, adapters and decision feed PRS-18 (#54): statuses is the one list of rule statuses (the reference intro defines exactly these, with statusRule); tools are the presentation tools of AC-7 that are not in the Routing index of tool-profiles.md; every data row of the adapters section is a [doc] claim about a tool of the dictionary; decision is the Evidence cell of a claim-table row in docs/sources.md that records a skill decision naming a tool.",
   "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
   "stub": "Filled in a later release; until then follow SKILL.md and Template O.",
   "sections": [
@@ -10,5 +10,10 @@
     { "heading": "Data grounding", "owner": "K9", "status": "stub" },
     { "heading": "Layout defaults", "owner": "K3", "status": "filled" },
     { "heading": "Adapters", "owner": "K3", "status": "filled", "rows": { "Gamma 5 API": "K3" } }
-  ]
+  ],
+  "statuses": ["research", "practice", "heuristic", "doc", "design"],
+  "statusRule": "Every rule carries exactly one status.",
+  "tools": ["Gamma 5 API", "Copilot in PowerPoint", "PowerPoint Copilot", "Gemini in Slides", "Canva", "Beautiful.ai", "Pitch"],
+  "adapters": "Adapters",
+  "decision": "skill decision, claims nothing about tool behaviour"
 }

@@ -1483,7 +1483,8 @@ quote failures and calendar findings and runs with `if: always()`. Tests:
 
 ## Presentations — `references/presentations.md` (v1.57.0, 2026-12-07)
 
-Sources behind the `[doc]`, `[research]`, and `[practice]` tags in the presentations reference.
+Sources behind the `[doc]`, `[research]`, `[practice]`, and `[heuristic]` tags in the presentations reference;
+`[design]` marks this skill's own decision.
 Collected for the presentation-prompts research (2026-12-07); maintainer documentation only.
 The reference is a frame in v1.57.0: Questions, Charts, and Data grounding are stubs, and Adapters
 covers only the Gamma 5 API; their rules and sources arrive with later releases.
@@ -1492,11 +1493,22 @@ Check layers (spec 0002, AC-10): **A** — regex assertions over the prompt text
 **B** — binary judge rubric (meaning tier, live run); **Layout defaults** — values the prompt passes
 to the layout, not checked by rendering the deck.
 
-**Tool behaviour**
+**Tool behaviour — claim → quote** (spec 0003:72, issue #54; checked offline by PRS-18 in
+`scripts/test-contracts.js`)
 
-- **Gamma 5 API** — `numCards` is a soft target (a card or two either way, above the plan maximum → 400),
-  `themeId` with `templateId` → 400, `additionalInstructions` is guidance, not a validated constraint:
-  https://developers.gamma.app/agent-gamma-5/create-agent-generation. Layer: A (A8, "target", not "exactly").
+One row per `[doc]` claim of the reference (several rows when a claim needs several quotes).
+**Claim** — a verbatim fragment of the rule line, then its section in parentheses. **Evidence** —
+the record id and URL under which the quote is stored in `docs/registry-evidence/<vendor>.json`
+(`records`, or `reference` for a tool without a registry record). **Quote** — that stored quote,
+verbatim (compared after `normalize` of `scripts/check-registry-sources.js`; escape `|` as `\|`).
+**Retrieved** — `YYYY-MM-DD, how` (fetched page, markdown twin, OpenAPI spec). Every code literal and
+number of a `[doc]` line must be in its bound quotes; a URL without a stored quote is not a source.
+A rule that names a tool with a status other than `[doc]` needs a row with Evidence
+`skill decision, claims nothing about tool behaviour` (Quote and Retrieved: `—`). A row whose claim
+is gone from the reference fails. Whether a quote supports the claim in meaning is review only.
+
+| Claim (section) | Evidence (record id, URL) | Quote | Retrieved (date, how) |
+|---|---|---|---|
 
 **Method rules**
 

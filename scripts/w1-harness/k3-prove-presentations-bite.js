@@ -17,6 +17,15 @@
 //   3. MUTATE   — each mutation damages one rule; the named check must turn red.
 //                 A mutation whose anchor is not found is a FAILURE, never a skip.
 //
+// #54 (PRS-18, class B): the requirement is written as cases before the guard
+// (issue #54, analyst comment 7485477192). Every "must pass" case is PASS_CASES
+// below (the contracts stay green with it); every "must fail" case is a
+// mutation with its own message. While the executor has not added the quotes,
+// the tree is red on PRS-18 only: BEFORE lists those violations, and a claim
+// fixture (CLAIM_FIXTURE: the [doc] claims rewritten to what the stored Gamma 5
+// quotes say, with their claim rows) makes the copy green so that the cases can
+// be proved. Once the tree is green the fixture is not applied.
+//
 // Offline: no network, no model calls, no Claude CLI.
 //
 //   node scripts/w1-harness/k3-prove-presentations-bite.js
@@ -199,13 +208,11 @@ const MUTATIONS = [
     find: /^(\| Gamma 5 API \|[^\n]*\n)/m, replace: '$1| Copilot in PowerPoint | theme | the brief | [design] |\n' },
   { name: '#53 a filled section (Adapters) is emptied', file: PRES, run: CONTRACTS, expect: '"## Adapters" is filled in the map but is empty',
     find: /(## Adapters\n)[\s\S]*$/, replace: '$1\n' },
-  // #54 PRS-18: a line that names a tool from tool-profiles.md needs [doc] + URL.
+  // #54 PRS-18: shape of the tag; the claim -> quote cases are D_MUTATIONS.
   { name: '#54 an untagged claim about a tool', file: PRES, run: CONTRACTS, expect: 'names DeepSeek is a claim about the tool',
     find: /^(## Density\n\n)/m, replace: '$1DeepSeek always keeps the exact slide count.\n\n' },
   { name: '#54 a [doc] claim with a host, not a URL', file: PRES, run: CONTRACTS, expect: 'a [doc] tag needs a source URL after it: Gamma exports native',
     find: /^(## Layout defaults\n\n)/m, replace: '$1Gamma exports native .pptx files [doc] help.gamma.app.\n\n' },
-  { name: '#54 a [doc] URL neither in sources.md nor quoted in evidence', file: PRES, run: CONTRACTS, expect: 'https://api-docs.deepseek.com/guides/pptx is neither',
-    find: /^(## Layout defaults\n\n)/m, replace: '$1DeepSeek chat exports native .pptx files [doc: https://api-docs.deepseek.com/guides/pptx].\n\n' },
   { name: '#54 a [doc] tag on a rule without any tool and URL', file: PRES, run: CONTRACTS, expect: 'a [doc] tag needs a source URL after it: Decks close on one ask',
     find: /^(## Narratives\n\n)/m, replace: '$1Decks close on one ask [doc].\n\n' },
   // #55 PRS-19: every rule of a filled section has a status; method statuses
@@ -224,6 +231,183 @@ const MUTATIONS = [
     find: /^(\|[^|\n]*\(Narratives\) \| )[a-z][^|\n]*( \|)/m, replace: '$1$2' },
   { name: '#55 a sources row names no reference section', file: SOURCES, run: CONTRACTS, expect: 'must name its reference section',
     find: /\(Narratives\)( \|)/, replace: '(Storyline)$1' },
+];
+
+
+// ---------------------------------------------------------------------------
+// #54 claim fixture and cases. URL and record are the Gamma 5 agent page and
+// its registry record; the quotes are the ones stored in
+// docs/registry-evidence/gamma.json (a quote that is gone fails loudly).
+// ---------------------------------------------------------------------------
+const G5_URL = 'https://developers.gamma.app/agent-gamma-5/create-agent-generation';
+const G5_REC = 'gamma.gamma-5-agent.generate-api';
+const Q = {
+  start: 'Start a Gamma 5 agent generation from a `prompt`. This is the recommended endpoint for new presentations, documents, and social posts',
+  numCards: '"numCards":{"type":"integer"',
+  capped: "capped at your plan's maximum (10 on Free, 100 on paid plans)",
+  themeId: '"themeId":{"type":"string"',
+  templateId: '"templateId":{"type":"string"',
+  exportAs: '"exportAs":{"type":"string"',
+  additional: '"additionalInstructions":{"type":"string"',
+  sourceUrls: '"sourceUrls":{"maxItems":10',
+};
+const DECISION_CELL = 'skill decision, claims nothing about tool behaviour';
+const CLAIM_HEADER = /^\| Claim \(section\) \| Evidence \(record id, URL\) \| Quote \| Retrieved \(date, how\) \|\n\|[-| ]+\|\n/m;
+const esc = (cell) => cell.replace(/\|/g, '\\|');
+const claimRow = (fragment, section, quote) => `| ${esc(fragment)} (${section}) | ${G5_REC}, ${G5_URL} | ${quote} | 2026-12-07, harness fixture |\n`;
+const decisionRow = (fragment, section) => `| ${fragment} (${section}) | ${DECISION_CELL} | — | — |\n`;
+
+function edit(dir, file, fn) {
+  const target = path.join(dir, file);
+  const before = fs.readFileSync(target, 'utf8');
+  const after = fn(before);
+  if (after === before) throw new Error(`${file}: edit changed nothing`);
+  fs.writeFileSync(target, after);
+}
+function replaceOnce(text, find, replacement, label) {
+  if (!(find instanceof RegExp ? find.test(text) : text.includes(find))) throw new Error(`anchor not found: ${label || find}`);
+  return text.replace(find, replacement);
+}
+function addClaimRows(dir, rows) {
+  edit(dir, SOURCES, (t) => { const m = t.match(CLAIM_HEADER); if (!m) throw new Error('claim table header not found'); return t.replace(CLAIM_HEADER, `${m[0]}${rows.join('')}`); });
+}
+function insertAfterHeading(dir, heading, line) {
+  edit(dir, PRES, (t) => replaceOnce(t, new RegExp(`^(## ${heading}\\n\\n)`, 'm'), `$1${line}\n\n`, `## ${heading}`));
+}
+// First data row of the claim table (decision rows skipped), parsed.
+function firstClaimRow(dir) {
+  const lines = fs.readFileSync(path.join(dir, SOURCES), 'utf8').split('\n');
+  const at = lines.findIndex((l) => /^\| Claim \(section\) \|/.test(l));
+  for (let i = at + 2; at >= 0 && /^\|/.test(lines[i] || ''); i++) {
+    const cells = lines[i].split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim().replace(/\\\|/g, '|'));
+    if (cells[1] === DECISION_CELL) continue;
+    const claim = cells[0].match(/^(.+?)\s*\(([^()]+)\)$/);
+    const ev = cells[1].match(/^(\S+?),\s*(https?:\/\/\S+)$/);
+    return { line: lines[i], fragment: claim[1], section: claim[2], id: ev[1], url: ev[2], quote: cells[2] };
+  }
+  throw new Error('no claim row in docs/sources.md');
+}
+function firstAdapterRow(dir) {
+  const text = fs.readFileSync(path.join(dir, PRES), 'utf8');
+  const section = text.slice(text.indexOf('## Adapters'));
+  const rows = section.split('\n').filter((l) => /^\|/.test(l));
+  const row = rows.find((l, i) => !/^\|[\s:|-]+\|$/.test(l) && !/^\|[\s:|-]+\|$/.test(rows[i + 1] || ''));
+  if (!row) throw new Error('no Adapters data row');
+  return { row, tool: row.split('|')[1].trim() };
+}
+
+// The [doc] claims of HEAD rewritten to what the stored quotes say; used only
+// while the tree is red on PRS-18 (#54, until the executor adds the quotes).
+function applyClaimFixture(dir) {
+  edit(dir, PRES, (t) => {
+    t = replaceOnce(t, "An untagged rule is this skill's own design decision.", "**[design]** this skill's own decision. Every rule carries exactly one status.");
+    t = replaceOnce(t, /\(Gamma 5 may differ by a card or two (\[doc: [^\]]+\])\)/, '(for Gamma 5 the requested count is `numCards`, capped at the plan maximum $1)', 'Layout defaults [doc] claim');
+    t = replaceOnce(t, /^\| Gamma 5 API \|[^\n]*$/m, `| Gamma 5 API | \`numCards\` (capped at the plan maximum: 10 on Free, 100 on paid plans), \`themeId\` or \`templateId\`, \`exportAs\` | the brief in \`prompt\`; tone, audience, language, and style in \`additionalInstructions\` | [doc: ${G5_URL}] |`, 'Adapters Gamma 5 API row');
+    return t;
+  });
+  const LD = 'for Gamma 5 the requested count is `numCards`';
+  addClaimRows(dir, [
+    claimRow(LD, 'Layout defaults', Q.start),
+    claimRow(LD, 'Layout defaults', Q.numCards),
+    claimRow('`numCards` (capped at the plan maximum: 10 on Free, 100 on paid plans)', 'Adapters', Q.numCards),
+    claimRow('`numCards` (capped at the plan maximum: 10 on Free, 100 on paid plans)', 'Adapters', Q.capped),
+    claimRow('`themeId` or `templateId`', 'Adapters', Q.themeId),
+    claimRow('`themeId` or `templateId`', 'Adapters', Q.templateId),
+    claimRow('`templateId`, `exportAs`', 'Adapters', Q.exportAs),
+    claimRow('Gamma 5 API | `numCards`', 'Adapters', Q.start),
+    claimRow('the brief in `prompt`', 'Adapters', Q.start),
+    claimRow('style in `additionalInstructions`', 'Adapters', Q.additional),
+  ]);
+}
+
+// "Must pass" cases of #54 (analyst's control cases). Each is applied alone;
+// the contracts must stay green.
+const PASS_CASES = [
+  { name: 'P1 a Gamma 5 [doc] claim with claim rows, quotes stored, every literal quoted',
+    apply(dir) {
+      insertAfterHeading(dir, 'Layout defaults', `The Gamma 5 agent caps \`numCards\` at the plan maximum: 10 on Free, 100 on paid plans [doc: ${G5_URL}].`);
+      const f = 'The Gamma 5 agent caps `numCards` at the plan maximum';
+      addClaimRows(dir, [claimRow(f, 'Layout defaults', Q.start), claimRow(f, 'Layout defaults', Q.numCards), claimRow(f, 'Layout defaults', Q.capped)]);
+    } },
+  { name: 'P2 "Canva, Beautiful.ai and Pitch get the generic brief" [design] with a decision row',
+    apply(dir) {
+      insertAfterHeading(dir, 'Adapters', 'Canva, Beautiful.ai and Pitch get the generic brief; brand and theme go to settings [design].');
+      addClaimRows(dir, [decisionRow('Canva, Beautiful.ai and Pitch get the generic brief', 'Adapters')]);
+    } },
+  { name: 'P3 a rule without tool names, [design], no source',
+    apply(dir) { insertAfterHeading(dir, 'Narratives', 'Each slide carries one message [design].'); } },
+  { name: 'P4 [research: …] with its method-rule row (PRS-19 untouched)',
+    apply(dir) { insertAfterHeading(dir, 'Narratives', 'Titles state the claim of the slide [research: Garner].'); } },
+  { name: 'P5 stub sections stay stubs (PRS-17 untouched)',
+    apply(dir) { const map = JSON.parse(fs.readFileSync(path.join(dir, MAP), 'utf8')); if (!map.sections.some((s) => s.status === 'stub')) throw new Error('no stub section left to prove the case'); } },
+  { name: 'P6 one stored quote bound to two claims',
+    apply(dir) {
+      insertAfterHeading(dir, 'Layout defaults', `The agent takes at most 10 \`sourceUrls\` [doc: ${G5_URL}].\n\nUp to 10 \`sourceUrls\` go to settings, never to prompt text [doc: ${G5_URL}].`);
+      addClaimRows(dir, [claimRow('The agent takes at most 10 `sourceUrls`', 'Layout defaults', Q.sourceUrls), claimRow('Up to 10 `sourceUrls` go to settings', 'Layout defaults', Q.sourceUrls)]);
+    } },
+];
+
+// "Must fail" cases of #54 as mutations; apply(dir) returns the text the
+// failing check must print.
+const D_MUTATIONS = [
+  { name: '#54 M1 (finding) known URL in sources.md, no stored quote: Gamma app asks three questions', run: CONTRACTS,
+    apply(dir) { insertAfterHeading(dir, 'Layout defaults', 'The Gamma app always asks three questions before generating [doc: https://gamma.app/insights].'); return 'no quote is stored under https://gamma.app/insights'; } },
+  { name: '#54 M2 (finding) URL with quotes about something else, no claim row: DeepSeek .pptx', run: CONTRACTS,
+    apply(dir) { insertAfterHeading(dir, 'Layout defaults', 'DeepSeek chat exports native .pptx files [doc: https://api-docs.deepseek.com/guides/thinking_mode].'); return 'fragment of this line): DeepSeek chat exports native'; } },
+  { name: '#54 M2 (case 5) Gamma 5 page URL, contradicting claim, no claim row', run: CONTRACTS,
+    apply(dir) { insertAfterHeading(dir, 'Adapters', `Gamma 5 returns exactly numCards cards [doc: ${G5_URL}].`); return 'fragment of this line): Gamma 5 returns exactly'; } },
+  { name: '#54 M3 a claim row whose quote is not stored in evidence', run: CONTRACTS,
+    apply(dir) { const r = firstClaimRow(dir); edit(dir, SOURCES, (t) => t.replace(r.line, r.line.replace(`| ${r.quote} |`, `| NOT ${r.quote} |`))); return `(after normalize): NOT ${r.quote}`; } },
+  { name: '#54 M4 the quote is deleted from evidence, the claim row stays', run: CONTRACTS,
+    apply(dir) {
+      const r = firstClaimRow(dir);
+      const { normalize } = require(path.join(dir, 'scripts/check-registry-sources.js'));
+      const want = normalize(r.quote.replace(/\\\|/g, '|'));
+      let removed = 0;
+      const evDir = path.join(dir, 'docs/registry-evidence');
+      for (const name of fs.readdirSync(evDir).filter((n) => n.endsWith('.json'))) {
+        const file = path.join(evDir, name);
+        const ev = JSON.parse(fs.readFileSync(file, 'utf8'));
+        for (const group of [ev.records, ev.reference]) {
+          const urls = (group || {})[r.id] || {};
+          for (const url of Object.keys(urls)) {
+            if (url.replace(/\/$/, '') !== r.url.replace(/\/$/, '')) continue;
+            const n = urls[url].length;
+            urls[url] = urls[url].filter((q) => normalize(q) !== want);
+            removed += n - urls[url].length;
+          }
+        }
+        fs.writeFileSync(file, `${JSON.stringify(ev, null, 2)}\n`);
+      }
+      if (!removed) throw new Error('quote not found in evidence');
+      return `is not stored under ${r.id} ${r.url.replace(/\/$/, '')} in docs/registry-evidence/*.json (after normalize): ${r.quote}`;
+    } },
+  { name: '#54 M5 a [doc] claim gains a code literal no quote holds (`maxSlides`)', run: CONTRACTS,
+    apply(dir) { edit(dir, PRES, (t) => replaceOnce(t, /^([^\n]*?)( ?\[doc: )/m, '$1 `maxSlides`$2')); return 'literal `maxSlides` of a [doc] claim'; } },
+  { name: '#54 M5 a [doc] claim gains a number no quote holds ("fails with 422")', run: CONTRACTS,
+    apply(dir) { edit(dir, PRES, (t) => replaceOnce(t, /^([^\n]*?)( ?\[doc: )/m, '$1; fails with 422$2')); return 'number 422 of a [doc] claim'; } },
+  { name: '#54 M6 the claim text changes in the reference, the claim row stays', run: CONTRACTS,
+    apply(dir) {
+      const r = firstClaimRow(dir);
+      const changed = r.fragment.replace(' ', ' never ');
+      if (changed === r.fragment) throw new Error('fragment has no space');
+      edit(dir, PRES, (t) => t.split(r.fragment).join(changed));
+      return `a claim row has no claim in "## ${r.section}"`;
+    } },
+  { name: '#54 M7 (finding) Canva with [design] and no decision row', run: CONTRACTS,
+    apply(dir) { insertAfterHeading(dir, 'Adapters', 'Canva always keeps the exact slide count [design].'); return 'names Canva is a claim about the tool'; } },
+  { name: '#54 M7 (finding) Copilot in PowerPoint with [heuristic] and no decision row', run: CONTRACTS,
+    apply(dir) { insertAfterHeading(dir, 'Adapters', 'Copilot in PowerPoint never changes the organisation template [heuristic].'); return 'names Copilot in PowerPoint is a claim about the tool'; } },
+  { name: '#54 M8 an Adapters row with [design] instead of [doc]', run: CONTRACTS,
+    apply(dir) { const a = firstAdapterRow(dir); edit(dir, PRES, (t) => t.replace(a.row, a.row.replace(/\[doc:[^\]]*\]/, '[design]'))); return `row "${a.tool}" is a claim about the tool and needs [doc: URL]`; } },
+  { name: '#54 M9 an Adapters row names a tool outside the dictionary', run: CONTRACTS,
+    apply(dir) { const a = firstAdapterRow(dir); edit(dir, PRES, (t) => t.replace(a.row, a.row.replace(`| ${a.tool} |`, '| Tome AI |'))); return 'row "Tome AI": the tool is not in the dictionary'; } },
+  { name: '#54 M10 the intro goes back to "An untagged rule is …"', run: CONTRACTS,
+    apply(dir) { const map = JSON.parse(fs.readFileSync(path.join(dir, MAP), 'utf8')); edit(dir, PRES, (t) => replaceOnce(t, map.statusRule, "An untagged rule is this skill's own design decision.")); return `the reference intro must say: "${map.statusRule}"`; } },
+  { name: '#54 M10 **[design]** removed from the intro', run: CONTRACTS,
+    apply(dir) { edit(dir, PRES, (t) => replaceOnce(t, '**[design]** ', '')); return 'the reference intro must define exactly the statuses'; } },
+  { name: '#54 M11 a claim row with no claim in the reference', run: CONTRACTS,
+    apply(dir) { const r = firstClaimRow(dir); addClaimRows(dir, [`| Gamma never fails a generation request (${r.section}) | ${r.id}, ${r.url} | ${r.quote} | 2026-12-07, harness |\n`]); return 'reference (no line holds its fragment with the same [doc] URL): | Gamma never fails a generation request'; } },
 ];
 
 function copyTree(from, to) {
@@ -255,7 +439,18 @@ const implemented = fs.existsSync(path.join(sandbox, PRES));
 const before = runCheck(sandbox, CONTRACTS);
 if (implemented) {
   console.log(`BEFORE  K3 implemented in the tree: ${CONTRACTS} ${before.status === 0 ? 'green' : 'RED'}`);
-  if (before.status !== 0) { problems++; failLines(before.output).forEach((l) => console.log(`    ${l}`)); }
+  if (before.status !== 0) {
+    // Red on PRS-18 only is expected until the executor adds the quotes (#54).
+    const fails = failLines(before.output);
+    const violations = before.output.split('\n').filter((l) => /^ {2}\[PRS-\d\d/.test(l));
+    const onlyPrs18 = fails.length === 1 && /presentationsReviewGuards/.test(fails[0]) && violations.length > 0 && violations.every((l) => /^ {2}\[PRS-18\b/.test(l));
+    if (onlyPrs18) {
+      console.log(`    red on PRS-18 only (#54, the [doc] claims have no bound quotes yet): ${violations.length} violation(s)`);
+      violations.forEach((l) => console.log(`    ${l.trim().slice(0, 220)}`));
+      try { applyClaimFixture(sandbox); console.log('FIXTURE applied the #54 claim fixture to the copy'); }
+      catch (error) { problems++; console.log(`FIXTURE NOT APPLIED: ${error.message}`); }
+    } else { problems++; fails.forEach((l) => console.log(`    ${l}`)); violations.forEach((l) => console.log(`    ${l.trim().slice(0, 220)}`)); }
+  }
 } else {
   const lines = failLines(before.output);
   const red = ['PRS-01', 'PRS-03', 'PRS-04', 'PRS-09'].filter((tag) => lines.some((l) => l.includes(`[${tag}]`)));
@@ -320,5 +515,36 @@ for (const m of MUTATIONS) {
   console.log(`${caught ? 'BIT       ' : 'SURVIVED  '} ${m.name} -> ${m.run}${caught ? '' : ` (exit ${r.status}, expected "${m.expect}")`}`);
 }
 
-console.log(`\n${bit}/${MUTATIONS.length} mutations caught; ${problems} problem(s)`);
+// 4. #54 cases: every "must pass" case keeps the contracts green; every
+// "must fail" case is caught by its own message.
+const snapshot = path.join(os.tmpdir(), `pm-k3-snap-${process.pid}`);
+process.on('exit', () => { try { fs.rmSync(snapshot, { recursive: true, force: true }); } catch { /* not a failure */ } });
+const SNAP_FILES = [PRES, SOURCES, MAP, ...fs.readdirSync(path.join(sandbox, 'docs/registry-evidence')).map((n) => `docs/registry-evidence/${n}`)];
+const save = () => SNAP_FILES.forEach((f) => { fs.mkdirSync(path.dirname(path.join(snapshot, f)), { recursive: true }); fs.copyFileSync(path.join(sandbox, f), path.join(snapshot, f)); });
+const restore = () => SNAP_FILES.forEach((f) => fs.copyFileSync(path.join(snapshot, f), path.join(sandbox, f)));
+save();
+console.log('');
+let passed = 0;
+for (const c of PASS_CASES) {
+  let r;
+  try { c.apply(sandbox); r = runCheck(sandbox, CONTRACTS); }
+  catch (error) { r = { status: -1, output: `ERROR ${error.message}` }; }
+  restore();
+  if (r.status === 0) passed++; else problems++;
+  console.log(`${r.status === 0 ? 'PASSES    ' : 'WRONGLY RED'} ${c.name}`);
+  if (r.status !== 0) r.output.split('\n').filter((l) => /^(FAIL|ERROR)| {2}\[PRS-/.test(l)).slice(0, 6).forEach((l) => console.log(`    ${l.trim().slice(0, 220)}`));
+}
+let dBit = 0;
+for (const m of D_MUTATIONS) {
+  let expect;
+  try { expect = m.apply(sandbox); }
+  catch (error) { restore(); problems++; console.log(`NOT APPLIED ${m.name}: ${error.message}`); continue; }
+  const r = runCheck(sandbox, m.run);
+  restore();
+  const caught = r.status !== 0 && r.output.includes(expect);
+  if (caught) dBit++; else problems++;
+  console.log(`${caught ? 'BIT       ' : 'SURVIVED  '} ${m.name}${caught ? '' : ` (exit ${r.status}, expected "${expect}")`}`);
+}
+
+console.log(`\n${bit}/${MUTATIONS.length} mutations caught; #54: ${passed}/${PASS_CASES.length} pass cases green, ${dBit}/${D_MUTATIONS.length} fail cases caught; ${problems} problem(s)`);
 process.exitCode = problems ? 1 : 0;
