@@ -1,6 +1,6 @@
 # Intent
 
-Load this file before any clarifying question, an `Assumed goal:`/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words. It holds the detail of the intent rules; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
+Load this file before any clarifying question, an `Assumed goal:`/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, uses taste words, contradictions, or over 5 constraints. It holds the detail of the intent rules; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
 
 ## Goal
 
@@ -55,6 +55,12 @@ SKILL.md decides which branch a taste word takes (question-drainability check; D
 
 A taste word outside the table takes the nearest group when one fits. A visual deliverable uses the visual axes, a text deliverable the text axes. In the prototype branch the three directions set different values on the same visual axes.
 
+## Contradictions and constraints
+
+A contradiction is two explicit requirements that cannot both hold, such as "50 words" and "three pages", or "short" and "every detail". With questions allowed, ask it as one A/B fork that names both sides. Under `no questions`, write one `Contradiction:` line outside the fence that names both sides and the side the prompt follows, and build the prompt on that side only.
+
+More than 5 constraints: keep every one inside the prompt, grouped under at least 2 named sections (for example content, format, tone), and check each pair for a conflict; a conflict is a contradiction, handled above. Never drop, merge, or soften a constraint to shorten the list.
+
 ## Assumption lines
 
-Each `Assumed goal:` and `Assumed domain:` line is one line outside the fence, with the other assumption lines (SKILL.md, Output format item 4), never inside the prompt the user pastes. The label stays in English exactly as written; the value is in the user's language. Under `no questions`, write the open goal or domain fork as a statement, never as a question to the user.
+Each `Assumed goal:`, `Assumed domain:`, and `Contradiction:` line is one line outside the fence, with the other assumption lines (SKILL.md, Output format item 4), never inside the prompt the user pastes. The label stays in English exactly as written; the value is in the user's language. Under `no questions`, write the open goal or domain fork as a statement, never as a question to the user.
