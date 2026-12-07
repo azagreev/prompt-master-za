@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.56.0] - 2026-12-07
+
+- Gamma card count is a target, not a promise (spec 0002 AC-6, A8; path
+  CJ-02). Template O asks for `Card count target:` instead of "exact N cards",
+  and the Gamma profile no longer says "State an exact requested card count":
+  Gamma 5 treats `numCards` as a soft target and may return a card or two more
+  or fewer. When the user needs an exact structure, `Recommended setup:`
+  suggests a saved template (`templateId`) or explicit Classic card boundaries
+  plus a check of the generated deck. Classic `cardSplit: inputTextBreaks`
+  splits at the breaks and ignores `numCards`, so the two are never paired as a
+  promise. Contract `[K1-CJ02/*]` in `scripts/test-contracts.js`, golden
+  `deck-gamma-api-pitch-target` and `deck-gamma-classic-breaks` with offline
+  fixtures, mutation proof `scripts/w1-harness/k1-prove-gamma-target-bites.js`.
+- Registry: new claim key `num_cards_semantics` — `soft_target` on
+  `gamma.gamma-5-agent.generate-api`, the `auto` / `inputTextBreaks` split on
+  `gamma.generate-api.generate-api`; `quality_values` (lite, standard, max) on
+  `gamma.gamma-app.app`. Quotes in `docs/registry-evidence/gamma.json`.
+
 ## [1.55.0] - 2026-12-06
 
 - Goal before instructions: Intent Extraction now extracts **Goal** (the
@@ -2379,6 +2397,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.56.0]: https://github.com/azagreev/prompt-master-za/compare/v1.55.0...v1.56.0
 [1.55.0]: https://github.com/azagreev/prompt-master-za/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/azagreev/prompt-master-za/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/azagreev/prompt-master-za/compare/v1.53.0...v1.53.1
