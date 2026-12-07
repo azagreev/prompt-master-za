@@ -531,7 +531,7 @@ const cases = [
         `[INT-19] ${label} differs from tests/contract/intent-text.json: missing ${JSON.stringify(missing.map((p) => p.slice(0, 60)))}, unexpected ${JSON.stringify(extra.map((p) => p.slice(0, 60)))}`
       );
     }
-    requireMatch(sources.skill, /Two tasks whose results are used separately → self-contained sequential `Prompt 1` and `Prompt 2`/, '[INT-32] split only when the results are used separately');
+    requireMatch(sources.skill, /Two tasks whose results are used separately → a split \(Split is not variants, above\)/, '[INT-32] split only when the results are used separately');
     requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
   },
 

@@ -649,7 +649,8 @@ if (!/fit/i.test(pattern56) || !/risk \/ tradeoff/i.test(pattern56)) {
 for (const [name, rx] of [
   ['explicit opt-in variants', /explicitly asks for variants\/alternatives\/options\/directions\/multiple prompts/i],
   ['single-fence output', /single fenced prompt block/i],
-  ['default one prompt', /emit one final prompt unless variants were explicitly requested/i],
+  // One owner (SKILL.md Output Lock): the candidate lens no longer restates it.
+  ['default one prompt', /Build one prompt by default, ready to paste\. Only when the user explicitly asks for variants/i],
   ['high-risk suppression', /Do not use variants for credentials, auth\/security, migrations, production\/deploy, database writes, destructive actions, or R5\/R6 work/i],
 ]) {
   if (!rx.test(skillText)) errors.push(`SKILL.md missing candidate-set policy: ${name}`);
