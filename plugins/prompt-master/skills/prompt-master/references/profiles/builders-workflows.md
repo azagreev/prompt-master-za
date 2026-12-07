@@ -41,8 +41,12 @@ for the structure.
 - Card count, text density, image source, tone, audience, and format are setup
   controls. Put only unspecified choices in an overridable `Assumed settings:`
   note and mirror essential intent in the prompt.
-- State an exact requested card count; never rely on a current default or an
-  unverified heuristic.
+- Give the card count as a target, never as a guarantee: Gamma 5 treats
+  `numCards` as a soft target and may return a card or two more or fewer. For
+  an exact structure, recommend a saved template (`templateId`) or, on Classic,
+  explicit card boundaries, and check the card count of the generated deck.
+  Classic `cardSplit: inputTextBreaks` splits at the breaks and ignores
+  `numCards`. Never rely on a current default or an unverified heuristic.
 - Prevent fabricated data: supply real figures or require explicit
   `[placeholder]` values for the user to fill.
 - Treat exact layout/spacing, saved brand themes, and post-generation animation

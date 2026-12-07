@@ -86,7 +86,7 @@
         "api_method", "presets", "search_driver",
         "filter_limits", "citation_fields", "card_modes",
         "ui_text_amount_values", "api_text_amount_values", "num_cards_default",
-        "num_cards_range", "card_split", "dimensions", "prompt_boundaries",
+        "num_cards_range", "num_cards_semantics", "card_split", "dimensions", "prompt_boundaries",
         "version", "version_released_on", "style_reference", "omni_reference",
         "edit_engine_fallback", "output_delivery", "reference_image_limit",
         "size_constraints", "quality_values", "negative_prompt_support",
