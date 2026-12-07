@@ -1,0 +1,43 @@
+{
+  "_comment": [
+    "Conditional acceptance criteria of spec 0002 for deck-* golden scenarios (issue #52, spec 0003 step 1: 'для условного AC — пара сценариев; минимальный по AC хороший образец').",
+    "Every deck-* scenario names the AC clauses it checks in its 'ac' field; each clause id must be a key here.",
+    "A condition holds for a scenario when its 'detect' regex matches the scenario request (case-insensitive). Nothing is declared by hand: the request decides.",
+    "An element is one regex, or {\"anyOf\": {path: regex}} when the AC allows several paths (AC-6: a template OR explicit card boundaries; decision of the orchestrator on #52: explicit boundaries = Classic cardSplit inputTextBreaks / card separators, plus a check of the card count in the finished deck).",
+    "scripts/test-golden-regex.js, per scenario, with its fixtures marked \"minimal\": true (good samples with only what the AC demands; one per anyOf path):",
+    "  condition absent  -> no minimal sample carries any path of a conditional element, every one passes every assertion (so no mustMatch requires them), and each minimal sample plus each of 'optional_samples' still passes (so no mustNotMatch forbids them);",
+    "  condition present -> every minimal sample carries each element by at least one path, removing all paths of any one element makes the scenario fail (the requirement is enforced), and every anyOf path is the only path in some minimal sample (so the test accepts every path the AC allows).",
+    "Every condition used by some deck-* scenario must appear both present and absent across deck-* scenarios (a pair)."
+  ],
+  "clauses": {
+    "AC-1": {
+      "text": "Загрузка по требованию. references/presentations.md загружается, когда артефакт запроса — презентация (слайды, колода, питч-дек, .pptx), независимо от выбранной строки маршрута. На запросы не про презентации (речь, подкаст, код) он не грузится, и ответ на них не меняется. Общие слова «slides, deck, presentation» не выбирают строку Gamma: без названного инструмента задаётся обычный вопрос о target (Presentation tie-break).",
+      "conditions": {}
+    },
+    "AC-6": {
+      "text": "Для Gamma 5 и других инструментов без гарантии число слайдов подаётся как цель; при требовании точной структуры Recommended setup: предлагает шаблон или режим с явными границами и проверку результата.",
+      "conditions": {
+        "exact_structure": {
+          "detect": "фиксированн[а-яё]*\\s+порядк|точн[а-яё]*\\s+структур|структур[а-яё]*\\s+нужна\\s+точно|exact\\s+structure|fixed\\s+order",
+          "elements": {
+            "structure_route": {
+              "anyOf": {
+                "template": "templateId|\\btemplates?\\b|шаблон[а-яё]*",
+                "explicit_boundaries": "cardSplit|inputTextBreaks|\\bcard\\s+(?:breaks?|boundar(?:y|ies)|separators?)|\\bexplicit\\s+(?:card\\s+)?(?:breaks?|boundar(?:y|ies))|явн[а-яё]*\\s+границ[а-яё]*|(?:границ|разделител)[а-яё]*\\s+карточ[а-яё]*"
+              }
+            },
+            "result_check": "\\b(?:verify|check|confirm|compare)\\w*|провер[а-яё]*|свер(?:ь|ить|ьте)"
+          },
+          "optional_samples": [
+            "If the order of the slides ever has to be fixed, start from a saved Gamma template (`templateId`) and check the card count in the result.",
+            "If the order of the slides ever has to be fixed, set explicit card boundaries (Classic API, `cardSplit: \"inputTextBreaks\"`, a `---` line between cards) and check the card count in the result."
+          ]
+        }
+      }
+    },
+    "AC-6-classic": {
+      "text": "Для Classic с inputTextBreaks скилл не обещает numCards.",
+      "conditions": {}
+    }
+  }
+}
