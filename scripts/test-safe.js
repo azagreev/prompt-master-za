@@ -36,8 +36,12 @@ const LIVE_ENV_KEYS = [
 // budgets of its checks added up to twice that limit, so a step budget could never fire
 // before the job was cancelled and the cancellation named no step. Every check now
 // carries `group`, and each group is its own CI job (.github/workflows/ci.yml runs
-// `node scripts/test-safe.js --strict --group <name>`) whose timeout-minutes covers the
-// sum of its checks' budgets. scripts/test-ci-groups.js holds that contract.
+// `node scripts/test-safe.js --strict --group <name> --deadline <timeout-minutes - 1>`)
+// whose timeout-minutes is measured (fast 10, provers 20, release 15). The sum of the
+// budgets is not the job limit any more (36 fast steps at 120s gave 74 minutes for a
+// 42-44s job): --deadline makes test-safe keep its job's deadline itself, so the step
+// it runs out on is named before the runner cancels the job without a name.
+// scripts/test-ci-groups.js holds that contract.
 //   fast     every check that takes seconds on windows-2025
 //   provers  the K4 live-harness test and its mutation prover (and the #88 prover)
 //   release  the two checks that drive a real git/pwsh toolchain
@@ -49,6 +53,12 @@ const LIVE_ENV_KEYS = [
 // is the largest duration over >= 15 successful windows-2025 runs, times 3. The
 // budget kills the step with its name; there is no ratio rule below it. Every step
 // prints `TIME <label> <ms>/<budget>` as a signal in the log.
+//
+// Deadline (#88, orchestrator after PR 90 round 2). `--deadline <minutes>` (fractions
+// allowed) is counted from the start of main(). Each step runs under min(its budget,
+// what is left of the deadline), and its TIME line shows that budget. A step killed
+// because the deadline ran out prints `FAIL (deadline ...): <label>`; nothing after
+// it starts and the run is red. Without --deadline nothing changes.
 const CHECK_GROUPS = ['fast', 'provers', 'release'];
 const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/test-safe-self.js'], group: 'fast' },
@@ -163,19 +173,23 @@ const DEFAULT_CHECKS = [
   // Budget (#88, PR 90 review): the largest of >= 15 windows-2025 runs x3 -> 580s.
   { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 580000, toolchain: true, group: 'release' },
   // Added for #88 (strict-safe cancelled at its job limit, no step named). The
-  // contract: every check is in exactly one group, every group is one CI job whose
-  // timeout-minutes is the sum of its steps' budgets plus a minute of setup, each
+  // contract: every check is in exactly one group, every group is one CI job with a
+  // measured timeout-minutes and --deadline one minute short of it, the deadline
+  // names the step it runs out on (sequential, --jobs, main()), each
   // job's own command line lists (--list) exactly its group, no group job can
   // swallow a red step, and release.yml loops over a parsed list of every group job
   // on both OSes. Each check prints TIME as a signal; there is no per-step ratio
   // rule (PR 90 review). The second line puts each "must fail" case of that
   // contract in front of the test as a mutation of a throwaway copy. Budgets: no
-  // windows-2025 run exists yet, so local time (Linux, 4 cores, node 22; 3 runs:
-  // 4.5s and 7.1s, dominated by sleeper stubs and child node processes) x 9.5 (the
-  // largest windows-2025/local ratio in #88) x 3: 128s -> 130s, 202s -> 205s.
+  // windows-2025 run of the --deadline version exists yet, so local time (Linux, 4
+  // cores, node 22; 3 runs: 9.4-9.5s and 28.0-28.1s, dominated by sleeper stubs, the
+  // deadline control cases and the 15s cap on the CLI case that the
+  // main-ignores-deadline mutation runs into) x 9.5 (the largest windows-2025/local
+  // ratio in #88) x 3: 271s -> 275s, 801s -> 805s. Conservative: sleeps do not scale
+  // with the runner, and --deadline caps every step at what is left of the job.
   // Replace with the runner rule (>= 15 windows-2025 runs x3) once runs exist.
-  { command: process.execPath, args: ['scripts/test-ci-groups.js'], timeoutMs: 130000, group: 'fast' },
-  { command: process.execPath, args: ['scripts/w1-harness/ci-prove-time-budget-bites.js'], timeoutMs: 205000, group: 'provers' },
+  { command: process.execPath, args: ['scripts/test-ci-groups.js'], timeoutMs: 275000, group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/ci-prove-time-budget-bites.js'], timeoutMs: 805000, group: 'provers' },
 ];
 
 function createClaudeDenyGuard(options = {}) {
@@ -350,9 +364,16 @@ function emptySummary(checks) {
 // The single judge of a finished check: it maps one child outcome onto counter deltas,
 // the failure line, and whether the gate must stop scheduling. Both the sequential loop
 // and the --jobs pool call it, so the two modes cannot drift in semantics or wording.
-function classifyCheckOutcome({ label, result, thrownError = null, timeoutMs, claudeBlocked = false }) {
+// `byDeadline` says the budget was what was left of --deadline, not the check's own:
+// a timeout then means the deadline ran out on this step, which is named, and the
+// gate stops scheduling.
+function classifyCheckOutcome({ label, result, thrownError = null, timeoutMs, claudeBlocked = false, byDeadline = false }) {
   if (claudeBlocked) {
     return { executed: 1, passed: 0, failed: 1, skipped: 0, message: `FAIL (Claude CLI invocation blocked): ${label}\n`, stop: true };
+  }
+
+  if (byDeadline && result?.error?.code === 'ETIMEDOUT') {
+    return { executed: 1, passed: 0, failed: 1, skipped: 0, message: `FAIL (deadline ran out: step killed after ${timeoutMs}ms, the rest of --deadline): ${label}\n`, stop: true };
   }
 
   if (thrownError) {
@@ -396,6 +417,19 @@ function checksForGroup(name) {
   return DEFAULT_CHECKS.filter((check) => check.group === name);
 }
 
+// The budget a step starts under: min(its own budget, what is left of the deadline).
+// left <= 0 means the deadline ran out before the step could start.
+function stepBudget(ownMs, deadlineAt, now = Date.now()) {
+  if (deadlineAt === undefined || deadlineAt === null) return { timeoutMs: ownMs, byDeadline: false, left: Infinity };
+  const left = deadlineAt - now;
+  if (left < ownMs) return { timeoutMs: Math.max(1, Math.ceil(left)), byDeadline: true, left };
+  return { timeoutMs: ownMs, byDeadline: false, left };
+}
+
+function notStartedOutcome(label) {
+  return { executed: 0, passed: 0, failed: 1, skipped: 0, message: `FAIL (deadline ran out before the step started): ${label}\n`, stop: true };
+}
+
 function timeLine(label, elapsedMs, timeoutMs) {
   return `TIME ${label} ${elapsedMs}/${timeoutMs}\n`;
 }
@@ -416,6 +450,7 @@ function runChecks(checks = DEFAULT_CHECKS, options = {}) {
   const env = options.env || safeEnv();
   const claudeDenyGuard = options.claudeDenyGuard || null;
   const defaultTimeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
+  const deadlineAt = options.deadlineAt;
   const summary = emptySummary(checks);
 
   for (const check of checks) {
@@ -424,7 +459,14 @@ function runChecks(checks = DEFAULT_CHECKS, options = {}) {
     // that build a git repository per case — test-release-tooling and the v151
     // mutation harness — legitimately need minutes, and making them borrow the
     // default would turn an honestly slow check into a spurious gate failure.
-    const timeoutMs = checkTimeoutMs(check, defaultTimeoutMs);
+    // Under --deadline the budget is capped by what is left of it (#88).
+    const { timeoutMs, byDeadline, left } = stepBudget(checkTimeoutMs(check, defaultTimeoutMs), deadlineAt);
+    if (left <= 0) {
+      const outcome = notStartedOutcome(label);
+      applyOutcome(summary, outcome);
+      writeOutput(stderr, outcome.message);
+      break;
+    }
     let result;
     let thrownError = null;
     const startedAt = Date.now();
@@ -453,6 +495,7 @@ function runChecks(checks = DEFAULT_CHECKS, options = {}) {
       thrownError,
       timeoutMs,
       claudeBlocked: claudeMarkerExists(claudeDenyGuard),
+      byDeadline,
     });
     applyOutcome(summary, outcome);
     writeOutput(stderr, outcome.message);
@@ -540,6 +583,7 @@ async function runChecksParallel(checks = DEFAULT_CHECKS, options = {}) {
   const claudeDenyGuard = options.claudeDenyGuard || null;
   const defaultTimeoutMs = options.timeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
   const killGraceMs = options.killGraceMs || TIMEOUT_KILL_GRACE_MS;
+  const deadlineAt = options.deadlineAt;
   const jobs = Math.max(1, Math.min(Math.trunc(options.jobs || 1), checks.length || 1));
   const summary = emptySummary(checks);
   const finished = new Array(checks.length).fill(null);
@@ -564,8 +608,17 @@ async function runChecksParallel(checks = DEFAULT_CHECKS, options = {}) {
       if (index >= checks.length) return;
       const check = checks[index];
       const label = checkLabel(check);
-      // Same per-check budget rule as the sequential path (see runChecks).
-      const timeoutMs = checkTimeoutMs(check, defaultTimeoutMs);
+      // Same per-check budget rule as the sequential path (see runChecks), capped by
+      // what is left of --deadline when this check starts.
+      const { timeoutMs, byDeadline, left } = stepBudget(checkTimeoutMs(check, defaultTimeoutMs), deadlineAt);
+      if (left <= 0) {
+        const outcome = notStartedOutcome(label);
+        applyOutcome(summary, outcome);
+        finished[index] = { stdout: '', stderr: '', time: '', outcome };
+        stopped = true;
+        flushInOrder();
+        return;
+      }
       const startedAt = Date.now();
       const { result, thrownError } = await spawnCheckAsync(spawnCheck, check, {
         env: envForCheck(check, env, claudeDenyGuard), timeoutMs, killGraceMs,
@@ -577,6 +630,7 @@ async function runChecksParallel(checks = DEFAULT_CHECKS, options = {}) {
         thrownError,
         timeoutMs,
         claudeBlocked: claudeMarkerExists(claudeDenyGuard),
+        byDeadline,
       });
       applyOutcome(summary, outcome);
       finished[index] = {
@@ -585,8 +639,9 @@ async function runChecksParallel(checks = DEFAULT_CHECKS, options = {}) {
         time: timeLine(label, elapsedMs, timeoutMs),
         outcome,
       };
-      // A blocked Claude invocation stops the gate exactly as the sequential break does:
-      // nothing further is scheduled and the unstarted checks keep the run fail-closed.
+      // A blocked Claude invocation or an exhausted --deadline stops the gate exactly as
+      // the sequential break does: nothing further is scheduled and the unstarted checks
+      // keep the run fail-closed.
       if (outcome.stop) stopped = true;
       flushInOrder();
     }
@@ -641,14 +696,28 @@ function parseGroup(value) {
   return value;
 }
 
+// Minutes, a positive decimal number; fractions allowed (0.5 = 30s). No exponent,
+// sign or Infinity: ci.yml passes an integer, and anything else is a typo.
+function parseDeadline(value) {
+  if (typeof value !== 'string' || !/^[0-9]+(\.[0-9]+)?$/.test(value) || !(Number(value) > 0)) {
+    throw new Error(`Invalid --deadline value: ${value === undefined || value === '' ? '(missing)' : value} (minutes, a positive number)`);
+  }
+  return Number(value);
+}
+
 function parseArgs(argv) {
   const unknown = [];
   let jobs = 1;
   let group;
+  let deadlineMinutes;
   let list = false;
   const setGroup = (value) => {
     if (group !== undefined) throw new Error('--group given twice; a run is one group or all of them');
     group = parseGroup(value);
+  };
+  const setDeadline = (value) => {
+    if (deadlineMinutes !== undefined) throw new Error('--deadline given twice; a run has one deadline');
+    deadlineMinutes = parseDeadline(value);
   };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
@@ -657,6 +726,8 @@ function parseArgs(argv) {
     if (arg.startsWith('--jobs=')) { jobs = parseJobs(arg.slice('--jobs='.length)); continue; }
     if (arg === '--group') { setGroup(argv[++index]); continue; }
     if (arg.startsWith('--group=')) { setGroup(arg.slice('--group='.length)); continue; }
+    if (arg === '--deadline') { setDeadline(argv[++index]); continue; }
+    if (arg.startsWith('--deadline=')) { setDeadline(arg.slice('--deadline='.length)); continue; }
     if (arg === '--list') { list = true; continue; }
     unknown.push(arg);
   }
@@ -665,7 +736,8 @@ function parseArgs(argv) {
   // jobs === 1 is the default and keeps the historical sequential path unchanged.
   // group undefined runs every check (a local run); CI runs one group per job.
   // --list prints what these arguments would run and runs nothing.
-  return { strict: true, jobs, group, list };
+  // deadlineMinutes undefined: no deadline, every step under its own budget only.
+  return { strict: true, jobs, group, deadlineMinutes, list };
 }
 
 function finishRun(summary, claudeDenyGuard) {
@@ -688,6 +760,8 @@ function finishRun(summary, claudeDenyGuard) {
 // Returns a number for the sequential default and a promise for --jobs N > 1, so the
 // default gate keeps its exact synchronous control flow.
 function main(argv = process.argv.slice(2)) {
+  // --deadline is counted from here: the start of test-safe (#88).
+  const startedAt = Date.now();
   let options;
   try {
     options = parseArgs(argv);
@@ -718,9 +792,15 @@ function main(argv = process.argv.slice(2)) {
   }
 
   if (options.group) console.log(`GROUP ${options.group}: ${checks.length} of ${DEFAULT_CHECKS.length} checks`);
+  const deadlineAt = options.deadlineMinutes === undefined
+    ? undefined
+    : startedAt + Math.round(options.deadlineMinutes * 60000);
+  if (deadlineAt !== undefined) {
+    console.log(`DEADLINE ${options.deadlineMinutes} min: each step runs under min(its budget, what is left)`);
+  }
 
   if (options.jobs > 1) {
-    return runChecksParallel(checks, { claudeDenyGuard, env, jobs: options.jobs })
+    return runChecksParallel(checks, { claudeDenyGuard, env, jobs: options.jobs, deadlineAt })
       .then((summary) => finishRun(summary, claudeDenyGuard))
       .catch((error) => {
         removeClaudeDenyGuard(claudeDenyGuard);
@@ -732,6 +812,7 @@ function main(argv = process.argv.slice(2)) {
   const summary = runChecks(checks, {
     claudeDenyGuard,
     env,
+    deadlineAt,
   });
   return finishRun(summary, claudeDenyGuard);
 }
@@ -764,6 +845,7 @@ module.exports = {
   isPassingSummary,
   main,
   parseArgs,
+  parseDeadline,
   parseJobs,
   nodeRequireOption,
   pathEnvironmentKey,
@@ -774,5 +856,6 @@ module.exports = {
   runChecksParallel,
   safeEnv,
   spawnCheckAsync,
+  stepBudget,
   withClaudeDenyGuard,
 };
