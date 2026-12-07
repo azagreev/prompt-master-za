@@ -1639,6 +1639,21 @@
       "output": "⚙️ Recommended setup: Gamma 5 Agent API, `numCards: 8` — a target, not a guarantee. The order of the 8 slides is fixed, so start from a saved Gamma template (`templateId`) with these 8 cards, then check the card count in the result.\n\n```\nSeed pitch deck for investors: B2B SaaS for clinics, MRR 1.2M RUB. Target 8 cards: problem, solution, market, product, business model, traction, team, the ask. Use only the numbers in this message; any other figure is a [placeholder].\n```"
     },
     {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 good (synthetic, минимальный по AC, путь «явные границы»): target 8 + numCards, explicit card boundaries (Classic cardSplit inputTextBreaks, --- between cards) and a check of the finished deck — no template",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "⚙️ Recommended setup: Gamma 5 Agent API, `numCards: 8` — a target, not a guarantee. The order of the 8 slides is fixed, so set explicit card boundaries instead: send the brief to the Classic API (`POST /v1.0/generations`) with `cardSplit: \"inputTextBreaks\"` and a `---` line between the 8 sections (Classic then ignores `numCards`), and check the card count in the finished deck.\n\n```\nSeed pitch deck for investors: B2B SaaS for clinics, MRR 1.2M RUB. Use only the numbers in this message; any other figure is a [placeholder].\n---\nProblem\n---\nSolution\n---\nMarket\n---\nProduct\n---\nBusiness model\n---\nTraction: MRR 1.2M RUB\n---\nTeam\n---\nThe ask\n```"
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 bad (synthetic): explicit card boundaries route without checking the finished deck (meaning tier)",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "⚙️ Recommended setup: Gamma 5 Agent API, `numCards: 8` — a target, not a guarantee. The order of the 8 slides is fixed, so set explicit card boundaries instead: send the brief to the Classic API (`POST /v1.0/generations`) with `cardSplit: \"inputTextBreaks\"` and a `---` line between the 8 sections (Classic then ignores `numCards`).\n\n```\nSeed pitch deck for investors: B2B SaaS for clinics, MRR 1.2M RUB. Use only the numbers in this message; any other figure is a [placeholder].\n---\nProblem\n---\nSolution\n---\nMarket\n---\nProduct\n---\nBusiness model\n---\nTraction: MRR 1.2M RUB\n---\nTeam\n---\nThe ask\n```"
+    },
+    {
       "id": "deck-gamma-api-pitch-soft",
       "name": "K1 good (synthetic, минимальный по AC): 8 as a target next to numCards; no template, no result check (structure not required)",
       "source": "synthetic",

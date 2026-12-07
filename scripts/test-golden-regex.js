@@ -166,16 +166,27 @@ for (const [name, definitions, expectedFragment] of [
 // выше не видит теста, который требует больше, чем AC. Правило, а не текст
 // сценария: условия AC — данные в tests/golden/ac-conditions.json, выполнено ли
 // условие — решает запрос сценария (detect), а не автор.
-//   - у каждого deck-* сценария есть поле ac и хороший образец "minimal": true
-//     (минимальный по AC), который проходит все утверждения;
-//   - условие не выполнено → в минимальном образце нет условных элементов (значит,
-//     ни один mustMatch их не требует), а минимальный образец с добавленным
-//     условным элементом тоже проходит (значит, ни один mustNotMatch его не
-//     запрещает);
-//   - условие выполнено → без любого условного элемента минимальный образец
-//     проваливается (требование действительно предъявлено);
+//   - у каждого deck-* сценария есть поле ac и хотя бы один хороший образец
+//     "minimal": true (минимальный по AC); каждый проходит все утверждения;
+//   - элемент условия — либо один regex, либо {"anyOf": {путь: regex, ...}}, когда
+//     AC допускает несколько путей («шаблон или режим с явными границами»);
+//   - условие не выполнено → в минимальных образцах нет условных элементов ни по
+//     одному пути (значит, ни один mustMatch их не требует), а минимальный образец
+//     с каждым из optional_samples тоже проходит (значит, ни один mustNotMatch их
+//     не запрещает);
+//   - условие выполнено → каждый минимальный образец несёт каждый элемент хотя бы
+//     по одному пути, и без элемента (все его пути вырезаны) проваливается
+//     (требование действительно предъявлено); каждый путь anyOf — единственный
+//     путь хотя бы в одном минимальном образце (значит, тест принимает каждый
+//     путь, который допускает AC, а не только один из них);
 //   - каждое условие, на которое опирается хоть один deck-* сценарий, встречается
 //     в паре: где-то выполнено и где-то нет.
+function elementPaths(element, spec) {
+  if (typeof spec === 'string') return { [element]: spec };
+  if (spec && typeof spec === 'object' && spec.anyOf && Object.keys(spec.anyOf).length) return spec.anyOf;
+  throw new Error(`ac-conditions: element ${element} is neither a regex nor {"anyOf": {...}}`);
+}
+
 function acConditionProblems(deckScenarios, allFixtures, acData) {
   const problems = [];
   const clauses = acData.clauses || {};
@@ -184,12 +195,15 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
   for (const s of deckScenarios) {
     if (!Array.isArray(s.ac) || s.ac.length === 0) { problems.push(`${s.id}: deck-* scenarios name their AC clauses in "ac" (keys of tests/golden/ac-conditions.json)`); continue; }
     const minimal = allFixtures.filter((f) => f.id === s.id && f.minimal === true);
-    if (minimal.length !== 1 || !minimal[0].expectedPass) { problems.push(`${s.id}: needs exactly one expectedPass:true fixture marked "minimal": true (минимальный по AC)`); continue; }
-    const sample = minimal[0].output;
-    for (const [field, list] of [['mustMatch', s.mustMatch || []], ['mustNotMatch', s.mustNotMatch || []]]) {
-      list.forEach((pattern, i) => {
-        if (!passes({ id: s.id, [field]: [pattern] }, sample)) problems.push(`${s.id}: ${field}[${i}] fails on the minimal-by-AC sample — the test asks for more than the AC (or the sample is not minimal-correct)`);
-      });
+    if (minimal.length === 0 || minimal.some((f) => !f.expectedPass)) { problems.push(`${s.id}: needs at least one fixture marked "minimal": true (минимальный по AC), all of them expectedPass:true`); continue; }
+    const samples = minimal.map((f) => ({ name: f.name, text: f.output }));
+    const tag = (sample) => (samples.length > 1 ? ` [${sample.name}]` : '');
+    for (const sample of samples) {
+      for (const [field, list] of [['mustMatch', s.mustMatch || []], ['mustNotMatch', s.mustNotMatch || []]]) {
+        list.forEach((pattern, i) => {
+          if (!passes({ id: s.id, [field]: [pattern] }, sample.text)) problems.push(`${s.id}: ${field}[${i}] fails on the minimal-by-AC sample${tag(sample)} — the test asks for more than the AC (or the sample is not minimal-correct)`);
+        });
+      }
     }
     for (const clauseId of s.ac) {
       const clause = clauses[clauseId];
@@ -199,17 +213,33 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
         const key = `${clauseId}/${condId}`;
         if (!usage.has(key)) usage.set(key, new Set());
         usage.get(key).add(holds);
-        for (const [element, pattern] of Object.entries(cond.elements || {})) {
-          const rx = new RegExp(pattern, 'gi');
-          if (holds) {
-            if (!new RegExp(pattern, 'i').test(sample)) problems.push(`${s.id}: ${key} holds, but the minimal-by-AC sample lacks ${element}`);
-            else if (passes(s, sample.replace(rx, ''))) problems.push(`${s.id}: ${key} holds (request), but no assertion requires ${element}: the minimal sample without it still passes`);
-          } else {
-            if (new RegExp(pattern, 'i').test(sample)) problems.push(`${s.id}: ${key} does not hold (request), so the minimal-by-AC sample must not carry the conditional ${element}`);
+        for (const [element, spec] of Object.entries(cond.elements || {})) {
+          const paths = Object.entries(elementPaths(element, spec));
+          const soleCovered = new Set();
+          for (const sample of samples) {
+            const present = paths.filter(([, pattern]) => new RegExp(pattern, 'i').test(sample.text)).map(([name]) => name);
+            if (holds) {
+              if (present.length === 0) { problems.push(`${s.id}: ${key} holds, but the minimal-by-AC sample${tag(sample)} lacks ${element}`); continue; }
+              if (present.length === 1) soleCovered.add(present[0]);
+              const stripped = paths.reduce((text, [, pattern]) => text.replace(new RegExp(pattern, 'gi'), ''), sample.text);
+              if (passes(s, stripped)) problems.push(`${s.id}: ${key} holds (request), but no assertion requires ${element}: the minimal sample${tag(sample)} without it still passes`);
+            } else {
+              for (const name of present) problems.push(`${s.id}: ${key} does not hold (request), so the minimal-by-AC sample${tag(sample)} must not carry the conditional ${name}`);
+            }
+          }
+          if (holds && paths.length > 1) {
+            for (const [name] of paths) {
+              if (!soleCovered.has(name)) problems.push(`${s.id}: ${key} holds and AC allows ${element} by ${paths.map(([n]) => n).join(' or ')}, but no minimal-by-AC sample takes only the ${name} path — add one; the test must accept every path the AC allows`);
+            }
           }
         }
-        if (!holds && cond.optional_sample && !passes(s, `${sample}\n\n${cond.optional_sample}`)) {
-          problems.push(`${s.id}: ${key} does not hold, yet adding the optional conditional element fails the scenario — a mustNotMatch forbids what the AC leaves optional`);
+        const optional = [].concat(cond.optional_samples || []);
+        if (!holds) {
+          for (const extra of optional) {
+            for (const sample of samples) {
+              if (!passes(s, `${sample.text}\n\n${extra}`)) problems.push(`${s.id}: ${key} does not hold, yet adding the optional conditional element fails the scenario — a mustNotMatch forbids what the AC leaves optional (${extra.slice(0, 60)}…)`);
+            }
+          }
         }
       }
     }
@@ -223,20 +253,24 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
 {
   const acData = JSON.parse(fs.readFileSync(path.join(repoRoot, 'tests/golden/ac-conditions.json'), 'utf8'));
   // Самопроверки правила на синтетике: безусловное требование условного элемента
-  // ловится, корректная пара проходит, одиночный сценарий без пары ловится.
-  const probeData = { clauses: { 'AC-X': { conditions: { exact: { detect: 'fixed order', elements: { template: 'template' }, optional_sample: 'A template is optional.' } } } } };
-  const probeA = { id: 'deck-probe-a', ac: ['AC-X'], request: 'deck, fixed order', mustMatch: ['target 8', 'template'] };
+  // ловится, корректная пара проходит, одиночный сценарий без пары ловится,
+  // тест, принимающий только один из путей AC «или», ловится.
+  const probeData = { clauses: { 'AC-X': { conditions: { exact: { detect: 'fixed order', elements: { route: { anyOf: { template: 'template', breaks: 'breaks' } } }, optional_samples: ['A template is optional.', 'Card breaks are optional.'] } } } } };
+  const probeA = { id: 'deck-probe-a', ac: ['AC-X'], request: 'deck, fixed order', mustMatch: ['target 8', 'template|breaks'] };
   const probeB = { id: 'deck-probe-b', ac: ['AC-X'], request: 'deck', mustMatch: ['target 8'] };
-  const fxA = { id: 'deck-probe-a', minimal: true, expectedPass: true, output: 'target 8, use a template' };
-  const fxB = { id: 'deck-probe-b', minimal: true, expectedPass: true, output: 'target 8' };
+  const fxA = { id: 'deck-probe-a', name: 'a-template', minimal: true, expectedPass: true, output: 'target 8, use a template' };
+  const fxA2 = { id: 'deck-probe-a', name: 'a-breaks', minimal: true, expectedPass: true, output: 'target 8, use breaks' };
+  const fxB = { id: 'deck-probe-b', name: 'b', minimal: true, expectedPass: true, output: 'target 8' };
   for (const [name, scenarios, fxs, want] of [
-    ['correct pair', [probeA, probeB], [fxA, fxB], ''],
-    ['unconditional requirement (the 772fb6f shape)', [probeA, { ...probeB, mustMatch: ['target 8', 'template'] }], [fxA, fxB], 'mustMatch[1] fails on the minimal-by-AC sample'],
-    ['condition holds but nothing requires the element', [{ ...probeA, mustMatch: ['target 8'] }, probeB], [fxA, fxB], 'no assertion requires template'],
-    ['optional element forbidden when the condition is absent', [probeA, { ...probeB, mustNotMatch: ['template'] }], [fxA, fxB], 'a mustNotMatch forbids what the AC leaves optional'],
-    ['minimal sample carries the optional element', [probeA, probeB], [fxA, { ...fxB, output: 'target 8, template' }], 'must not carry the conditional template'],
-    ['no pair', [probeA], [fxA], 'add the paired scenario'],
-    ['no minimal sample', [probeA, probeB], [fxA], 'needs exactly one expectedPass:true fixture marked "minimal": true'],
+    ['correct pair', [probeA, probeB], [fxA, fxA2, fxB], ''],
+    ['unconditional requirement (the 772fb6f shape)', [probeA, { ...probeB, mustMatch: ['target 8', 'template'] }], [fxA, fxA2, fxB], 'mustMatch[1] fails on the minimal-by-AC sample'],
+    ['condition holds but nothing requires the element', [{ ...probeA, mustMatch: ['target 8'] }, probeB], [fxA, fxA2, fxB], 'no assertion requires route'],
+    ['test accepts only one path of an AC "or"', [{ ...probeA, mustMatch: ['target 8', 'template'] }, probeB], [fxA, fxA2, fxB], 'mustMatch[1] fails on the minimal-by-AC sample [a-breaks]'],
+    ['no minimal sample for one path of an AC "or"', [probeA, probeB], [fxA, fxB], 'no minimal-by-AC sample takes only the breaks path'],
+    ['optional element forbidden when the condition is absent', [probeA, { ...probeB, mustNotMatch: ['breaks'] }], [fxA, fxA2, fxB], 'a mustNotMatch forbids what the AC leaves optional'],
+    ['minimal sample carries the optional element', [probeA, probeB], [fxA, fxA2, { ...fxB, output: 'target 8, template' }], 'must not carry the conditional template'],
+    ['no pair', [probeA], [fxA, fxA2], 'add the paired scenario'],
+    ['no minimal sample', [probeA, probeB], [fxA, fxA2], 'needs at least one fixture marked "minimal": true'],
   ]) {
     const got = acConditionProblems(scenarios, fxs, probeData);
     const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;

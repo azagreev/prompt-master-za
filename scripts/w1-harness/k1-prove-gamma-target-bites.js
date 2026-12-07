@@ -157,7 +157,7 @@ const MUTATIONS = [
   // check only "при требовании точной структуры". The rule in
   // test-golden-regex.js (tests/golden/ac-conditions.json) reads the condition
   // from the request and checks a minimal-by-AC sample; G4/G5 put back the two
-  // halves of the 772fb6f state.
+  // halves of the 772fb6f state; G6 puts back its template-only mustMatch[2].
   {
     id: 'K1-G4',
     name: 'the no-exact-structure pitch requires a template unconditionally (772fb6f mustMatch[2])',
@@ -181,7 +181,19 @@ const MUTATIONS = [
       s.request = 'Питч-дек для инвесторов, 8 слайдов, через Gamma API. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.';
     },
     run: GOLDEN,
-    expect: ['deck-gamma-api-pitch-target: AC-6/exact_structure does not hold (request), so the minimal-by-AC sample must not carry the conditional template', 'AC-6/exact_structure: deck-* scenarios cover only the case where the condition does not hold'],
+    expect: ['deck-gamma-api-pitch-target: AC-6/exact_structure does not hold (request), so the minimal-by-AC sample', 'must not carry the conditional template', 'must not carry the conditional explicit_boundaries', 'AC-6/exact_structure: deck-* scenarios cover only the case where the condition does not hold'],
+  },
+  {
+    id: 'K1-G6',
+    name: 'the exact-structure pitch accepts only the template path again (772fb6f mustMatch[2]; AC-6 also allows explicit card boundaries)',
+    file: SCENARIOS,
+    editJson: (data) => {
+      const s = data.scenarios.find((x) => x.id === 'deck-gamma-api-pitch-target');
+      if (!s || !/inputTextBreaks/.test(s.mustMatch[2] || '')) throw new Error('deck-gamma-api-pitch-target mustMatch[2] does not accept explicit card boundaries');
+      s.mustMatch[2] = 'Recommended setup:[\\s\\S]{0,1500}?(?:templateId|template|шаблон)';
+    },
+    run: GOLDEN,
+    expect: ['deck-gamma-api-pitch-target: mustMatch[2] fails on the minimal-by-AC sample [K1 good (synthetic, минимальный по AC, путь «явные границы»)'],
   },
   // Issue #51 (after root cause): source kind by surface is a rule in
   // validate-registry.js (tests/registry/source-kind-rules.json); pre-existing
