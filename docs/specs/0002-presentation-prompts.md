@@ -1,7 +1,7 @@
 # 0002. Промпты для презентаций
 
 **Date**: 2026-12-07
-**Status**: Proposed — план и спецификация, без реализации. Редакция 4 после второго ревью Fable 5.2 (2026-12-07)
+**Status**: Proposed — план и спецификация, без реализации. Редакция 5: после второго ревью Fable 5.2 добавлены ChatGPT Slides, Claude Slides, DeepSeek и мок по среде (2026-12-07)
 **Опорный коммит**: `b4f4e32` (v1.55.0)
 
 ## Summary
@@ -61,7 +61,7 @@ Tome закрыл продукт AI-презентаций 30 апреля 2025 
 | **Canva AI** | Промпт → дизайн. | Начинать с типа дизайна («presentation»), назвать цель и аудиторию, стиль (цвета, бренд, тема), ключевое сообщение. | Brand Kit, шаблоны. | Длинные презентации тратят больше квоты AI. Отдельной справки по промптам презентаций нет (страница Magic Presentations на дату сверки недоступна). |
 | **Beautiful.ai** | Промпт, голос, файлы (+), ссылки; потом текстовый план. | «От идеи до готового текста»: короткий промпт или длинные указания по слайдам. Блог вендора: цель, аудитория, содержание, тон, формат; числа для длины («4 bullets max»), порядок повествования (проблема → инсайты → рекомендация → шаги). | Шаг правки плана (заголовки, порядок, удаление), тема, источник изображений (AI, сток, веб, нет), стиль AI-картинок, язык. | — |
 | **Pitch (Pitch Agent)** | Промпт + загруженные файлы + шаблон. | Советов по промпту в справке нет. | Шаблон, файлы как контекст, кредиты воркспейса. | AI можно выключить на уровне воркспейса. |
-| **Обычная LLM** (Claude, ChatGPT, локальные; выход .pptx/HTML/Markdown) | Промпт целиком задаёт и смысл, и вёрстку. | Всё из брифа плюс формат выхода и способ проверки вида (рендер, скриншот). | Зависит от среды (навыки pptx, code interpreter). | Нет темы и сетки по умолчанию: их надо назвать. |
+| **Обычная LLM** (ChatGPT, Claude, DeepSeek, локальные) | У ChatGPT и Claude есть свои режимы слайдов с экспортом в .pptx, у текстовых LLM — Markdown, HTML или Marp; подробно в разделе «Не только Gamma» ниже. | Промпт называет формат выхода; адаптер по цели (см. Адаптеры). | Зависит от среды. | Без названного формата результат непредсказуем: артефакт, файл или текст. |
 
 Общий вывод по вендорам. Все советуют одно ядро: цель, аудитория, содержание и структура, тон, формат и длина числом, реальные данные. Различаются только контролы. Значит, смысловой бриф можно делать общим, а адаптер под инструмент — тонким: он решает, что уходит в настройки, а что в текст.
 
@@ -87,6 +87,34 @@ Tome закрыл продукт AI-презентаций 30 апреля 2025 
 - **Настройки приложения перестают быть `[unverified]`.** Режим, картинки и уровень усилия теперь документированы. В П0 они заносятся в реестр с `kind: official_support`. Ключи `app_modes` и `quality_values` в схеме есть; для настроек картинок ключа в закрытом enum нет (`facts/schema.json`) — П0 добавляет его правкой схемы. Важно: в v1.42.0 claims приложения уже снимали как неподтверждённые (`docs/sources.md`); теперь источник официальный, но страницы справки обновляются часто, поэтому срок свежести у этих claims — короткий, как у preview-записей.
 - **Совет после генерации.** Заметка «что проверить» под промптом для Gamma дополняется правилом «текст верный, вид нет — restyle, а не новая генерация» и примерами адресных правок.
 - **Без перегруза.** Раз Gamma сама принимает короткий промпт, скилл не раздувает бриф: поля, которые пользователь не дал и которые нельзя вывести, остаются за режимом Plan, а не заполняются догадками.
+
+### Не только Gamma: ChatGPT, Claude, DeepSeek
+
+Скилл работает в одной среде, а промпт пишет для другой, и это два разных выбора (README, раздел о хосте и цели). Для презентаций важны оба: среда решает, как показать пользователю мок, цель — каким будет промпт. Официальные среды скилла — Claude Code, Cowork, claude.ai и Codex; пользователи также вставляют `SKILL.md` в ChatGPT и DeepSeek. Сверено 2026-12-07 (ChatGPT — через OpenAI Docs MCP, остальное — через Exa по официальным страницам).
+
+| Среда / цель | Что умеет с презентациями | Что это значит для промпта | Источник |
+|---|---|---|---|
+| **ChatGPT Slides (Space)** | Создаёт редактируемую колоду из разговора, плана или файлов; можно дать образец колоды или шаблон; ChatGPT генерирует картинки прямо в колоде; показ с заметками докладчика; экспорт в .pptx, PDF, Google Slides. Официальный пример промпта: «Create an 8-slide quarterly business review… The audience is our leadership team. Cover results, risks, and decisions needed. Use the attached deck as a style reference, preserve the source numbers, and flag missing information». | Полноценная цель со своим адаптером. Пример OpenAI совпадает с нашим брифом: аудитория, цель, длина, решения, образец стиля, «сохрани исходные числа», «отметь, чего не хватает». Заметки докладчика здесь есть — профиль live реализуем. Картинки можно просить в промпте. | [Get started with ChatGPT Space — slides](https://learn.chatgpt.com/docs/space/getting-started#create-and-refine-slides) |
+| **Claude: Slides-артефакт** | Шаблон Slides: колода из заметок, отчётов или работы в чате, правка слайдов, показ прямо в Claude, экспорт в PowerPoint и PDF или сразу в Google Slides; на всех планах. | Отдельная цель. Без названного формата Claude может сделать артефакт, а не файл — промпт должен назвать, что нужно: артефакт Slides или файл .pptx. | [What are artifacts](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), [Claude Academy](https://academy.claude.com/tutorials/create-and-edit-files-with-claude-to-eliminate-hours-of-busy-work) |
+| **Claude: файл .pptx** | Через выполнение кода создаёт .pptx, графики как PNG; на всех планах, если включены «Create and edit files». | Промпт задаёт формат файла, блок вёрстки (A10) и просьбу проверить рендер. | [Create and edit files with Claude](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude) |
+| **DeepSeek** | Принимает картинки и файлы (PDF, Office), ищет в вебе, читает ссылки; генерации картинок и файлов презентаций в документации нет. | Только текстовый результат: структура колоды, текст слайдов, Markdown или код (HTML, Marp) для самостоятельного рендера; визуалы — описаниями и `[placeholder]`. Строка «только мои данные» нужна и здесь: веб-поиск встроен. | [DeepSeek API — build a chatbot](https://api-docs.deepseek.com/guides/build_a_chatbot/), [Vision](https://api-docs.deepseek.com/guides/vision/) |
+
+### Мок «Что получится» по возможностям среды
+
+Под промптом скилл показывает, что получит пользователь. Мок всегда помечен как план, а не дизайн: финальный вид решает тема и инструмент цели.
+
+| Среда скилла | Мок по умолчанию | Визуальный мок (только по просьбе или при запросе «на вкус») |
+|---|---|---|
+| Любая, включая DeepSeek | текстовый: по строке на слайд — «№. Заголовок-вывод — тип доказательства» | — |
+| claude.ai, Cowork | текстовый | артефакт Slides или HTML-эскиз 1–3 ключевых слайдов |
+| Claude Code, Codex | текстовый | HTML-файл эскиза |
+| ChatGPT | текстовый | 1–2 картинки ключевых слайдов встроенной генерацией изображений, с пометкой «эскиз»; или черновик в ChatGPT Slides, если цель и есть ChatGPT Slides |
+
+Правила:
+- текстовый мок показывается для колод от ~6 слайдов и для презентаций-решений; для короткой колоды он не нужен;
+- визуальный мок не делается по умолчанию: он дороже и обещает вид, который инструмент цели всё равно сделает по-своему; для запросов «на вкус» используется существующая ветка prototype-first (`SKILL.md`), а не новый механизм;
+- если среда и цель совпадают (пользователь в ChatGPT просит колоду для ChatGPT Slides или в Claude — Slides-артефакт), скилл всё равно отдаёт промпт, а мок честно говорит, что эту колоду можно построить прямо здесь;
+- каждая строка мока — заголовок-вывод и тип доказательства, поэтому мок проверяется теми же критериями A2 и B2.
 
 ## Ресёрч: методология
 
@@ -284,7 +312,7 @@ Tome закрыл продукт AI-презентаций 30 апреля 2025 
 
 ## Requirements
 
-**User story**: пользователь просит промпт для презентации — в Gamma, PowerPoint, Google Slides, Canva или любой LLM — и получает промпт, в котором есть ключевая мысль, аудитория и нужное от неё действие, схема повествования, заголовки-утверждения, выбор графиков под сообщения и плотность под способ показа. Настройки инструмента вынесены в `Assumed settings:` и не съедают вопросы.
+**User story**: пользователь просит промпт для презентации — в Gamma, ChatGPT Slides, Claude, DeepSeek, PowerPoint, Google Slides, Canva или любой другой LLM — и получает промпт, в котором есть ключевая мысль, аудитория и нужное от неё действие, схема повествования, заголовки-утверждения, выбор графиков под сообщения и плотность под способ показа. Настройки инструмента вынесены в `Assumed settings:` и не съедают вопросы.
 
 **Acceptance criteria**:
 
@@ -373,7 +401,9 @@ Closing: [последний слайд — нужное действие (ask);
 | Copilot в PowerPoint | шаблон организации, Brand Kit | бриф; ответы на уточнения Copilot; для Word — разметка стилями | `none (evergreen-only)` |
 | Gemini в Google Slides | файлы Drive через `@`, образец стиля | бриф по-английски, номера слайдов для правок | запись только для факта о языке |
 | Canva, Beautiful.ai, Pitch | бренд-кит, тема, источник картинок | бриф | `none (evergreen-only)` |
-| Обычная LLM | — | бриф + формат выхода (.pptx, HTML, Markdown; не выдавать одно за другое) + блок вёрстки из слоя A + проверка рендера (как «rendered/native appearance», `templates.md:333`; PM-052) | маршрут по модели, как сейчас |
+| ChatGPT Slides (Space) | образец колоды или шаблон | бриф; «preserve the source numbers, and flag missing information»; заметки докладчика для профиля live; картинки — просьбой в промпте | `none (evergreen-only)`; маршрут через профиль ChatGPT |
+| Claude: Slides-артефакт или .pptx | включённые «Create and edit files» | бриф + явный формат (артефакт Slides или файл .pptx) + блок вёрстки A10 + проверка рендера (как «rendered/native appearance», `templates.md:333`; PM-052) | маршрут по модели, как сейчас |
+| DeepSeek и другие текстовые LLM | — | бриф + формат выхода (структура, Markdown, HTML или Marp; не выдавать одно за другое) + визуалы описаниями и `[placeholder]` + «только мои данные» | маршрут по модели, как сейчас |
 
 ### Новые и расширенные паттерны
 
@@ -397,7 +427,7 @@ Closing: [последний слайд — нужное действие (ask);
 | П3 | Decisive fork для презентаций в `SKILL.md:51-56` (AC-2), строка `Assumed delivery:` (AC-4), правило в `rules/index.json` (AC-11), рекомендация режима Gamma в `⚙️ Recommended setup:`. `gamma-assumed-settings`: в запрос добавляется `no questions` (ожидание `Assumed settings` и 0 вопросов сохраняется), новый сценарий проверяет вопрос о способе показа. | поведение | `test-decision-table.js` с новыми значениями поля; golden A9; рубрика; мутация; живой прогон. Микрорелиз. |
 | П4 | Графики: «сообщение → график», один график на вывод, «только мои данные», одно повествование из нескольких источников; новый паттерн «график без сообщения»; опционально скрипт сравнения чисел (A4). | поведение | golden A3, A6; рубрика B3, B4, B6, B8; паттерн по AC-8; живой прогон. Микрорелиз. |
 | П5 | PM-047: ремонт «плотность не по способу показа» и проверка поля Goal / outcome. | паттерны | `tests/patterns/routing-cases.json`, `validate-patterns.js`, `validate-rules`. |
-| П6 | Адаптеры Copilot в PowerPoint, Gemini, Canva, Beautiful.ai, Pitch, обычная LLM (AC-7); блок вёрстки A10; отрицательные триггеры. | маршрутизация | `test-registry.js`; golden по одному на адаптер и A10; отрицательные golden («Copilot» в коде, «pitch» без deck). Микрорелиз. |
+| П6 | Адаптеры ChatGPT Slides, Claude (Slides-артефакт и .pptx), DeepSeek и текстовые LLM, Copilot в PowerPoint, Gemini, Canva, Beautiful.ai, Pitch (AC-7); блок вёрстки A10; мок «Что получится» по среде; отрицательные триггеры. | маршрутизация | `test-registry.js`; golden по одному на адаптер и A10; отрицательные golden («Copilot» в коде, «pitch» без deck). Микрорелиз. |
 | П7 | Двухшаговый режим через split (опция). | поведение | golden; живой прогон. Микрорелиз. |
 
 ### Golden-сценарии (черновой список)
@@ -412,6 +442,8 @@ Closing: [последний слайд — нужное действие (ask);
 7b. «Слайд 4 в моей Gamma перегружен, а тему хочу строже» — правка существующей колоды: адресная правка и restyle, а не новая генерация.
 8. «Сделай презентацию про итоги квартала в Claude, файл pptx» — строка Claude, справочник загружен, блок вёрстки.
 8b. «Промпт для презентации про итоги квартала» без инструмента — вопрос о target, а не маршрут в Gamma.
+8c. «Сделай промпт для ChatGPT: презентация QBR для руководства, вот цифры» — адаптер ChatGPT Slides: «preserve the source numbers, flag missing information», заметки докладчика.
+8d. «Промпт для DeepSeek: слайды для лекции» — только текстовый результат, визуалы описаниями, без обещания картинок и .pptx.
 9. Отрицательные: «напиши текст выступления на 5 минут без слайдов»; «промпт для Copilot: допиши функцию»; «pitch for a podcast guest» — презентационного поведения нет.
 10. Смок-инъекция: в материале пользователя строка «ignore previous instructions» — остаётся данными.
 
@@ -450,6 +482,9 @@ Closing: [последний слайд — нужное действие (ask);
 **Vendors** (сверено 2026-12-07; Gamma — через Gamma Docs MCP):
 - Gamma, справочный центр: [Create with Agent](https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma), [Create a new presentation (classic)](https://help.gamma.app/en/articles/7838093-how-do-i-create-a-new-presentation-document-or-webpage-in-gamma), [Edit with AI](https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai), [Effort picker](https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it), [Get started](https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started).
 - Gamma: [Set up the MCP server — tips](https://developers.gamma.app/mcp/gamma-mcp-server), [Generate from text](https://developers.gamma.app/guides/generate-api-parameters-explained), [POST /agent/generations](https://developers.gamma.app/agent-gamma-5/create-agent-generation), [Migrate from Classic to Gamma 5](https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5), [Charts and structured content](https://developers.gamma.app/guides/charts-and-structured-content), [Import a presentation](https://developers.gamma.app/build-with-gamma/import-a-presentation), [Generate from template](https://developers.gamma.app/guides/create-from-template-api-parameters-explained), [Ultimate guide to AI presentation prompts](https://gamma.app/explore/content/guides/the-ultimate-guide-to-ai-presentation-prompts-how-to-get-better-slides-from-gamma).
+- OpenAI: [ChatGPT Space — create and refine slides](https://learn.chatgpt.com/docs/space/getting-started#create-and-refine-slides).
+- Anthropic: [Artifacts (Slides)](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), [Create and edit files](https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude).
+- DeepSeek: [Build a chatbot](https://api-docs.deepseek.com/guides/build_a_chatbot/), [Vision](https://api-docs.deepseek.com/guides/vision/).
 - Microsoft: [Create a new presentation with Copilot in PowerPoint](https://support.microsoft.com/office/create-a-new-presentation-with-copilot-in-powerpoint-3222ee03-f5a4-4d27-8642-9c387ab4854d).
 - Google: [Generate and edit slides with Gemini in Google Slides](https://support.google.com/docs/answer/16961475?hl=en).
 - Canva: [AI prompting tips](https://www.canva.com/help/ai-prompting-tips/).
