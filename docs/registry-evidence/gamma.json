@@ -10,6 +10,19 @@
       "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
         "Quality preset: \"lite\", \"standard\", or \"max\" — the same presets the",
         "Gamma app offers. `max` requires a plan that includes it and can use more"
+      ],
+      "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma": [
+        "The agent asks a few questions, shows you its plan, and waits for your go-ahead before building. This is the default and the best choice when the details matter.",
+        "The agent skips the questions and the plan review and goes straight to a first draft.",
+        "The agent runs deep research, gathering and reading sources from across the web before it starts writing.",
+        "Research is available on Pro and above, and only works alongside Plan mode"
+      ],
+      "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it": [
+        "There are three levels, each trading off speed, quality, and credit usage:",
+        "delivers quick, solid results for everyday creations, and uses the fewest credits.",
+        "is the recommended balance of quality and speed for most work.",
+        "puts our strongest models to work at full effort, for the gammas that matter most.",
+        "you won’t be able to change the power mode after you’ve started the conversation."
       ]
     },
     "gamma.generate-api.generate-api": {

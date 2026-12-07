@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `gamma.gamma-5-agent.generate-api`, the `auto` / `inputTextBreaks` split on
   `gamma.generate-api.generate-api`; `quality_values` (lite, standard, max) on
   `gamma.gamma-app.app`. Quotes in `docs/registry-evidence/gamma.json`.
+- Registry: `gamma.gamma-app.app` gains `app_modes` (plan — the default,
+  express, research — Pro and above, only with plan); its effort levels
+  (`quality_values`: lite, standard, max) are now also cited to the effort
+  picker article. Both sources are Gamma Help Center pages
+  (`official_support`); `last_verified` moves to 2026-12-07.
 
 ## [1.55.0] - 2026-12-06
 
