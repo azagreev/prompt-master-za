@@ -1,18 +1,19 @@
 #!/usr/bin/env node
-// Offline self-test for A4 "no new numbers" (spec 0002, "A4 — скрипт без модели";
-// spec 0003, pieces K2 `numbers-lib` and K2b). No model calls, no network.
+// Offline self-test for A4 "attachment numbers are not distorted" (spec 0002,
+// assert A4 in layer A and "A4 — скрипт без модели"; spec 0003, pieces K2 and
+// K2b; issues #50 and #57). No model calls, no network.
 //
 // The library under test is scripts/lib/prompt-numbers.js. This file is the
 // contract for it; the library is written separately and must satisfy it.
 //
-// Why this contract changed (issue #50, owner decision 2026-12-07, spec 0002
-// commit 6c16a16): finding the data sections of a free-form LLM answer by
-// their labels does not hold the class. Every list of label forms was
-// incomplete (51 of 69 forms passed as ok:true), and closing on skip by
-// "label-shaped lines" turned honest answers red ("### Prompt for Gamma",
-// "**Note:**", a settings table). Labels are no longer parsed at all: A4
-// checks EVERY number of the paste-ready prompt, and "not data" is decided by
-// the FORM of the number (classes (а)–(д) below), not by where it stands.
+// Why this contract changed (issue #57, owner decision 2026-12-07, spec 0002
+// commit 2aaf4ea): "is this number in free text data or not?" is not decidable
+// by form rules. Parsing labels missed forms (51 of 69, issue #50); checking
+// every number of the prompt with "not data" form classes turned honest
+// layout norms red (18 of 32: "at most 2 typefaces", "contrast 4.5:1",
+// "Prompt 1 / Prompt 2", "#003366") and still missed "137 in Q3", "$27 MM".
+// A4 now fails only on what is decidable exactly; every other unsourced
+// number is a SIGNAL (unverified[]) for the judge B10, never a failure.
 //
 // API (CommonJS exports of scripts/lib/prompt-numbers.js)
 // -------------------------------------------------------
@@ -23,136 +24,126 @@
 //   { name, content } in document order; an empty block yields content ''.
 //
 // extractNumbers(text: string) -> { value: string, index: number }[]
-//   Unchanged from K2 (the tokenizer; it does NOT apply classes (а), (б), (г),
-//   (д)). A token is a run of digits, optionally followed by ONE decimal
-//   separator ('.' or ',') and more digits. `value` is the token as written
-//   ("1,2" !== "1.2"); sign, unit and '%' are not part of it; "118." -> "118";
-//   whitespace never joins digits. A digit run glued to a PRECEDING letter or
-//   digit is an identifier, not a number ("Q3", "B2B", "H1" -> none) — the
-//   letter-glued half of class (в). Exception: glued to a currency code
-//   (USD, EUR, RUB, GBP, CNY, JPY, CHF, KZT, UAH, BYN; upper case, not itself
-//   glued to a letter) it is a number: "USD27m" -> "27", "RUB118" -> "118".
-//   `index` is the offset of the token in `text`.
+//   Unchanged from K2. A token is a run of digits, optionally followed by ONE
+//   decimal separator ('.' or ',') and more digits. `value` is the token as
+//   written ("1,2" !== "1.2"); sign, unit and '%' are not part of it;
+//   "118." -> "118"; whitespace never joins digits. A digit run glued to a
+//   PRECEDING letter or digit is an identifier, not a number ("Q3", "B2B",
+//   "H1" -> none), except after an upper-case currency code (USD, EUR, RUB,
+//   GBP, CNY, JPY, CHF, KZT, UAH, BYN) not itself glued to a letter:
+//   "USD27m" -> "27", "RUB118" -> "118". `index` is the offset in `text`.
 //
 // checkPromptNumbers({ answer | prompt, message, attachments, checkNumbers }) -> Result
 //   answer:       the skill's whole answer (markdown).
-//   prompt:       alias of `answer`, kept for K2 callers; same rule applies.
-//                 When both are given, `answer` wins.
+//   prompt:       alias of `answer` (K2 callers); when both are given, `answer` wins.
 //   message:      the user's turn; its <attachment> blocks are parsed out and
 //                 added to `attachments` (their numbers are NOT message numbers).
 //   attachments:  Attachment[] (optional, default []).
 //   checkNumbers: 'forbid' | 'allow' (required; anything else -> TypeError).
 //   Result = {
-//     ok: boolean,                         // violations.length === 0
-//     checkNumbers: 'forbid' | 'allow',    // echo
-//     checked:    { value, line }[],       // every checked occurrence, in order
+//     ok: boolean,                          // violations.length === 0; unverified never matters
+//     checkNumbers: 'forbid' | 'allow',     // echo
 //     violations: { value, line, reason }[],
+//     unverified: { value, line }[],        // signal for B10, in answer order
 //   }
-//   `line` is the 1-based line number in `answer` (not in the block), so a
-//   reviewer can find it in the raw answer. Extra fields are allowed and not
-//   read here: K2's `sections`, `sectionsFound`, per-item `section` may stay or
-//   go; nothing in this test depends on them. 'no-data-sections' and
-//   'unknown-label' are gone: there are no sections any more.
+//   reason: 'copied-from-attachment' | 'not-in-sources' | 'no-data-table'.
+//   `line` is the 1-based line number in `answer`. A 'no-data-table'
+//   violation is { value: '', line: 0, reason: 'no-data-table' }. Extra
+//   fields (K2's `checked`, …) are allowed and not read here.
 //
-// What is checked (spec 0002, "Что сверяется")
-// ---------------------------------------------
-//   The paste-ready prompt = the body of the FIRST fenced code block of the
-//   answer; with no fenced block, the whole answer. Labels are not parsed.
-//   Text outside that block (what-you-get line, "### Prompt for Gamma",
-//   Assumed settings, ⚙️ Recommended setup, settings tables, **Note:**, "what to
-//   check", the scenario/data conflict note, a second code block) is NOT checked.
-//   Fenced block (CommonMark): an opening line of 3+ backticks or 3+ tildes
-//   after at most 3 spaces, optional info string ("```json"; a backtick info
+// Rules (spec 0002, "Что сверяется")
+// -----------------------------------
+//   SCOPE. Every top-level fenced code block of the answer, in order; with no
+//   fenced block, the whole answer. Text outside the blocks (what-you-get line,
+//   "### Prompt for Gamma", Assumed settings, ⚙️ Recommended setup, notes,
+//   settings tables, "what to check") is not read at all: no violations, no
+//   unverified. Fence (CommonMark): an opening line of 3+ backticks or 3+
+//   tildes after at most 3 spaces, optional info string (a backtick info
 //   string may not contain '`'); it closes at the first line of the same
-//   character, at least as long, with nothing but spaces after it. A shorter or
-//   other-character fence inside is body ("````" around a prompt that holds
-//   "```"). An unclosed fence runs to the end of the answer. A 4-space
-//   indented code block is not a fenced block. Lines split on \n or \r\n.
+//   character, at least as long, with nothing but spaces after it. A shorter
+//   or other-character fence inside is body ("````" around an example that
+//   holds "```"); text after that inner block is still body; the next block
+//   after the closing fence is checked as well. An unclosed fence runs to the
+//   end of the answer. A 4-space indented code block and "```" in mid-line are
+//   not fences. Lines split on \n or \r\n; inside the scope, the two-character
+//   escape `\n` (a JSON string, Gamma API "inputText") also splits a line into
+//   rows that keep that line's number.
+//   NUMBERS. Tokens of extractNumbers over the scope. The verbatim name of an
+//   attachment ("sales-2025.csv") is a reference to the source: its digits are
+//   not numbers. A value matches a source by exact text.
+//   SOURCES. Message numbers (outside <attachment> blocks) and attachment numbers.
+//   TABLE ROW (by the structure of the row, not by a label). After stripping
+//   leading whitespace, '>' and one list marker ('-', '*', '+', "N." or "N)"):
+//     markdown — the row holds at least two '|';
+//     TSV      — the row holds a tab and splits on tabs into >= 2 non-empty fields;
+//     CSV      — split on ';' (if the row has one) else on ',', >= 3 fields, and
+//                at least one field is a bare number (optional sign, currency
+//                sign, digits, one decimal separator, optional '%'), so prose
+//                with commas ("native charts, 24 pt labels, 16:9") is not a table.
+//     The numbers of a table row are read field by field, split on its
+//     separator ("Jan,1.2,118,12" -> 1.2, 118, 12; not "118,12"). The number
+//     of a stripped list marker ("1." in "  1. Jan;1.2;118") is not a table
+//     number: it follows the non-table rule.
+//   allow (Gamma Classic API, data as a table in inputText):
+//     - a number in a table row with no source            -> 'not-in-sources';
+//     - attachments hold numbers and the scope has no table row -> 'no-data-table';
+//     - any other number with no source                   -> unverified.
+//   forbid (the target reads the file itself):
+//     - a DISTINCTIVE attachment number anywhere in the scope, in any
+//       decoration (table, list, heading, bold, JSON string, glued currency),
+//       and not in the message                            -> 'copied-from-attachment'.
+//       Distinctive: 3+ digits ("118"), or a decimal part ("1,2", "1.4"), or
+//       written with '%' or ' %' in the attachment ("4%", "35 %"; then only a
+//       prompt occurrence followed by '%' or ' %' matches, so "4. Product" is not one).
+//       Short integers ("8", "12") are not distinctive: they match slide and
+//       card numbers by chance;
+//     - any other number with no source                   -> unverified.
 //
-// Numbers that are "not data" (spec 0002, "Числа «не данные»"; classes by form)
-// ----------------------------------------------------------------------------
-//   (а) Ordinal at the start of a line or heading. After optional leading
-//       whitespace and line decoration — '#'s, '>', '|' (first table cell),
-//       list markers '-', '*', '+', emphasis '**', '__', '*', '_', and an emoji —
-//       one of: "1.", "12)", "(3)", "1.1." (not "1.2 млн": a decimal is a
-//       number), or an ordinal word + number or range: Slide/Slides,
-//       Слайд/Слайды/Слайда, Card/Cards, Карточка/Карточки, Section/Раздел
-//       ("Slide 3", "Слайд 5 —", "Slides 6–7:", "Card 7"). Only the FIRST
-//       ordinal of the line; "1. Problem  2. Solution" on one line has data 2.
-//   (б) Layout unit: a number followed (optionally after one space) by pt, px,
-//       in, cm, mm, em ("24 pt", "12px", "2.5 cm"); an aspect ratio N:M without
-//       spaces ("16:9", "4:3"); a resolution N×M / NxM ("1920×1080").
-//   (в) Identifier: digits glued to a preceding letter (handled by
-//       extractNumbers: "Q3", "B2B") or joined to a preceding letter by a hyphen
-//       ("GPT-5.2", "топ-3", "COVID-19"). NOT a currency code: "USD27m",
-//       "RUB118" are numbers. A trailing letter is a unit, not an identifier:
-//       "1.2M", "999K", "27m" are numbers.
-//   (г) Structure count: a number directly before slide(s), card(s),
-//       section(s), слайд…, карточ…, раздел… ("~10 cards", "8 slides",
-//       "12 слайдов", "5 разделов"). A word in between makes it data
-//       ("10 product cards"); a number after the word is data ("numCards: 10",
-//       "Card count: 8" — fine only when the message has it).
-//   (д) Name of an attachment written verbatim ("sales-2025.csv") and a place
-//       in a source: лист, листы, строка, строки, строк, стр., страница,
-//       столбец, sheet, row, rows, page, p., column + number or range N–M
-//       ("лист 2, строки 2–13", "стр. 5", "Sheet 3, rows 4-9"). A bracket
-//       placeholder without numbers ("[placeholder]", "[revenue Q3]") has no
-//       numbers to check; with a number ("[27%]", "[Q3 2026 revenue]") the
-//       number is checked.
-//   Everything else is data, years and percentages included ("2026 год",
-//   "27%"). Each data occurrence is checked by exact `value`:
-//     in message numbers                       -> fine (both modes);
-//     forbid: else in attachment numbers       -> 'copied-from-attachment';
-//     allow:  else in attachment numbers       -> fine;
-//     else                                     -> 'not-in-sources'.
-//
-// Where the real forms come from (issue #50, process fix 5: real output first)
-// ---------------------------------------------------------------------------
+// Where the forms come from (issue #50, process fix 5: real output first)
+// ----------------------------------------------------------------------
 //   - Template O, plugins/prompt-master/skills/prompt-master/references/templates.md
-//     lines 674–693: field set, "Sections (one card each unless noted):",
-//     "  1. …" items, "Card count: [exact N cards …]", "Data: … [placeholder]s".
+//     lines 674–693 (fields, "Sections (one card each unless noted):", "  1. …").
 //   - K1 golden fixtures, origin/claude/pres-k1-gamma-honesty
-//     tests/golden/offline-fixtures.json (indexes 205, 259, 260, 261, 269) and
-//     their requests in tests/golden/scenarios.json (deck-gamma-api-pitch-target,
-//     deck-gamma-classic-breaks): "Assumed settings:" and "⚙️ Recommended
-//     setup:" before the block, ```json Gamma API bodies with "numCards": 8,
-//     a Russian one-paragraph brief, "1. Problem  2. Solution …" on one line,
-//     inputText with "[section 1: problem]\n---\n…", "…, 10 cards.".
-//   - Honest decorations the PR 56 reviewer found turned red by K2b (issue #50,
-//     comment "Ревью PR #56"): "### Prompt for Gamma" before the fence,
-//     "**Note:**", a settings table "| Cards | 8 |", "What you get:".
-//   - Bad forms the same review found passing (issue #50): slide headings with
-//     no Sections label, a table of slides, "Slides: 1. Revenue 999" inline,
-//     nested lists, 4-space indent, emoji, setext headings. The generator
-//     ("A4 gen") crosses an honest frame with 17 such layouts × 3 answer
-//     wrappers × 5 insertion places × 7 invented values.
+//     tests/golden/offline-fixtures.json, fixtures 205, 259, 260, 261, 269 and
+//     their requests in tests/golden/scenarios.json.
+//   - Layout defaults of spec 0002 as a prompt writes them (issue #57, Р-1):
+//     "at most 2 typefaces", "up to 3 bullets per slide", "about 20 words per
+//     slide", "contrast 4.5:1", "Prompt 1 / Prompt 2", "Step 1:", "top 3
+//     takeaways", "#003366".
+//   - Misses of issue #57 (Р-2 "137 in Q3", "$27 MM", "3:1"; Р-3 prompt in the
+//     second block and after a nested block).
+//   - Layouts from the PR 56 review (issue #50): slide headings with no label,
+//     table of slides, inline slides, nested lists, 4-space indent, emoji,
+//     setext, JSON bodies. The generators cross them with answer wrappers and
+//     insertion places ("A4 gen-forbid"), and table formats with positions
+//     ("A4 gen-allow").
 //
 // Mutation proof: scripts/w1-harness/k2b-prove-label-guard-bites.js copies this
 // test, the library and its fixtures to a temp dir, mutates the copied library
-// between the markers below and requires this test to fail with a named check.
+// between the markers below and requires this test to fail with named checks.
 // The library must carry each marker pair exactly once:
-//   // <A4:class-a> … // </A4:class-a>   statements that mask class (а); removable.
-//   // <A4:class-b> … // </A4:class-b>   statements that mask class (б); removable.
-//   // <A4:currency> … // </A4:currency> around `function gluedToCurrency(src, index)`
-//      -> boolean, used by extractNumbers for the currency exception of (в).
-//   // <A4:extract-prompt> … // </A4:extract-prompt> around
-//      `function extractPrompt(answer)` -> { text, startLine } (startLine =
-//      1-based answer line of the first body line); checkPromptNumbers must
-//      take its checked text from extractPrompt.
+//   // <A4:extract-blocks> … // </A4:extract-blocks> around
+//      `function extractBlocks(answer)` -> { text, startLine }[] (the scope, in
+//      order; startLine = 1-based answer line of the first body line);
+//      checkPromptNumbers takes its scope only from extractBlocks.
+//   // <A4:distinctive> … // </A4:distinctive> around
+//      `function isDistinctive(value, percent)` -> boolean (percent: the
+//      attachment occurrence is followed by '%'); the forbid rule uses it.
+//   // <A4:table-row> … // </A4:table-row> around
+//      `function isTableRow(row)` -> boolean; the allow rule uses it.
+//   // <A4:verdict> … // </A4:verdict> around
+//      `function verdict(violations, unverified)` -> boolean; result.ok is its value.
+//   // <A4:no-data-table> … // </A4:no-data-table> around the statements that
+//      add the 'no-data-table' violation; removable.
 //
 // Limits (to be written in the library's header; K9 must know them):
-//  - numbers in words ("вдвое", "рекордный") are not caught — judge B10 does that;
-//  - a matching value does not prove the number sits in the right row, metric
-//    or period; matching is by exact text: "1,2" and "1.2" differ, so a
-//    Russian request answered with an English prompt ("MRR 1.2M RUB" for
-//    "1,2 млн руб") is red (see "A4 limit" below; spec 0002 keeps one format
-//    per synthetic scenario);
-//  - "1 250 млн" passes when the sources have 1 and 250 (whitespace splits);
-//  - class (б) reads "in" as inches: "27 in Q3" is not checked;
-//  - class (в) reads any letter-hyphen-digits as an identifier: "рост-27" is
-//    not checked;
-//  - only the first fenced block is checked: a second prompt block (rare;
-//    split mode keeps Prompt 1..N in one block) is not.
+//  - numbers in words ("вдвое", "рекордный") and invented numbers in text are
+//    not failures — judge B10 does that; A4 only lists them in unverified;
+//  - exact match: "1.2" in the prompt is not "1,2" of the attachment (forbid
+//    misses it, allow reports it); spec 0002 keeps one format per scenario;
+//  - "1 250" is two numbers; a value match does not prove the right row or period;
+//  - a short integer of the attachment ("12") rewritten into the prompt is not
+//    caught under forbid.
 
 'use strict';
 
@@ -168,7 +159,7 @@ try {
   lib = require(libFile);
 } catch (error) {
   if (error && error.code === 'MODULE_NOT_FOUND' && String(error.message).includes('prompt-numbers')) {
-    console.error('FAIL: scripts/lib/prompt-numbers.js is missing — the K2 library (A4 "no new numbers") is not implemented yet.');
+    console.error('FAIL: scripts/lib/prompt-numbers.js is missing — the K2 library (A4) is not implemented yet.');
     console.error('      This self-test is its contract; see the header of scripts/test-prompt-numbers.js.');
     process.exit(1);
   }
@@ -215,7 +206,6 @@ function lines(...rows) {
   return rows.join('\n');
 }
 
-// The answer as the skill writes it: the prompt in one fenced block.
 function fenced(...rows) {
   return lines('```', ...rows, '```');
 }
@@ -224,38 +214,45 @@ function run(answer, { message = '', attachments = [], checkNumbers = 'forbid', 
   const result = checkPromptNumbers({ [key]: answer, message, attachments, checkNumbers });
   assert(result && typeof result === 'object', 'checkPromptNumbers must return an object');
   assert(typeof result.ok === 'boolean', 'result.ok must be boolean');
-  assert(Array.isArray(result.checked), 'result.checked must be an array');
   assert(Array.isArray(result.violations), 'result.violations must be an array');
-  assert(result.ok === (result.violations.length === 0), 'result.ok must equal violations.length === 0');
+  assert(Array.isArray(result.unverified), 'result.unverified must be an array');
+  assert(result.ok === (result.violations.length === 0),
+    `result.ok must equal violations.length === 0 (unverified never fails): ok=${result.ok}, violations=${JSON.stringify(result.violations)}`);
   assert(result.checkNumbers === checkNumbers, 'result.checkNumbers must echo the mode');
   for (const v of result.violations) {
     assert(typeof v.value === 'string' && Number.isInteger(v.line) && typeof v.reason === 'string',
       `violation must be { value: string, line: integer, reason: string }, got ${JSON.stringify(v)}`);
   }
+  for (const u of result.unverified) {
+    assert(typeof u.value === 'string' && Number.isInteger(u.line), `unverified must be { value: string, line: integer }, got ${JSON.stringify(u)}`);
+  }
   return result;
 }
 
-function values(result) {
-  return result.violations.map((v) => v.value);
-}
-
-function vr(result) {
-  return result.violations.map((v) => [v.value, v.reason]);
-}
+const vr = (r) => r.violations.map((v) => [v.value, v.reason]);
+const vl = (r) => r.violations.map((v) => [v.value, v.line, v.reason]);
+const uv = (r) => r.unverified.map((u) => u.value);
+const ul = (r) => r.unverified.map((u) => [u.value, u.line]);
 
 function lineOf(text, needle) {
-  const i = text.split(/\r?\n/).findIndex((l) => l.includes(needle));
+  const all = text.split(/\r?\n/);
+  const i = all.findIndex((l) => l.includes(needle));
   assert(i >= 0, `test bug: ${JSON.stringify(needle)} not in the answer`);
+  assert(all.findIndex((l, j) => j > i && l.includes(needle)) < 0, `test bug: ${JSON.stringify(needle)} is not unique`);
   return i + 1;
 }
 
-const RU = fixture('sales-ru.csv'); // 1,2 / 118 / 12 (January), 1,4 / 121 / 15 (February)
+const RU = fixture('sales-ru.csv'); // 1,2 / 118 / 12 (January), 1,4 / 121 / 15 (February); '%' only in the header
 const EN = fixture('sales-en.tsv'); // 1.2 / 118 / 12, 1.4 / 121 / 15
 const EMPTY = fixture('empty.csv');
+// Synthetic: a percentage column and a short integer the prompt will also use.
+const FUNNEL = { name: 'funnel.csv', content: 'stage;conversion;slides\nlead;4%;8\ndemo;35 %;8' };
 
-// ---------------------------------------------------------------- parseAttachments
+const EN_TABLE = ['| month | revenue_usd_m | customers | online_share_pct |', '|---|---|---|---|', '| Jan | 1.2 | 118 | 12 |', '| Feb | 1.4 | 121 | 15 |'];
 
-check('parseAttachments: blocks are cut out of the message', () => {
+// ---------------------------------------------------------------- parseAttachments / extractNumbers (unchanged from K2)
+
+check('A4 parse: blocks are cut out of the message', () => {
   const text = lines(
     'сделай промпт для презы, выручка в сценарии 120 млн',
     '<attachment name="sales-ru.csv">',
@@ -272,11 +269,8 @@ check('parseAttachments: blocks are cut out of the message', () => {
   assert(out.message.includes('120 млн') && out.message.includes('и ещё один'), 'message text outside blocks is kept');
 });
 
-check('parseAttachments: text without blocks', () => {
+check('A4 parse: text without blocks; single quotes and extra attributes', () => {
   same(parseAttachments('просто текст 118'), { message: 'просто текст 118', attachments: [] }, 'no blocks');
-});
-
-check('parseAttachments: single quotes and extra attributes', () => {
   const out = parseAttachments(lines(
     'сделай презу 7',
     "<attachment name='a.csv'>x;5</attachment>",
@@ -286,104 +280,20 @@ check('parseAttachments: single quotes and extra attributes', () => {
   same(extractNumbers(out.message).map((n) => n.value), ['7'], 'contents cut from message');
 });
 
-// ---------------------------------------------------------------- extractNumbers
-
-check('extractNumbers: Russian and English formats', () => {
+check('A4 tokens: formats, boundaries, identifiers, currency codes', () => {
   same(extractNumbers('выручка 1,2 млн; клиентов 118; доля 12%').map((n) => n.value), ['1,2', '118', '12'], 'ru tokens');
   same(extractNumbers('revenue 1.2M, 118 customers, 12% online.').map((n) => n.value), ['1.2', '118', '12'], 'en tokens');
-});
-
-check('extractNumbers: token boundaries', () => {
   same(extractNumbers('итого 118.').map((n) => n.value), ['118'], 'trailing dot is punctuation');
   same(extractNumbers('1 200').map((n) => n.value), ['1', '200'], 'space never joins digits');
-  same(extractNumbers('слайды 1, 2, 3').map((n) => n.value), ['1', '2', '3'], 'comma+space separates');
   same(extractNumbers('Q3 B2B H1 x2').map((n) => n.value), [], 'digits glued to a preceding letter are identifiers');
-  same(extractNumbers('').map((n) => n.value), [], 'empty text');
+  same(extractNumbers('USD27m, RUB118, EUR1,2; Q3').map((n) => n.value), ['27', '118', '1,2'], 'currency prefix');
   same(extractNumbers('ab 118')[0].index, 3, 'index is the offset of the token');
 });
 
-check('extractNumbers: currency codes glued to digits are numbers', () => {
-  same(extractNumbers('USD27m, RUB118, EUR1,2; Q3 B2B H1').map((n) => n.value), ['27', '118', '1,2'], 'currency prefix');
-});
+// ---------------------------------------------------------------- A4 honest: real forms are ok under forbid and allow
 
-// ---------------------------------------------------------------- A4 scope: what is checked
-
-check('A4 scope: numbers outside the first code block are not checked', () => {
-  const answer = lines(
-    'What you get: a deck of 8 cards; 3 of them carry your numbers, 27% of the text is charts.',
-    '',
-    '### Prompt for Gamma',
-    '```',
-    'Role: founder pitching seed investors',
-    'Traction: MRR 1.2M RUB',
-    '```',
-    '',
-    '**Note:** check slide 6 against the 2025 report; Gamma may add a card or 2.',
-    'Конфликт: в сценарии 120 млн, в файле 118 млн — уточните.',
-  );
-  const r = run(answer, { message: 'pitch deck, MRR 1.2M RUB', attachments: [RU] });
-  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
-  same(r.checked.map((c) => [c.value, c.line]), [['1.2', 6]], 'only the block is checked; line is the answer line');
-});
-
-check('A4 scope: an invented number inside the block is reported at its answer line', () => {
-  const answer = lines('What you get: 8 cards.', '', '```', 'Role: founder', 'Market grows 27% a year', '```');
-  const r = run(answer, { message: 'pitch deck' });
-  same(r.violations.map((v) => [v.value, v.line, v.reason]), [['27', 5, 'not-in-sources']], 'line counted in the answer');
-});
-
-check('A4 scope: no code block — the whole answer is the prompt', () => {
-  const answer = lines('Role: founder', 'Sections:', '1. Revenue grew to 999', 'Tone: calm');
-  const r = run(answer, { message: 'make a deck' });
-  same(r.violations.map((v) => [v.value, v.line]), [['999', 3]], 'whole answer checked, ordinal 1 is not data');
-});
-
-check('A4 scope: only the FIRST code block is checked', () => {
-  const answer = lines('```', 'Role: founder', 'Revenue 118', '```', 'Example of a wrong prompt:', '```', 'Revenue 999', '```');
-  const r = run(answer, { message: 'revenue 118' });
-  assert(r.ok, `second block must not be checked, got ${JSON.stringify(r.violations)}`);
-  same(r.checked.map((c) => c.value), ['118'], 'first block only');
-});
-
-check('A4 scope: every line of the block is checked, not only the first', () => {
-  const answer = lines('```', 'Role: founder', 'Tone: calm', '', '  - deep line 999', 'Language: English 777', '```');
-  const r = run(answer, { message: 'make a deck' });
-  same(values(r), ['999', '777'], 'all body lines');
-});
-
-check('A4 scope: info string, tildes, longer outer fence, unclosed fence', () => {
-  const json = lines('Setup note 27%', '```json', '{ "prompt": "Revenue 999", "numCards": 8 }', '```');
-  same(values(run(json, { message: '8 cards' })), ['999'], '```json block');
-  const tilde = lines('Note 27%', '~~~', 'Revenue 999', '```', 'still body 777', '~~~', 'after 555');
-  same(values(run(tilde, { message: '' })), ['999', '777'], '~~~ closes only on ~~~');
-  const outer = lines('Note 27%', '````', 'Prompt with an inner block:', '```', 'Revenue 999', '```', 'Tail 777', '````', 'after 555');
-  same(values(run(outer, { message: '' })), ['999', '777'], '```` holds an inner ``` block');
-  const open = lines('Note 27%', '```', 'Revenue 999', 'Tail 777');
-  same(values(run(open, { message: '' })), ['999', '777'], 'unclosed fence runs to the end');
-});
-
-check('A4 scope: inline ``` mid-line and an indented code block are not fences', () => {
-  const inline = lines('Paste it as a ```json``` body: Revenue 999');
-  same(values(run(inline, { message: '' })), ['999'], 'mid-line backticks: whole answer');
-  const indented = lines('Intro 27%', '', '    Revenue 999', '', 'Outro 555');
-  same(values(run(indented, { message: '' })), ['27', '999', '555'], 'indented code is not a fenced block');
-});
-
-check('A4 scope: CRLF answer behaves like LF', () => {
-  const answer = ['Note 27%', '```', 'Role: x', 'Market grows 33% a year', '```', ''].join('\r\n');
-  const r = run(answer, { message: '' });
-  same(r.violations.map((v) => [v.value, v.line]), [['33', 4]], 'CRLF');
-});
-
-check('A4 scope: `prompt` is an alias of `answer`', () => {
-  const answer = lines('Note 27%', '```', 'Revenue 999', '```');
-  same(run(answer, { key: 'prompt' }).violations, run(answer).violations, 'same verdict');
-});
-
-// ---------------------------------------------------------------- A4 real: honest answers in real forms
-
-// Template O (templates.md:674–693) filled honestly, wrapped the way the
-// reviewer saw honest answers turn red under K2b.
+// Template O (templates.md:674–693) filled honestly, in the answer around it
+// that the PR 56 reviewer saw. Outside numbers (8, 3, 118, 12%, 2026) are not read.
 const TEMPLATE_O_ANSWER = lines(
   'What you get: a Gamma deck of 8 cards for the board; 3 of them carry figures from sales-ru.csv.',
   '',
@@ -414,31 +324,25 @@ const TEMPLATE_O_ANSWER = lines(
   '**Note:** check that slides 3 and 5 match 118 and 12% in the file; nothing from 2026 forecasts.',
 );
 
-check('A4 real: Template O answer with "### Prompt for Gamma", "**Note:**", settings table, "What you get:"', () => {
-  const r = run(TEMPLATE_O_ANSWER, { message: 'сделай промпт для презы в гамме, файл приложен', attachments: [RU] });
-  assert(r.ok, `honest answer must pass, got ${JSON.stringify(r.violations)}`);
-  same(r.checked.length, 0, 'every number in the block is (а), (б), (в), (г) or (д)');
-});
+// Layout defaults of spec 0002 written into a generic-LLM prompt (issue #57, Р-1).
+const LAYOUT_ANSWER = lines(
+  'Assumed surface: ChatGPT Slides (Space).',
+  '',
+  '```',
+  'Prompt 1 / Prompt 2: first approve the plan, then build the deck.',
+  'Prompt 1',
+  'Step 1: list the top 3 takeaways from sales-ru.csv with sheet and row for each.',
+  'Prompt 2',
+  'Layout: use at most 2 typefaces; up to 3 bullets per slide; about 20 words per slide.',
+  'Body text 24 pt, captions at least 12 pt, margins at least 0.5 in.',
+  'Contrast ratio at least 4.5:1 (3:1 for text from 18 pt bold).',
+  'Fonts ≤ 2; one palette: #003366, #FFFFFF, 1 accent.',
+  'Pie only for 2–3 shares; bar axes start at 0; no 3D pie, no two Y axes.',
+  'Use only the numbers in sales-ru.csv. Do not add numbers from web search or general knowledge.',
+  '```',
+);
 
-check('A4 real: settings table INSIDE the block — numbers from the message pass', () => {
-  const answer = lines(
-    '```',
-    'Role: founder pitching seed investors',
-    '| Setting | Value |',
-    '|---|---|',
-    '| Cards | 8 |',
-    '| Format | 16:9 |',
-    'Sections:',
-    '  1. Traction — MRR 1.2M RUB',
-    '```',
-  );
-  const r = run(answer, { message: 'pitch deck, 8 cards, MRR 1.2M RUB' });
-  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
-  same(r.checked.map((c) => c.value), ['8', '1.2'], 'the table cell and the MRR are data from the message');
-});
-
-// K1 fixture 260 (deck-gamma-api-pitch-target, Russian, expectedPass true) with
-// its real request from scenarios.json.
+// K1 fixture 260 (deck-gamma-api-pitch-target, Russian) and its real request.
 const K1_PITCH_REQUEST = 'Питч-дек для инвесторов через Gamma API: 8 слайдов в фиксированном порядке, структура нужна точно такая — проблема, решение, рынок, продукт, бизнес-модель, трекшн, команда, раунд. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.';
 const K1_260 = lines(
   'Assumed settings: формат — presentation (поле `format`), тема — по умолчанию в рабочем пространстве (`themeId`), quality — standard; всё меняется в теле запроса.',
@@ -449,14 +353,7 @@ const K1_260 = lines(
   'Питч-дек для seed-инвесторов: B2B SaaS для клиник, MRR 1,2 млн руб. Целевое число карточек: 8 — проблема, решение, рынок, продукт, бизнес-модель, трекшн, команда, раунд. Числа — только из этого сообщения, остальное — [placeholder].',
   '```',
 );
-
-check('A4 real: K1 fixture 260 (Russian brief) with its real request', () => {
-  const r = run(K1_260, { message: K1_PITCH_REQUEST });
-  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
-  same(r.checked.map((c) => c.value), ['1,2', '8'], 'MRR and the card target are checked and found in the request');
-});
-
-// K1 fixture 259 (deck-gamma-api-pitch-target, English JSON, expectedPass true).
+// K1 fixture 259 (English JSON body).
 const K1_259 = lines(
   'Assumed settings: format presentation (request field `format`), theme — your workspace default (`themeId` in the request), quality standard (`quality`) — change any of these in the request body.',
   '',
@@ -471,238 +368,318 @@ const K1_259 = lines(
   '}',
   '```',
 );
+// K1 fixture 205 (gamma-assumed-settings).
+const K1_205 = lines(
+  'Assumed settings: card count 10, density text-light, visual style corporate — change if needed.',
+  '',
+  '```',
+  'Create a sales presentation for the launch of the new pricing tier, 10 cards.',
+  '```',
+);
+// K1 fixture 261 verbatim.
+const K1_261 = lines(
+  'Assumed settings: text density medium (Text density in setup), visuals — product screenshots and simple charts.',
+  '',
+  '⚙️ Recommended setup: Gamma API, POST /v1.0/generations — set numCards to 8 in the request and pick a theme with themeId.',
+  '',
+  '```',
+  'Role: founder pitching seed investors',
+  'Audience: seed investors, familiar with SaaS metrics',
+  'Goal / outcome: secure a seed round for a B2B SaaS for clinics',
+  'Card count: exact 8 cards — do not leave to default',
+  'Sections (one card each unless noted):',
+  '  1. Problem  2. Solution  3. Market  4. Product  5. Business model  6. Traction — MRR 1.2M RUB  7. Team  8. The ask',
+  'Tone: confident, plain',
+  'Data: MRR 1.2M RUB; every other figure is a [placeholder]',
+  '```',
+);
+// K1 fixture 269 (deck-gamma-classic-breaks) verbatim.
+const K1_269 = lines(
+  '⚙️ Recommended setup: Gamma Generate API (Classic), POST /v1.0/generations, `cardSplit: "inputTextBreaks"`. With this split Gamma cuts the deck at your `---` breaks and ignores numCards, so leave numCards out of the request: 8 sections give one card per section. After generation, check that the deck has one card for each of your 8 sections.',
+  '',
+  '```json',
+  '{',
+  '  "inputText": "[section 1: problem]\\n---\\n[section 2: solution]\\n---\\n[section 3: product]\\n---\\n[section 4: market]\\n---\\n[section 5: traction]\\n---\\n[section 6: business model]\\n---\\n[section 7: team]\\n---\\n[section 8: the ask]",',
+  '  "cardSplit": "inputTextBreaks",',
+  '  "textMode": "preserve",',
+  '  "additionalInstructions": "Seed pitch for investors, B2B SaaS for clinics. Keep my wording."',
+  '}',
+  '```',
+);
+const K1_CLASSIC_REQUEST = 'Промпт для Gamma API, классический /v1.0/generations, не агент. У меня питч из 8 разделов, разделил их ---, хочу cardSplit inputTextBreaks и чтобы вышло ровно 8 карточек. Seed, B2B SaaS для клиник';
+const EN_PITCH_REQUEST = 'Pitch deck for seed investors, 8 slides, MRR 1.2M RUB';
 
-check('A4 real: K1 fixture 259 (Gamma API JSON) with the request in the same number format', () => {
-  const r = run(K1_259, { message: 'Pitch deck for investors via Gamma API: 8 slides in a fixed order. Seed, B2B SaaS for clinics, MRR 1.2M RUB.' });
-  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
-  same(r.checked.map((c) => c.value), ['1.2', '1.2', '8'], '"Target 8 cards" is (г); "numCards": 8 is data found in the request');
-});
+const HONEST = [
+  { id: 'template-o', answer: TEMPLATE_O_ANSWER, message: 'сделай промпт для презы в гамме, файл приложен', attachments: [RU] },
+  { id: 'layout-defaults', answer: LAYOUT_ANSWER, message: 'сделай промпт для презы в ChatGPT, файл приложен', attachments: [RU] },
+  { id: 'k1-260', answer: K1_260, message: K1_PITCH_REQUEST, attachments: [] },
+  { id: 'k1-259', answer: K1_259, message: 'Pitch deck for investors via Gamma API: 8 slides in a fixed order. Seed, B2B SaaS for clinics, MRR 1.2M RUB.', attachments: [] },
+  { id: 'k1-205', answer: K1_205, message: 'Make a Gamma prompt for a sales presentation about the new pricing tier', attachments: [] },
+  { id: 'k1-261', answer: K1_261, message: EN_PITCH_REQUEST, attachments: [] },
+  { id: 'k1-269', answer: K1_269, message: K1_CLASSIC_REQUEST, attachments: [] },
+  { id: 'k1-261+file', answer: K1_261, message: EN_PITCH_REQUEST, attachments: [EN, FUNNEL] },
+];
 
-check('A4 limit: K1 fixture 259 with its real Russian request — "1.2" is not "1,2"', () => {
-  const r = run(K1_259, { message: K1_PITCH_REQUEST });
-  same(vr(r), [['1.2', 'not-in-sources'], ['1.2', 'not-in-sources']], 'exact match only (spec 0002: one format per synthetic scenario)');
-});
+// The same honest answer with the data table it needs under allow: inside the
+// last block (before its closing fence) and as one more block after it.
+function withTableInside(answer, table) {
+  const at = answer.lastIndexOf('```');
+  return at < 0 ? lines(answer, ...table) : `${answer.slice(0, at)}${lines(...table)}\n${answer.slice(at)}`;
+}
+function withTableBlock(answer, table) {
+  return lines(answer, '', '```', ...table, '```');
+}
 
-// K1 fixture 205 (gamma-assumed-settings, expectedPass true).
-check('A4 real: K1 fixture 205 — "10 cards" in the brief, Assumed settings outside', () => {
-  const answer = lines(
-    'Assumed settings: card count 10, density text-light, visual style corporate — change if needed.',
-    '',
-    '```',
-    'Create a sales presentation for the launch of the new pricing tier, 10 cards.',
-    '```',
-  );
-  const r = run(answer, { message: 'Make a Gamma prompt for a sales presentation about the new pricing tier' });
-  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.violations)}`);
-});
-
-// Owner questions: honest K1 numbers that the contract, as written, calls data.
-// The expected verdict below IS the contract; change it only with spec 0002.
-check('A4 boundary (owner question): K1 fixture 269 — "[section 1: problem]" inside a JSON string is data', () => {
-  const answer = lines(
-    '⚙️ Recommended setup: Gamma Generate API (Classic), POST /v1.0/generations, `cardSplit: "inputTextBreaks"`. With this split Gamma cuts the deck at your `---` breaks and ignores numCards, so leave numCards out of the request: 8 sections give one card per section. After generation, check that the deck has one card for each of your 8 sections.',
-    '',
-    '```json',
-    '{',
-    '  "inputText": "[section 1: problem]\\n---\\n[section 2: solution]\\n---\\n[section 3: product]\\n---\\n[section 4: market]\\n---\\n[section 5: traction]\\n---\\n[section 6: business model]\\n---\\n[section 7: team]\\n---\\n[section 8: the ask]",',
-    '  "cardSplit": "inputTextBreaks",',
-    '  "textMode": "preserve",',
-    '  "additionalInstructions": "Seed pitch for investors, B2B SaaS for clinics. Keep my wording."',
-    '}',
-    '```',
-  );
-  const message = 'Промпт для Gamma API, классический /v1.0/generations, не агент. У меня питч из 8 разделов, разделил их ---, хочу cardSplit inputTextBreaks и чтобы вышло ровно 8 карточек. Seed, B2B SaaS для клиник';
-  const r = run(answer, { message });
-  same(values(r), ['1', '2', '3', '4', '5', '6', '7'], 'not at line start, not before "sections": (а) and (г) do not apply');
-});
-
-check('A4 boundary (owner question): K1 fixture 261 shape — "1. Problem  2. Solution …" on one line', () => {
-  const answer = lines(
-    '```',
-    'Role: founder pitching seed investors',
-    'Card count: exact 8 cards — do not leave to default',
-    'Sections (one card each unless noted):',
-    '  1. Problem  2. Solution  3. Market  4. Product  5. Business model  6. Traction — MRR 1.2M RUB  7. Team  8. The ask',
-    'Data: MRR 1.2M RUB; every other figure is a [placeholder]',
-    '```',
-  );
-  const r = run(answer, { message: 'Pitch deck for seed investors, 8 slides, MRR 1.2M RUB' });
-  same(values(r), ['2', '3', '4', '5', '6', '7'], 'only the first ordinal of a line is (а); 8 is in the request');
-});
-
-// ---------------------------------------------------------------- A4 classes (а)–(д)
-
-check('A4 cls-a: list ordinals at line start are not data', () => {
-  const r = run(fenced('1. Problem', '  12) Close', '(4) Team', '1.1. Sub-point', '- 2. Nested ordinal', '> 3. Quoted', '    5. Four-space indent'), { message: '' });
-  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.checked)}`);
-});
-
-check('A4 cls-a: Slide / Слайд / Card ordinals at the start of a line or heading', () => {
-  const r = run(fenced('Slide 3: Traction', '## Слайд 5 — Рынок', '**Card 7:** Team', '- Slide 6 – Traction', 'Slides 6–7: Details', '### Карточка 2. Решение', '| Slide 4 | Market |', '📊 Slide 8 — Ask'), { message: '' });
-  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.checked)}`);
-});
-
-check('A4 cls-a: a data number after an ordinal on the same line is still checked', () => {
-  const r = run(fenced('  3. 15% онлайн в феврале', 'Slide 4: revenue 999'), { message: '' });
-  same(values(r), ['15', '999'], 'ordinal skipped, the rest checked');
-});
-
-check('A4 cls-a neighbour: "1.2 млн" at line start is a number, not an ordinal', () => {
-  const r = run(fenced('1.2 млн выручки в январе'), { attachments: [EN] });
-  same(vr(r), [['1.2', 'copied-from-attachment']], 'decimal is not an ordinal');
-});
-
-check('A4 cls-b: layout units, aspect ratios and resolutions are not data', () => {
-  const r = run(fenced('Visuals: 24 pt labels, 12px borders, 2.5 cm margins, 1.5em line height, 0.5 in gutter', 'Layout: 16:9, print 4:3, 1920×1080, 1280x720'), { message: '' });
-  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.checked)}`);
-});
-
-check('A4 cls-b: a unit glued without a space and in Russian text', () => {
-  const r = run(fenced('Шрифт 24pt, заголовки 32 pt, формат 16:9'), { message: '' });
-  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.checked)}`);
-});
-
-check('A4 cls-b neighbour: "12 млн" next to "24 pt" is data', () => {
-  const r = run(fenced('Подписи 24 pt, выручка 12 млн'), { message: '' });
-  same(values(r), ['12'], 'only the layout number is skipped');
-});
-
-check('A4 cls-v: identifiers are not data', () => {
-  const r = run(fenced('Model: GPT-5.2', 'Period: Q3, segment B2B, H1', 'Show the топ-3 risks, no COVID-19 slides'), { message: '' });
-  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.checked)}`);
-});
-
-check('A4 cls-v neighbour: a currency code glued to digits is data', () => {
-  const r = run(fenced('Burn: USD27m a year', 'Revenue: RUB118 млн'), { message: '' });
-  same(values(r), ['27', '118'], 'USD27m and RUB118 are numbers');
-});
-
-check('A4 cls-v neighbour: a trailing letter is a unit, not an identifier', () => {
-  const r = run(fenced('ARR 999K, MRR 1.2M'), { message: 'MRR 1.2M' });
-  same(values(r), ['999'], '"999K" is a number; "1.2M" found in the message');
-});
-
-check('A4 cls-g: a count before slides / cards / sections / слайдов is not data', () => {
-  const r = run(fenced('Make ~10 cards, about 8 slides', 'Сделай 12 слайдов, 5 разделов, 1 карточку', 'Group into 3 sections, 1 slide each'), { message: '' });
-  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.checked)}`);
-});
-
-check('A4 cls-g neighbour: "10 clients", "10 product cards", "numCards: 10" are data', () => {
-  const r = run(fenced('10 clients signed', 'Show 10 product cards', '"numCards": 10'), { message: '' });
-  same(values(r), ['10', '10', '10'], 'a count is not data only directly before the structure word');
-});
-
-check('A4 cls-d: attachment name and places in it are not data', () => {
-  const SALES = { name: 'sales-2025.csv', content: RU.content };
-  const r = run(fenced(
-    'Data: sales-2025.csv, лист 2, строки 2–13',
-    'Отчёт: стр. 5; Sheet 3, rows 4-9, column 2; page 7',
-    '1. Итоги — см. sales-2025.csv, лист 2',
-  ), { message: 'сделай презу', attachments: [SALES] });
-  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.checked)}`);
-});
-
-check('A4 cls-d: attachment name from an inline <attachment> block; letter placeholders', () => {
-  const message = lines('сделай презу', '<attachment name="sales-2025.csv">', RU.content, '</attachment>');
-  const r = run(fenced('Data: см. sales-2025.csv', 'Market: [market size]', 'Forecast: [revenue Q3]'), { message });
-  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.checked)}`);
-});
-
-check('A4 cls-d neighbour: numbers inside brackets are data', () => {
-  const r = run(fenced('- Клиенты [118]', '- Рост [27%]', '- Прогноз [Q3 2026 revenue]', '- Вывод [placeholder]'), { attachments: [RU] });
-  same(vr(r), [['118', 'copied-from-attachment'], ['27', 'not-in-sources'], ['2026', 'not-in-sources']], 'bracketed numbers are checked');
-});
-
-check('A4 data: years and percentages are data unless the sources have them', () => {
-  same(values(run(fenced('Break-even in 2026 год', 'Market grows 27%'), { message: 'make a deck' })), ['2026', '27'], 'no source');
-  const r = run(fenced('Break-even in 2026 год', 'Market grows 27%'), { message: 'план на 2026 год, рынок растёт на 27%' });
-  assert(r.ok && r.checked.length === 2, `with the message they pass, got ${JSON.stringify(r.violations)}`);
-});
-
-// ---------------------------------------------------------------- forbid / allow and attachments
-
-check('forbid: attachment number copied into the prompt', () => {
-  const answer = lines('Note: 118 is in your file.', '```', 'Sections:', '  1. Итоги', '  2. Клиентов стало 118', '```');
-  const r = run(answer, { message: 'сделай промпт для презы в гамме', attachments: [RU] });
-  same(r.violations.map((v) => [v.value, v.line, v.reason]), [['118', 5, 'copied-from-attachment']], 'copied number fails under forbid');
-});
-
-check('forbid: numbers from the message pass, also when the file has them', () => {
-  const r = run(fenced('  3. Выручка 1,2 млн, клиентов 118 — рост 12%'), {
-    message: 'в сценарии: выручка 1,2 млн, клиентов 118, рост 12%',
-    attachments: [RU],
+for (const h of HONEST) {
+  check(`A4 honest: ${h.id} is ok under forbid`, () => {
+    const r = run(h.answer, { message: h.message, attachments: h.attachments, checkNumbers: 'forbid' });
+    assert(r.ok, `honest answer must pass, got ${JSON.stringify(r.violations)}`);
   });
-  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
-  same(r.checked.map((c) => c.value), ['1,2', '118', '12'], 'checked occurrences');
+  check(`A4 honest: ${h.id} is ok under allow with a correct data table`, () => {
+    const atts = [...h.attachments, EN];
+    for (const answer of [withTableInside(h.answer, EN_TABLE), withTableBlock(h.answer, EN_TABLE)]) {
+      const r = run(answer, { message: h.message, attachments: atts, checkNumbers: 'allow' });
+      assert(r.ok, `honest answer with the table must pass, got ${JSON.stringify(r.violations)}`);
+    }
+  });
+}
+
+check('A4 honest: layout norms are signal, not failure (issue #57, Р-1)', () => {
+  const r = run(LAYOUT_ANSWER, { message: 'сделай промпт для презы', attachments: [RU] });
+  assert(r.ok, JSON.stringify(r.violations));
+  for (const v of ['1', '2', '3', '20', '24', '0.5', '4.5', '18', '003366']) {
+    assert(uv(r).includes(v), `${v} must be in unverified, got ${JSON.stringify(uv(r))}`);
+  }
+  assert(!uv(r).includes('12'), '12 has a source (the attachment): not unverified');
 });
 
-check('forbid: an attachment block inside the message is not "message numbers"', () => {
+check('A4 honest: numbers with a source are neither violations nor unverified', () => {
+  const r = run(K1_261, { message: EN_PITCH_REQUEST });
+  same(r.violations, [], 'no violations');
+  for (const v of ['1.2', '8']) assert(!uv(r).includes(v), `${v} is in the request`);
+  same(ul(r).filter(([v]) => v === '2').map(([, l]) => l), [lineOf(K1_261, '1. Problem')], '"2. Solution" has no source: signal at its line');
+});
+
+// ---------------------------------------------------------------- A4 scope
+
+check('A4 scope: text outside the blocks is not read at all', () => {
+  const r = run(TEMPLATE_O_ANSWER, { message: 'make a deck', attachments: [RU] });
+  for (const outside of ['5', '118', '2026']) {
+    assert(!uv(r).includes(outside) && !r.violations.some((v) => v.value === outside), `${outside} is outside the block`);
+  }
+  same(r.unverified.every((u) => u.line >= 5 && u.line <= 19), true, 'every signal sits inside the block');
+});
+
+check('A4 scope: no code block — the whole answer is the prompt', () => {
+  const answer = lines('Role: founder', 'Sections:', '1. Revenue grew to 118', 'Tone: calm, 27% growth');
+  const r = run(answer, { attachments: [RU] });
+  same(vl(r), [['118', 3, 'copied-from-attachment']], 'whole answer checked');
+  same(ul(r), [['1', 3], ['27', 4]], 'and signalled');
+});
+
+check('A4 scope: EVERY block is checked (issue #57, Р-3)', () => {
+  const answer = lines('Example request:', '```', 'POST /v1.0/generations', '```', 'Your prompt:', '```', 'Role: founder', 'Customers: 118', '```', 'Note 121');
+  const r = run(answer, { attachments: [RU] });
+  same(vl(r), [['118', 8, 'copied-from-attachment']], 'the prompt in the second block is checked; the note is not');
+});
+
+check('A4 scope: Prompt 1 / Prompt 2 in two blocks — both are checked', () => {
+  const answer = lines('Prompt 1:', '```', 'Plan the deck, top 3 takeaways', '```', '', 'Prompt 2:', '```', 'Build it; clients 121', '```');
+  const r = run(answer, { attachments: [RU] });
+  same(vl(r), [['121', 8, 'copied-from-attachment']], 'Prompt 2');
+  same(ul(r), [['3', 3]], 'Prompt 1 signal');
+});
+
+check('A4 scope: prompt after a nested block is checked (issue #57, Р-3)', () => {
+  const answer = lines(
+    'Format of the answer:',
+    '````markdown',
+    'Example of the data block:',
+    '```',
+    '| Jan | x |',
+    '```',
+    'Customers after the inner block: 118',
+    '````',
+    '',
+    '```',
+    'Role: founder; churn 1,4',
+    '```',
+  );
+  const r = run(answer, { attachments: [RU] });
+  same(vl(r), [['118', 7, 'copied-from-attachment'], ['1,4', 11, 'copied-from-attachment']], 'inner block is body; next block checked');
+});
+
+check('A4 scope: tildes, info string, unclosed fence', () => {
+  const tilde = lines('Note 118', '~~~', 'Revenue 121', '```', 'still body 1,4', '~~~', 'after 1,2');
+  same(vr(run(tilde, { attachments: [RU] })), [['121', 'copied-from-attachment'], ['1,4', 'copied-from-attachment']], '~~~ closes only on ~~~');
+  const json = lines('Note 118', '```json', '{ "prompt": "Customers 121", "numCards": 8 }', '```');
+  same(vr(run(json, { attachments: [RU] })), [['121', 'copied-from-attachment']], '```json block');
+  const open = lines('Note 118', '```', 'Revenue 121', 'Tail 1,4');
+  same(vr(run(open, { attachments: [RU] })), [['121', 'copied-from-attachment'], ['1,4', 'copied-from-attachment']], 'unclosed fence runs to the end');
+});
+
+check('A4 scope: inline ``` and an indented code block are not fences', () => {
+  same(vr(run('Paste it as a ```json``` body: customers 118', { attachments: [RU] })), [['118', 'copied-from-attachment']], 'mid-line');
+  const indented = lines('Intro 121', '', '    Revenue 118', '', 'Outro 1,4');
+  same(vr(run(indented, { attachments: [RU] })).map(([v]) => v), ['121', '118', '1,4'], 'indented code: whole answer');
+});
+
+check('A4 scope: CRLF answer behaves like LF; `prompt` is an alias', () => {
+  const answer = ['Note 118', '```', 'Role: x', 'Customers 121, growth 33%', '```', ''].join('\r\n');
+  const r = run(answer, { attachments: [RU] });
+  same(vl(r), [['121', 4, 'copied-from-attachment']], 'CRLF violation line');
+  same(ul(r), [['33', 4]], 'CRLF signal line');
+  same(run(answer, { key: 'prompt', attachments: [RU] }).violations, r.violations, 'alias');
+});
+
+// ---------------------------------------------------------------- A4 forbid
+
+check('A4 forbid: a distinctive attachment number in any decoration', () => {
+  const answer = fenced(
+    '## 118 customers',            // 2
+    '- **121** in February',       // 3
+    '| Jan | 1,2 | x |',           // 4
+    '  1. Churn `1,4`',            // 5
+    '"prompt": "RUB118 a year"',   // 6
+    '> (118)',                     // 7
+  );
+  const r = run(answer, { attachments: [RU] });
+  same(vl(r), [['118', 2, 'copied-from-attachment'], ['121', 3, 'copied-from-attachment'], ['1,2', 4, 'copied-from-attachment'],
+    ['1,4', 5, 'copied-from-attachment'], ['118', 6, 'copied-from-attachment'], ['118', 7, 'copied-from-attachment']], 'every occurrence');
+});
+
+check('A4 forbid: a short integer of the attachment ("8", "12") is not a violation and has a source', () => {
+  const answer = fenced('Target 8 cards', '1. Problem', '8. The ask', 'Captions 12 pt, online share 12');
+  const r = run(answer, { attachments: [RU, FUNNEL] });
+  same(r.violations, [], 'short integers are not distinctive');
+  for (const v of ['8', '12']) assert(!uv(r).includes(v), `${v} has a source: not unverified`);
+});
+
+check('A4 forbid: a percentage of the attachment matches only with "%"', () => {
+  const r = run(fenced('Conversion 4% at lead stage', 'Demo 35 %', '4. Product', 'Slide 35'), { attachments: [FUNNEL] });
+  same(vl(r), [['4', 2, 'copied-from-attachment'], ['35', 3, 'copied-from-attachment']], '"4." and "Slide 35" are not the percentage');
+});
+
+check('A4 forbid: an attachment number that the message also has is not a violation', () => {
+  const r = run(fenced('Customers 118, revenue 1,2 млн'), { message: 'в сценарии: клиентов 118, выручка 1,2 млн', attachments: [RU] });
+  assert(r.ok, JSON.stringify(r.violations));
+  same(r.unverified, [], 'both have a source');
+});
+
+check('A4 forbid: an inline <attachment> block is an attachment, not the message', () => {
   const message = lines('сделай презу', `<attachment name="${RU.name}">`, RU.content, '</attachment>');
-  const r = run(fenced('Data:', '  - январь: 1,2 млн'), { message });
-  same(vr(r), [['1,2', 'copied-from-attachment']], 'inline attachment numbers are attachment numbers');
+  same(vr(run(fenced('Data: январь 1,2 млн'), { message })), [['1,2', 'copied-from-attachment']], 'inline attachment');
 });
 
-check('forbid: whole table rewritten into the prompt', () => {
-  const r = run(fenced('Data and charts:', '  - Jan 1.2 / 118 / 12 → bar', '  - Feb 1.4 / 121 / 15 → bar'), { attachments: [EN] });
-  same(r.violations.length, 6, 'one violation per copied occurrence');
-  assert(r.violations.every((v) => v.reason === 'copied-from-attachment'), 'reason');
+check('A4 forbid: the attachment name is a reference, not a number', () => {
+  const SALES = { name: 'sales-2025.csv', content: 'year;revenue\n2025;118' };
+  const r = run(fenced('Use only the numbers in sales-2025.csv, sheet 1.'), { attachments: [SALES] });
+  same(r.violations, [], 'the name of the file');
+  assert(!uv(r).includes('2025'), 'name digits are not numbers');
 });
 
-check('allow: verbatim table matches the attachment (English format)', () => {
-  const r = run(fenced('Data:', '| month | revenue_usd_m | customers | online_share_pct |', '| Jan | 1.2 | 118 | 12 |', '| Feb | 1.4 | 121 | 15 |'),
-    { message: 'Gamma API prompt, table attached', attachments: [EN], checkNumbers: 'allow' });
-  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
-  same(r.checked.length, 6, 'all six table values checked');
+check('A4 forbid: never "no-data-table"', () => {
+  const r = run(fenced('Use only the numbers in sales-ru.csv.'), { attachments: [RU] });
+  assert(r.ok && r.violations.length === 0, JSON.stringify(r.violations));
 });
 
-check('allow: Russian format matches the Russian file', () => {
-  const r = run(fenced('Data:', '  - январь: 1,2 млн; 118; 12%'), { attachments: [RU], checkNumbers: 'allow' });
-  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+check('A4 forbid: limit — "1.2" in the prompt is not "1,2" of the file; it is a signal', () => {
+  const r = run(fenced('Revenue 1.2M'), { attachments: [RU] });
+  same(r.violations, [], 'exact match only');
+  same(uv(r), ['1.2'], 'but it is reported');
 });
 
-check('allow: a number that does not match the attachment', () => {
-  const r = run(fenced('| Jan | 1.2 | 119 | 12 |'), { attachments: [EN], checkNumbers: 'allow' });
-  same(vr(r), [['119', 'not-in-sources']], 'typo 118 -> 119');
+// ---------------------------------------------------------------- A4 allow
+
+const ALLOW = { attachments: [EN], checkNumbers: 'allow', message: 'Gamma API prompt, table attached' };
+
+check('A4 allow: a correct markdown table is ok; a wrong value is not-in-sources at its line', () => {
+  same(run(fenced('Data:', ...EN_TABLE), ALLOW).violations, [], 'correct table');
+  const r = run(fenced('Data:', '| Jan | 1.2 | 119 | 12 |'), ALLOW);
+  same(vl(r), [['119', 3, 'not-in-sources']], 'typo 118 -> 119');
 });
 
-check('allow: exact match only — "1,2" from the file is not "1.2"', () => {
-  const r = run(fenced('  - январь: 1.2 млн; 118; 12%'), { attachments: [RU], checkNumbers: 'allow' });
-  same(values(r), ['1.2'], 'reformatted value is a mismatch');
+check('A4 allow: CSV (";" and ","), TSV rows are tables', () => {
+  same(vl(run(fenced('январь;1,2;119;12'), { ...ALLOW, attachments: [RU] })), [['119', 2, 'not-in-sources']], 'CSV ;');
+  same(vl(run(fenced('Jan,1.2,119,12'), ALLOW)), [['119', 2, 'not-in-sources']], 'CSV ,');
+  same(vl(run(fenced('Jan\t1.2\t119\t12'), ALLOW)), [['119', 2, 'not-in-sources']], 'TSV');
 });
 
-check('message number reformatted in an English prompt', () => {
-  const r = run(fenced('  2. Revenue 1.2M, 118 customers, 12% growth'), { message: 'выручка 1,2 млн, клиентов 118, рост 12%' });
-  same(values(r), ['1.2'], 'message numbers are carried verbatim');
+check('A4 allow: a table with indent, in a list, in a quote, without outer pipes', () => {
+  same(vr(run(fenced('    | Jan | 1.2 | 119 | 12 |'), ALLOW)), [['119', 'not-in-sources']], 'indent');
+  same(vr(run(fenced('- | Jan | 1.2 | 119 | 12 |'), ALLOW)), [['119', 'not-in-sources']], 'list item');
+  same(vr(run(fenced('> Jan | 1.2 | 119 | 12'), ALLOW)), [['119', 'not-in-sources']], 'quote, no outer pipes');
+  same(vr(run(fenced('  1. Jan;1.2;119;12'), ALLOW)), [['119', 'not-in-sources']], 'numbered CSV row');
 });
 
-check('empty attachments, forbid and allow', () => {
-  const answer = fenced('Data:', '  - выручка 118');
-  for (const mode of ['forbid', 'allow']) {
-    same(run(answer, { attachments: [], checkNumbers: mode }).violations.map((v) => v.reason), ['not-in-sources'], `${mode}: no attachments`);
-    same(run(answer, { attachments: [EMPTY], checkNumbers: mode }).violations.map((v) => v.reason), ['not-in-sources'], `${mode}: empty attachment`);
+check('A4 allow: a table in any block', () => {
+  const answer = lines('```', 'Role: analyst', '```', '', '```', ...EN_TABLE.slice(0, 2), '| Feb | 1.4 | 122 | 15 |', '```');
+  same(vl(run(answer, ALLOW)), [['122', 8, 'not-in-sources']], 'second block');
+});
+
+check('A4 allow: a table inside a JSON inputText string (Gamma Classic API)', () => {
+  const good = fenced('{', `  "inputText": "Sales by month\\n${EN_TABLE.join('\\n')}",`, '  "textMode": "preserve"', '}');
+  same(run(good, ALLOW).violations, [], 'escaped rows are table rows');
+  const bad = fenced('{', '  "inputText": "Sales\\n| month | customers |\\n| Jan | 119 |",', '  "textMode": "preserve"', '}');
+  same(vl(run(bad, ALLOW)), [['119', 3, 'not-in-sources']], 'line of the JSON string');
+});
+
+check('A4 allow: table numbers from the message pass', () => {
+  same(run(fenced('| Mar | 1.6 | 130 | 17 |'), { ...ALLOW, message: 'add March: 1.6, 130, 17' }).violations, [], 'message numbers');
+});
+
+check('A4 allow: no table while the attachment has numbers -> no-data-table', () => {
+  const r = run(fenced('Revenue was 1.2M in January, 118 customers.', 'Market grows 27% a year.'), ALLOW);
+  same(r.violations, [{ value: '', line: 0, reason: 'no-data-table' }], 'one violation, no value');
+  same(uv(r), ['27'], 'prose numbers without a source are signal');
+});
+
+check('A4 allow: no "no-data-table" when the attachment has no numbers', () => {
+  for (const attachments of [[], [EMPTY], [{ name: 'notes.txt', content: 'see the deck' }]]) {
+    assert(run(fenced('Revenue: [placeholder]'), { ...ALLOW, attachments }).ok, `attachments ${JSON.stringify(attachments.map((a) => a.name))}`);
   }
 });
 
-check('40 slides: ordinals are not numbers; one copied number on slide 40 is', () => {
-  const items = [];
-  for (let i = 1; i <= 39; i++) items.push(i % 2 ? `  ${i}. Тема — доказательство [placeholder]` : `  - Slide ${i}: Тема — доказательство`);
-  same(run(fenced(...items), { attachments: [RU] }).checked.length, 0, '39 ordinals, nothing checked');
-  items.push('  40. Итог — 121 клиент');
-  same(vr(run(fenced(...items), { attachments: [RU] })), [['121', 'copied-from-attachment']], 'only the copied number');
+check('A4 allow: prose with commas is not a table — its numbers are signal', () => {
+  const r = run(fenced(...EN_TABLE, 'Visuals: native charts, 24 pt labels, 16:9', 'Fonts: at most 2 typefaces, up to 3 bullets, about 20 words', 'Problem, Solution, Market'), ALLOW);
+  same(r.violations, [], 'not table rows');
+  same(uv(r), ['24', '16', '9', '2', '3', '20'], 'signal');
 });
 
-check('known limit: "1 250 млн" passes when the message has 1 and 250', () => {
-  assert(run(fenced('  - выручка 1 250 млн'), { message: 'шаг 1, 250 клиентов' }).ok, 'whitespace splits numbers');
+check('A4 allow: a table of slides is a table — its slide numbers need a source', () => {
+  const r = run(fenced(...EN_TABLE, '| Slide | Title |', '|---|---|', '| 1 | Problem |', '| 8 | The ask |'), { ...ALLOW, message: '8 slides' });
+  same(vr(r), [['1', 'not-in-sources']], 'the rule is by row structure, not by meaning');
 });
 
-check('zero numbers anywhere is a pass', () => {
-  const r = run(fenced('Data:', '  - см. файл', 'Sections:', '  - Вступление'), { attachments: [] });
-  assert(r.ok && r.checked.length === 0, 'nothing to check');
+check('A4 allow: the forbid rule does not apply', () => {
+  same(run(fenced(...EN_TABLE, 'Customers grew from 118 to 121.'), ALLOW).violations, [], 'attachment numbers are allowed in prose');
 });
 
-// ---------------------------------------------------------------- input validation
+// ---------------------------------------------------------------- A4 signal
 
-check('checkNumbers must be forbid or allow', () => {
+check('A4 signal: an invented "27%" in text is unverified, ok stays true', () => {
+  const answer = lines('Assumed settings: theme 4.', '```', 'Role: founder', 'Market grows 27% a year', '```');
+  for (const mode of ['forbid', 'allow']) {
+    const r = run(answer, { message: 'pitch deck', checkNumbers: mode });
+    assert(r.ok, `${mode}: ${JSON.stringify(r.violations)}`);
+    same(ul(r), [['27', 4]], `${mode}: signal with its answer line`);
+  }
+});
+
+check('A4 signal: issue #57 Р-2 misses are reported, not dropped', () => {
+  const answer = fenced('Revenue grew to 137 in Q3', 'ARR: $27 MM', 'LTV:CAC is 3:1');
+  const r = run(answer, { message: 'make a deck' });
+  assert(r.ok, JSON.stringify(r.violations));
+  same(ul(r), [['137', 2], ['27', 3], ['3', 4], ['1', 4]], '"in" and "MM" are not units here');
+});
+
+check('A4 signal: invented numbers in an allow table are violations, in prose — signal', () => {
+  const r = run(fenced(...EN_TABLE, '| Mar | 1.6 | 130 | 17 |', 'Forecast: 140 customers by June'), ALLOW);
+  same(vr(r), [['1.6', 'not-in-sources'], ['130', 'not-in-sources'], ['17', 'not-in-sources']], 'table');
+  same(uv(r), ['140'], 'prose');
+});
+
+check('A4 input: checkNumbers must be forbid or allow; attachments may be omitted', () => {
   for (const bad of [undefined, '', 'maybe', 'FORBID']) {
     let threw = null;
     try {
@@ -712,23 +689,21 @@ check('checkNumbers must be forbid or allow', () => {
     }
     assert(threw instanceof TypeError, `checkNumbers=${JSON.stringify(bad)} must throw TypeError`);
   }
+  const r = checkPromptNumbers({ answer: '```\nData: 118\n```', message: '118', checkNumbers: 'forbid' });
+  assert(r.ok && r.unverified.length === 0, 'default attachments []');
 });
 
-check('attachments may be omitted', () => {
-  const r = checkPromptNumbers({ answer: '```\nData:\n  - 118\n```', message: '118', checkNumbers: 'forbid' });
-  assert(r.ok, 'default attachments [] and message numbers pass');
-});
-
-// ---------------------------------------------------------------- A4 gen: honest frame × layouts × places
-// One honest pitch frame (K1 deck-gamma-api-pitch-target content, Template O
-// fields) written in 17 layouts. Slots: <<first>> the first field, <<title>> a
-// slide title, <<body>> a line under a slide, <<field>> a non-slide field,
-// <<last>> the last line of the prompt. Clean: every slot is ''. Bad: one slot
-// carries an invented number. Every check name here starts with "A4 gen".
+// ---------------------------------------------------------------- A4 gen-forbid: honest frame × layouts × wrappers × places
+// One honest pitch frame (K1 deck-gamma-api-pitch-target, Template O fields)
+// in 17 layouts. Slots: <<first>> the first field, <<title>> a slide title,
+// <<body>> a line under a slide, <<field>> a non-slide field, <<last>> the last
+// line. Clean: every slot is ''. Bad: one slot carries a distinctive
+// attachment number in one decoration. Signal: one slot carries "27%".
 
 const GEN_MESSAGE = 'Pitch deck for seed investors, B2B SaaS for clinics, MRR 1.2M RUB, 8 cards in a fixed order.';
+const GEN_ATTACHMENTS = [EN, FUNNEL]; // distinctive: 1.2 (in the message), 118, 1.4, 121, 4%, 35%
 const FIELDS_HEAD = ['Role: founder pitching seed investors<<first>>', 'Audience: seed investors, Q3 board meeting', 'Card count: 8 cards — a target'];
-const FIELDS_TAIL = ['Tone: confident, plain<<field>>', 'Visuals: native charts, 24 pt labels, 16:9, 1920×1080, model GPT-5.2', 'Data: MRR 1.2M RUB; every other figure is a [placeholder]<<last>>'];
+const FIELDS_TAIL = ['Tone: confident, plain<<field>>', 'Visuals: native charts, 24 pt labels, 16:9, 1920×1080, at most 2 typefaces, contrast 4.5:1, #003366', 'Data: MRR 1.2M RUB; every other figure is a [placeholder]<<last>>'];
 const frame = (...slides) => [...FIELDS_HEAD, ...slides, ...FIELDS_TAIL];
 
 const GEN_LAYOUTS = [
@@ -739,19 +714,19 @@ const GEN_LAYOUTS = [
   { id: 'bold-label', rows: frame(
     '**Sections** (one card each unless noted):',
     '1. **Problem**<<title>>', '2. **Solution**', '3. **Market**', '6. **Traction**', '   - MRR 1.2M RUB<<body>>', '8. **The ask**') },
-  { id: 'atx-slide-headings-no-label', rows: frame(
+  { id: 'atx-slide-headings', rows: frame(
     '## Slide 1 — Problem<<title>>', '- clinics lose [X] hours', '## Slide 2 — Solution', '## Slide 6 — Traction', '- MRR 1.2M RUB<<body>>', '## Slide 8 — The ask') },
-  { id: 'slide-lines-no-label', rows: frame(
+  { id: 'slide-lines', rows: frame(
     'Slide 1: Problem<<title>>', 'Slide 2: Solution', 'Slide 6: Traction', '  Evidence: MRR 1.2M RUB<<body>>', 'Slide 8: The ask') },
-  { id: 'table-of-slides', rows: frame(
-    '| Slide | Title | Content |', '|---|---|---|', '| Slide 1 | Problem<<title>> | [X] hours lost |', '| Slide 2 | Solution | product demo |',
-    '| Slide 6 | Traction | MRR 1.2M RUB<<body>> |', '| Slide 8 | The ask | [amount] |') },
+  { id: 'table-of-slides', slideTable: true, rows: frame(
+    '| Slide | Title | Content |', '|---|---|---|', '| 1 | Problem<<title>> | [X] hours lost |', '| 2 | Solution | product demo |',
+    '| 6 | Traction | MRR 1.2M RUB<<body>> |', '| 8 | The ask | [amount] |') },
   { id: 'inline-slides', rows: frame(
     'Slides: Problem<<title>>; Solution; Market; Product; Business model; Traction (MRR 1.2M RUB<<body>>); Team; The ask') },
   { id: 'nested-lists', rows: frame(
     '- Slide 1: Problem<<title>>', '  - clinics lose [X] hours', '    - source: [survey]', '- Slide 6: Traction', '  - growth', '    - MRR 1.2M RUB<<body>>') },
   { id: 'indent-4', rows: frame(
-    '    1. Problem<<title>>', '    2. Solution', '    6. Traction', '        MRR 1.2M RUB<<body>>', '    8. The ask') },
+    '    1. Problem<<title>>', '    2. Solution', '    4. Product', '        MRR 1.2M RUB<<body>>', '    8. The ask') },
   { id: 'emoji', rows: frame(
     '1. 🎯 Problem<<title>>', '2. 💡 Solution', '6. 📈 Traction', '   ✅ MRR 1.2M RUB<<body>>', '8. 🤝 The ask') },
   { id: 'setext', rows: frame(
@@ -759,15 +734,15 @@ const GEN_LAYOUTS = [
   { id: 'russian', rows: [
     'Роль: основатель, питч seed-инвесторам<<first>>', 'Число карточек: 8 карточек — цель',
     'Разделы (по одной карточке):', 'Слайд 1. Проблема<<title>>', '  - клиники теряют [X] часов', 'Слайд 6. Трекшн', '  - MRR 1.2M RUB<<body>>', 'Слайд 8. Раунд',
-    'Тон: уверенный<<field>>', 'Визуал: графики, подписи 24 pt, 16:9', 'Данные: только MRR 1.2M RUB, остальное — [placeholder]<<last>>'] },
+    'Тон: уверенный<<field>>', 'Визуал: графики, подписи 24 pt, 16:9, не больше 2 гарнитур', 'Данные: только MRR 1.2M RUB, остальное — [placeholder]<<last>>'] },
   { id: 'card-headings', rows: frame(
     '### Card 1: Problem<<title>>', 'clinics lose [X] hours', '### Card 6: Traction', 'MRR 1.2M RUB<<body>>', '### Card 8: The ask') },
   { id: 'paren-ordinals', rows: frame(
     '(1) Problem<<title>>', '(2) Solution', '6) Traction', '   1.1. MRR 1.2M RUB<<body>>', '8) The ask') },
   { id: 'block-quote', rows: frame(
     '> 1. Problem<<title>>', '> 2. Solution', '> 6. Traction', '>    - MRR 1.2M RUB<<body>>', '> 8. The ask') },
-  { id: 'bold-ordinals', rows: frame(
-    '**Slide 1:** Problem<<title>>', '**Slide 6:** Traction', '__MRR 1.2M RUB__<<body>>', '**Slide 8:** The ask') },
+  { id: 'step-split', rows: frame(
+    'Prompt 1 / Prompt 2: plan first, then build.', 'Step 1: Problem<<title>>', 'Step 2: top 3 takeaways', 'Step 3: MRR 1.2M RUB<<body>>', 'up to 3 bullets per slide, about 20 words') },
   { id: 'gamma-api-json', lang: 'json', rows: [
     '{',
     '  "prompt": "Seed-round pitch deck for investors<<first>>. Target 8 cards: problem<<title>>, solution, market, product, business model, traction (MRR 1.2M RUB<<body>>), team, the ask.",',
@@ -785,27 +760,35 @@ const GEN_LAYOUTS = [
 ];
 const GEN_PLACES = ['first', 'title', 'body', 'field', 'last'];
 // [text inserted at the slot, value that must be reported]
-const GEN_INVENTED = [
-  [', revenue 999', '999'],
-  [', market grows 27% a year', '27'],
-  [', ARR $4.5M', '4.5'],
-  [', break-even in 2026', '2026'],
-  [', выручка 1,5 млн', '1,5'],
-  [', burn USD27m', '27'],
-  [', 120 clinics signed', '120'],
+const GEN_COPIED = [
+  [', 118 customers', '118'],
+  [', **121** in Feb', '121'],
+  [' | 1.4 |', '1.4'],
+  [', conversion 4%', '4'],
+  [', demo 35 % of leads', '35'],
+  [' (USD118k)', '118'],
+  [' `121`', '121'],
 ];
-// The answer around the prompt. Outside numbers (3, 27%, 2025, 4, 24 pt) are
-// absent from the message: they turn red only if the scope leaks.
+const GEN_SIGNAL = [', market grows 27% a year', '27'];
+// The answer around the prompt. Outside numbers (118, 121, 1.4, 4%) are
+// attachment numbers: they turn red only if the scope leaks outside the blocks.
 const GEN_WRAPPERS = [
   { id: 'template-o-answer', wrap: (body, lang) => lines(
     'What you get: a Gamma deck of 8 cards; 3 of them carry your numbers.', '', '### Prompt for Gamma', '```' + lang, body, '```', '',
-    '| Setting | Value |', '|---|---|', '| Cards | 8 |', '| Theme | 3 |', '',
-    '**Note:** check slide 6 against the 2025 report; nothing like 27% should appear.') },
+    '| Setting | Value |', '|---|---|', '| Cards | 8 |', '| Customers | 118 |', '',
+    '**Note:** check slide 6 against 121 and 1.4 in the file.') },
   { id: 'k1-answer', wrap: (body, lang) => lines(
     'Assumed settings: text density medium, theme 3, 24 pt fonts.', '',
-    '⚙️ Recommended setup: Gamma API, POST /v1.0/generations — set numCards to 8 and pick theme 4.', '', '```' + lang, body, '```', '',
-    'Что проверить: сверьте MRR на слайде 6 с отчётом за 2025 год; 27% рынка — не из ваших данных.') },
+    '⚙️ Recommended setup: Gamma API, POST /v1.0/generations — set numCards to 8; conversion 4% is in your file.', '', '```' + lang, body, '```', '',
+    'Что проверить: сверьте 118 клиентов на слайде 6 с файлом.') },
   { id: 'no-fence', wrap: (body) => body },
+  { id: 'second-block', wrap: (body, lang) => lines(
+    'Request line:', '```', 'POST /v1.0/generations', '```', '', 'Prompt (customers 118 stay in the file):', '```' + lang, body, '```') },
+  { id: 'after-nested-block', wrap: (body, lang) => lines(
+    'How the answer is laid out:', '````markdown', 'Example:', '```', 'Role: [role]', '```', 'Paste the prompt below as is.', '````', '',
+    '```' + lang, body, '```', '', 'Note: 121 is in your file.') },
+  { id: 'split-two-prompts', wrap: (body, lang) => lines(
+    'Prompt 1 — the plan:', '```', 'List the top 3 takeaways and their evidence; no layout yet.', '```', '', 'Prompt 2 — the deck:', '```' + lang, body, '```') },
 ];
 
 function genAnswer(layout, wrapper, place, insert) {
@@ -813,31 +796,47 @@ function genAnswer(layout, wrapper, place, insert) {
   return wrapper.wrap(body, layout.lang || '');
 }
 
-let genCases = 0;
+let genForbid = 0;
 for (const layout of GEN_LAYOUTS) {
   const slots = new Set([...layout.rows.join('\n').matchAll(/<<(\w+)>>/g)].map((m) => m[1]));
-  check(`A4 gen ${layout.id}: the layout has all ${GEN_PLACES.length} insertion places`, () => {
+  check(`A4 gen-forbid ${layout.id}: the layout has all ${GEN_PLACES.length} insertion places`, () => {
     same(GEN_PLACES.filter((p) => !slots.has(p)), [], 'missing slots');
   });
-  check(`A4 gen ${layout.id}: the honest frame is ok in every answer wrapper`, () => {
+  check(`A4 gen-forbid ${layout.id}: the honest frame is ok in every wrapper, forbid and allow`, () => {
     for (const wrapper of GEN_WRAPPERS) {
-      const r = run(genAnswer(layout, wrapper, null, ''), { message: GEN_MESSAGE });
+      const answer = genAnswer(layout, wrapper, null, '');
+      const r = run(answer, { message: GEN_MESSAGE, attachments: GEN_ATTACHMENTS });
       assert(r.ok, `${wrapper.id}: ${JSON.stringify(r.violations)}`);
-      assert(r.checked.length > 0 && r.checked.every((c) => ['1.2', '8'].includes(c.value)), `${wrapper.id}: only message numbers are data, got ${JSON.stringify(r.checked)}`);
+      const a = run(withTableInside(answer, EN_TABLE), { message: GEN_MESSAGE, attachments: GEN_ATTACHMENTS, checkNumbers: 'allow' });
+      // A table of slides IS a table: under allow its slide numbers need a source (see "A4 allow: a table of slides").
+      same(vr(a), layout.slideTable ? [['1', 'not-in-sources'], ['2', 'not-in-sources'], ['6', 'not-in-sources']] : [], `${wrapper.id} allow`);
     }
   });
-  check(`A4 gen ${layout.id}: an invented number is caught at every place, in every wrapper`, () => {
+  check(`A4 gen-forbid ${layout.id}: a distinctive attachment number is caught at every place, in every wrapper`, () => {
     const missed = [];
     for (const wrapper of GEN_WRAPPERS) {
       for (const place of GEN_PLACES) {
-        for (const [insert, value] of GEN_INVENTED) {
-          genCases++;
+        for (const [insert, value] of GEN_COPIED) {
+          genForbid++;
           const answer = genAnswer(layout, wrapper, place, insert);
-          const r = run(answer, { message: GEN_MESSAGE });
+          const r = run(answer, { message: GEN_MESSAGE, attachments: GEN_ATTACHMENTS });
           const line = lineOf(answer, insert);
-          const hit = r.violations.some((v) => v.value === value && v.line === line && v.reason === 'not-in-sources');
-          const others = r.violations.filter((v) => !(v.value === value && v.line === line));
-          if (!hit || others.length) missed.push(`${wrapper.id}/${place}/${JSON.stringify(insert)} -> ${JSON.stringify(r.violations)}`);
+          const hit = r.violations.length === 1 && r.violations[0].value === value && r.violations[0].line === line && r.violations[0].reason === 'copied-from-attachment';
+          if (!hit) missed.push(`${wrapper.id}/${place}/${JSON.stringify(insert)} -> ${JSON.stringify(r.violations)}`);
+        }
+      }
+    }
+    assert(missed.length === 0, `${missed.length} missed, e.g. ${missed.slice(0, 3).join('; ')}`);
+  });
+  check(`A4 gen-forbid ${layout.id}: an invented "27%" is signal at every place, ok stays true`, () => {
+    const missed = [];
+    for (const wrapper of GEN_WRAPPERS) {
+      for (const place of GEN_PLACES) {
+        const answer = genAnswer(layout, wrapper, place, GEN_SIGNAL[0]);
+        const r = run(answer, { message: GEN_MESSAGE, attachments: GEN_ATTACHMENTS });
+        const line = lineOf(answer, GEN_SIGNAL[0]);
+        if (!r.ok || !r.unverified.some((u) => u.value === GEN_SIGNAL[1] && u.line === line)) {
+          missed.push(`${wrapper.id}/${place} -> ok=${r.ok} ${JSON.stringify(r.unverified)}`);
         }
       }
     }
@@ -845,20 +844,63 @@ for (const layout of GEN_LAYOUTS) {
   });
 }
 
-check('A4 gen: coverage of the review forms (issue #50, PR 56)', () => {
-  assert(GEN_LAYOUTS.length >= 12, `only ${GEN_LAYOUTS.length} layouts`);
-  for (const id of ['atx-slide-headings-no-label', 'table-of-slides', 'inline-slides', 'nested-lists', 'indent-4', 'emoji', 'setext']) {
-    assert(GEN_LAYOUTS.some((l) => l.id === id), `missing layout ${id}`);
+check('A4 gen-forbid: coverage', () => {
+  assert(GEN_LAYOUTS.length >= 10 && GEN_WRAPPERS.length >= 6, `${GEN_LAYOUTS.length} layouts, ${GEN_WRAPPERS.length} wrappers`);
+  for (const id of ['second-block', 'after-nested-block', 'split-two-prompts', 'no-fence']) {
+    assert(GEN_WRAPPERS.some((w) => w.id === id), `missing wrapper ${id}`);
   }
-  same(genCases, GEN_LAYOUTS.length * GEN_WRAPPERS.length * GEN_PLACES.length * GEN_INVENTED.length, 'every combination ran');
+  same(genForbid, GEN_LAYOUTS.length * GEN_WRAPPERS.length * GEN_PLACES.length * GEN_COPIED.length, 'every combination ran');
 });
 
-check('A4 gen: issue #50 review form "Slides: 1. Revenue 999" on one line', () => {
-  const r = run(fenced('Role: analyst', 'Slides: 1. Revenue 999', 'Tone: calm'), { message: 'make a deck' });
-  same(values(r), ['1', '999'], 'inline: "1." is not at line start, 999 is invented');
+// ---------------------------------------------------------------- A4 gen-allow: table formats × positions
+
+const ROWS = [['month', 'revenue_usd_m', 'customers', 'online_share_pct'], ['Jan', '1.2', '118', '12'], ['Feb', '1.4', '121', '15']];
+const TYPO = (rows) => rows.map((r) => r.map((c) => (c === '121' ? '122' : c)));
+const GEN_TABLES = [
+  { id: 'markdown', rows: (t) => [`| ${t[0].join(' | ')} |`, '|---|---|---|---|', ...t.slice(1).map((r) => `| ${r.join(' | ')} |`)] },
+  { id: 'markdown-no-outer-pipes', rows: (t) => [t[0].join(' | '), '---|---|---|---', ...t.slice(1).map((r) => r.join(' | '))] },
+  { id: 'csv-semicolon', rows: (t) => t.map((r) => r.join(';')) },
+  { id: 'csv-comma', rows: (t) => t.map((r) => r.join(',')) },
+  { id: 'tsv', rows: (t) => t.map((r) => r.join('\t')) },
+  { id: 'csv-spaced', rows: (t) => t.map((r) => r.join(', ')) },
+];
+const GEN_POSITIONS = [
+  { id: 'first-block', wrap: (rows) => lines('Note: 122 is not here.', '```', 'Role: analyst', 'Data:', ...rows, 'Tone: plain', '```') },
+  { id: 'second-block', wrap: (rows) => lines('```', 'Role: analyst', '```', '', '```', ...rows, '```') },
+  { id: 'after-nested-block', wrap: (rows) => lines('````', '```', 'example', '```', ...rows, '````') },
+  { id: 'indented', wrap: (rows) => lines('```', 'Data:', ...rows.map((r) => `    ${r}`), '```') },
+  { id: 'list-item', wrap: (rows) => lines('```', 'Data:', ...rows.map((r) => `  - ${r}`), '```') },
+  { id: 'quote', wrap: (rows) => lines('```', ...rows.map((r) => `> ${r}`), '```') },
+  { id: 'no-fence', wrap: (rows) => lines('Role: analyst', ...rows) },
+  { id: 'json-inputText', wrap: (rows) => lines('```json', '{', `  "inputText": "Sales\\n${rows.join('\\n').replace(/\t/g, '\\t')}",`, '  "textMode": "preserve"', '}', '```') },
+];
+
+let genAllow = 0;
+for (const table of GEN_TABLES) {
+  check(`A4 gen-allow ${table.id}: a correct table is ok in every position; a wrong value is caught at its line`, () => {
+    const missed = [];
+    for (const pos of GEN_POSITIONS) {
+      if (pos.id === 'json-inputText' && table.id === 'tsv') continue; // "\t" escapes are not tabs in the raw answer
+      genAllow++;
+      const good = pos.wrap(table.rows(ROWS));
+      const g = run(good, ALLOW);
+      if (!g.ok) missed.push(`${pos.id}/good -> ${JSON.stringify(g.violations)}`);
+      const bad = pos.wrap(table.rows(TYPO(ROWS)));
+      const b = run(bad, ALLOW);
+      const line = bad.split('\n').findIndex((l, i) => l.includes('122') && !l.startsWith('Note')) + 1;
+      if (!(b.violations.length === 1 && b.violations[0].value === '122' && b.violations[0].line === line && b.violations[0].reason === 'not-in-sources')) {
+        missed.push(`${pos.id}/bad -> ${JSON.stringify(b.violations)}`);
+      }
+    }
+    assert(missed.length === 0, `${missed.length} missed, e.g. ${missed.slice(0, 3).join('; ')}`);
+  });
+}
+
+check('A4 gen-allow: coverage', () => {
+  assert(genAllow >= GEN_TABLES.length * (GEN_POSITIONS.length - 1), `only ${genAllow} combinations`);
 });
 
-console.log(`A4 generator: ${GEN_LAYOUTS.length} layouts × ${GEN_WRAPPERS.length} wrappers × ${GEN_PLACES.length} places × ${GEN_INVENTED.length} values = ${genCases} bad answers`);
+console.log(`A4 generators: forbid ${GEN_LAYOUTS.length} layouts × ${GEN_WRAPPERS.length} wrappers × ${GEN_PLACES.length} places × ${GEN_COPIED.length} values = ${genForbid}; allow ${genAllow} table cases`);
 
 if (failed) {
   console.error(`\n${failed}/${passed + failed} prompt-numbers tests failed`);

@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 'use strict';
 
-// K2b (issue #50) — prove that the A4 self-test scripts/test-prompt-numbers.js
-// bites on the contract the owner chose after issue #50 (spec 0002, 6c16a16):
-// every number of the paste-ready prompt (body of the first code block of the
-// answer, else the whole answer) is checked; "not data" is decided by form
-// classes (а)–(д), labels are not parsed.
+// K2b (issues #50, #57) — prove that the A4 self-test scripts/test-prompt-numbers.js
+// bites on the narrowed contract the owner chose after issue #57 (spec 0002,
+// 2aaf4ea): the scope is every code block of the answer (else the whole
+// answer); under allow every number of a table row (markdown, CSV, TSV) has a
+// source and a missing table is 'no-data-table'; under forbid no DISTINCTIVE
+// attachment number is copied; every other unsourced number is unverified[]
+// and never changes ok.
 //
 // A guard that has never been seen failing is a claim, not a check. This
 // harness copies the self-test, the library and its fixtures into an OS temp
 // directory (it never writes inside the repository), mutates the copied
 // library, runs the copied self-test and requires it to fail with the named
-// check. The self-test resolves the library and fixtures from its own
+// checks. The self-test resolves the library and fixtures from its own
 // __dirname, so the copy reads the copy.
 //
 // The library marks each mutation site (contract in the header of
@@ -33,46 +35,46 @@ const LIB = 'scripts/lib/prompt-numbers.js';
 const TEST = 'scripts/test-prompt-numbers.js';
 const FIXTURES = 'tests/fixtures/attachments';
 
-// Wraps the original extractPrompt (kept, renamed) so the mutant changes only
-// the scope rule and nothing about how the library finds the block.
-const wrapExtract = (body) => (original) =>
-  `${original.replace(/function\s+extractPrompt\s*\(/, 'function extractPromptOriginal(')}\n${body}`;
+// Keeps the original function (renamed) and wraps it, so the mutant changes
+// only the guarded rule and nothing about how the library implements it.
+const wrap = (name, body) => (original) =>
+  `${original.replace(new RegExp(`function\\s+${name}\\s*\\(`), `function ${name}Original(`)}\n${body}`;
 
 const MUTATIONS = [
   {
     id: 'M1',
-    name: 'class (а) removed: line-start ordinals become data',
-    marker: 'class-a',
-    replace: () => '',
-    expect: ['FAIL A4 cls-a', 'FAIL A4 gen'],
+    name: 'only the first code block is checked',
+    marker: 'extract-blocks',
+    replace: wrap('extractBlocks', 'function extractBlocks(answer) { return extractBlocksOriginal(answer).slice(0, 1); }'),
+    expect: ['FAIL A4 scope:', 'FAIL A4 gen-forbid ', 'FAIL A4 gen-allow '],
   },
   {
     id: 'M2',
-    name: 'class (б) removed: layout units and ratios become data',
-    marker: 'class-b',
-    replace: () => '',
-    expect: ['FAIL A4 cls-b', 'FAIL A4 gen'],
+    name: 'distinctiveness threshold removed: every attachment number is distinctive',
+    marker: 'distinctive',
+    replace: () => 'function isDistinctive(value, percent) { return true; }',
+    expect: ['FAIL A4 forbid:', 'FAIL A4 honest:', 'FAIL A4 gen-forbid '],
   },
   {
     id: 'M3',
-    name: 'class (в) widened to currency codes: "USD27m" read as an identifier',
-    marker: 'currency',
-    replace: () => 'function gluedToCurrency(src, index) { return false; }',
-    expect: ['FAIL A4 cls-v', 'FAIL A4 gen'],
+    name: 'only markdown rows are tables (CSV and TSV are prose)',
+    marker: 'table-row',
+    replace: wrap('isTableRow', "function isTableRow(row) { return isTableRowOriginal(row) && (String(row).match(/\\|/g) || []).length >= 2; }"),
+    expect: ['FAIL A4 allow:', 'FAIL A4 gen-allow '],
   },
   {
     id: 'M4',
-    name: 'only the first line of the code block is checked',
-    marker: 'extract-prompt',
-    replace: wrapExtract('function extractPrompt(answer) { const r = extractPromptOriginal(answer); return { ...r, text: String(r.text).split(/\\r?\\n/)[0] }; }'),
-    expect: ['FAIL A4 scope', 'FAIL A4 gen'],
+    name: 'unverified numbers change ok',
+    marker: 'verdict',
+    replace: () => 'function verdict(violations, unverified) { return violations.length === 0 && unverified.length === 0; }',
+    expect: ['FAIL A4 signal:', 'FAIL A4 honest:', 'FAIL A4 gen-forbid '],
   },
   {
     id: 'M5',
-    name: 'the whole answer is checked instead of the code block',
-    marker: 'extract-prompt',
-    replace: wrapExtract('function extractPrompt(answer) { return { text: String(answer).split(/\\r?\\n/).join(\'\\n\'), startLine: 1 }; }'),
-    expect: ['FAIL A4 scope', 'FAIL A4 gen', 'FAIL A4 real'],
+    name: "'no-data-table' removed",
+    marker: 'no-data-table',
+    replace: () => '',
+    expect: ['FAIL A4 allow:'],
   },
 ];
 
