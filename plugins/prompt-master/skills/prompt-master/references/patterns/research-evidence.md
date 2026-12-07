@@ -50,3 +50,12 @@ except the one registered caveat under PM-045.
 **Do not apply when:** the task is creative, code-only, transformation-only, or uses no retrieval.
 **Canonical owner:** [research profile](../profiles/research-browser.md#shared-research-contract).
 **Related:** PM-011, PM-030, PM-043, PM-044.
+
+<a id="pm-068-ungrounded-options-or-misnamed-domain"></a>
+## PM-068 — Ungrounded options or misnamed domain
+**Applies when:** a clarifying question offers answer options, or the prompt fixes the field of expertise, and either rests on memory or on the user's own label rather than on the situation.
+**Failure:** plausible but unchecked options steer the user toward a wrong fork, and a mislabelled field brings the wrong role, checks, and vocabulary into the prompt.
+**Repair:** derive the field from the described situation and confirm it as a hypothesis with A) B) options; ground or tag the options by the Grounded options rule in references/intent.md.
+**Do not apply when:** the user states the field and the situation agrees.
+**Canonical owner:** patterns.
+**Related:** PM-011, PM-040, PM-056.
