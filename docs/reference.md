@@ -77,7 +77,7 @@ Six, applied only when the task earns them.
 
 ## Failure patterns
 
-The registry keeps 67 stable IDs: 66 active patterns plus the `PM-036` compatibility tombstone. A normal diagnosis loads one family shard; an explicitly composite one may load a second. Nothing scans the whole catalogue.
+The registry keeps 68 stable IDs: 67 active patterns plus the `PM-036` compatibility tombstone. A normal diagnosis loads one family shard; an explicitly composite one may load a second. Nothing scans the whole catalogue.
 
 | ID | Pattern | Before → after |
 |---|---|---|
