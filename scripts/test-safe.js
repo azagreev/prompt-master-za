@@ -93,6 +93,9 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/lint.js'] },
   { command: process.execPath, args: ['--check', 'scripts/run-golden.js'] },
   { command: process.execPath, args: ['scripts/test-golden-regex.js'] },
+  // Added for presentations piece K2 (spec 0002, A4 "no new numbers"): the
+  // model-free number check. Only its self-test runs here, with bad inputs.
+  { command: process.execPath, args: ['scripts/test-prompt-numbers.js'] },
   { command: process.execPath, args: ['scripts/test-run-golden-safe.js'] },
   // Added in v1.51.0 (25 -> 28), against the root causes of the 2026-09-06
   // review. RC-1: release state was read from files and from the working tree,
