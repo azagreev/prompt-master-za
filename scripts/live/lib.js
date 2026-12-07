@@ -27,7 +27,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { gitExecutable, headSha, isClean } = require('../lib/release-state');
-const { goldenVerdict } = require('../golden-assertions');
+const { goldenVerdict, validateScenarios } = require('../golden-assertions');
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
 const ATT_REL = 'tests/fixtures/attachments';
@@ -115,16 +115,17 @@ function checkScenario(s) {
   if (unknown.length) fail('LIVE_BAD_SCENARIO', `scenario ${s.id}: unknown field ${unknown.map((k) => JSON.stringify(k)).join(', ')} (allowed: ${SCENARIO_FIELDS.join(', ')})`);
 }
 
-// Every scenario of the file is checked, not only the selected ones.
+// Every scenario of the file is checked, not only the selected ones. The only
+// loader of scenarios: prepareSet (before the SET exists) and verdictSet
+// (before results.jsonl) both go through it. The golden format belongs to
+// scripts/golden-assertions.js: its validateScenarios (assertions, regexes,
+// tiers, unique ids) is called here, not copied (#72).
 function loadScenarios(file) {
   const json = readJson(file);
   if (!isPlainObject(json) || !Array.isArray(json.scenarios)) fail('LIVE_BAD_SCENARIO', `${file} is not a readable JSON file with a "scenarios" array`);
-  const seen = new Set();
-  for (const s of json.scenarios) {
-    checkScenario(s);
-    if (seen.has(s.id)) fail('LIVE_BAD_SCENARIO', `duplicate scenario id ${s.id}`);
-    seen.add(s.id);
-  }
+  for (const s of json.scenarios) checkScenario(s);
+  const errors = validateScenarios(json.scenarios);
+  if (errors.length) fail('LIVE_BAD_SCENARIO', `${file}: ${errors.join('; ')}`);
   return json.scenarios;
 }
 
@@ -380,6 +381,8 @@ function verdictSet({ set } = {}) {
     for (let rep = 1; rep <= meta.repeats; rep++) {
       const answer = path.join(abs, `${t.id}.r${rep}.txt`);
       if (!fs.existsSync(answer)) fail('LIVE_MISSING_ANSWER', `no answer ${answer} for ${t.id} repeat ${rep}`);
+      // A blank answer is not an answer: no verdict (orchestrator decision, #72).
+      if (!fs.readFileSync(answer, 'utf8').trim()) fail('LIVE_EMPTY_ANSWER', `answer ${answer} for ${t.id} repeat ${rep} is empty or blank`);
       jobs.push({ scenario, rep, answer });
     }
   }
