@@ -3,8 +3,8 @@
   "live_behavior": false,
   "notice": "These assertions validate recorded source wording and package structure; they are not live model behavior or behavioral attestation.",
   "registry_counts": {
-    "entries": 67,
-    "active": 66,
+    "entries": 68,
+    "active": 67,
     "tombstones": 1
   },
   "load_budgets": {
@@ -173,6 +173,21 @@
         "Opus",
         "Sonnet",
         "the step is the whole deliverable"
+      ]
+    },
+    {
+      "id": "PARCH-E2E-13-RECORDED",
+      "file": "plugins/prompt-master/skills/prompt-master/references/patterns/research-evidence.md",
+      "pattern_id": "PM-068",
+      "must_include": [
+        "derive the field from the described situation",
+        "mark every substantive option `[uncertain]`"
+      ],
+      "must_not_include": [
+        "Opus",
+        "Sonnet",
+        "GPT-",
+        "Gemini"
       ]
     }
   ]
