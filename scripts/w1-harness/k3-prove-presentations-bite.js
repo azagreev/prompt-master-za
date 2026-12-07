@@ -231,6 +231,15 @@ const MUTATIONS = [
     find: /^(\|[^|\n]*\(Narratives\) \| )[a-z][^|\n]*( \|)/m, replace: '$1$2' },
   { name: '#55 a sources row names no reference section', file: SOURCES, run: CONTRACTS, expect: 'must name its reference section',
     find: /\(Narratives\)( \|)/, replace: '(Storyline)$1' },
+  // #55 PRS-19, exactly one status (AC-10, finding on 5ae0f35). "Must pass":
+  // one status (P7), [doc: URL] once (P1, the Gamma 5 API row as is), one
+  // quote for two claims in different rules (P6). "Must fail": these three.
+  { name: '#55 [design] [heuristic: …] in one rule', file: PRES, run: CONTRACTS, expect: 'exactly one status, found 2 ([design] [heuristic]): Each slide carries one message',
+    find: /^(## Narratives\n\n)/m, replace: '$1Each slide carries one message [design] [heuristic: working memory].\n\n' },
+  { name: '#55 [doc: …] + [practice: …] in one rule (Adapters row)', file: PRES, run: CONTRACTS, expect: 'exactly one status, found 2 ([doc] [practice]): | Gamma 5 API',
+    find: /^(\| Gamma 5 API \|[^\n]*\[doc: [^\]\n]+\])( \|)$/m, replace: '$1 [practice: Duarte]$2' },
+  { name: '#55 two statuses in a Density table row', file: PRES, run: CONTRACTS, expect: 'exactly one status, found 2 ([heuristic] [design]): | Live',
+    find: /^(\| Live \|[^\n]*\| )\[heuristic\]( \|)$/m, replace: '$1[heuristic] [design]$2' },
 ];
 
 
@@ -340,11 +349,13 @@ const PASS_CASES = [
     apply(dir) { insertAfterHeading(dir, 'Narratives', 'Titles state the claim of the slide [research: Garner].'); } },
   { name: 'P5 stub sections stay stubs (PRS-17 untouched)',
     apply(dir) { const map = JSON.parse(fs.readFileSync(path.join(dir, MAP), 'utf8')); if (!map.sections.some((s) => s.status === 'stub')) throw new Error('no stub section left to prove the case'); } },
-  { name: 'P6 one stored quote bound to two claims',
+  { name: 'P6 (#55 too) one stored quote bound to two claims in different rules',
     apply(dir) {
       insertAfterHeading(dir, 'Layout defaults', `The agent takes at most 10 \`sourceUrls\` [doc: ${G5_URL}].\n\nUp to 10 \`sourceUrls\` go to settings, never to prompt text [doc: ${G5_URL}].`);
       addClaimRows(dir, [claimRow('The agent takes at most 10 `sourceUrls`', 'Layout defaults', Q.sourceUrls), claimRow('Up to 10 `sourceUrls` go to settings', 'Layout defaults', Q.sourceUrls)]);
     } },
+  { name: 'P7 (#55) a rule with exactly one status',
+    apply(dir) { insertAfterHeading(dir, 'Narratives', 'Each slide carries one message [heuristic].'); } },
 ];
 
 // "Must fail" cases of #54 as mutations; apply(dir) returns the text the

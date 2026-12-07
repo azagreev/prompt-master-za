@@ -716,7 +716,8 @@ const cases = [
 
     // [PRS-19] (#55) Closed by default. Every rule line of a filled section (a
     // paragraph, list item, or table data row; a lead-in ending in ":" is not a
-    // rule) carries a status: research, practice, heuristic, doc, or design.
+    // rule) carries exactly one status: research, practice, heuristic, doc, or
+    // design. Two status tags on one line fail, whatever they are.
     // Every research/practice/heuristic tag has a row in the method rules table
     // of docs/sources.md with that section, status, a check layer and a source.
     for (const section of map.sections.filter((s) => s.status === 'filled')) {
@@ -725,7 +726,11 @@ const cases = [
         if (/^\|[\s:|-]+\|$/.test(line)) return; // table separator
         if (/^\|/.test(line) && /^\|[\s:|-]+\|$/.test(lines[i + 1] || '')) return; // table header
         if (/:$/.test(line)) return; // lead-in to a list
-        check(new RegExp(statusTag.source).test(line), `[PRS-19] "## ${section.heading}": a rule needs a status [${map.statuses.join('|')}]: ${line}`);
+        const tags = [...line.matchAll(new RegExp(statusTag.source, 'g'))].map((m) => m[0]);
+        check(tags.length > 0, `[PRS-19] "## ${section.heading}": a rule needs a status [${map.statuses.join('|')}]: ${line}`);
+        // AC-10 (0002): exactly one status per rule; a line is one rule, so
+        // a second status means the line holds two rules and is split.
+        check(tags.length <= 1, `[PRS-19] "## ${section.heading}": a rule carries exactly one status, found ${tags.length} (${tags.map((t) => t.replace(/^\[([a-z]+)[^\]]*\]$/, '[$1]')).join(' ')}): ${line}`);
       });
     }
     const sourcesText = read('docs/sources.md').replace(/\r\n?/g, '\n');
