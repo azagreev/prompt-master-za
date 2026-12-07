@@ -1,0 +1,13 @@
+{
+  "_comment": "Отрицательные пробы validateScenarios (scripts/golden-assertions.js): [имя, сценарии, ожидаемый фрагмент ошибки]. Читают scripts/test-golden-regex.js (валидатор отвергает каждую) и scripts/test-live-harness.js LH-78 (обвязка K4 отвергает каждую через loadScenarios, #72). Новая проба добавляется здесь, а не в тест.",
+  "probes": [
+    ["duplicate IDs", [{ "id": "duplicate", "mustMatch": ["x"] }, { "id": "duplicate", "mustMatch": ["y"] }], "duplicate scenario id"],
+    ["empty assertion array", [{ "id": "empty", "mustMatch": [] }], "mustMatch must be a non-empty array"],
+    ["malformed regex", [{ "id": "malformed", "mustNotMatch": ["("] }], "malformed mustNotMatch"],
+    ["tier list shorter than assertions", [{ "id": "t1", "mustMatch": ["a", "b"], "tier": { "mustMatch": ["form"] } }], "one tier per mustMatch"],
+    ["unknown tier", [{ "id": "t2", "mustMatch": ["a"], "tier": { "mustMatch": ["soft"] } }], "must be form | meaning"],
+    ["tier for a missing field", [{ "id": "t3", "mustMatch": ["a"], "tier": { "mustMatch": ["form"], "mustNotMatch": ["form"] } }], "one tier per mustNotMatch"],
+    ["unknown tier key", [{ "id": "t4", "mustMatch": ["a"], "tier": { "mustMatch": ["form"], "extra": ["form"] } }], "tier.extra is not an assertion field"],
+    ["tier is not an object", [{ "id": "t5", "mustMatch": ["a"], "tier": ["form"] }], "tier must be an object"]
+  ]
+}

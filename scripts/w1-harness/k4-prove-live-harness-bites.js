@@ -73,7 +73,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { gitExecutable, headSha, isClean } = require('../lib/release-state');
-const { goldenVerdict } = require('../golden-assertions');
+const { goldenVerdict, validateScenarios } = require('../golden-assertions');
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
 const ATT_REL = 'tests/fixtures/attachments';
@@ -133,12 +133,10 @@ function loadScenarios(file) {
   let json = null;
   try { json = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { json = null; }
   if (!plain(json) || !Array.isArray(json.scenarios)) fail('LIVE_BAD_SCENARIO', file + ' is not a readable JSON file with a "scenarios" array');
-  const seen = new Set();
-  for (const s of json.scenarios) {
-    checkScenario(s);
-    if (seen.has(s.id)) fail('LIVE_BAD_SCENARIO', 'duplicate scenario id ' + s.id);
-    seen.add(s.id);
-  }
+  for (const s of json.scenarios) checkScenario(s);
+  // The format owner's validator (#72), not a copy; it also refuses a repeated id.
+  const errors = validateScenarios(json.scenarios);
+  if (errors.length) fail('LIVE_BAD_SCENARIO', file + ': ' + errors.join('; '));
   return json.scenarios;
 }
 
@@ -326,6 +324,7 @@ function verdictSet(o) {
     for (let r = 1; r <= meta.repeats; r++) {
       const answer = path.join(abs, t.id + '.r' + r + '.txt');
       if (!fs.existsSync(answer)) fail('LIVE_MISSING_ANSWER', 'no answer ' + answer);
+      if (!fs.readFileSync(answer, 'utf8').trim()) fail('LIVE_EMPTY_ANSWER', 'answer ' + answer + ' is empty or blank');
       jobs.push({ s, r, answer });
     }
   }
@@ -522,6 +521,11 @@ const CANON_IDENTITY = replaceFn('canonPath', 'function canonPath(p) { return pa
 const INSIDE_TRUE = replaceFn('insideDir', 'function insideDir() { return true; }');
 const SAME_PREFIX = replaceFn('samePath', 'function samePath(a, b, seam) { const x = canonPath(a, seam).toLowerCase(); const y = canonPath(b, seam).toLowerCase(); return x.startsWith(y) || y.startsWith(x); }');
 
+// #72: the call of the golden validator removed from loadScenarios.
+const NO_VALIDATOR = editFns(['loadScenarios'], (b) => b.replace(/\bvalidateScenarios\(/, '((k4) => [])('));
+// Every answer judged by goldenVerdict, blank ones included (the behaviour before #72).
+const BLANK_JUDGED = "const m = JSON.parse(fs.readFileSync(path.join(o.set, 'meta.json'), 'utf8')); const { goldenVerdict } = require('../golden-assertions'); const sc = JSON.parse(fs.readFileSync(m.inputs.scenarios.external ? m.inputs.scenarios.path : path.join(m.repo, m.inputs.scenarios.path), 'utf8')).scenarios; const rec = []; for (const t of m.tasks) for (let r = 1; r <= m.repeats; r++) { const s = sc.find((x) => x.id === t.id); const g = goldenVerdict(s, fs.readFileSync(path.join(o.set, t.id + '.r' + r + '.txt'), 'utf8')); rec.push({ id: t.id, rep: r, verdict: g.verdict, form: g.form, meaning: g.meaning }); } fs.writeFileSync(path.join(o.set, 'results.jsonl'), rec.map((x) => JSON.stringify(x)).join('\\n') + '\\n'); return rec;";
+
 const MUTATIONS = [
   // R0
   { case: 'LH-00', name: 'contract: a case without a test function', apply: contractEdit((j) => { j.cases.push({ id: 'LH-99', kind: 'pass', req: 'R0', text: 'probe' }); j.requirements.find((r) => r.id === 'R0').cases.push('LH-99'); }) },
@@ -690,6 +694,25 @@ const MUTATIONS = [
   { case: 'LH-63', name: 'bad SET gives no records instead of an error', apply: libShim(catchVerdict('LIVE_BAD_SET', 'return [];')) },
   { case: 'LH-64', name: 'stale scenarios accepted', apply: libShim(catchVerdict('LIVE_STALE_INPUT', 'return [];')) },
   { case: 'LH-65', name: 'existing results.jsonl overwritten', apply: libShim(catchVerdict('LIVE_RESULTS_EXIST', "fs.rmSync(path.join(o.set, 'results.jsonl')); return v(o);")) },
+  // R10 — the golden validator on every entry path (#72)
+  { case: 'LH-75', name: 'validateScenarios call removed from loadScenarios', apply: NO_VALIDATOR },
+  { case: 'LH-76', name: 'validateScenarios call removed from loadScenarios', apply: NO_VALIDATOR },
+  { case: 'LH-76', name: 'only the selected scenarios are validated', apply: libShim(catchPrepare('LIVE_BAD_SCENARIO',
+    "if (!Array.isArray(o.only)) throw e; const all = JSON.parse(fs.readFileSync(o.scenariosFile, 'utf8')).scenarios; const f = path.join(require('os').tmpdir(), 'k4-only-' + process.pid + '-' + Date.now() + '.json'); fs.writeFileSync(f, JSON.stringify({ scenarios: all.filter((x) => o.only.includes(x.id)) })); return p({ ...o, scenariosFile: f });")) },
+  { case: 'LH-77', name: 'validateScenarios only on the prepareSet path (verdictSet loads unchecked)', apply: (dir) => {
+    editFns(['verdictSet'], (b) => b.replace(/\bloadScenarios\(/, 'k4LoadUnchecked('))(dir);
+    appendTo(LIB, "\nfunction k4LoadUnchecked(f) { return JSON.parse(fs.readFileSync(f, 'utf8')).scenarios; }\n")(dir);
+  } },
+  { case: 'LH-78', name: 'an own check of mustMatch in lib.js', apply: appendTo(LIB, "\nfunction k4OwnCheck(s) { return Array.isArray(s.mustMatch) && s.mustMatch.length > 0; }\n") },
+  { case: 'LH-78', name: 'validateScenarios taken from a copy of the module', apply: (dir) => {
+    const t = read(dir, LIB); if (!/require\(\s*'\.\.\/golden-assertions'\s*\)/.test(t)) throw new Error("no require('../golden-assertions') in lib.js");
+    write(dir, LIB, t.replace(/require\(\s*'\.\.\/golden-assertions'\s*\)/, "require('./k4-golden-copy')"));
+    write(dir, `${LIVE}/k4-golden-copy.js`, "'use strict';\nmodule.exports = require('../golden-assertions');\n");
+  } },
+  { case: 'LH-78', name: 'loadScenarios silently accepts a validator probe', apply: NO_VALIDATOR },
+  { case: 'LH-80', name: 'a blank answer is judged (PASS for a mustNotMatch-only scenario, before #72)', apply: libShim(catchVerdict('LIVE_EMPTY_ANSWER', BLANK_JUDGED)) },
+  { case: 'LH-80', name: 'only a zero-length answer is refused, a whitespace one is judged', apply: libShim(catchVerdict('LIVE_EMPTY_ANSWER',
+    "const m = JSON.parse(fs.readFileSync(path.join(o.set, 'meta.json'), 'utf8')); for (const t of m.tasks) for (let r = 1; r <= m.repeats; r++) if (fs.readFileSync(path.join(o.set, t.id + '.r' + r + '.txt'), 'utf8') === '') throw e; " + BLANK_JUDGED)) },
   // R9 — one canon for paths (#68)
   { case: 'LH-66', name: 'M1 canonPath = identity (path.resolve)', apply: CANON_IDENTITY },
   { case: 'LH-68', name: 'M1 canonPath = identity (path.resolve)', apply: CANON_IDENTITY },

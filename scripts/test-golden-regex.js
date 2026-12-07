@@ -41,20 +41,15 @@ for (const fixture of fixtures) {
   }
 }
 
-for (const [name, definitions, expectedFragment] of [
-  [
-    'duplicate IDs',
-    [{ id: 'duplicate', mustMatch: ['x'] }, { id: 'duplicate', mustMatch: ['y'] }],
-    'duplicate scenario id',
-  ],
-  ['empty assertion array', [{ id: 'empty', mustMatch: [] }], 'mustMatch must be a non-empty array'],
-  ['malformed regex', [{ id: 'malformed', mustNotMatch: ['('] }], 'malformed mustNotMatch'],
-  ['tier list shorter than assertions', [{ id: 't1', mustMatch: ['a', 'b'], tier: { mustMatch: ['form'] } }], 'one tier per mustMatch'],
-  ['unknown tier', [{ id: 't2', mustMatch: ['a'], tier: { mustMatch: ['soft'] } }], 'must be form | meaning'],
-  ['tier for a missing field', [{ id: 't3', mustMatch: ['a'], tier: { mustMatch: ['form'], mustNotMatch: ['form'] } }], 'one tier per mustNotMatch'],
-  ['unknown tier key', [{ id: 't4', mustMatch: ['a'], tier: { mustMatch: ['form'], extra: ['form'] } }], 'tier.extra is not an assertion field'],
-  ['tier is not an object', [{ id: 't5', mustMatch: ['a'], tier: ['form'] }], 'tier must be an object'],
-]) {
+// Negative probes of the validator live in tests/golden/validator-probes.json:
+// the K4 live harness (scripts/test-live-harness.js LH-78) runs the same table
+// through its loadScenarios (#72), so a new probe is a harness case too.
+const validatorProbes = JSON.parse(fs.readFileSync(path.join(repoRoot, 'tests/golden/validator-probes.json'), 'utf8')).probes;
+if (!Array.isArray(validatorProbes) || validatorProbes.length === 0) {
+  console.error('FAIL: tests/golden/validator-probes.json must list validator probes');
+  process.exit(1);
+}
+for (const [name, definitions, expectedFragment] of validatorProbes) {
   const errors = validateScenarios(definitions);
   if (!errors.some((error) => error.includes(expectedFragment))) {
     console.error(`FAIL validator probe ${name}: ${errors.join('; ') || 'invalid input was accepted'}`);

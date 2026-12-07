@@ -41,7 +41,7 @@ const ATT_REL = 'tests/fixtures/attachments';
 const SCEN_REL = 'tests/golden/scenarios.json';
 const ROUTES_REL = 'scripts/live/routes.json';
 const { parseAttachments } = require('./lib/prompt-numbers');
-const { goldenVerdict } = require('./golden-assertions');
+const { goldenVerdict, validateScenarios } = require('./golden-assertions');
 const { gitExecutable, headSha } = require('./lib/release-state');
 const { createClaudeDenyGuard, removeClaudeDenyGuard, withClaudeDenyGuard, resolveSafeGit } = require('./test-safe');
 
@@ -88,8 +88,11 @@ const SKILL_TEXT = '# Fixture skill\nSKILL-BODY-MARK\n';
 const PRES_TEXT = '# Presentations\nPRES-BODY-MARK\n';
 const INTENT_TEXT = '# Intent\nINTENT-BODY-MARK\n';
 
-const S_PRES = { id: 'p1', route: 'presentation', request: 'сделай промпт для презы по продажам', attachments: ['sales-ru.csv'], followUp: 'совет директоров, рассылка' };
-const S_CORE = { id: 'c1', route: 'core', request: 'Prompt for Claude: a 5-minute talk, no slides.' };
+// A scenario file passes validateScenarios (#72): every scenario given to
+// prepareSet / verdictSet carries at least one assertion (ASSERTS).
+const ASSERTS = { mustMatch: ['\\S'] };
+const S_PRES = { id: 'p1', route: 'presentation', request: 'сделай промпт для презы по продажам', attachments: ['sales-ru.csv'], followUp: 'совет директоров, рассылка', ...ASSERTS };
+const S_CORE = { id: 'c1', route: 'core', request: 'Prompt for Claude: a 5-minute talk, no slides.', ...ASSERTS };
 
 function routes() {
   return {
@@ -231,6 +234,45 @@ function fnRange(code, name) {
   i = code.indexOf('{', i); depth = 0;
   for (; i < code.length; i++) { if (code[i] === '{') depth++; else if (code[i] === '}' && --depth === 0) return [start, i + 1]; }
   return null;
+}
+
+// ------------------------------- the golden validator on every entry path (#72)
+// The scenario format belongs to scripts/golden-assertions.js; validateScenarios
+// is the oracle: the test asks it for the expected errors instead of listing
+// its texts. BAD_FAMILY — the family of #72, one scenario per file.
+const BAD_BASE = { id: 'bad', route: 'core', request: 'Write a prompt for Claude.' };
+const BAD_FAMILY = [
+  ['no mustMatch and no mustNotMatch', [BAD_BASE]],
+  ['mustMatch: []', [{ ...BAD_BASE, mustMatch: [] }]],
+  ["mustMatch: ['']", [{ ...BAD_BASE, mustMatch: [''] }]],
+  ["mustMatch: ['   ']", [{ ...BAD_BASE, mustMatch: ['   '] }]],
+  ['mustMatch: [null]', [{ ...BAD_BASE, mustMatch: [null] }]],
+  ['tier without assertions', [{ ...BAD_BASE, tier: { mustMatch: ['form'] } }]],
+  ["mustMatch: 'Prompt'", [{ ...BAD_BASE, mustMatch: 'Prompt' }]],
+  ['mustMatch is an object', [{ ...BAD_BASE, mustMatch: { 0: 'Prompt' } }]],
+  ["mustMatch: ['(']", [{ ...BAD_BASE, mustMatch: ['('] }]],
+  ["mustNotMatch: ['(']", [{ ...BAD_BASE, mustNotMatch: ['('] }]],
+  ['tier shorter than the list', [{ ...BAD_BASE, mustMatch: ['a', 'b'], tier: { mustMatch: ['form'] } }]],
+  ["tier.mustMatch: ['soft']", [{ ...BAD_BASE, mustMatch: ['a'], tier: { mustMatch: ['soft'] } }]],
+  ['tier key mustmatch', [{ ...BAD_BASE, mustMatch: ['a'], tier: { mustmatch: ['form'] } }]],
+  ["tier: 'meaning'", [{ ...BAD_BASE, mustMatch: ['a'], tier: 'meaning' }]],
+  ['tier for a missing field', [{ ...BAD_BASE, mustMatch: ['a'], tier: { mustMatch: ['form'], mustNotMatch: ['form'] } }]],
+  ['no scenarios', []],
+];
+const PROBES_FILE = path.join(ROOT, 'tests/golden/validator-probes.json');
+// e is a LiveError LIVE_BAD_SCENARIO whose message holds every validator error.
+function badScenario(label, e, list) {
+  if (!e) return [`${label}: accepted`];
+  if (e.code !== 'LIVE_BAD_SCENARIO') return [`${label}: ${e.code || e.message}, expected LIVE_BAD_SCENARIO`];
+  return validateScenarios(list).filter((w) => !e.message.includes(w)).map((w) => `${label}: message lacks the validator error «${w}»`);
+}
+function thrown(fn) { try { fn(); } catch (e) { return e; } return null; }
+function cliRefused(label, r, code) {
+  const out = [];
+  if (r.claudeAttempts !== 0) out.push(`${label}: tried to start claude`);
+  if (r.status !== 1 || !new RegExp(`^${code}:`, 'm').test(r.err)) out.push(`${label}: exit ${r.status}, expected 1 and ${code}; got ${r.err.trim().slice(0, 160)}`);
+  if (/LIVE_ERROR/.test(r.err)) out.push(`${label}: undeclared LIVE_ERROR`);
+  return out;
 }
 
 // -------------------------------------------------------------------- cases
@@ -528,13 +570,14 @@ const CASES = {
   },
   'LH-24'() {
     const set = freshSet();
-    expectCode('one bad scenario', () => prepare({ set, scenariosFile: scenFile([S_CORE, { id: 'bad', route: 'nope', request: 'x' }]) }), 'LIVE_UNKNOWN_ROUTE');
+    expectCode('one bad scenario', () => prepare({ set, scenariosFile: scenFile([S_CORE, { id: 'bad', route: 'nope', request: 'x', ...ASSERTS }]) }), 'LIVE_UNKNOWN_ROUTE');
     assert(!fs.existsSync(path.join(set, 'meta.json')), 'partial SET: meta.json written despite the error');
   },
   'LH-25'() { expectCode('unknown only id', () => prepare({ set: freshSet(), only: ['c1', 'ghost'] }), 'LIVE_UNKNOWN_SCENARIO'); },
   'LH-26'() {
-    expectCode('empty scenarios', () => prepare({ set: freshSet(), scenariosFile: scenFile([]) }), 'LIVE_EMPTY_SET');
-    expectCode('empty only', () => prepare({ set: freshSet(), only: [] }), 'LIVE_EMPTY_SET');
+    const set = freshSet();
+    expectCode('empty only', () => prepare({ set, only: [] }), 'LIVE_EMPTY_SET');
+    assert(!fs.existsSync(set), 'empty selection: SET created');
   },
   'LH-27'() {
     const set = freshSet();
@@ -605,7 +648,7 @@ const CASES = {
       expectCode(`loadScenarios field ${field}`, () => m.loadScenarios(scenFile([S_PRES, { ...S_CORE, [field]: 'x' }])), 'LIVE_BAD_SCENARIO');
     }
     const set = freshSet();
-    cliFails('CLI scenario with followup (#63)', ['--prepare', '--set', set, '--model', 'x', '--scenarios', scenFile([{ id: 't1', route: 'core', request: 'hi', followup: 'second' }]), '--only', 't1'], 'LIVE_BAD_SCENARIO');
+    cliFails('CLI scenario with followup (#63)', ['--prepare', '--set', set, '--model', 'x', '--scenarios', scenFile([{ id: 't1', route: 'core', request: 'hi', followup: 'second', ...ASSERTS }]), '--only', 't1'], 'LIVE_BAD_SCENARIO');
     assert(!fs.existsSync(path.join(set, 't1', 'turn-1.txt')), 'a one-turn SET was prepared from a misspelt followUp');
   },
   'LH-47'() {
@@ -744,7 +787,7 @@ const CASES = {
     assert(!fs.existsSync(path.join(set, 'meta.json')), 'meta.json written without a commit');
   },
   'LH-56'() {
-    const late = { id: 'late', route: 'core', request: 'r', attachments: ['late.csv'] };
+    const late = { id: 'late', route: 'core', request: 'r', attachments: ['late.csv'], ...ASSERTS };
     const edits = [
       ['scenarios file', (d) => fs.appendFileSync(path.join(d, SCEN_REL), ' ')],
       ['routes file', (d) => fs.appendFileSync(path.join(d, ROUTES_REL), ' ')],
@@ -800,7 +843,7 @@ const CASES = {
     assert(meta.repeats === 2 && meta.planned_calls === 4, `CLI --repeats 2: repeats ${meta.repeats}, planned_calls ${meta.planned_calls}`);
   },
   'LH-59'() {
-    const sc = scenFile([{ id: 'ext-probe', route: 'k4ext', request: 'external scenario' }]);
+    const sc = scenFile([{ id: 'ext-probe', route: 'k4ext', request: 'external scenario', ...ASSERTS }]);
     const rt = routesFileOf({ k4ext: { references: ['references/presentations.md'] } });
     const set = freshSet();
     const r = runCli(['--prepare', '--set', set, '--model', 'm', '--scenarios', sc, '--routes', rt], { NO_LIVE_MODEL_CALLS: '1' });
@@ -904,6 +947,149 @@ const CASES = {
     write(path.join(set, 'results.jsonl'), 'keep\n');
     expectCode('results exist', () => lib().verdictSet({ set }), 'LIVE_RESULTS_EXIST');
     assert(fs.readFileSync(path.join(set, 'results.jsonl'), 'utf8') === 'keep\n', 'existing results.jsonl was touched');
+  },
+
+  // R10 — the golden validator on every entry path (#72)
+  'LH-75'() {
+    const problems = [];
+    for (const [label, list] of BAD_FAMILY) {
+      assert(validateScenarios(list).length, `fixture self-check: validateScenarios accepts ${label}`);
+      const file = scenFile(list);
+      const set = freshSet();
+      problems.push(...badScenario(`prepareSet ${label}`, thrown(() => prepare({ set, scenariosFile: file, repeats: 1 })), list));
+      if (fs.existsSync(set)) problems.push(`prepareSet ${label}: SET created`);
+      const cset = freshSet();
+      const r = runCli(['--prepare', '--set', cset, '--model', 'x', '--repeats', '1', '--scenarios', file], { NO_LIVE_MODEL_CALLS: '1' });
+      problems.push(...cliRefused(`CLI --prepare ${label}`, r, 'LIVE_BAD_SCENARIO'));
+      if (fs.existsSync(cset)) problems.push(`CLI --prepare ${label}: SET created`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-76'() {
+    const list = [{ id: 'ok', route: 'core', request: 'r', ...ASSERTS }, { id: 'bad', route: 'core', request: 'r' }];
+    const file = scenFile(list);
+    const problems = [];
+    const set = freshSet();
+    problems.push(...badScenario('prepareSet only [ok]', thrown(() => prepare({ set, scenariosFile: file, only: ['ok'], repeats: 1 })), list));
+    if (fs.existsSync(set)) problems.push('prepareSet only [ok]: SET created');
+    const cset = freshSet();
+    problems.push(...cliRefused('CLI --only ok', runCli(['--prepare', '--set', cset, '--model', 'x', '--repeats', '1', '--scenarios', file, '--only', 'ok'], { NO_LIVE_MODEL_CALLS: '1' }), 'LIVE_BAD_SCENARIO'));
+    if (fs.existsSync(cset)) problems.push('CLI --only ok: SET created');
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-77'() {
+    const ok = { id: 'v', route: 'core', request: 'r', ...ASSERTS };
+    const file = scenFile([ok]);
+    const set = freshSet();
+    const meta = prepare({ set, scenariosFile: file, repeats: 1 });
+    answers(set, meta, () => 'a non-empty answer');
+    const metaFile = path.join(set, 'meta.json');
+    const results = path.join(set, 'results.jsonl');
+    const problems = [];
+    for (const [label, s] of [
+      ['no assertions', { id: 'v', route: 'core', request: 'r' }],
+      ['mustMatch: [null]', { ...ok, mustMatch: [null] }],
+      ["mustMatch: 'x'", { ...ok, mustMatch: 'x' }],
+      ["mustMatch: ['(']", { ...ok, mustMatch: ['('] }],
+      ["tier.mustMatch: ['soft']", { ...ok, tier: { mustMatch: ['soft'] } }],
+    ]) {
+      // A SET assembled around the check of prepare: the scenarios file is
+      // replaced and its hash in meta.json follows it.
+      write(file, JSON.stringify({ scenarios: [s] }));
+      const m = readJson(metaFile);
+      m.inputs.scenarios.sha256 = shaFile(file);
+      write(metaFile, JSON.stringify(m, null, 2));
+      problems.push(...badScenario(`verdictSet ${label}`, thrown(() => lib().verdictSet({ set })), [s]));
+      if (fs.existsSync(results)) { problems.push(`verdictSet ${label}: results.jsonl written`); fs.rmSync(results); }
+      problems.push(...cliRefused(`CLI --verdict ${label}`, runCli(['--verdict', '--set', set], { NO_LIVE_MODEL_CALLS: '1' }), 'LIVE_BAD_SCENARIO'));
+      if (fs.existsSync(results)) { problems.push(`CLI --verdict ${label}: results.jsonl written`); fs.rmSync(results); }
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-78'() {
+    const problems = [];
+    const files = liveSources();
+    const libFile = files.find((f) => f.name === path.basename(LIB));
+    assert(libFile, `${CONTRACT.api.lib} is missing`);
+    const code = libFile.code;
+    if (!/\bconst\s*\{[^}]*\bvalidateScenarios\b[^}]*\}\s*=\s*require\(\s*['"]\.\.\/golden-assertions(?:\.js)?['"]\s*\)/.test(code)) problems.push(`${CONTRACT.api.lib} does not take validateScenarios from require('../golden-assertions')`);
+    for (const f of files) {
+      if (/\bfunction\s+validateScenarios\b|\bvalidateScenarios\s*(?::|=(?!=))/.test(f.code)) problems.push(`${f.name}: an own validateScenarios (copy) instead of the import`);
+      const field = f.code.match(/\.\s*(?:mustMatch|mustNotMatch|tier)\b|\[\s*['"`](?:mustMatch|mustNotMatch|tier)['"`]\s*\]/);
+      if (field) problems.push(`${f.name}: reads the assertion field ${field[0].trim()} — an own check instead of validateScenarios`);
+    }
+    const load = fnRange(code, 'loadScenarios');
+    if (!load || !/\bvalidateScenarios\(/.test(code.slice(load[0], load[1]))) problems.push('loadScenarios does not call validateScenarios(');
+    const verdict = fnRange(code, 'verdictSet');
+    if (!verdict || !/\bloadScenarios\(/.test(code.slice(verdict[0], verdict[1]))) problems.push('verdictSet does not load the scenarios through loadScenarios(');
+    const golden = fs.readFileSync(path.join(ROOT, 'scripts/test-golden-regex.js'), 'utf8');
+    if (!golden.includes('tests/golden/validator-probes.json')) problems.push('scripts/test-golden-regex.js does not read tests/golden/validator-probes.json (the probe list is duplicated)');
+    const probes = readJson(PROBES_FILE).probes;
+    assert(Array.isArray(probes) && probes.length >= 8, `tests/golden/validator-probes.json lists ${probes && probes.length} probes, expected at least 8`);
+    for (const [name, defs, fragment] of probes) {
+      const e = thrown(() => lib().loadScenarios(scenFile(defs)));
+      if (!e || e.code !== 'LIVE_BAD_SCENARIO') problems.push(`probe ${name}: loadScenarios ${e ? (e.code || e.message) : 'accepted'}`);
+      else if (!e.message.includes(fragment)) problems.push(`probe ${name}: message lacks «${fragment}»`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-79'() {
+    const real = lib().loadScenarios(REAL_SCENARIOS);
+    assert(eq(real.map((s) => s.id), readJson(REAL_SCENARIOS).scenarios.map((s) => s.id)), 'tests/golden/scenarios.json is not loaded whole');
+    const scen = [
+      { id: 'neg', route: 'core', request: 'r', mustNotMatch: ['FORBIDDEN'] },
+      { id: 'mean', route: 'core', request: 'r', mustMatch: ['MEANING-A', 'MEANING-B'], tier: { mustMatch: ['meaning', 'meaning'] } },
+    ];
+    assert(!validateScenarios(scen).length, 'fixture self-check: validateScenarios refuses the passing scenarios');
+    const file = scenFile(scen);
+    const set = freshSet();
+    const meta = prepare({ set, scenariosFile: file, repeats: 2 });
+    const text = { 'neg.1': 'a clean answer', 'neg.2': 'an answer with FORBIDDEN', 'mean.1': 'MEANING-A only', 'mean.2': 'no markers' };
+    answers(set, meta, (id, r) => text[`${id}.${r}`]);
+    const want = [['neg', 1], ['neg', 2], ['mean', 1], ['mean', 2]].map(([id, rep]) => {
+      const v = goldenVerdict(scen.find((s) => s.id === id), text[`${id}.${rep}`]);
+      return { id, rep, verdict: v.verdict, form: v.form, meaning: v.meaning };
+    });
+    assert(eq(want.map((x) => x.verdict), ['PASS', 'ASSERT_FAIL', 'SIGNAL', 'SIGNAL']), `fixture self-check: ${JSON.stringify(want.map((x) => x.verdict))}`);
+    const records = lib().verdictSet({ set });
+    assert(eq(records, want), `verdictSet ${JSON.stringify(records).slice(0, 300)}`);
+    const cset = freshSet();
+    const p = runCli(['--prepare', '--set', cset, '--model', 'x', '--repeats', '1', '--scenarios', file], { NO_LIVE_MODEL_CALLS: '1' });
+    assert(p.status === 0 && p.claudeAttempts === 0, `CLI --prepare exit ${p.status}: ${p.out.slice(0, 200)}`);
+    for (const id of ['neg', 'mean']) write(path.join(cset, `${id}.r1.txt`), 'a clean answer');
+    const r = runCli(['--verdict', '--set', cset], { NO_LIVE_MODEL_CALLS: '1' });
+    assert(r.status === 0 && r.claudeAttempts === 0, `CLI --verdict exit ${r.status}: ${r.out.slice(0, 200)}`);
+    const got = fs.readFileSync(path.join(cset, 'results.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((x) => [x.id, x.verdict]);
+    assert(eq(got, [['neg', 'PASS'], ['mean', 'SIGNAL']]), `CLI results ${JSON.stringify(got)}`);
+  },
+
+  'LH-80'() {
+    const scen = [
+      { id: 'neg', route: 'core', request: 'r', mustNotMatch: ['FORBIDDEN'] },
+      { id: 'pos', route: 'core', request: 'r', mustMatch: ['\\S'] },
+    ];
+    assert(goldenVerdict(scen[0], '').verdict === 'PASS', 'fixture self-check: golden judges an empty answer PASS for a mustNotMatch-only scenario');
+    const file = scenFile(scen);
+    const problems = [];
+    for (const blank of ['', ' ', '\n\n', ' \t\r\n', '  ﻿']) {
+      for (const id of ['neg', 'pos']) {
+        const label = `${id} answer ${JSON.stringify(blank)}`;
+        const set = freshSet();
+        const meta = prepare({ set, scenariosFile: file, repeats: 2 });
+        answers(set, meta, () => 'a real answer');
+        write(path.join(set, `${id}.r2.txt`), blank);
+        const e = thrown(() => lib().verdictSet({ set }));
+        if (!e || e.code !== 'LIVE_EMPTY_ANSWER') problems.push(`${label}: ${e ? (e.code || e.message) : 'judged'}, expected LIVE_EMPTY_ANSWER`);
+        if (fs.existsSync(path.join(set, 'results.jsonl'))) problems.push(`${label}: results.jsonl written`);
+      }
+    }
+    const cset = freshSet();
+    const meta = prepare({ set: cset, scenariosFile: file, repeats: 1 });
+    answers(cset, meta, () => 'a real answer');
+    write(path.join(cset, 'neg.r1.txt'), '  \n');
+    problems.push(...cliRefused('CLI --verdict blank answer', runCli(['--verdict', '--set', cset], { NO_LIVE_MODEL_CALLS: '1' }), 'LIVE_EMPTY_ANSWER'));
+    if (fs.existsSync(path.join(cset, 'results.jsonl'))) problems.push('CLI --verdict blank answer: results.jsonl written');
+    assert(!problems.length, problems.join('; '));
   },
 
   // R9 — one canon for paths (#68)
