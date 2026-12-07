@@ -95,6 +95,17 @@ const DEFAULT_CHECKS = [
   // two-core runner needs ~70s and a serial run ~125s, over the 120s default:
   // 300s keeps >2x headroom over the serial worst case.
   { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'], timeoutMs: 300000 },
+  // Added for K5 rubric-judge (spec 0003, 0002 «Слой B»): rubric B in the
+  // existing review-rubric.json checked by validateEvals on every entry path of
+  // the judge, the blind judge packet (no expected answers, form verdict,
+  // commit, read-files), the fail-closed verdict format, the pass rule and the
+  // per-item majority over repeats, results.jsonl next to the form; the judge
+  // is the orchestrator's subagent, the harness never calls a model.
+  { command: process.execPath, args: ['scripts/test-live-judge.js'] },
+  // The proof copies the tree, runs one named mutation per contract case and
+  // disables every fail('JUDGE_…') site in turn; on a red tree it proves the
+  // tests on the sample (scripts/w1-harness/k5-sample). ~5s on Linux, 4 workers.
+  { command: process.execPath, args: ['scripts/w1-harness/k5-prove-rubric-judge-bites.js'], timeoutMs: 300000 },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },

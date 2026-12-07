@@ -10,6 +10,14 @@
     ["unknown tier key", [{ "id": "t4", "mustMatch": ["a"], "tier": { "mustMatch": ["form"], "extra": ["form"] } }], "tier.extra is not an assertion field"],
     ["tier is not an object", [{ "id": "t5", "mustMatch": ["a"], "tier": ["form"] }], "tier must be an object"],
     ["field outside the schema (#75)", [{ "id": "u1", "mustMatch": ["a"], "routee": "core" }], "unknown field \"routee\""],
-    ["misspelt followUp (#63, #75)", [{ "id": "u2", "mustMatch": ["a"], "followup": "second" }], "unknown field \"followup\""]
+    ["misspelt followUp (#63, #75)", [{ "id": "u2", "mustMatch": ["a"], "followup": "second" }], "unknown field \"followup\""],
+    ["rubric is not an array (K5)", [{ "id": "k5r0", "mustMatch": ["a"], "rubric": "S1" }], "rubric must be an array of 3 to 5 items"],
+    ["rubric with two items (K5)", [{ "id": "k5r1", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "a", "data": true }, { "id": "S2", "text": "b", "data": false }] }], "rubric must be an array of 3 to 5 items"],
+    ["rubric with six items (K5)", [{ "id": "k5r2", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "x", "data": false }, { "id": "S2", "text": "x", "data": false }, { "id": "S3", "text": "x", "data": false }, { "id": "S4", "text": "x", "data": false }, { "id": "S5", "text": "x", "data": false }, { "id": "S6", "text": "x", "data": false }] }], "rubric must be an array of 3 to 5 items"],
+    ["rubric item id outside S1..S9 (K5)", [{ "id": "k5r3", "mustMatch": ["a"], "rubric": [{ "id": "B1", "text": "a", "data": true }, { "id": "S2", "text": "b", "data": false }, { "id": "S3", "text": "c", "data": false }] }], "rubric[0].id"],
+    ["rubric item text blank (K5)", [{ "id": "k5r4", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "  ", "data": true }, { "id": "S2", "text": "b", "data": false }, { "id": "S3", "text": "c", "data": false }] }], "rubric[0].text"],
+    ["rubric item data not boolean (K5)", [{ "id": "k5r5", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "a", "data": "yes" }, { "id": "S2", "text": "b", "data": false }, { "id": "S3", "text": "c", "data": false }] }], "rubric[0].data"],
+    ["rubric item unknown key (K5)", [{ "id": "k5r6", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "a", "data": true, "critical": true }, { "id": "S2", "text": "b", "data": false }, { "id": "S3", "text": "c", "data": false }] }], "rubric[0] unknown key"],
+    ["rubric duplicate id (K5)", [{ "id": "k5r7", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "a", "data": true }, { "id": "S1", "text": "b", "data": false }, { "id": "S2", "text": "c", "data": false }] }], "rubric duplicate id"]
   ]
 }

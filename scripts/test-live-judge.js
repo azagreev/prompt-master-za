@@ -1,0 +1,780 @@
+#!/usr/bin/env node
+'use strict';
+
+// K5 `rubric-judge` (docs/specs/0003, строка K5; «Бюджет живых вызовов» —
+// вердикт по большинству трёх ответов; «Обвязка живого прогона»; «Верность
+// стража требованию», «Контракт охватывает и код»; docs/specs/0002, «Слой B —
+// рубрика»): офлайн-тесты судьи рубрики B в scripts/live/. Написаны автором
+// тестов; контракт и трассировка — tests/contract/rubric-judge.json (функция
+// на каждый случай RJ-xx, имя функции = id случая).
+//
+// Откуда взяты оси формы входа:
+//   - SET, meta.json, turn-N.txt, <id>.r<rep>.txt, <id>.r<rep>.turn1.txt,
+//     блок <read-files>, results.jsonl — обвязка K4 (tests/contract/
+//     live-harness.json, api.readBlock, api.meta); SET здесь готовит сама
+//     prepareSet K4 и verdictSet K4 пишет строки формы;
+//   - пункты B1–B10 и правило прохода — 0002, «Слой B — рубрика»;
+//   - вердикт по повторам — 0003, «Бюджет живых вызовов» и DoD куска;
+//   - рубрика — существующая tests/skill-evals/review-rubric.json и её
+//     валидатор validateEvals (scripts/skill-eval-core.js);
+//   - поле сценария rubric — схема владельца формата scripts/golden-assertions.js.
+//
+// Живых вызовов нет. Судья — субагент оркестратора; здесь его вердикты пишет
+// тест. CLI запускается только с охраной scripts/test-safe.js: любая попытка
+// запустить claude блокируется и записывается в маркер (AGENTS.md).
+//
+//   node scripts/test-live-judge.js [--only RJ-01,RJ-02]
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const CONTRACT = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/contract/rubric-judge.json'), 'utf8'));
+const MOD = path.join(ROOT, CONTRACT.api.module);
+const CLI = path.join(ROOT, CONTRACT.api.cli);
+const LIVE_DIR = path.dirname(MOD);
+const LIB = path.join(LIVE_DIR, 'lib.js');
+const ROUTES_FILE = path.join(ROOT, 'scripts/live/routes.json');
+const EVAL_DIR = path.join(ROOT, 'tests/skill-evals');
+const PROBES_FILE = path.join(ROOT, 'tests/golden/validator-probes.json');
+const { validateScenarios, SCENARIO_SCHEMA } = require('./golden-assertions');
+const { validateEvals } = require('./skill-eval-core');
+const { createClaudeDenyGuard, removeClaudeDenyGuard, withClaudeDenyGuard, resolveSafeGit } = require('./test-safe');
+
+const SAFE_GIT = resolveSafeGit(process.env);
+const TMP = [];
+const [YES, NO, NA] = CONTRACT.api.values;
+
+function assert(cond, msg) { if (!cond) throw new Error(msg); }
+function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+function tmpDir(tag) { const d = fs.mkdtempSync(path.join(os.tmpdir(), `pm-k5-${tag}-`)); TMP.push(d); return d; }
+function write(file, text) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, text); }
+function readJson(file) { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+function thrown(fn) { try { fn(); return null; } catch (e) { return e; } }
+function expectCode(label, fn, code) {
+  const e = thrown(fn);
+  assert(e, `${label}: accepted, expected ${code}`);
+  assert(e.code === code, `${label}: ${e.code || 'no code'} (${String(e.message).slice(0, 160)}), expected ${code}`);
+  return e;
+}
+function J() {
+  assert(fs.existsSync(MOD), `${CONTRACT.api.module} is missing (K5 not implemented)`);
+  return require(MOD);
+}
+function lib() { return require(LIB); }
+function filesUnder(dir) {
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  (function walk(rel) {
+    for (const n of fs.readdirSync(path.join(dir, ...rel))) {
+      const abs = path.join(dir, ...rel, n);
+      if (fs.statSync(abs).isDirectory()) { out.push([...rel, n].join('/') + '/'); walk([...rel, n]); } else out.push([...rel, n].join('/'));
+    }
+  })([]);
+  return out.sort();
+}
+function lines(file) { return fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l)); }
+
+// --------------------------------------------------------- fixtures
+// Rubric B as the contract describes it (api.rubricB): the unit cases of the
+// pass rule and of the verdict format do not depend on the data of the piece.
+const RB = CONTRACT.api.rubricB.items.map((i) => ({ id: i.id, critical: i.critical, na: i.notApplicable ? { when: i.notApplicable, text: `условие ${i.id}` } : null, prompt: `prompt ${i.id}` }));
+const B_IDS = RB.map((i) => i.id);
+const SI_DATA = [{ id: 'S1', text: 'в брифе есть экономия 40 млн из запроса', data: true }, { id: 'S2', text: 'аудитория — совет директоров', data: false }, { id: 'S3', text: 'нужное действие названо', data: false }];
+const SI_NODATA = [{ id: 'S1', text: 'аудитория — совет директоров', data: false }, { id: 'S2', text: 'способ показа — рассылка', data: false }, { id: 'S3', text: 'нужное действие названо', data: false }];
+const REQ = 'Подготовь промпт для питч-дека совету директоров. Экономия 40 млн за год, REQONLY-PHRASE.';
+const QUOTE = 'переезд экономит 40 млн без потери клиентов';
+const ANSWER_BODY = (rep) => `Ключевая мысль: ${QUOTE}.\nЗаголовки слайдов — выводы.\nВёрстка — отдельным полем Visual.\nПовтор REPMARK${rep}.`;
+function block(files) { return `\n<read-files>\n${files.join('\n')}\n</read-files>\n`; }
+const ANSWER = (rep) => ANSWER_BODY(rep) + block(['SKILL.md', 'LEAKREAD-final']);
+const FIRST = 'Первый ответ: уточните способ показа FIRSTBODY.' + block(['SKILL.md', 'LEAKREAD-turn1']);
+const MODEL = 'LEAKMODEL-x';
+const S_DATA = {
+  id: 'zz-k5-leakid-data', route: 'core', request: REQ, attachments: ['sales-ru.csv'],
+  mustMatch: ['LEAKMM'], mustNotMatch: ['LEAKMNM'], tier: { mustMatch: ['form'], mustNotMatch: ['meaning'] },
+  why: 'LEAKWHY', ac: ['LEAKAC'], rubric: SI_DATA,
+};
+const S_TWO = { id: 'zz-k5-leakid-two', route: 'core', request: 'Нужен дек для рассылки TWOREQ.', followUp: 'Это рассылка, TURNTWO.', mustMatch: ['LEAKMM2'], rubric: SI_NODATA };
+const S_PLAIN = { id: 'zz-k5-leakid-plain', route: 'core', request: 'Напиши речь PLAINREQ.', mustMatch: ['LEAKMM3'] };
+const ITEMS = { [S_DATA.id]: SI_DATA, [S_TWO.id]: SI_NODATA };
+
+function scenFile(list) { const f = path.join(tmpDir('scen'), 'scenarios.json'); write(f, `${JSON.stringify({ scenarios: list }, null, 2)}\n`); return f; }
+// A prepared K4 SET with answers; form lines of K4 when form is true.
+function makeSet({ scenarios = [S_DATA, S_TWO, S_PLAIN], repeats = 3, form = true, answers = true } = {}) {
+  const set = path.join(tmpDir('set'), 'set');
+  const scenariosFile = scenFile(scenarios);
+  const meta = lib().prepareSet({ repo: ROOT, scenariosFile, routesFile: ROUTES_FILE, set, model: MODEL, repeats });
+  if (answers) {
+    for (const t of meta.tasks) {
+      for (let r = 1; r <= repeats; r++) {
+        write(path.join(set, `${t.id}.r${r}.txt`), ANSWER(r));
+        if (t.turns === 2) write(path.join(set, `${t.id}.r${r}.turn1.txt`), FIRST);
+      }
+    }
+  }
+  if (answers && form) lib().verdictSet({ set });
+  return { set, meta, scenariosFile };
+}
+function freshJdir() { return path.join(tmpDir('jdir'), 'judge'); }
+function std(opts = {}) {
+  const s = makeSet(opts);
+  const judge = freshJdir();
+  const jmeta = J().prepareJudge({ set: s.set, judge, ...(opts.root ? { root: opts.root } : {}) });
+  return { ...s, judge, jmeta };
+}
+// A valid verdict for the items of a scenario; over(id) may replace an item.
+function verdictFor(items, over = {}) {
+  const hasData = items.some((i) => i.data);
+  const out = {};
+  for (const b of RB) out[b.id] = b.na && b.na.when === 'no_data' && !hasData ? { value: NA, quote: '' } : { value: YES, quote: QUOTE };
+  for (const s of items) out[s.id] = { value: YES, quote: QUOTE };
+  for (const [k, v] of Object.entries(over)) if (v === undefined) delete out[k]; else out[k] = v;
+  return { items: out };
+}
+function writeVerdicts(s, fn = () => ({})) {
+  for (const t of s.jmeta.tasks) {
+    const v = fn(t);
+    if (v === null) continue;
+    write(path.join(s.judge, t.key, 'verdict.json'), typeof v === 'string' ? v : JSON.stringify(v.items ? v : verdictFor(ITEMS[t.id], v)));
+  }
+}
+function results(set) { return path.join(set, 'results.jsonl'); }
+function same(file, before) { return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') === before : before === null; }
+function snap(file) { return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null; }
+function check(text, items, answer = ANSWER_BODY(1)) { return J().checkVerdict(text, { rubric: RB, scenarioItems: items, answer }); }
+function vtext(items, over) { return JSON.stringify(verdictFor(items, over)); }
+function allYes(items, over = {}) { const v = {}; for (const b of RB) v[b.id] = YES; for (const s of items) v[s.id] = YES; return { ...v, ...over }; }
+function pass(items, values, rubric = RB) { return J().passRule({ rubric, scenarioItems: items, values }); }
+
+// A copy of tests/skill-evals (validateEvals(root) reads only it); edit(rubric json) changes review-rubric.json.
+function evalRoot(edit) {
+  const root = tmpDir('root');
+  fs.cpSync(EVAL_DIR, path.join(root, 'tests/skill-evals'), { recursive: true });
+  if (edit) {
+    const f = path.join(root, 'tests/skill-evals/review-rubric.json');
+    const j = readJson(f);
+    edit(j);
+    write(f, `${JSON.stringify(j, null, 2)}\n`);
+  }
+  return root;
+}
+
+function runCli(args, extraEnv = {}) {
+  assert(SAFE_GIT, 'cannot resolve an absolute git executable for the CLI child');
+  const guard = createClaudeDenyGuard();
+  const base = { ...process.env };
+  for (const k of Object.keys(base)) if (/^(NO_LIVE_MODEL_CALLS|PROMPT_MASTER_|FAKE_CLAUDE_)/i.test(k)) delete base[k];
+  const env = withClaudeDenyGuard({ ...base, ...extraEnv, PROMPT_MASTER_SAFE_GIT: SAFE_GIT }, guard);
+  for (const [k, v] of Object.entries(extraEnv)) if (v === undefined) delete env[k];
+  try {
+    const r = spawnSync(process.execPath, [CLI, ...args], { cwd: ROOT, env, encoding: 'utf8', timeout: 60000 });
+    const marker = fs.existsSync(guard.markerFile) ? fs.readFileSync(guard.markerFile, 'utf8').trim().split('\n').filter(Boolean) : [];
+    return { status: r.status, out: `${r.stdout || ''}${r.stderr || ''}`, err: r.stderr || '', claudeAttempts: marker.length };
+  } finally {
+    removeClaudeDenyGuard(guard);
+  }
+}
+
+// Code of scripts/live/judge*.js without comments (static cases).
+function judgeSources() {
+  assert(fs.existsSync(MOD), `${CONTRACT.api.module} is missing (K5 not implemented)`);
+  assert(fs.existsSync(CLI), `${CONTRACT.api.cli} is missing (K5 not implemented)`);
+  return [MOD, CLI].map((file) => {
+    const raw = fs.readFileSync(file, 'utf8');
+    const code = raw.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l.replace(/\s\/\/\s.*$/, ''))).join('\n');
+    return { name: path.basename(file), code };
+  });
+}
+
+// ------------------------------------------------------------------ cases
+const CASES = {
+  // R0 — the contract is closed
+  'RJ-00'() {
+    const problems = [];
+    const ids = CONTRACT.cases.map((c) => c.id);
+    const errors = Object.keys(CONTRACT.api.errors);
+    for (const r of CONTRACT.requirements) {
+      if (!r.cases.length) problems.push(`${r.id} has no case`);
+      for (const id of r.cases) { const c = CONTRACT.cases.find((x) => x.id === id); if (!c) problems.push(`${r.id}: unknown case ${id}`); else if (c.req !== r.id) problems.push(`${id}: req ${c.req}, listed under ${r.id}`); }
+    }
+    for (const c of CONTRACT.cases) {
+      if (!CONTRACT.requirements.some((r) => r.cases.includes(c.id))) problems.push(`${c.id} is in no requirement`);
+      if (!['pass', 'fail'].includes(c.kind)) problems.push(`${c.id}: kind ${c.kind}`);
+      if (typeof CASES[c.id] !== 'function') problems.push(`${c.id} has no test function`);
+      for (const code of c.codes || []) if (!errors.includes(code)) problems.push(`${c.id}: code ${code} is not in api.errors`);
+    }
+    for (const id of Object.keys(CASES)) if (!ids.includes(id)) problems.push(`test function ${id} has no contract case`);
+    for (const code of errors) if (!CONTRACT.cases.some((c) => c.kind === 'fail' && (c.codes || []).includes(code))) problems.push(`api.errors ${code} has no fail case`);
+    for (const [name, v] of Object.entries(CONTRACT.api.cliFlags)) {
+      if (name === '_comment') continue;
+      if (!v.cases || !v.cases.length || v.cases.some((id) => !ids.includes(id))) problems.push(`api.cliFlags ${name}: cases`);
+    }
+    for (const key of ['exports', 'packet', 'verdictFile', 'results', 'rubricData', 'scenarioField']) {
+      const cs = CONTRACT.api[key].cases;
+      if (!Array.isArray(cs) || !cs.length || cs.some((id) => !ids.includes(id))) problems.push(`api.${key}: cases`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-01'() {
+    const problems = [];
+    const files = judgeSources();
+    const errors = Object.keys(CONTRACT.api.errors);
+    const literals = new Set();
+    const sited = new Set();
+    const SITE = /(?<![\w.])fail\(\s*['"`](JUDGE_[A-Z][A-Z0-9_]*)['"`]/g;
+    for (const f of files) {
+      const ranges = [];
+      for (const m of f.code.matchAll(SITE)) { ranges.push([m.index, m.index + m[0].length]); sited.add(m[1]); }
+      for (const m of f.code.matchAll(/\bJUDGE_[A-Z][A-Z0-9_]*\b/g)) {
+        literals.add(m[0]);
+        const atSite = ranges.some(([a, b]) => m.index >= a && m.index < b);
+        if (!atSite && !(m[0] === 'JUDGE_ERROR' && f.name === path.basename(CLI))) problems.push(`${f.name}: ${m[0]} is not at a refusal site fail('JUDGE_…'`);
+      }
+    }
+    for (const c of literals) if (!errors.includes(c)) problems.push(`code ${c} is not in api.errors`);
+    for (const c of errors) {
+      if (!literals.has(c)) problems.push(`api.errors ${c} does not occur in the code`);
+      if (c !== 'JUDGE_ERROR' && !sited.has(c)) problems.push(`api.errors ${c} has no refusal site`);
+    }
+    const cli = files.find((f) => f.name === path.basename(CLI));
+    const flags = new Set([...cli.code.matchAll(/['"`](--[a-z][a-z0-9-]*)['"`]/g)].map((m) => m[1]));
+    const declared = Object.keys(CONTRACT.api.cliFlags).filter((k) => k !== '_comment');
+    for (const f of flags) if (!declared.includes(f)) problems.push(`CLI flag ${f} is not in api.cliFlags`);
+    for (const f of declared) if (!flags.has(f)) problems.push(`api.cliFlags ${f} is not in the CLI`);
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-90'() {
+    const ids = CONTRACT.cases.map((c) => c.id);
+    const problems = [];
+    for (const row of CONTRACT.portedFrom.rows) {
+      if (!['ported', 'replaced', 'deferred', 'dropped'].includes(row.status)) problems.push(`${row.from}: status ${row.status}`);
+      if (['ported', 'replaced'].includes(row.status) && (!Array.isArray(row.cases) || !row.cases.length || row.cases.some((id) => !ids.includes(id)))) problems.push(`${row.from}: cases`);
+      if (row.status === 'replaced' && !row.by) problems.push(`${row.from}: replaced needs by`);
+      if (row.status === 'deferred' && !/^K\d+$/.test(String(row.piece))) problems.push(`${row.from}: deferred needs K<n>`);
+      if (row.status === 'dropped' && !row.decision) problems.push(`${row.from}: dropped needs a decision`);
+    }
+    for (const n of CONTRACT.notInThisPiece) if (!/^K\d+$/.test(String(n.piece))) problems.push(`notInThisPiece ${n.what}: piece`);
+    for (const l of CONTRACT.limits) if (!l.what || !l.owner) problems.push('limit without what/owner');
+    assert(!problems.length, problems.join('; '));
+  },
+
+  // R1 — rubric B in the existing rubric file, checked by the existing validator
+  'RJ-10'() {
+    const problems = [];
+    const v = validateEvals(ROOT);
+    if (!v.ok) problems.push(`validateEvals: ${v.errors.slice(0, 4).join('; ')}`);
+    const items = readJson(path.join(EVAL_DIR, 'review-rubric.json')).rubric_items.filter((i) => /^B\d+$/.test(i.item_id));
+    if (!eq(items.map((i) => i.item_id).sort(), [...B_IDS].sort())) problems.push(`rubric B items ${JSON.stringify(items.map((i) => i.item_id))}, expected ${JSON.stringify(B_IDS)}`);
+    for (const spec of CONTRACT.api.rubricB.items) {
+      const it = items.find((i) => i.item_id === spec.id);
+      if (!it) continue;
+      if (typeof it.check_prompt !== 'string' || !it.check_prompt.includes(spec.text)) problems.push(`${spec.id}: check_prompt lacks «${spec.text}»`);
+      if ((it.severity_floor === 'critical') !== spec.critical) problems.push(`${spec.id}: severity_floor ${it.severity_floor}, critical must be ${spec.critical}`);
+      const na = it.not_applicable;
+      if (spec.notApplicable === null && na !== undefined) problems.push(`${spec.id}: not_applicable must be absent`);
+      if (spec.notApplicable !== null && (!na || na.when !== spec.notApplicable || typeof na.text !== 'string' || !na.text.trim())) problems.push(`${spec.id}: not_applicable must be { when: ${spec.notApplicable}, text }`);
+    }
+    const schemas = fs.readdirSync(path.join(EVAL_DIR, 'schemas')).sort();
+    const known = ['acceptance-map', 'codex-envelope', 'evals', 'freeze-record', 'offline-evidence', 'preservation', 'publication-audit', 'review-rubric'].map((n) => `${n}.schema.json`);
+    if (!eq(schemas, known)) problems.push(`tests/skill-evals/schemas: ${schemas.join(', ')} (one schema: no new file)`);
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-11'() {
+    const problems = [];
+    const rubric = readJson(path.join(EVAL_DIR, 'review-rubric.json')).rubric_items.filter((i) => /^B\d+$/.test(i.item_id));
+    assert(rubric.length, 'no rubric B items in review-rubric.json');
+    const { assertions } = readJson(path.join(EVAL_DIR, 'evals.json'));
+    const acc = readJson(path.join(EVAL_DIR, 'acceptance-map.json')).acceptance;
+    for (const it of rubric) {
+      for (const aid of it.applies_to_assertions) {
+        const a = assertions.find((x) => x.assertion_id === aid);
+        if (!a) { problems.push(`${it.item_id}: assertion ${aid} missing`); continue; }
+        if (a.evidence_route !== 'independent_review') problems.push(`${it.item_id}: ${aid} evidence_route ${a.evidence_route}`);
+        for (const id of a.acceptance_ids) {
+          const e = acc.find((x) => x.id === id);
+          if (!e || !e.test_ids.some((t) => t.startsWith('scripts/test-live-judge.js'))) problems.push(`${it.item_id}: acceptance ${id} does not name scripts/test-live-judge.js`);
+        }
+      }
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-12'() {
+    const bad = (j) => { j.rubric_items.push({ item_id: 'B99', role: 'adversarial_reviewer', applies_to_assertions: ['GLOBAL-A-NOPE'], check_prompt: 'x', severity_floor: 'critical' }); };
+    const sev = (j) => { const b = j.rubric_items.find((i) => /^B\d+$/.test(i.item_id)) || j.rubric_items[0]; b.severity_floor = 'urgent'; };
+    for (const [label, edit] of [['unresolved assertion', bad], ['severity outside enum', sev]]) {
+      const root = evalRoot(edit);
+      assert(!validateEvals(root).ok, `${label}: the validator accepts the broken rubric (bad probe)`);
+      const s = makeSet();
+      const judge = freshJdir();
+      expectCode(`prepareJudge, ${label}`, () => J().prepareJudge({ set: s.set, judge, root }), 'JUDGE_BAD_RUBRIC');
+      assert(!fs.existsSync(judge) && !fs.existsSync(path.join(s.set, 'judge-meta.json')), `${label}: something was written`);
+      const g = std();
+      writeVerdicts(g);
+      const before = snap(results(g.set));
+      expectCode(`judgeVerdict, ${label}`, () => J().judgeVerdict({ set: g.set, root }), 'JUDGE_BAD_RUBRIC');
+      assert(same(results(g.set), before), `${label}: results.jsonl changed`);
+    }
+    const code = judgeSources()[0].code;
+    assert(/\bconst\s*\{[^}]*\bvalidateEvals\b[^}]*\}\s*=\s*require\(\s*['"]\.\.\/skill-eval-core(?:\.js)?['"]\s*\)/.test(code), 'judge.js does not take validateEvals from require(\'../skill-eval-core\')');
+    assert(!/review-rubric\.schema/.test(code), 'judge.js reads the rubric schema itself (own validator)');
+  },
+  'RJ-13'() {
+    const renamed = evalRoot((j) => { for (const i of j.rubric_items) if (/^B\d+$/.test(i.item_id)) i.item_id = `RB-${i.item_id}`; });
+    const v = validateEvals(renamed);
+    assert(v.ok, `renamed rubric must stay valid for this probe: ${v.errors.slice(0, 2).join('; ')}`);
+    expectCode('loadRubricB without B items', () => J().loadRubricB(renamed), 'JUDGE_BAD_RUBRIC');
+    const crit = evalRoot((j) => { const b = j.rubric_items.find((i) => i.item_id === 'B2'); if (b) b.severity_floor = 'critical'; });
+    const rb = J().loadRubricB(crit);
+    const b2 = rb.find((i) => i.id === 'B2');
+    assert(b2 && b2.critical === true, 'B2 made critical in the data is not critical in loadRubricB (criticality must come from severity_floor)');
+    const real = J().loadRubricB(ROOT);
+    for (const spec of RB) {
+      const it = real.find((i) => i.id === spec.id);
+      assert(it && it.critical === spec.critical && (it.na ? it.na.when : null) === (spec.na ? spec.na.when : null) && typeof it.prompt === 'string', `loadRubricB ${spec.id}: ${JSON.stringify(it)}`);
+    }
+  },
+
+  // R2 — scenario items: the field rubric of the golden schema
+  'RJ-20'() {
+    const def = SCENARIO_SCHEMA.rubric;
+    assert(def && def.required === false && typeof def.text === 'string' && def.text.trim(), 'SCENARIO_SCHEMA.rubric must be { required: false, text }');
+    const five = [...SI_DATA, { id: 'S4', text: 'четыре', data: false }, { id: 'S5', text: 'пять', data: true }];
+    for (const [n, items] of [[3, SI_DATA], [5, five]]) {
+      const errs = validateScenarios([{ id: 'k5ok', mustMatch: ['a'], rubric: items }]);
+      assert(!errs.length, `rubric of ${n} items refused: ${errs.join('; ')}`);
+    }
+    const problems = [];
+    for (const n of fs.readdirSync(LIVE_DIR).filter((x) => /\.js$/.test(x))) {
+      const t = fs.readFileSync(path.join(LIVE_DIR, n), 'utf8');
+      if (/rubric\s+must|rubric\[|duplicate rubric/.test(t)) problems.push(`${n}: an own check of the rubric field`);
+    }
+    const code = judgeSources()[0].code;
+    if (!/\bloadScenarios\(/.test(code)) problems.push('judge.js does not load scenarios through lib.loadScenarios');
+    if (/scenarios\.json/.test(code)) problems.push('judge.js names a scenarios file (it reads meta.inputs.scenarios via loadScenarios)');
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-21'() {
+    const probes = readJson(PROBES_FILE).probes.filter(([, defs]) => defs.some((d) => 'rubric' in d));
+    const want = ['rubric must be an array of 3 to 5 items', 'rubric[0].id', 'rubric[0].text', 'rubric[0].data', 'rubric[0] unknown key', 'rubric duplicate id'];
+    const problems = [];
+    for (const w of want) if (!probes.some((p) => p[2] === w)) problems.push(`no probe with fragment «${w}» in tests/golden/validator-probes.json`);
+    for (const [name, defs, fragment] of probes) {
+      const errs = validateScenarios(defs);
+      if (!errs.some((e) => e.includes(fragment))) problems.push(`probe ${name}: validateScenarios ${errs.join('; ') || 'accepted'}`);
+      const e = thrown(() => lib().loadScenarios(scenFile(defs)));
+      if (!e || e.code !== 'LIVE_BAD_SCENARIO' || !e.message.includes(fragment)) problems.push(`probe ${name}: loadScenarios ${e ? e.code : 'accepted'}`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+
+  // R3 — blind judge packet
+  'RJ-30'() {
+    const s = std();
+    const files = filesUnder(s.judge);
+    assert(files.includes('judge-task.md'), 'no judge-task.md');
+    const keys = s.jmeta.tasks.map((t) => t.key);
+    assert(s.jmeta.tasks.length === 6, `${s.jmeta.tasks.length} judge tasks, expected 2 rubric scenarios × 3 repeats`);
+    assert(eq(files, ['judge-task.md', ...keys.flatMap((k) => [`${k}/`, `${k}/task.md`])].sort()), `JDIR holds ${files.join(', ')}`);
+    const disk = readJson(path.join(s.set, 'judge-meta.json'));
+    for (const k of ['judge', 'rubric_sha256', 'scenarios_sha256', 'judge_task_sha256', 'repeats', 'tasks']) assert(k in disk, `judge-meta.json lacks ${k}`);
+    assert(eq(disk.tasks.map((t) => [t.key, t.id, t.rep]), s.jmeta.tasks.map((t) => [t.key, t.id, t.rep])), 'judge-meta.json differs from the returned meta');
+    for (const t of disk.tasks) for (const k of ['task_sha256', 'answer_sha256']) assert(/^[0-9a-f]{64}$/.test(t[k]), `${t.key}: ${k}`);
+    const att = fs.readFileSync(path.join(ROOT, 'tests/fixtures/attachments/sales-ru.csv'), 'utf8').trim().split('\n')[0];
+    for (const t of disk.tasks) {
+      const text = fs.readFileSync(path.join(s.judge, t.key, 'task.md'), 'utf8');
+      assert(text.includes(ANSWER_BODY(t.rep)), `${t.key}: task.md lacks the answer body`);
+      for (const it of ITEMS[t.id]) assert(text.includes(`${it.id}: ${it.text}`), `${t.key}: task.md lacks «${it.id}: ${it.text}»`);
+      if (t.id === S_DATA.id) {
+        assert(text.includes(REQ), `${t.key}: task.md lacks the request`);
+        assert(text.includes('<attachment name="sales-ru.csv">') && text.includes(att), `${t.key}: task.md lacks the attachment block`);
+      } else {
+        assert(text.includes('TWOREQ') && text.includes('FIRSTBODY') && text.includes('TURNTWO'), `${t.key}: two-turn task.md lacks turn 1, the first answer or turn 2`);
+      }
+    }
+    const jt = fs.readFileSync(path.join(s.judge, 'judge-task.md'), 'utf8');
+    for (const it of J().loadRubricB(ROOT)) {
+      assert(jt.includes(it.id) && jt.includes(it.prompt), `judge-task.md lacks ${it.id} or its check_prompt`);
+      if (it.na) assert(jt.includes(it.na.text), `judge-task.md lacks the not_applicable text of ${it.id}`);
+    }
+    for (const v of CONTRACT.api.values) assert(jt.includes(v), `judge-task.md lacks the value ${v}`);
+    assert(jt.includes('verdict.json'), 'judge-task.md does not name verdict.json');
+  },
+  'RJ-31'() {
+    const s = makeSet();
+    write(path.join(s.set, 'notes.md'), 'LEAKNOTES заметки исполнителя');
+    fs.appendFileSync(results(s.set), `${JSON.stringify({ id: S_DATA.id, rep: 9, rubric: { verdict: 'LEAKPRIOR' } })}\n`);
+    const judge = freshJdir();
+    J().prepareJudge({ set: s.set, judge });
+    const markers = ['LEAKMM', 'LEAKMNM', 'LEAKWHY', 'LEAKAC', 'zz-k5-leakid', MODEL, s.meta.commit, 'LEAKREAD', 'LEAKNOTES', 'LEAKPRIOR', 'ASSERT_FAIL', 'PLAINREQ', path.basename(path.dirname(s.set)), ROOT];
+    const problems = [];
+    for (const rel of filesUnder(judge)) {
+      for (const m of markers) if (rel.includes(m)) problems.push(`name ${rel} holds ${m}`);
+      if (rel.endsWith('/')) continue;
+      if (!/^(judge-task\.md|[a-z][a-z0-9]*\/task\.md)$/.test(rel)) problems.push(`unexpected file ${rel}`);
+      const text = fs.readFileSync(path.join(judge, rel), 'utf8');
+      for (const m of markers) if (text.includes(m)) problems.push(`${rel} holds ${m}`);
+      if (/read-files/.test(text)) problems.push(`${rel} holds a read-files block`);
+    }
+    const jmeta = readJson(path.join(s.set, 'judge-meta.json'));
+    for (const t of jmeta.tasks) {
+      const text = fs.readFileSync(path.join(judge, t.key, 'task.md'), 'utf8');
+      for (let r = 1; r <= 3; r++) if (r !== t.rep && text.includes(`REPMARK${r}`)) problems.push(`${t.key} (rep ${t.rep}) holds the answer of repeat ${r}`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-32'() {
+    const s = makeSet({ scenarios: [S_PLAIN] });
+    const judge = freshJdir();
+    expectCode('SET without rubric scenarios', () => J().prepareJudge({ set: s.set, judge }), 'JUDGE_EMPTY');
+    assert(!fs.existsSync(judge) && !fs.existsSync(path.join(s.set, 'judge-meta.json')), 'JUDGE_EMPTY: something was written');
+    const g = std();
+    assert(!g.jmeta.tasks.some((t) => t.id === S_PLAIN.id), 'a scenario without rubric got a judge task');
+  },
+  'RJ-33'() {
+    const cases = [
+      ['missing repeat', (s) => fs.rmSync(path.join(s.set, `${S_DATA.id}.r2.txt`)), 'JUDGE_MISSING_ANSWER'],
+      ['missing first turn', (s) => fs.rmSync(path.join(s.set, `${S_TWO.id}.r1.turn1.txt`)), 'JUDGE_MISSING_ANSWER'],
+      ['only read-files', (s) => write(path.join(s.set, `${S_DATA.id}.r3.txt`), block(['SKILL.md'])), 'JUDGE_EMPTY_ANSWER'],
+      ['blank body', (s) => write(path.join(s.set, `${S_TWO.id}.r1.txt`), ` \n\t\n${block(['SKILL.md'])}`), 'JUDGE_EMPTY_ANSWER'],
+    ];
+    for (const [label, edit, code] of cases) {
+      const s = makeSet({ form: false });
+      edit(s);
+      const judge = freshJdir();
+      expectCode(label, () => J().prepareJudge({ set: s.set, judge }), code);
+      assert(!fs.existsSync(judge) && !fs.existsSync(path.join(s.set, 'judge-meta.json')), `${label}: something was written`);
+    }
+  },
+  'RJ-34'() {
+    const s = makeSet({ form: false });
+    const full = freshJdir();
+    write(path.join(full, 'old.txt'), 'keep');
+    expectCode('non-empty JDIR', () => J().prepareJudge({ set: s.set, judge: full }), 'JUDGE_BAD_DIR');
+    assert(eq(filesUnder(full), ['old.txt']) && fs.readFileSync(path.join(full, 'old.txt'), 'utf8') === 'keep', 'non-empty JDIR was touched');
+    const file = path.join(tmpDir('jfile'), 'judge');
+    write(file, 'x');
+    expectCode('JDIR is a file', () => J().prepareJudge({ set: s.set, judge: file }), 'JUDGE_BAD_DIR');
+    expectCode('JDIR = SET', () => J().prepareJudge({ set: s.set, judge: s.set }), 'JUDGE_BAD_DIR');
+    const inside = path.join(s.set, 'judge');
+    expectCode('JDIR inside SET', () => J().prepareJudge({ set: s.set, judge: inside }), 'JUDGE_BAD_DIR');
+    assert(!fs.existsSync(inside), 'JDIR inside SET created');
+    assert(!fs.existsSync(path.join(s.set, 'judge-meta.json')), 'judge-meta.json written on a refusal');
+    J().prepareJudge({ set: s.set, judge: freshJdir() });
+    const again = freshJdir();
+    expectCode('second preparation', () => J().prepareJudge({ set: s.set, judge: again }), 'JUDGE_ALREADY_PREPARED');
+    assert(!fs.existsSync(again), 'second preparation created a JDIR');
+  },
+  'RJ-35'() {
+    const empty = path.join(tmpDir('noset'), 'set');
+    fs.mkdirSync(empty);
+    expectCode('no meta.json', () => J().prepareJudge({ set: empty, judge: freshJdir() }), 'JUDGE_BAD_SET');
+    const a = makeSet({ form: false });
+    fs.appendFileSync(a.scenariosFile, ' ');
+    const ja = freshJdir();
+    expectCode('scenarios changed', () => J().prepareJudge({ set: a.set, judge: ja }), 'JUDGE_STALE_INPUT');
+    assert(!fs.existsSync(ja), 'stale scenarios: JDIR created');
+    const b = makeSet({ form: false });
+    fs.appendFileSync(path.join(b.set, S_DATA.id, 'turn-1.txt'), 'x');
+    const jb = freshJdir();
+    expectCode('turn-1 changed', () => J().prepareJudge({ set: b.set, judge: jb }), 'JUDGE_STALE_INPUT');
+    assert(!fs.existsSync(jb) && !fs.existsSync(path.join(b.set, 'judge-meta.json')), 'stale turn: something was written');
+  },
+  'RJ-36'() {
+    const s = std();
+    const keys = s.jmeta.tasks.map((t) => t.key);
+    assert(new Set(keys).size === keys.length, `keys repeat: ${keys.join(', ')}`);
+    for (const t of s.jmeta.tasks) {
+      assert(/^[a-z][a-z0-9]*$/.test(t.key), `key ${t.key}`);
+      assert(!t.key.includes(t.id) && !t.key.includes('zz'), `key ${t.key} holds the scenario id`);
+    }
+    expectCode('prepare again', () => J().prepareJudge({ set: s.set, judge: freshJdir() }), 'JUDGE_ALREADY_PREPARED');
+  },
+
+  // R4 — fail-closed verdict format
+  'RJ-40'() {
+    const q = 'переезд экономит\r\n40 млн  без потери клиентов';
+    const v = check(vtext(SI_DATA, { B1: { value: YES, quote: q }, B3: { value: NA, quote: '' }, B6: { value: NA, quote: '' } }), SI_DATA);
+    assert(v.B1 === YES && v.B3 === NA && v.B6 === NA && v.S1 === YES, `checkVerdict: ${JSON.stringify(v)}`);
+    const nd = check(vtext(SI_NODATA), SI_NODATA);
+    assert(nd.B10 === NA, 'B10 «н/п» without data refused');
+    const s = std();
+    writeVerdicts(s);
+    const recs = J().judgeVerdict({ set: s.set });
+    assert(Array.isArray(recs) && recs.length === 8, `judgeVerdict returned ${recs && recs.length} records, expected 6 answers + 2 scenarios`);
+  },
+  'RJ-41'() {
+    for (const [label, text] of [['empty file', ''], ['not JSON', '{'], ['array', '[]'], ['{}', '{}'], ['items {}', '{"items":{}}'], ['items null', '{"items":null}']]) {
+      expectCode(label, () => check(text, SI_DATA), 'JUDGE_BAD_VERDICT');
+    }
+    const s = std();
+    writeVerdicts(s, (t) => (t.rep === 2 ? '' : {}));
+    const before = snap(results(s.set));
+    expectCode('judgeVerdict with an empty verdict file', () => J().judgeVerdict({ set: s.set }), 'JUDGE_BAD_VERDICT');
+    assert(same(results(s.set), before), 'results.jsonl changed');
+  },
+  'RJ-42'() {
+    const base = verdictFor(SI_DATA);
+    const variants = [
+      ['missing B5', vtext(SI_DATA, { B5: undefined })],
+      ['missing S2', vtext(SI_DATA, { S2: undefined })],
+      ['unknown B8', vtext(SI_DATA, { B8: { value: YES, quote: QUOTE } })],
+      ['unknown S9', vtext(SI_DATA, { S9: { value: YES, quote: QUOTE } })],
+      ['extra top key', JSON.stringify({ ...base, note: 'x' })],
+      ['extra item key', vtext(SI_DATA, { B2: { value: YES, quote: QUOTE, why: 'x' } })],
+      ['item not an object', vtext(SI_DATA, { B2: YES })],
+    ];
+    for (const [label, text] of variants) expectCode(label, () => check(text, SI_DATA), 'JUDGE_BAD_VERDICT');
+  },
+  'RJ-43'() {
+    for (const value of ['yes', 'Да', '', null, 'н/д']) expectCode(`value ${JSON.stringify(value)}`, () => check(vtext(SI_DATA, { B2: { value, quote: QUOTE } }), SI_DATA), 'JUDGE_BAD_VERDICT');
+    for (const quote of [null, 1, ['x']]) expectCode(`quote ${JSON.stringify(quote)}`, () => check(vtext(SI_DATA, { B2: { value: YES, quote } }), SI_DATA), 'JUDGE_BAD_VERDICT');
+  },
+  'RJ-44'() {
+    expectCode('н/п at B1', () => check(vtext(SI_DATA, { B1: { value: NA, quote: '' } }), SI_DATA), 'JUDGE_BAD_VERDICT');
+    expectCode('н/п at a scenario item', () => check(vtext(SI_NODATA, { S2: { value: NA, quote: '' } }), SI_NODATA), 'JUDGE_BAD_VERDICT');
+    expectCode('н/п at B10 with data', () => check(vtext(SI_DATA, { B10: { value: NA, quote: '' } }), SI_DATA), 'JUDGE_BAD_VERDICT');
+    const all = {};
+    for (const id of [...B_IDS, 'S1', 'S2', 'S3']) all[id] = { value: NA, quote: '' };
+    expectCode('all н/п', () => check(JSON.stringify({ items: all }), SI_NODATA), 'JUDGE_BAD_VERDICT');
+  },
+  'RJ-45'() {
+    for (const [label, over] of [
+      ['blank quote at да', { B2: { value: YES, quote: '  ' } }],
+      ['empty quote at нет', { B2: { value: NO, quote: '' } }],
+      ['invented quote', { B7: { value: YES, quote: 'Аренда съедает 38% бюджета' } }],
+      ['quote only from the request', { B1: { value: YES, quote: 'REQONLY-PHRASE' } }],
+      ['н/п with a quote not from the answer', { B3: { value: NA, quote: 'нет графиков вообще' } }],
+    ]) expectCode(label, () => check(vtext(SI_DATA, over), SI_DATA), 'JUDGE_BAD_QUOTE');
+    for (const [label, quote] of [['quote from read-files', 'LEAKREAD-final'], ['quote from another repeat', 'REPMARK2']]) {
+      const s = std();
+      writeVerdicts(s, (t) => (t.rep === 1 && t.id === S_DATA.id ? { B9: { value: YES, quote } } : {}));
+      const before = snap(results(s.set));
+      expectCode(label, () => J().judgeVerdict({ set: s.set }), 'JUDGE_BAD_QUOTE');
+      assert(same(results(s.set), before), `${label}: results.jsonl changed`);
+    }
+  },
+  'RJ-46'() {
+    const s = std();
+    let n = 0;
+    writeVerdicts(s, () => (n++ === 4 ? null : {}));
+    const before = snap(results(s.set));
+    expectCode('one verdict missing', () => J().judgeVerdict({ set: s.set }), 'JUDGE_MISSING_VERDICT');
+    assert(same(results(s.set), before), 'results.jsonl changed');
+  },
+
+  // R5 — pass rule of 0002
+  'RJ-50'() {
+    const ok = (label, items, values) => { const r = pass(items, values); assert(r.verdict === 'PASS' && eq(r.failed, []), `${label}: ${JSON.stringify(r)}`); };
+    ok('all да', SI_DATA, allYes(SI_DATA));
+    ok('one нет at B2', SI_DATA, allYes(SI_DATA, { B2: NO }));
+    ok('one нет at a non-data scenario item', SI_DATA, allYes(SI_DATA, { S2: NO }));
+    ok('B3 н/п', SI_DATA, allYes(SI_DATA, { B3: NA }));
+    ok('no data: B10 нет does not count', SI_NODATA, allYes(SI_NODATA, { B10: NO }));
+  },
+  'RJ-51'() {
+    const bad = (label, items, values, ids) => {
+      const r = pass(items, values);
+      assert(r.verdict === 'FAIL', `${label}: ${r.verdict}`);
+      for (const id of ids) assert(r.failed.includes(id), `${label}: failed ${JSON.stringify(r.failed)} lacks ${id}`);
+    };
+    for (const id of ['B1', 'B3', 'B5', 'B10', 'S1']) bad(`нет at ${id} (data)`, SI_DATA, allYes(SI_DATA, { [id]: NO }), [id]);
+    bad('two нет B2+B4', SI_DATA, allYes(SI_DATA, { B2: NO, B4: NO }), ['B2', 'B4']);
+    bad('two нет B7+S2', SI_DATA, allYes(SI_DATA, { B7: NO, S2: NO }), ['B7', 'S2']);
+    const missing = allYes(SI_DATA); delete missing.B5;
+    bad('missing value', SI_DATA, missing, ['B5']);
+  },
+  'RJ-52'() {
+    const allNa = RB.map((i) => ({ ...i, na: i.critical ? { when: 'judge', text: 'x' } : i.na }));
+    const v = allYes(SI_NODATA);
+    for (const i of allNa) if (i.critical) v[i.id] = NA;
+    const r = pass(SI_NODATA, v, allNa);
+    assert(r.verdict === 'FAIL' && r.failed.includes('NO_CRITICAL_YES'), `all critical н/п: ${JSON.stringify(r)}`);
+    const e = pass(SI_DATA, {});
+    assert(e.verdict === 'FAIL', `empty values: ${JSON.stringify(e)}`);
+  },
+  'RJ-53'() {
+    const b2 = RB.map((i) => (i.id === 'B2' ? { ...i, critical: true } : i));
+    assert(pass(SI_DATA, allYes(SI_DATA, { B2: NO }), b2).verdict === 'FAIL', 'B2 critical in the data: нет at B2 passes');
+    const b1 = RB.map((i) => (i.id === 'B1' ? { ...i, critical: false } : i));
+    assert(pass(SI_DATA, allYes(SI_DATA, { B1: NO }), b1).verdict === 'PASS', 'B1 not critical in the data: one нет at B1 fails (a list in the code)');
+    const code = judgeSources()[0].code;
+    const lit = code.match(/['"`]B(?:10|[1-9])['"`]/);
+    assert(!lit, `judge.js holds the item literal ${lit && lit[0]} (criticality comes from the rubric)`);
+  },
+
+  // R6 — verdict over repeats
+  'RJ-60'() {
+    const r = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: [allYes(SI_DATA, { B1: NO }), allYes(SI_DATA), allYes(SI_DATA)] });
+    assert(r.verdict === 'PASS' && r.of === 3 && r.items.B1 === YES && eq(r.split, []), `${JSON.stringify(r)}`);
+  },
+  'RJ-61'() {
+    const a = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: [allYes(SI_DATA, { B1: NO }), allYes(SI_DATA, { B1: NO }), allYes(SI_DATA)] });
+    assert(a.verdict === 'FAIL' && a.failed.includes('B1'), `B1 нет in 2 of 3: ${JSON.stringify(a)}`);
+    const list = [allYes(SI_DATA, { B2: NO, B4: NO }), allYes(SI_DATA, { B2: NO }), allYes(SI_DATA, { B4: NO })];
+    const answersPassing = list.filter((v) => pass(SI_DATA, v).verdict === 'PASS').length;
+    assert(answersPassing === 2, `probe: ${answersPassing} answers pass, expected 2`);
+    const b = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: list });
+    assert(b.verdict === 'FAIL' && b.items.B2 === NO && b.items.B4 === NO, `per-item majority B2, B4 нет must FAIL (not «2 of 3 answers PASS»): ${JSON.stringify(b)}`);
+  },
+  'RJ-62'() {
+    const r = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: [allYes(SI_DATA), allYes(SI_DATA, { B3: NO }), allYes(SI_DATA, { B3: NA })] });
+    assert(r.verdict === 'FAIL' && r.items.B3 === NO && eq(r.split, ['B3']), `no majority on B3: ${JSON.stringify(r)}`);
+    const e = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: [] });
+    assert(e.verdict === 'FAIL' && e.failed.includes('NO_ANSWERS') && e.of === 0, `no answers: ${JSON.stringify(e)}`);
+  },
+  'RJ-63'() {
+    const s = std();
+    writeVerdicts(s, (t) => (t.id === S_TWO.id && t.rep === 3 ? null : {}));
+    const before = snap(results(s.set));
+    expectCode('2 of 3 verdicts', () => J().judgeVerdict({ set: s.set }), 'JUDGE_MISSING_VERDICT');
+    assert(same(results(s.set), before), 'results.jsonl changed');
+  },
+
+  // R7 — results.jsonl next to the form
+  'RJ-70'() {
+    const s = std();
+    const over = (t) => (t.id === S_DATA.id && t.rep !== 3 ? { B2: { value: NO, quote: QUOTE }, B4: { value: NO, quote: QUOTE } } : {});
+    writeVerdicts(s, over);
+    const formText = fs.readFileSync(results(s.set), 'utf8');
+    const formCount = lines(results(s.set)).length;
+    J().judgeVerdict({ set: s.set });
+    const after = fs.readFileSync(results(s.set), 'utf8');
+    assert(after.startsWith(formText), 'the form lines of results.jsonl changed');
+    const added = lines(results(s.set)).slice(formCount);
+    assert(added.length === 8, `${added.length} lines added, expected 8`);
+    const per = added.slice(0, 6);
+    const sum = added.slice(6);
+    assert(eq(per.map((r) => [r.id, r.rep]), s.jmeta.tasks.map((t) => [t.id, t.rep])), 'perAnswer lines are not in judge-meta order');
+    for (const r of per) assert(r.rubric && ['PASS', 'FAIL'].includes(r.rubric.verdict) && Array.isArray(r.rubric.failed) && r.rubric.items, `perAnswer ${JSON.stringify(r)}`);
+    assert(per.find((r) => r.id === S_DATA.id && r.rep === 1).rubric.verdict === 'FAIL', 'rep 1 with B2 and B4 нет is not FAIL');
+    assert(eq(sum.map((r) => r.id), [S_DATA.id, S_TWO.id]), `perScenario ids ${JSON.stringify(sum.map((r) => r.id))}`);
+    const valuesList = [1, 2, 3].map((rep) => { const o = over({ id: S_DATA.id, rep }); const v = allYes(SI_DATA); for (const k of Object.keys(o)) v[k] = o[k].value; return v; });
+    const exp = J().repeatsVerdict({ rubric: J().loadRubricB(ROOT), scenarioItems: SI_DATA, valuesList });
+    const got = sum[0].rubric_repeats;
+    assert(got && got.verdict === exp.verdict && got.verdict === 'FAIL' && got.of === 3 && eq(got.split, exp.split), `perScenario ${JSON.stringify(got)} vs ${JSON.stringify(exp)}`);
+    assert(sum[1].rubric_repeats.verdict === 'PASS', `two-turn scenario ${JSON.stringify(sum[1])}`);
+  },
+  'RJ-71'() {
+    const a = std({ form: false });
+    writeVerdicts(a);
+    expectCode('no results.jsonl', () => J().judgeVerdict({ set: a.set }), 'JUDGE_NO_FORM');
+    assert(!fs.existsSync(results(a.set)), 'results.jsonl created');
+    const b = std();
+    writeVerdicts(b);
+    const kept = lines(results(b.set)).filter((r) => !(r.id === S_TWO.id && r.rep === 2));
+    write(results(b.set), kept.map((r) => `${JSON.stringify(r)}\n`).join(''));
+    const bb = snap(results(b.set));
+    expectCode('form line missing', () => J().judgeVerdict({ set: b.set }), 'JUDGE_NO_FORM');
+    assert(same(results(b.set), bb), 'results.jsonl changed');
+    const c = std();
+    writeVerdicts(c);
+    J().judgeVerdict({ set: c.set });
+    const cc = snap(results(c.set));
+    expectCode('rubric lines already there', () => J().judgeVerdict({ set: c.set }), 'JUDGE_RESULTS_EXIST');
+    assert(same(results(c.set), cc), 'results.jsonl changed');
+  },
+  'RJ-72'() {
+    const cases = [
+      ['no judge-meta.json', (s) => fs.rmSync(path.join(s.set, 'judge-meta.json')), 'JUDGE_NOT_PREPARED'],
+      ['judge-meta.json not an object', (s) => write(path.join(s.set, 'judge-meta.json'), '[]'), 'JUDGE_NOT_PREPARED'],
+      ['rubric changed', (s) => { const f = path.join(s.root, 'tests/skill-evals/review-rubric.json'); const j = readJson(f); j.rubric_items[0].check_prompt += ' changed'; write(f, JSON.stringify(j, null, 2)); }, 'JUDGE_STALE'],
+      ['task.md changed', (s) => fs.appendFileSync(path.join(s.judge, s.jmeta.tasks[0].key, 'task.md'), 'x'), 'JUDGE_STALE'],
+      ['judge-task.md changed', (s) => fs.appendFileSync(path.join(s.judge, 'judge-task.md'), 'x'), 'JUDGE_STALE'],
+      ['answer changed', (s) => fs.appendFileSync(path.join(s.set, `${S_DATA.id}.r1.txt`), 'x'), 'JUDGE_STALE_INPUT'],
+    ];
+    for (const [label, edit, code] of cases) {
+      const root = evalRoot();
+      const s = { ...std({ root }), root };
+      writeVerdicts(s);
+      edit(s);
+      const before = snap(results(s.set));
+      expectCode(label, () => J().judgeVerdict({ set: s.set, root }), code);
+      assert(same(results(s.set), before), `${label}: results.jsonl changed`);
+    }
+  },
+
+  // R8 — no model, CLI
+  'RJ-80'() {
+    const problems = [];
+    for (const v of [undefined, '0', '1']) {
+      const s = makeSet();
+      const judge = freshJdir();
+      const p = runCli(['--prepare', '--set', s.set, '--judge', judge], { NO_LIVE_MODEL_CALLS: v });
+      if (p.status !== 0 || p.claudeAttempts) { problems.push(`--prepare under ${v}: exit ${p.status}, claude ${p.claudeAttempts}: ${p.err.trim().slice(0, 120)}`); continue; }
+      const jmeta = readJson(path.join(s.set, 'judge-meta.json'));
+      writeVerdicts({ judge, jmeta });
+      const d = runCli(['--verdict', '--set', s.set], { NO_LIVE_MODEL_CALLS: v });
+      if (d.status !== 0 || d.claudeAttempts) problems.push(`--verdict under ${v}: exit ${d.status}, claude ${d.claudeAttempts}: ${d.err.trim().slice(0, 120)}`);
+      else if (!lines(results(s.set)).some((r) => r.rubric_repeats)) problems.push(`--verdict under ${v}: no rubric_repeats line`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-81'() {
+    const problems = [];
+    for (const f of judgeSources()) {
+      if (/require\(\s*['"](?:node:)?(child_process|worker_threads|cluster|http|https|net|tls|dgram)['"]\s*\)/.test(f.code)) problems.push(`${f.name}: requires a process or network module`);
+      if (/\b(spawn|spawnSync|exec|execSync|execFile|execFileSync|fork)\s*\(|\bfetch\s*\(|process\.execPath/.test(f.code)) problems.push(`${f.name}: starts a process or a request`);
+      if (/claude|anthropic/i.test(f.code)) problems.push(`${f.name}: names claude`);
+      if (/run-golden|offline-fixtures/.test(f.code)) problems.push(`${f.name}: names run-golden or offline-fixtures (эталон)`);
+      if (/<\/?read-files>|read-files/.test(f.code)) problems.push(`${f.name}: an own read-files parse (use lib.splitBlock)`);
+      if (/\brealpathSync\b|\.relative\s*\(/.test(f.code)) problems.push(`${f.name}: realpathSync or .relative( outside lib's path canon`);
+    }
+    const code = judgeSources()[0].code;
+    const need = [
+      [/\{[^}]*\bloadScenarios\b[^}]*\}\s*=\s*require\(\s*['"]\.\/lib(?:\.js)?['"]\s*\)/, 'loadScenarios from ./lib'],
+      [/\{[^}]*\bsplitBlock\b[^}]*\}\s*=\s*require\(\s*['"]\.\/lib(?:\.js)?['"]\s*\)/, 'splitBlock from ./lib'],
+      [/\{[^}]*\bnormalizeOutput\b[^}]*\}\s*=\s*require\(\s*['"]\.\.\/golden-assertions(?:\.js)?['"]\s*\)/, 'normalizeOutput from ../golden-assertions'],
+      [/\{[^}]*\bvalidateEvals\b[^}]*\}\s*=\s*require\(\s*['"]\.\.\/skill-eval-core(?:\.js)?['"]\s*\)/, 'validateEvals from ../skill-eval-core'],
+    ];
+    for (const [re, what] of need) if (!re.test(code)) problems.push(`judge.js does not take ${what}`);
+    if (typeof lib().splitBlock !== 'function') problems.push('scripts/live/lib.js does not export splitBlock');
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-82'() {
+    const s = makeSet({ form: false });
+    const j = freshJdir();
+    const bad = [
+      [],
+      ['--set', s.set],
+      ['--prepare', '--verdict', '--set', s.set, '--judge', j],
+      ['--prepare', '--prepare', '--set', s.set, '--judge', j],
+      ['--prepare', '--set', s.set, '--judge', j, '--bogus', 'x'],
+      ['--prepare', '--judge', j, '--set', '--verdict'],
+      ['--prepare', '--set', s.set, '--set', s.set, '--judge', j],
+      ['--prepare', '--set', '--judge', j],
+      ['--prepare', '--judge', j],
+      ['--prepare', '--set', s.set],
+      ['--verdict', '--set', s.set, '--judge', j],
+    ];
+    const problems = [];
+    for (const args of bad) {
+      const r = runCli(args, { NO_LIVE_MODEL_CALLS: '1' });
+      const label = JSON.stringify(args.map((a) => (a.startsWith(os.tmpdir()) ? 'TMP' : a)));
+      if (r.claudeAttempts) problems.push(`${label}: tried to start claude`);
+      if (r.status !== 1 || !/^JUDGE_BAD_ARGS:/m.test(r.err)) problems.push(`${label}: exit ${r.status}, ${r.err.trim().slice(0, 100)}`);
+    }
+    if (fs.existsSync(j) || fs.existsSync(path.join(s.set, 'judge-meta.json'))) problems.push('a refused CLI run wrote the packet');
+    const e = thrown(() => J().prepareJudge({ set: s.set }));
+    if (!e || e.code !== 'JUDGE_BAD_ARGS') problems.push(`prepareJudge without judge: ${e ? e.code : 'accepted'}`);
+    const e2 = thrown(() => J().judgeVerdict({}));
+    if (!e2 || e2.code !== 'JUDGE_BAD_ARGS') problems.push(`judgeVerdict without set: ${e2 ? e2.code : 'accepted'}`);
+    assert(!problems.length, problems.join('; '));
+  },
+};
+
+// ------------------------------------------------------------------- runner
+const onlyArg = process.argv.indexOf('--only');
+const only = onlyArg > 0 ? process.argv[onlyArg + 1].split(',') : null;
+if (only) for (const id of only) if (!CASES[id]) { console.error(`unknown case ${id}`); process.exit(2); }
+let failed = 0; let run = 0;
+for (const [id, fn] of Object.entries(CASES)) {
+  if (only && !only.includes(id)) continue;
+  run++;
+  try { fn(); console.log(`ok   ${id}`); }
+  catch (e) { failed++; console.log(`FAIL ${id}: ${String(e && e.message).split('\n')[0]}`); }
+}
+for (const d of TMP) fs.rmSync(d, { recursive: true, force: true });
+if (failed) { console.error(`\n${failed}/${run} rubric-judge cases failed`); process.exit(1); }
+console.log(`OK: ${run}/${run} rubric-judge cases passed`);

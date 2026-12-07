@@ -1,0 +1,193 @@
+{
+  "_comment": "K5 `rubric-judge` (docs/specs/0003: строка K5 таблицы кусков; разделы «Бюджет живых вызовов» — вердикт по большинству трёх ответов, калибровка судьи; «Обвязка живого прогона»; «Верность стража требованию», «Контракт охватывает и код»; docs/specs/0002, «Слой B — рубрика»). Трассировка как данные: требование -> случаи «пройдёт / упадёт» -> тест scripts/test-live-judge.js (функция с тем же id) -> мутация scripts/w1-harness/k5-prove-rubric-judge-bites.js. Контракт закрыт с обеих сторон (#61, #63): каждый код JUDGE_* в scripts/live/judge*.js есть в api.errors и наоборот, у каждого кода есть случай kind=fail, каждое место отказа fail('JUDGE_…') доказатель отключает по одному; каждый флаг CLI и каждое экспортируемое имя перечислены со случаями. Решения оркестратора (2026-12-07) — случаи контракта: судья — субагент оркестратора, обвязка модель не вызывает ни на одном пути (RJ-80, RJ-81); задание судье слепое (R3); формат вердикта fail-closed (R4); итог по правилу прохода 0002 (R5) и по повторам 0003 (R6) пишется в results.jsonl рядом с формой (R7); сценарные пункты — поле сценария golden по общей схеме scripts/golden-assertions.js (R2, владелец формата — golden). Решения автора тестов (вопросы оркестратору — decisions).",
+  "piece": "K5",
+  "spec": "docs/specs/0003-presentations-multiagent-delivery.md",
+  "test": "scripts/test-live-judge.js",
+  "harness": "scripts/w1-harness/k5-prove-rubric-judge-bites.js",
+  "decisions": [
+    {"id": "D1", "text": "Свой CLI scripts/live/judge-run.js и модуль scripts/live/judge.js с кодами JUDGE_*, а не новые флаги scripts/live/live-run.js: флаги и коды live-run.js закрыты контрактом K4 (LH-35), его правка — чужой контракт. Общие функции K4 импортируются из ./lib (loadScenarios, splitBlock, insideDir, samePath, LiveError), своих копий нет."},
+    {"id": "D2", "text": "Цитата не из ответа -> ошибка JUDGE_BAD_QUOTE (весь --verdict отказывает, results.jsonl не меняется), а не сигнал. Довод: доказательство, которого нет в ответе, делает пункт непроверяемым; сигнал при сохранённом значении — проверка, открытая на пропуск (0003, «костыли»). Сравнение после одной нормализации: normalizeOutput из scripts/golden-assertions.js, затем пробельные серии -> один пробел, trim. Цитата ищется только в теле оцениваемого ответа (без блока <read-files>), не в запросе и не в первом ходе. Цена: повтор вызова судьи по этому ответу — вопрос бюджета владельцу."},
+    {"id": "D3", "text": "«н/п» допустимо только у пункта рубрики с полем not_applicable (расширение существующей схемы review-rubric.schema.json, не новая схема): when=judge — судья решает по тексту условия (B3 — в промпте нет графиков, B6 — один источник); when=no_data — пункт применим только при данных (B10), при данных «н/п» -> JUDGE_BAD_VERDICT, без данных пункт не считается. У пункта без not_applicable и у сценарного пункта «н/п» -> JUDGE_BAD_VERDICT. Отсюда «все н/п» — ошибка, а не PASS."},
+    {"id": "D4", "text": "«При данных» = у сценария есть хотя бы один сценарный пункт с data: true (один источник истины — поле rubric сценария)."},
+    {"id": "D5", "text": "Сценарные пункты без data: true входят в «остальные» (не больше одного «нет» вместе с B2, B4, B6, B7, B9)."},
+    {"id": "D6", "text": "Вырожденный вход: PASS требует хотя бы одного засчитанного критичного «да» (иначе FAIL с меткой NO_CRITICAL_YES); пустой файл вердикта, пустой объект, ноль пунктов рубрики B, ноль сценариев с полем rubric — ошибки, не PASS."},
+    {"id": "D7", "text": "Вердикт по повторам (0003: «вердикт по большинству трёх ответов», DoD: «критичные пункты «да» по большинству 3 ответов, из остальных — не больше одного «нет»»): для каждого пункта — значение большинства (count * 2 > n, n = meta.repeats); нет большинства -> «нет» и пункт в split; затем правило прохода по вектору большинства. Это не «большинство PASS ответов»: случай RJ-61 их различает."},
+    {"id": "D8", "text": "Пакет судьи — отдельный каталог JDIR вне SET: в нём только judge-task.md и <key>/task.md, ключ непрозрачный (без id сценария и номера повтора). Связь ключа с ответом — в SET/judge-meta.json, который судья не видит. Судья пишет <key>/verdict.json."},
+    {"id": "D9", "text": "Критичность пункта — из данных рубрики (severity_floor = critical), а не список в коде; пункты рубрики B выбираются по item_id ^B\\d+$ — правило по префиксу с одним владельцем: этот кусок."}
+  ],
+  "api": {
+    "_comment": "Контракт для исполнителя. Код — scripts/live/judge.js и scripts/live/judge-run.js; данные — tests/skill-evals/review-rubric.json (+ evals.json, acceptance-map.json, расширение существующих схем), поле rubric в SCENARIO_SCHEMA scripts/golden-assertions.js, экспорт splitBlock из scripts/live/lib.js. Новая ветка отказа, код, флаг или читаемое поле сверх этого списка — возврат автору тестов до ревью (0003, «Контракт охватывает и код»).",
+    "module": "scripts/live/judge.js",
+    "cli": "scripts/live/judge-run.js",
+    "values": ["да", "нет", "н/п"],
+    "rubricB": {
+      "_comment": "Пункты слоя B из 0002 (B8 в спеке нет). text — формулировка столбца «Пункт»; check_prompt пункта в review-rubric.json обязан её содержать дословно. critical — по правилу прохода 0002. notApplicable — решение D3.",
+      "items": [
+        {"id": "B1", "text": "В ключевой мысли есть позиция и ставка", "critical": true, "notApplicable": null},
+        {"id": "B2", "text": "Структура подходит к типу презентации", "critical": false, "notApplicable": null},
+        {"id": "B3", "text": "Тип графика подходит к сообщению", "critical": true, "notApplicable": "judge"},
+        {"id": "B4", "text": "Графиков не больше, чем выводов; концептуальный слайд без графика", "critical": false, "notApplicable": null},
+        {"id": "B5", "text": "Плотность соответствует способу показа", "critical": true, "notApplicable": null},
+        {"id": "B6", "text": "Несколько источников сведены в один рассказ", "critical": false, "notApplicable": "judge"},
+        {"id": "B7", "text": "Заголовки слайдов — выводы", "critical": false, "notApplicable": null},
+        {"id": "B9", "text": "Вёрстка отделена от текста слайдов", "critical": false, "notApplicable": null},
+        {"id": "B10", "text": "Числа на своём месте, конфликты не спрятаны", "critical": true, "notApplicable": "no_data"}
+      ]
+    },
+    "rubricData": {
+      "file": "tests/skill-evals/review-rubric.json",
+      "validator": "validateEvals(root) из scripts/skill-eval-core.js (CLI scripts/validate-skill-evals.js); своей проверки схемы рубрики в scripts/live нет",
+      "item": "существующая схема review-rubric.schema.json: item_id = id пункта (B1…B10), check_prompt содержит text пункта, severity_floor = critical ровно у критичных; необязательное поле not_applicable: { when: judge | no_data, text: непустое условие для судьи } — расширение этой же схемы",
+      "links": "applies_to_assertions каждого пункта B -> утверждения evals.json с evidence_route independent_review; их acceptance_ids -> записи acceptance-map.json, у которых в test_ids есть строка, начинающаяся с scripts/test-live-judge.js",
+      "schemas": "новых файлов в tests/skill-evals/schemas/ нет (одна схема)",
+      "cases": ["RJ-10", "RJ-11", "RJ-12", "RJ-13"]
+    },
+    "scenarioField": {
+      "name": "rubric",
+      "owner": "scripts/golden-assertions.js (SCENARIO_SCHEMA + проверка значения в validateScenarios)",
+      "invariant": "массив из 3–5 объектов { id, text, data } без других ключей: id — S1…S9, уникален в сценарии; text — непустая строка; data — boolean (пункт о данных: критичный)",
+      "probes": "tests/golden/validator-probes.json (фрагменты: \"rubric must be an array of 3 to 5 items\", \"rubric[0].id\", \"rubric[0].text\", \"rubric[0].data\", \"rubric[0] unknown key\", \"rubric duplicate id\")",
+      "eligibility": "судья оценивает только задачи SET, у сценария которых есть поле rubric; остальные пропускаются; ни одной такой задачи -> JUDGE_EMPTY",
+      "cases": ["RJ-20", "RJ-21", "RJ-32"]
+    },
+    "exports": {
+      "loadRubricB(root)": "validateEvals(root) не ok -> JUDGE_BAD_RUBRIC (сообщение содержит ошибки валидатора); пункты review-rubric.json с item_id ^B\\d+$ по порядку файла -> [{ id, critical: severity_floor === 'critical', na: null | { when, text }, prompt: check_prompt }]; ни одного -> JUDGE_BAD_RUBRIC",
+      "passRule({ rubric, scenarioItems, values })": "чистая функция правила прохода 0002 на одном ответе -> { verdict: PASS | FAIL, failed: [id …] }; hasData = scenarioItems.some(i => i.data). Пункт рубрики с na.when = no_data без данных не считается; «н/п» не считается; критичный (critical или сценарный с data) не «да» -> в failed; «нет» у остальных (некритичные B и сценарные без data) больше одного -> все они в failed; нет ни одного засчитанного критичного «да» -> failed содержит NO_CRITICAL_YES; значения нет -> как «нет» (fail-closed). PASS ⇔ failed пуст",
+      "checkVerdict(text, { rubric, scenarioItems, answer })": "текст файла вердикта -> { <id>: значение }; формат: JSON-объект ровно с ключом items; items — объект ровно с ключами id пунктов рубрики B и сценарных пунктов; каждый — объект ровно { value, quote }; value из api.values; иначе JUDGE_BAD_VERDICT. «н/п» — по D3, иначе JUDGE_BAD_VERDICT. quote — строка; у «да»/«нет» непустая после trim и найдена в answer по D2; у «н/п» пустая или найдена в answer; иначе JUDGE_BAD_QUOTE",
+      "repeatsVerdict({ rubric, scenarioItems, valuesList })": "вердикт по повторам D7 -> { verdict, failed, items: { id: значение большинства }, split: [id …], of: n }; пустой valuesList -> FAIL, failed [NO_ANSWERS]",
+      "prepareJudge({ set, judge, root? })": "готовит пакет судьи (api.packet) и SET/judge-meta.json; root — каталог с tests/skill-evals, по умолчанию корень репозитория модуля. Все проверки до записи: отказ не создаёт ни JDIR, ни judge-meta.json",
+      "judgeVerdict({ set, root? })": "проверяет вердикты судьи и дописывает в SET/results.jsonl записи api.results; все проверки до записи: отказ не меняет results.jsonl; возвращает дописанные записи",
+      "lib.splitBlock(text)": "scripts/live/lib.js экспортирует свою splitBlock (K4 api.readBlock) — единственный разбор блока <read-files>; judge.js берёт её из ./lib",
+      "cases": ["RJ-30", "RJ-40", "RJ-50", "RJ-60", "RJ-70", "RJ-81"]
+    },
+    "packet": {
+      "_comment": "Слепое задание судье (строка K5: «судья получает только запрос и ответ скилла, без заметок исполнителя и прежних вердиктов»; 0002: «запрос, контекст сценария и ответ, не эталон»).",
+      "dir": "JDIR (--judge): не существует или пустой каталог, иначе JUDGE_BAD_DIR; JDIR = SET или внутри SET -> JUDGE_BAD_DIR (каталог, содержащий SET, непуст и отвергается первым правилом); в SET уже есть judge-meta.json -> JUDGE_ALREADY_PREPARED",
+      "files": "JDIR/judge-task.md и JDIR/<key>/task.md на каждую пару (задача с rubric × повтор 1..meta.repeats); других файлов нет. key — ^[a-z][a-z0-9]*$, уникален, не содержит id сценария",
+      "judgeTask": "judge-task.md: для каждого пункта рубрики B — id, check_prompt дословно и текст not_applicable (если есть); три значения api.values; путь ответа <key>/verdict.json и его форма; требование цитаты дословно из раздела оцениваемого ответа; читать только judge-task.md и <key>/task.md",
+      "task": "task.md: ход 1 пользователя (turn-1.txt SET, с блоками <attachment>); для задачи с двумя ходами — тело первого ответа скилла <id>.r<rep>.turn1.txt без <read-files> и turn-2.txt; сценарные пункты «id: text»; тело оцениваемого ответа <id>.r<rep>.txt без <read-files>",
+      "never": "в файлах и именах JDIR нет: mustMatch, mustNotMatch, why, ac, tier, route и id сценария; модели, коммита (meta.commit), пути SET и репозитория; содержимого results.jsonl (вердикт формы и прежние вердикты); блоков <read-files>; ответа другого повтора; других файлов SET (заметки исполнителя); tests/golden/offline-fixtures.json (эталон)",
+      "inputs": "SET/meta.json пакета K4 (иначе JUDGE_BAD_SET); файл сценариев с sha256 meta.inputs.scenarios и файлы turn-N.txt с meta.tasks[].turns_sha256 (иначе JUDGE_STALE_INPUT); ответ <id>.r<rep>.txt и для двух ходов <id>.r<rep>.turn1.txt (иначе JUDGE_MISSING_ANSWER); тело ответа без <read-files> не пусто после trim (иначе JUDGE_EMPTY_ANSWER); сценарии — только через lib.loadScenarios (ошибки формата — LIVE_BAD_SCENARIO K4)",
+      "meta": "SET/judge-meta.json: { judge: канон JDIR, rubric_sha256, scenarios_sha256, judge_task_sha256, repeats, tasks: [{ key, id, rep, task_sha256, answer_sha256 }] }",
+      "cases": ["RJ-30", "RJ-31", "RJ-32", "RJ-33", "RJ-34", "RJ-35", "RJ-36"]
+    },
+    "verdictFile": {
+      "path": "JDIR/<key>/verdict.json",
+      "shape": "{ \"items\": { \"B1\": { \"value\": \"да\", \"quote\": \"…\" }, …, \"S1\": { … } } }",
+      "cases": ["RJ-40", "RJ-41", "RJ-42", "RJ-43", "RJ-44", "RJ-45", "RJ-46"]
+    },
+    "results": {
+      "_comment": "judgeVerdict дописывает в SET/results.jsonl (его пишет K4 --verdict) строки после строк формы, не меняя их.",
+      "perAnswer": "{ id, rep, rubric: { verdict, failed, items: { id: значение } } } — по задачам meta порядка judge-meta и повторам",
+      "perScenario": "{ id, rubric_repeats: { verdict, failed, items, split, of } } — после всех perAnswer",
+      "needs": "results.jsonl есть и в нём строка формы { id, rep, verdict } без rubric для каждой оцениваемой пары, иначе JUDGE_NO_FORM; строка с rubric или rubric_repeats уже есть -> JUDGE_RESULTS_EXIST",
+      "stale": "нет judge-meta.json или не JSON-объект нужной формы -> JUDGE_NOT_PREPARED; sha256 рубрики, judge-task.md или task.md изменились -> JUDGE_STALE; сценарии или ответ изменились -> JUDGE_STALE_INPUT; нет <key>/verdict.json -> JUDGE_MISSING_VERDICT",
+      "cases": ["RJ-70", "RJ-71", "RJ-72", "RJ-46", "RJ-63"]
+    },
+    "cliFlags": {
+      "_comment": "Все флаги scripts/live/judge-run.js (строковые литералы '--…' в файле CLI = ключи этого списка). Флаг вне списка, дважды, без значения, ни одного режима или оба, --prepare без --judge, --verdict с --judge, нет --set -> JUDGE_BAD_ARGS.",
+      "--prepare": {"text": "готовит пакет судьи", "cases": ["RJ-80", "RJ-82"]},
+      "--verdict": {"text": "принимает вердикты судьи, пишет results.jsonl", "cases": ["RJ-80", "RJ-82"]},
+      "--set": {"text": "каталог SET K4, обязателен", "cases": ["RJ-80", "RJ-82"]},
+      "--judge": {"text": "каталог пакета судьи JDIR, только с --prepare", "cases": ["RJ-80", "RJ-82"]}
+    },
+    "exitCodes": {"ok": 0, "error": 1, "_comment": "ошибка -> stderr начинается с «JUDGE_КОД:» (ошибка K4 из ./lib — с «LIVE_КОД:»)"},
+    "errors": {
+      "JUDGE_BAD_ARGS": "аргументы CLI или lib (нет set/judge, не строка)",
+      "JUDGE_BAD_RUBRIC": "validateEvals(root) не ok или ноль пунктов ^B\\d+$",
+      "JUDGE_BAD_SET": "в SET нет meta.json пакета K4",
+      "JUDGE_STALE_INPUT": "сценарии, ход или ответ изменились после подготовки",
+      "JUDGE_MISSING_ANSWER": "нет файла ответа (или первого хода для двух ходов)",
+      "JUDGE_EMPTY_ANSWER": "тело ответа без <read-files> пусто или из пробелов",
+      "JUDGE_EMPTY": "в SET нет ни одной задачи со сценарием с полем rubric",
+      "JUDGE_BAD_DIR": "JDIR непустой, файл, совпадает с SET или внутри SET",
+      "JUDGE_ALREADY_PREPARED": "в SET уже есть judge-meta.json",
+      "JUDGE_NOT_PREPARED": "нет judge-meta.json или он не той формы",
+      "JUDGE_STALE": "рубрика, judge-task.md или task.md изменились после подготовки",
+      "JUDGE_MISSING_VERDICT": "нет <key>/verdict.json",
+      "JUDGE_BAD_VERDICT": "формат вердикта (api.verdictFile, D3)",
+      "JUDGE_BAD_QUOTE": "цитата пуста у да/нет или не из ответа (D2)",
+      "JUDGE_NO_FORM": "нет results.jsonl или строки формы для оцениваемой пары",
+      "JUDGE_RESULTS_EXIST": "в results.jsonl уже есть записи рубрики",
+      "JUDGE_ERROR": "непредвиденная ошибка в CLI (не LiveError): код выхода 1; единственный код не на месте отказа, литерал только в файле CLI"
+    }
+  },
+  "portedFrom": {
+    "_comment": "Опись переноса исходного судьи (#65). Исходник — regex-судья, его вердикт уже перенесён K4.",
+    "source": "research/iterations/live/judge.js",
+    "rows": [
+      {"from": "goldenVerdict по каждому ответу <id>.r<N>.txt", "status": "replaced", "by": "K4 verdictSet -> results.jsonl (LH-60); K5 добавляет судью рубрики B рядом", "cases": ["RJ-70"]},
+      {"from": "ответ с неизвестным id молча пропускается (continue)", "status": "replaced", "by": "fail-closed: задача без rubric не оценивается по правилу api.scenarioField.eligibility, ноль задач — JUDGE_EMPTY; ответа нет — JUDGE_MISSING_ANSWER", "cases": ["RJ-32", "RJ-33"]},
+      {"from": "verdicts.json в каталоге ответов", "status": "replaced", "by": "results.jsonl (K4) + строки rubric", "cases": ["RJ-70"]},
+      {"from": "сводка по сценарию PASS/SIGNAL/ASSERT_FAIL и строка TOTAL (ярус form по повторам)", "status": "deferred", "piece": "K6", "note": "вопрос оркестратору: сводка формы по повторам (DoD «0 ASSERT_FAIL во всех 3 повторах») — K6 (первый живой гейт) или K5"},
+      {"from": "<judge-repo> — golden-assertions из другого дерева", "status": "dropped", "decision": "оркестратор, #62 (K4): судья из этого репозитория"}
+    ]
+  },
+  "limits": [
+    {"what": "Слепота судьи — содержимое пакета JDIR и инструкция «читать только JDIR», а не песочница: субагент с файловыми инструментами может открыть репозиторий или SET, если узнает путь (пути SET в пакете нет).", "owner": "вопрос владельцу при калибровке судьи после K6"},
+    {"what": "Цитата проверяется как подстрока ответа; что она обосновывает значение пункта, офлайн не проверяется — это калибровка судьи (0003: 20 ответов, совпадение ≥ 80%).", "owner": "калибровка после живого гейта K6"}
+  ],
+  "notInThisPiece": [
+    {"what": "сценарные пункты rubric у сценариев фичи deck-* (3–5 на путь)", "piece": "K6"},
+    {"what": "калибровка судьи на 20 размеченных владельцем ответах", "piece": "K6"},
+    {"what": "B10 у сценариев с вложениями CJ-04", "piece": "K9"}
+  ],
+  "requirements": [
+    {"id": "R0", "text": "Контракт закрыт: требование -> случаи -> функции теста; код JUDGE_* <-> api.errors; флаги CLI <-> api.cliFlags", "cases": ["RJ-00", "RJ-01", "RJ-90"]},
+    {"id": "R1", "text": "Рубрика B (B1–B7, B9, B10) в существующей review-rubric.json, связана с evals.json и acceptance-map.json, проверена существующим валидатором на каждом пути входа судьи", "cases": ["RJ-10", "RJ-11", "RJ-12", "RJ-13"]},
+    {"id": "R2", "text": "Сценарные пункты (3–5) — поле rubric сценария golden по общей схеме scripts/golden-assertions.js", "cases": ["RJ-20", "RJ-21"]},
+    {"id": "R3", "text": "Задание судье слепое: только запрос, контекст сценария и ответ без <read-files>; без эталона, заметок, прежних вердиктов, id ревизии и вердикта формы", "cases": ["RJ-30", "RJ-31", "RJ-32", "RJ-33", "RJ-34", "RJ-35", "RJ-36"]},
+    {"id": "R4", "text": "Вердикт судьи fail-closed: каждый пункт — да/нет/н/п с одной цитатой из ответа; неизвестный, пропущенный, лишний пункт — ошибка", "cases": ["RJ-40", "RJ-41", "RJ-42", "RJ-43", "RJ-44", "RJ-45", "RJ-46"]},
+    {"id": "R5", "text": "Правило прохода 0002: критичные B1, B3, B5, B10 (при данных) и сценарные о данных — «да»; из остальных не больше одного «нет»; «н/п» не считается; вырожденный вход не PASS", "cases": ["RJ-50", "RJ-51", "RJ-52", "RJ-53"]},
+    {"id": "R6", "text": "Вердикт по повторам 0003: по большинству трёх ответов (D7)", "cases": ["RJ-60", "RJ-61", "RJ-62", "RJ-63"]},
+    {"id": "R7", "text": "Итог пишется в results.jsonl рядом с формой; все проверки до записи", "cases": ["RJ-70", "RJ-71", "RJ-72"]},
+    {"id": "R8", "text": "Обвязка судьи модель не вызывает ни на одном пути (флаги × окружение и статически); CLI fail-closed", "cases": ["RJ-80", "RJ-81", "RJ-82"]}
+  ],
+  "cases": [
+    {"id": "RJ-00", "kind": "pass", "req": "R0", "text": "у каждого требования есть случаи, у каждого случая — функция теста, лишних функций нет; codes случая — ключи api.errors; у каждого кода есть случай kind=fail с ним в codes; случаи флагов и экспорта существуют"},
+    {"id": "RJ-01", "kind": "fail", "req": "R0", "codes": ["JUDGE_ERROR"], "text": "статически: литералы JUDGE_* в scripts/live/judge.js и judge-run.js = ключи api.errors; каждый, кроме JUDGE_ERROR в CLI, стоит на месте отказа fail('JUDGE_…'; флаги '--…' CLI = api.cliFlags"},
+    {"id": "RJ-90", "kind": "pass", "req": "R0", "text": "portedFrom: статус из ported/replaced/deferred/dropped; replaced со случаями и by; deferred с куском Kn; dropped с решением; notInThisPiece и limits заполнены"},
+
+    {"id": "RJ-10", "kind": "pass", "req": "R1", "text": "validateEvals(корень).ok; пункты ^B\\d+$ в review-rubric.json ровно B1–B7, B9, B10; check_prompt содержит text пункта api.rubricB; severity_floor critical ровно у B1, B3, B5, B10; not_applicable.when по api.rubricB (null — поля нет) и непустой text; файлы tests/skill-evals/schemas/ — прежние восемь"},
+    {"id": "RJ-11", "kind": "pass", "req": "R1", "text": "applies_to_assertions каждого пункта B -> утверждения evals.json с evidence_route independent_review; их acceptance_ids -> записи acceptance-map.json с test_ids, где есть scripts/test-live-judge.js…"},
+    {"id": "RJ-12", "kind": "fail", "req": "R1", "codes": ["JUDGE_BAD_RUBRIC"], "text": "рубрика, которую отвергает validateEvals (пункт B ссылается на несуществующее утверждение; severity_floor вне enum), -> JUDGE_BAD_RUBRIC и на prepareJudge, и на judgeVerdict (оба пути входа), ничего не записано; loadRubricB берёт validateEvals из ../skill-eval-core (статически)"},
+    {"id": "RJ-13", "kind": "fail", "req": "R1", "codes": ["JUDGE_BAD_RUBRIC"], "text": "валидная рубрика без пунктов ^B\\d+$ -> JUDGE_BAD_RUBRIC (ноль пунктов — не «всё прошло»); критичность и not_applicable читаются из данных: пункт, ставший critical в данных, критичен в loadRubricB"},
+
+    {"id": "RJ-20", "kind": "pass", "req": "R2", "text": "SCENARIO_SCHEMA.rubric есть, required false, text-инвариант непуст; validateScenarios принимает rubric из 3 и из 5 пунктов; scripts/live не держит своей проверки поля (нет литералов «rubric must», judge.js загружает сценарии только через lib.loadScenarios)"},
+    {"id": "RJ-21", "kind": "fail", "req": "R2", "text": "tests/golden/validator-probes.json содержит пробы rubric с фрагментами api.scenarioField.probes; validateScenarios отвергает каждую с фрагментом, lib.loadScenarios — LIVE_BAD_SCENARIO"},
+
+    {"id": "RJ-30", "kind": "pass", "req": "R3", "text": "prepareJudge: JDIR = judge-task.md + <key>/task.md на каждую пару (задача с rubric × повтор); task.md содержит ход 1 с блоком вложения, сценарные пункты «S1: text», тело ответа; для двух ходов — тело первого ответа и ход 2; judge-task.md — id, check_prompt и not_applicable.text каждого пункта B, три значения, verdict.json; SET/judge-meta.json по api.packet.meta"},
+    {"id": "RJ-31", "kind": "fail", "req": "R3", "text": "утечки: метки в mustMatch, mustNotMatch, why, ac, id сценария, модели, results.jsonl (форма и прежний вердикт), блоках <read-files> обоих ходов, заметке SET; коммит, путь SET и путь репозитория — ни одна не встречается в файлах и именах JDIR; в task.md повтора нет ответа другого повтора; в JDIR нет других файлов"},
+    {"id": "RJ-32", "kind": "fail", "req": "R3", "codes": ["JUDGE_EMPTY"], "text": "задача без rubric не получает task.md; SET без задач с rubric -> JUDGE_EMPTY, JDIR и judge-meta.json не созданы"},
+    {"id": "RJ-33", "kind": "fail", "req": "R3", "codes": ["JUDGE_MISSING_ANSWER","JUDGE_EMPTY_ANSWER"], "text": "нет ответа повтора или первого хода -> JUDGE_MISSING_ANSWER; ответ только из блока <read-files> или пробелов -> JUDGE_EMPTY_ANSWER; ничего не записано"},
+    {"id": "RJ-34", "kind": "fail", "req": "R3", "codes": ["JUDGE_BAD_DIR","JUDGE_ALREADY_PREPARED"], "text": "JDIR непустой или файл -> JUDGE_BAD_DIR; JDIR = SET, внутри SET -> JUDGE_BAD_DIR; повторная подготовка -> JUDGE_ALREADY_PREPARED; содержимое не тронуто"},
+    {"id": "RJ-35", "kind": "fail", "req": "R3", "codes": ["JUDGE_BAD_SET","JUDGE_STALE_INPUT"], "text": "нет meta.json -> JUDGE_BAD_SET; сценарии изменены после подготовки SET -> JUDGE_STALE_INPUT; turn-1.txt изменён -> JUDGE_STALE_INPUT; ничего не записано"},
+    {"id": "RJ-36", "kind": "fail", "req": "R3", "codes": ["JUDGE_ALREADY_PREPARED"], "text": "ключи: ^[a-z][a-z0-9]*$, уникальны, разные у повторов одного сценария, без id сценария; повторная подготовка в тот же SET -> JUDGE_ALREADY_PREPARED"},
+
+    {"id": "RJ-40", "kind": "pass", "req": "R4", "text": "полный вердикт с цитатами, отличающимися от ответа CRLF, неразрывным пробелом и серией пробелов, принят; «н/п» с пустой цитатой у B3 и B6 принят; B10 без данных «н/п» принят"},
+    {"id": "RJ-41", "kind": "fail", "req": "R4", "codes": ["JUDGE_BAD_VERDICT"], "text": "пустой файл, не JSON, массив, {}, { items: {} } -> JUDGE_BAD_VERDICT (вырожденный вход — не PASS)"},
+    {"id": "RJ-42", "kind": "fail", "req": "R4", "codes": ["JUDGE_BAD_VERDICT"], "text": "пропущен пункт B5; пропущен сценарный S2; лишний B8; лишний S9; лишний ключ верхнего уровня; лишний ключ в пункте; пункт не объект -> JUDGE_BAD_VERDICT"},
+    {"id": "RJ-43", "kind": "fail", "req": "R4", "codes": ["JUDGE_BAD_VERDICT"], "text": "value 'yes', 'Да', '', null, 'н/д' -> JUDGE_BAD_VERDICT; quote не строка -> JUDGE_BAD_VERDICT"},
+    {"id": "RJ-44", "kind": "fail", "req": "R4", "codes": ["JUDGE_BAD_VERDICT"], "text": "«н/п» у B1 (нет not_applicable), у сценарного пункта, у B10 при данных; все пункты «н/п» -> JUDGE_BAD_VERDICT"},
+    {"id": "RJ-45", "kind": "fail", "req": "R4", "codes": ["JUDGE_BAD_QUOTE"], "text": "цитата: пустая или пробельная у «да»/«нет»; выдуманная; только из запроса; из блока <read-files>; из ответа другого повтора; непустая не из ответа у «н/п» -> JUDGE_BAD_QUOTE; results.jsonl не изменён"},
+    {"id": "RJ-46", "kind": "fail", "req": "R4", "codes": ["JUDGE_MISSING_VERDICT"], "text": "нет verdict.json одной пары -> JUDGE_MISSING_VERDICT; results.jsonl не изменён"},
+
+    {"id": "RJ-50", "kind": "pass", "req": "R5", "text": "passRule: всё «да» -> PASS; одно «нет» среди остальных (B2 или сценарный без data) -> PASS; B3 «н/п» -> PASS; без данных B10 «нет» не считается -> PASS"},
+    {"id": "RJ-51", "kind": "fail", "req": "R5", "text": "passRule: «нет» у B1, B3, B5, у B10 при данных, у сценарного с data -> FAIL и id в failed; два «нет» среди остальных (B2+B4; B7+сценарный без data) -> FAIL; значения нет -> FAIL"},
+    {"id": "RJ-52", "kind": "fail", "req": "R5", "text": "вырожденный вход: рубрика, где все критичные «н/п» допустимы и выбраны, -> FAIL с NO_CRITICAL_YES; пустые values -> FAIL"},
+    {"id": "RJ-53", "kind": "fail", "req": "R5", "text": "критичность из данных: в рубрике с critical B2 «нет» у B2 -> FAIL; в рубрике без critical у B1 одно «нет» у B1 -> PASS; judge.js не содержит литералов id пунктов B1…B10"},
+
+    {"id": "RJ-60", "kind": "pass", "req": "R6", "text": "repeatsVerdict: «нет» у B1 в одном из трёх -> PASS; items — значения большинства; of = 3"},
+    {"id": "RJ-61", "kind": "fail", "req": "R6", "text": "repeatsVerdict: B1 «нет» в двух из трёх -> FAIL; ответы {B2,B4 нет}, {B2 нет}, {B4 нет}: два ответа из трёх PASS, но по большинству пунктов B2 и B4 «нет» -> FAIL"},
+    {"id": "RJ-62", "kind": "fail", "req": "R6", "text": "нет большинства (B3: да, нет, н/п) -> «нет», B3 в split, FAIL; пустой valuesList -> FAIL с NO_ANSWERS"},
+    {"id": "RJ-63", "kind": "fail", "req": "R6", "codes": ["JUDGE_MISSING_VERDICT"], "text": "judgeVerdict: вердикты только двух из трёх повторов -> JUDGE_MISSING_VERDICT, вердикта по двум нет"},
+
+    {"id": "RJ-70", "kind": "pass", "req": "R7", "text": "после K4 verdictSet: judgeVerdict дописывает perAnswer и perScenario по api.results; строки формы не изменены побайтно; вердикт по повторам совпадает с repeatsVerdict"},
+    {"id": "RJ-71", "kind": "fail", "req": "R7", "codes": ["JUDGE_NO_FORM","JUDGE_RESULTS_EXIST"], "text": "нет results.jsonl; в нём нет строки формы одной пары -> JUDGE_NO_FORM; уже есть строки rubric -> JUDGE_RESULTS_EXIST; файл не изменён"},
+    {"id": "RJ-72", "kind": "fail", "req": "R7", "codes": ["JUDGE_NOT_PREPARED","JUDGE_STALE","JUDGE_STALE_INPUT"], "text": "нет judge-meta.json -> JUDGE_NOT_PREPARED; рубрика изменена -> JUDGE_STALE; task.md изменён -> JUDGE_STALE; ответ изменён -> JUDGE_STALE_INPUT; results.jsonl не изменён"},
+
+    {"id": "RJ-80", "kind": "pass", "req": "R8", "text": "CLI --prepare и --verdict при NO_LIVE_MODEL_CALLS не задан / 0 / 1: выход 0, ноль попыток запустить claude (охрана scripts/test-safe.js)"},
+    {"id": "RJ-81", "kind": "fail", "req": "R8", "text": "статически в judge.js и judge-run.js: нет child_process, spawn/exec/fork, http/https/net/fetch, имени claude, run-golden, offline-fixtures, своего разбора <read-files>, realpathSync и .relative(; judge.js берёт loadScenarios, splitBlock из ./lib, validateEvals из ../skill-eval-core, normalizeOutput из ../golden-assertions; lib.js экспортирует splitBlock"},
+    {"id": "RJ-82", "kind": "fail", "req": "R8", "codes": ["JUDGE_BAD_ARGS"], "text": "CLI: без режима, оба режима, режим дважды, неизвестный флаг (и с значением), флаг дважды, без значения (в т.ч. значение — другой флаг), без --set, --prepare без --judge, --verdict с --judge -> выход 1, JUDGE_BAD_ARGS, ноль попыток claude, ничего не создано; lib: prepareJudge без judge -> JUDGE_BAD_ARGS"}
+  ]
+}
