@@ -10,7 +10,7 @@
     {
       "name": "prompt-master",
       "source": "./plugins/prompt-master",
-      "version": "1.60.0",
+      "version": "1.59.0",
       "description": "Генератор и декомпилятор оптимизированных промптов. Активируется по запросам «напиши/исправь/улучши/адаптируй/разбери/упрости/раздели промпт»; для разбора, упрощения и split существующего промпта target необязателен. Routing под text, reasoning, coding, research, builder и media AI через канонический реестр фактов и workflow-профили.",
       "homepage": "https://github.com/azagreev/prompt-master-za",
       "license": "MIT",
