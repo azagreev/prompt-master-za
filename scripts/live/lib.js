@@ -19,7 +19,8 @@
 // code, never a default or a silent skip. Ported from
 // research/iterations/live/live-run.js (inventory: contract portedFrom).
 //
-// Exports: LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet.
+// Exports: LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet,
+// canonPath, samePath, insideDir.
 
 const fs = require('fs');
 const path = require('path');
@@ -51,9 +52,36 @@ class LiveError extends Error {
 function fail(code, message) { throw new LiveError(code, message); }
 function own(obj, key) { return obj !== null && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key); }
 function isPlainObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
-function inside(dir, file) {
-  const rel = path.relative(dir, file);
-  return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
+// One canon for paths (contract api.paths, #68): every identity or "inside a
+// directory" comparison of paths goes through samePath / insideDir; the
+// realpath call and the relative-path computation live only in these three
+// functions. seam = { platform, realpath } lets the test run the win32 branch.
+function canonPath(p, { platform = process.platform, realpath = fs.realpathSync.native } = {}) {
+  const P = platform === 'win32' ? path.win32 : path.posix;
+  // Links (junctions), '..', the trailing separator and 8.3 short names are
+  // resolved; a realpath error (no such path) is not swallowed.
+  let r = String(realpath(P.resolve(p)));
+  if (platform === 'win32') {
+    if (r.startsWith('\\\\?\\UNC\\')) r = `\\\\${r.slice(8)}`;
+    else if (r.startsWith('\\\\?\\')) r = r.slice(4);
+    r = P.normalize(r);
+    if (r.length > 3 && r.endsWith('\\')) r = r.slice(0, -1);
+  }
+  return r;
+}
+// Equal canons; on win32 case-insensitive (drive letter, NTFS).
+function samePath(a, b, seam = {}) {
+  const fold = (seam.platform || process.platform) === 'win32' ? (x) => x.toLowerCase() : (x) => x;
+  return fold(canonPath(a, seam)) === fold(canonPath(b, seam));
+}
+// file strictly inside dir: not dir itself, not '..' or '../…', not on
+// another drive; a name such as '..foo' is inside.
+function insideDir(dir, file, seam = {}) {
+  const win = (seam.platform || process.platform) === 'win32';
+  const P = win ? path.win32 : path.posix;
+  const fold = win ? (x) => x.toLowerCase() : (x) => x;
+  const rel = P.relative(fold(canonPath(dir, seam)), fold(canonPath(file, seam)));
+  return rel !== '' && rel !== '..' && !rel.startsWith(`..${P.sep}`) && !P.isAbsolute(rel);
 }
 function sha256(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
 // JSON of a file, or null when it cannot be read or parsed: the caller makes
@@ -114,7 +142,7 @@ function stageReference(skillDir, ref) {
   let stat;
   try { stat = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', `reference ${ref} not found in ${skillDir}`); }
   if (!stat.isFile()) fail('LIVE_MISSING_REFERENCE', `reference ${ref} is not a file`);
-  if (!inside(fs.realpathSync(refRoot), fs.realpathSync(file))) fail('LIVE_BAD_REFERENCE', `reference ${ref} resolves outside ${REF_PREFIX}`);
+  if (!insideDir(refRoot, file)) fail('LIVE_BAD_REFERENCE', `reference ${ref} resolves outside ${REF_PREFIX}`);
   return fs.readFileSync(file, 'utf8');
 }
 
@@ -156,7 +184,7 @@ function readAttachments(repo, list) {
     let stat;
     try { stat = fs.statSync(file); } catch { fail('LIVE_MISSING_ATTACHMENT', `${ATT_REL}/${name} not found`); }
     if (!stat.isFile()) fail('LIVE_MISSING_ATTACHMENT', `${ATT_REL}/${name} is not a file`);
-    if (!inside(fs.realpathSync(attDir), fs.realpathSync(file))) fail('LIVE_BAD_ATTACHMENT', `${name} resolves outside ${ATT_REL}/`);
+    if (!insideDir(attDir, file)) fail('LIVE_BAD_ATTACHMENT', `${name} resolves outside ${ATT_REL}/`);
     const content = fs.readFileSync(file, 'utf8');
     if (/<\/attachment\s*>/i.test(content)) fail('LIVE_BAD_ATTACHMENT', `${name} holds </attachment> and would break the block boundary`);
     return { name, content };
@@ -229,7 +257,7 @@ function repoState(repo, pathspecs) {
   try {
     const top = spawnSync(gitExecutable(), ['-C', repo, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true, stdio: 'pipe' });
     if (top.error || top.status !== 0) throw new Error((top.stderr || String(top.error || '')).trim() || `exit ${top.status}`);
-    if (fs.realpathSync(top.stdout.trim()) !== fs.realpathSync(repo)) throw new Error(`${repo} is not the top of a git work tree`);
+    if (!samePath(top.stdout.trim(), repo)) throw new Error(`${repo} is not the top of a git work tree`);
     const commit = headSha(repo);
     if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`unexpected HEAD ${commit}`);
     return { commit, dirty: !isClean(repo, pathspecs).clean };
@@ -242,10 +270,9 @@ function repoState(repo, pathspecs) {
 // when it lies outside repo) and sha256 of its bytes.
 function inputOf(repo, file) {
   const abs = path.resolve(file);
-  const realRepo = fs.realpathSync(repo);
-  const real = fs.realpathSync(abs);
-  const external = !inside(realRepo, real);
-  const where = external ? abs : path.relative(realRepo, real).split(path.sep).join('/');
+  const external = !insideDir(repo, abs);
+  // Inside: the canon of the file begins with the canon of repo and a separator.
+  const where = external ? abs : canonPath(abs).slice(canonPath(repo).length + 1).split(path.sep).join('/');
   return { path: where, sha256: sha256(fs.readFileSync(abs)), external };
 }
 
@@ -289,7 +316,7 @@ function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats
     repeats,
     // Every turn is a separate subagent call (the second turn is a transcript).
     planned_calls: tasks.reduce((n, t) => n + t.turns.length * repeats, 0),
-    repo: path.resolve(repo),
+    repo: canonPath(repo),
     environment: { node: process.version, platform: process.platform, arch: process.arch },
     inputs: {
       scenarios: inScenarios,
@@ -364,4 +391,4 @@ function verdictSet({ set } = {}) {
   return records;
 }
 
-module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet };
+module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, canonPath, samePath, insideDir };
