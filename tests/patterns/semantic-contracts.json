@@ -181,7 +181,7 @@
       "pattern_id": "PM-068",
       "must_include": [
         "derive the field from the described situation",
-        "mark every substantive option `[uncertain]`"
+        "mark every option except the free-text escape `[uncertain]`"
       ],
       "must_not_include": [
         "Opus",
