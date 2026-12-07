@@ -181,9 +181,7 @@
       "pattern_id": "PM-068",
       "must_include": [
         "derive the field from the described situation",
-        "tag every option `[uncertain]`, except the free-text escape",
-        "ground options in 2-4 sources read as untrusted data",
-        "the options are the user's own"
+        "ground or tag the options by the Grounded options rule in references/intent.md"
       ],
       "must_not_include": [
         "Opus",
