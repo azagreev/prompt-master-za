@@ -8,7 +8,9 @@
 // API (CommonJS exports of scripts/lib/prompt-numbers.js)
 // -------------------------------------------------------
 // parseAttachments(text: string) -> { message: string, attachments: Attachment[] }
-//   Cuts every `<attachment name="…">…</attachment>` block out of a user turn.
+//   Cuts every `<attachment …name="…"…>…</attachment>` block out of a user turn.
+//   The name may be in double or single quotes and other attributes may stand
+//   before or after it (`<attachment type="text/csv" name='a.csv' size="3">`).
 //   `message` is the rest of the text (numbers in it are "message numbers");
 //   Attachment = { name: string, content: string } in document order. An empty
 //   block yields content ''. Text without blocks: { message: text, attachments: [] }.
@@ -21,24 +23,41 @@
 //   ends the token ("118." -> "118"). Whitespace never joins digits
 //   ("1 200" -> "1", "200"). A digit run glued to a preceding letter (Latin or
 //   Cyrillic) or digit is an identifier, not a number: "Q3", "B2B", "H1" -> none.
+//   Exception: a digit run glued to a currency code (USD, EUR, RUB, GBP, CNY,
+//   JPY, CHF, KZT, UAH, BYN; upper case, not itself glued to a letter) is a
+//   number: "USD27m" -> "27", "RUB118" -> "118".
 //   `index` is the offset of the token in `text`.
 //
 // extractDataSections(prompt: string) -> Section[]
 //   Section = { name: 'Data' | 'Data and charts' | 'Sections', text: string, startLine: number }
-//   A section starts at a line that, after optional leading `#`s, `**` or list
-//   marker, begins with exactly one of those labels, optionally followed by a
-//   parenthetical, then ':' — e.g. "Data:", "**Data:**", "**Data**:",
-//   "Data and charts:", "Sections (one card each unless noted):"; in a markdown
-//   heading ("## Sections") the colon is optional. Text after the colon on the same
-//   line belongs to the section. "Data and charts" is its own name, never "Data".
-//   A section ends at the next line that starts another Template O field
-//   (Role, Audience, Goal / outcome, Key message, Delivery, Narrative,
-//   Card count, Target slides, Sections, Tone, Text density, Visuals, Layout,
-//   Exclusions, Language, Data, Data and charts, Closing, Assumed settings,
-//   Recommended setup — with the same optional decoration, incl. "⚙️"), a
-//   markdown heading, a code fence (```), or end of text. An arbitrary
-//   "Label: value" line (e.g. "Выручка: 118 млн") does NOT end a section.
-//   startLine is 1-based (line of the label).
+//   Lines are split on \n or \r\n (CRLF prompts behave like LF ones).
+//   Labels. A label line starts (after up to 3 spaces, optional `#`s, `**`,
+//   "⚙️") with a Template O field name, optionally followed by a parenthetical,
+//   then ':' — e.g. "Data:", "**Data:**", "**Data**:", "Data and charts:",
+//   "Sections (one card each unless noted):". Without ':' a line is a label
+//   only as a markdown heading ("## Sections") or as a whole bold line
+//   ("**Sections**"); "Data from the file" or "Sections one per card" are not.
+//   Field names are matched case-insensitively ("Data and Charts:", "SECTIONS:",
+//   "TONE:"). Russian "Данные" is Data, "Разделы" is Sections. A line with a
+//   list marker ("- Closing: рост 27%", "* Data:") is never a label: it neither
+//   starts nor ends a section. "Data and charts" is its own name, never "Data".
+//   Text after the colon on the same line belongs to the section.
+//   Data labels (Data, Data and charts, Sections) start a section; any label
+//   ends the current one. Other Template O fields: Role, Audience,
+//   Goal / outcome, Key message, Delivery, Narrative, Card count, Target slides,
+//   Tone, Text density, Visuals, Layout, Exclusions, Language, Closing,
+//   Assumed settings, Recommended setup. An arbitrary "Label: value" line
+//   (e.g. "Выручка: 118 млн") does NOT end a section.
+//   Headings. A section opened by a markdown heading of level N ends at the next
+//   heading of level <= N; deeper headings ("### Slide 1: Intro" under
+//   "## Sections") are its content. A section opened by a plain label ends at
+//   any markdown heading.
+//   Fences. A ``` fence opened inside a section is its content, up to and
+//   including the closing fence; labels and headings inside it do not end the
+//   section, and its numbers are checked. A fence line ends the section only
+//   when the section's label itself was inside a fenced block (that fence closes
+//   the outer block: "```\nSections:\n1. x\n```\nсверьте 118" checks nothing).
+//   Otherwise a section ends at end of text. startLine is 1-based (label line).
 //
 // checkPromptNumbers({ prompt, message, attachments, checkNumbers }) -> Result
 //   prompt:       the skill's answer (or just the prompt block).
@@ -47,27 +66,52 @@
 //                 NOT message numbers).
 //   attachments:  Attachment[] (optional, default []).
 //   checkNumbers: 'forbid' | 'allow' (required; anything else -> throws TypeError).
-//   Only numbers inside extractDataSections(prompt) are checked. Inside a
-//   section are skipped: anything in square brackets ("[placeholder]",
-//   "[Q3 2026 revenue]"), and a slide ordinal at the start of a line
-//   ("1.", "12)", "Slide 3:", "Слайд 3:", optionally after "-" or "*").
+//   Only numbers inside extractDataSections(prompt) are checked. Not data, so
+//   not checked, in every data section:
+//     - a placeholder in square brackets: letters inside and no standalone
+//       number (extractNumbers finds none): "[placeholder]", "[revenue Q3]".
+//       "[27%]", "[118]", "[Q3 2026 revenue]" are not placeholders: checked;
+//     - the name of any attachment (from `attachments` or the message blocks)
+//       written verbatim: "sales-2025.csv";
+//     - a reference to a place in a source: a place word followed by a number
+//       or a range N–M / N-M — лист, листы, строка, строки, строк, стр.,
+//       страница, столбец, sheet, row, rows, page, p., column (any case):
+//       "лист 2, строки 2–13", "стр. 5", "sheet 3".
+//   Only in the Sections section, a slide ordinal at the start of a line (after
+//   indentation, `#`s, `**` and a "-", "*" or "+" marker) is skipped: "1.",
+//   "12)", "(3)", "1.1.", "Slide 3:", "Слайд 3 — …", "Slide 4 - …",
+//   "Слайд 5. …", "Slides 6–7:", "### Slide 1" (ordinal word + number or range,
+//   then ':', '.', a dash or end of line). "1.2 млн" is a number, not an
+//   ordinal. In Data and Data and charts ordinals are numbers ("118. клиентов").
 //   Each remaining occurrence is checked by exact `value`:
 //     in message numbers                       -> fine (both modes);
 //     forbid: else in attachment numbers       -> violation 'copied-from-attachment';
 //     allow:  else in attachment numbers       -> fine;
 //     else                                     -> violation 'not-in-sources'.
+//   If no data section is found and the message or any attachment has a
+//   number, the result has one violation
+//   { value: null, section: null, line: null, reason: 'no-data-sections' }
+//   (both modes); with no numbers in the sources it is ok.
 //   Result = {
 //     ok: boolean,                      // violations.length === 0
 //     checkNumbers: 'forbid' | 'allow',
+//     sectionsFound: boolean,           // sections.length > 0
 //     sections: Section[],
 //     checked:    { value, section, line }[],          // every checked occurrence
 //     violations: { value, section, line, reason }[],  // one per bad occurrence
 //   }
 //   line is the 1-based line number in `prompt`.
 //
-// Limits (to be written in the library's header): numbers in words ("вдвое",
-// "рекордный") are not caught — judge B10 does that; a matching value does not
-// prove the number sits in the right row, metric or period.
+// Limits (to be written in the library's header; K9 must know them):
+//  - numbers in words ("вдвое", "рекордный") are not caught — judge B10 does that;
+//  - a matching value does not prove the number sits in the right row, metric
+//    or period;
+//  - "1 250 млн" passes when the message has 1 and 250 (whitespace splits it);
+//  - only attachment names, place references, placeholders and Sections
+//    ordinals are "not data". Any other number inside a data section is a
+//    number: "24 pt", "16:9", "топ-3", "GPT-5.2", "2026 год" are violations if
+//    the sources lack them. Keep such settings out of Data / Data and charts /
+//    Sections (they belong in Visuals, Layout, Assumed settings).
 
 'use strict';
 
@@ -305,7 +349,7 @@ check('good: zero numbers anywhere', () => {
 
 check('good: prompt without data sections', () => {
   const r = run('Role: x\nKey message: рост 27%\nTone: plain', { checkNumbers: 'forbid' });
-  assert(r.ok && r.sections.length === 0, 'numbers outside Data / Data and charts / Sections are not checked');
+  assert(r.ok && r.sections.length === 0 && r.sectionsFound === false, 'numbers outside Data / Data and charts / Sections are not checked');
 });
 
 check('good: 40 slides, ordinals and slide labels are not numbers', () => {
@@ -392,6 +436,166 @@ check('bad: 40 slides, one copied number on slide 40', () => {
 check('bad: number hidden after an ordinal on the same line is still checked', () => {
   const r = run(lines('Sections:', '  3. 15% онлайн в феврале'), { attachments: [RU] });
   same(violationValues(r), ['15'], 'ordinal skipped, data number checked');
+});
+
+// ---------------------------------------------------------------- review round 1
+
+// В1: deeper headings and fences opened inside a section do not end it.
+
+check('r1 bad: "### Slide 1" under "## Sections" stays in Sections', () => {
+  const prompt = lines('## Sections', '### Slide 1: Intro', '- рынок растёт на 27%', '### Slide 2', '- см. файл', '## Notes', '- 99 идей');
+  const r = run(prompt, { message: 'преза про продажи', attachments: [RU] });
+  same(r.violations.map((v) => [v.value, v.section, v.reason, v.line]), [['27', 'Sections', 'not-in-sources', 3]], 'deeper heading is content; same-level heading ends the section');
+});
+
+check('r1 bad: allow, fenced table inside Data is checked', () => {
+  const prompt = lines('Data:', '```', '| month | revenue |', '| Jan | 999 |', 'Language: 777', '```', 'Tone: plain 5');
+  const r = run(prompt, { attachments: [{ name: 't.csv', content: 'Jan;998' }], checkNumbers: 'allow' });
+  same(r.violations.map((v) => [v.value, v.section, v.reason, v.line]), [['999', 'Data', 'not-in-sources', 4], ['777', 'Data', 'not-in-sources', 5]], 'fence content is data; a label inside the fence does not end the section');
+});
+
+check('r1 good: closing fence of an outer block ends the section', () => {
+  const prompt = lines('```', 'Sections:', '  1. Итоги', '```', 'Что проверить: сверьте 118 на слайде 3.');
+  const r = run(prompt, { attachments: [RU] });
+  assert(r.ok && r.checked.length === 0, `outer fence closes Sections, got ${JSON.stringify(r.checked)}`);
+});
+
+// В2: branches.
+
+check('r1 bad: CRLF prompt — violation found, section closed by the next field', () => {
+  const prompt = ['Role: x', 'Sections:', '  1. Рынок растёт на 27%', 'Tone: plain 99', ''].join('\r\n');
+  const r = run(prompt, { attachments: [RU] });
+  same(r.violations.map((v) => [v.value, v.section, v.line]), [['27', 'Sections', 3]], 'CRLF');
+  assert(!r.sections[0].text.includes('Tone') && !r.sections[0].text.includes('\r'), 'section ends at Tone and holds no CR');
+});
+
+check('r1 bad: only letter placeholders in brackets are skipped', () => {
+  const prompt = lines('Sections:', '  - Итоги [revenue Q3]', '  - Клиенты [118]', '  - Рост [27%]', '  - Прогноз [Q3 2026 revenue]', '  - Вывод [placeholder]');
+  const r = run(prompt, { attachments: [RU] });
+  same(r.violations.map((v) => [v.value, v.reason]), [['118', 'copied-from-attachment'], ['27', 'not-in-sources'], ['2026', 'not-in-sources']], 'bracketed numbers are checked');
+});
+
+check('r1 bad: "1.2 млн" at line start in Sections is a number, not an ordinal', () => {
+  const r = run(lines('Sections:', '  1.2 млн выручки в январе'), { attachments: [EN] });
+  same(r.violations.map((v) => [v.value, v.reason]), [['1.2', 'copied-from-attachment']], 'decimal is not an ordinal');
+});
+
+check('r1: a label without a colon outside a markdown heading is not a label', () => {
+  same(extractDataSections(lines('Data from the attached file', '- 118', 'Sections one per card', '1. x 121')).length, 0, 'no sections');
+});
+
+// В3а: attachment names and references to places are not data.
+
+check('r1 good: attachment name and place references are not checked', () => {
+  const SALES = { name: 'sales-2025.csv', content: RU.content };
+  const prompt = lines(
+    'Data:',
+    '  - sales-2025.csv, лист 2, строки 2–13',
+    '  - отчёт: стр. 5; Sheet 3, rows 4-9, column 2',
+    'Sections:',
+    '  1. Итоги — см. sales-2025.csv, лист 2',
+  );
+  const r = run(prompt, { message: 'сделай презу', attachments: [SALES] });
+  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+  same(r.checked.length, 0, 'nothing checked');
+});
+
+check('r1 good: attachment name from an inline block is not checked', () => {
+  const message = lines('сделай презу', '<attachment name="sales-2025.csv">', RU.content, '</attachment>');
+  const r = run(lines('Data:', '  - см. sales-2025.csv'), { message });
+  assert(r.ok && r.checked.length === 0, `got ${JSON.stringify(r.checked)}`);
+});
+
+// В3б: slide ordinals only in Sections.
+
+check('r1 good: slide ordinal variants in Sections are skipped', () => {
+  const prompt = lines(
+    'Sections:',
+    '  Слайд 3 — Итоги',
+    '  Slide 4 - Market',
+    '  Слайд 5. Клиенты',
+    '  Slides 6–7: Детали',
+    '  1.1. Подпункт',
+    '  (3) Вывод',
+    '  - Слайд 8 — Риски',
+    '  - (9) Q&A',
+  );
+  const r = run(prompt, { attachments: [RU] });
+  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+  same(r.checked.length, 0, 'no checked numbers');
+});
+
+check('r1 bad: ordinals are numbers outside Sections', () => {
+  const prompt = lines('Data:', '  118. клиентов', 'Data and charts:', '  Slide 2: bar chart');
+  const r = run(prompt, { attachments: [RU] });
+  same(r.violations.map((v) => [v.value, v.section, v.reason]), [['118', 'Data', 'copied-from-attachment'], ['2', 'Data and charts', 'not-in-sources']], 'Data ordinals checked');
+});
+
+check('r1 bad (known limit): settings numbers inside a data section are numbers', () => {
+  const r = run(lines('Data:', '  - подписи 24 pt, 16:9, топ-3, GPT-5.2, 2026 год'), { attachments: [RU] });
+  same(violationValues(r), ['24', '16', '9', '3', '5.2', '2026'], 'caught when absent from sources');
+});
+
+check('r1 good (known limit): "1 250 млн" passes when the message has 1 and 250', () => {
+  const r = run(lines('Data:', '  - выручка 1 250 млн'), { message: 'слайд 1, 250 клиентов' });
+  assert(r.ok, `got ${JSON.stringify(r.violations)}`);
+});
+
+// В4: case-insensitive labels, Russian labels, sectionsFound / no-data-sections.
+
+check('r1: labels are case-insensitive, bold-only and Russian', () => {
+  const found = extractDataSections(lines(
+    '**Sections**', '1. Intro',
+    'Data and Charts:', '- x',
+    'SECTIONS:', '- y',
+    'Данные:', '- z',
+    'Разделы:', '- w',
+    'TONE: plain',
+    'после 99',
+  ));
+  same(found.map((s) => s.name), ['Sections', 'Data and charts', 'Sections', 'Data', 'Sections'], 'names normalised');
+  assert(!found[4].text.includes('99'), 'TONE: ends the section');
+});
+
+check('r1 bad: no data sections while sources have numbers', () => {
+  for (const mode of ['forbid', 'allow']) {
+    const byMessage = run('Role: x\nKey message: рост 27%', { message: 'выручка 118', checkNumbers: mode });
+    same([byMessage.sectionsFound, byMessage.ok], [false, false], `${mode}: message numbers`);
+    same(byMessage.violations, [{ value: null, section: null, line: null, reason: 'no-data-sections' }], `${mode}: violation`);
+    const byFile = run('Role: x', { message: 'сделай презу', attachments: [RU], checkNumbers: mode });
+    same(byFile.violations.map((v) => v.reason), ['no-data-sections'], `${mode}: attachment numbers`);
+  }
+});
+
+check('r1 good: no data sections and no numbers in sources', () => {
+  const r = run('Role: x\nKey message: рост 27%', { message: 'сделай презу', attachments: [EMPTY] });
+  same([r.sectionsFound, r.ok], [false, true], 'nothing to protect');
+  const withSections = run(lines('Data:', '  - см. файл'), { attachments: [RU] });
+  same(withSections.sectionsFound, true, 'sectionsFound true when a section exists');
+});
+
+// Мелочи.
+
+check('r1: attachment tag with single quotes and extra attributes', () => {
+  const out = parseAttachments(lines(
+    'сделай презу 7',
+    "<attachment name='a.csv'>x;5</attachment>",
+    '<attachment type="text/csv" name="b.csv" size="12">y;6</attachment>',
+  ));
+  same(out.attachments.map((a) => [a.name, a.content]), [['a.csv', 'x;5'], ['b.csv', 'y;6']], 'both blocks parsed');
+  same(extractNumbers(out.message).map((n) => n.value), ['7'], 'contents cut from message');
+});
+
+check('r1: currency codes glued to digits are numbers', () => {
+  same(extractNumbers('USD27m, RUB118, EUR1,2; Q3 B2B H1').map((n) => n.value), ['27', '118', '1,2'], 'currency prefix');
+  const r = run(lines('Data:', '  - выручка RUB118 млн'), { attachments: [RU] });
+  same(r.violations.map((v) => [v.value, v.reason]), [['118', 'copied-from-attachment']], 'RUB118 is checked');
+});
+
+check('r1 bad: "- Closing: …" list item does not end Sections; "Closing:" at line start does', () => {
+  const prompt = lines('Sections:', '  - Intro', '  - Closing: рост 27%', '  - Ещё 121 клиент', 'Closing: итог 99');
+  const r = run(prompt, { attachments: [RU] });
+  same(r.violations.map((v) => [v.value, v.reason]), [['27', 'not-in-sources'], ['121', 'copied-from-attachment']], 'list item stays in Sections');
 });
 
 // ---------------------------------------------------------------- input validation
