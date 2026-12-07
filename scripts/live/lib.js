@@ -1,37 +1,50 @@
 'use strict';
 
-// K4 `live-harness`: the live-run harness of prompt-master, prepare-only.
+// K4 `live-harness`: the live-run harness of prompt-master, prepare-only,
+// plus the offline verdict step.
 //
 // Builds the task packet of a golden scenario for a subagent run: the system
 // prompt (SKILL.md plus the references of the scenario's route, in order), the
 // user turns (request + <attachment name="…"> blocks, optional followUp) and
-// meta.json (model, commit, dirty, time, environment). It never calls a model
-// and never starts the claude CLI: the orchestrator runs the subagents by the
-// packet (agent-task.md). Contract: tests/contract/live-harness.json.
+// meta.json (model, commit, dirty over every input, paths and sha256 of the
+// inputs, planned calls, time, environment). verdictSet judges the answers the
+// subagents wrote into the SET with goldenVerdict -> results.jsonl. It never
+// calls a model and never starts the claude CLI: the orchestrator runs the
+// subagents by the packet (agent-task.md). Contract:
+// tests/contract/live-harness.json (closed: every LIVE_* code, refusal site,
+// CLI flag and scenario field is listed there with its cases).
 //
 // Fail-closed: a missing or unrecognised input (route, reference, attachment,
-// turn, model, commit, selection) is an error with a LIVE_* code, never a
-// default or a silent skip. Ported from research/iterations/live/live-run.js,
-// whose "SKILL.md + intent.md always" staging is replaced by routes.json.
+// turn, model, commit, selection, scenario field) is an error with a LIVE_*
+// code, never a default or a silent skip. Ported from
+// research/iterations/live/live-run.js (inventory: contract portedFrom).
 //
-// Exports: loadRoutes, buildTask, prepareSet, LiveError.
+// Exports: LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet.
 
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { gitExecutable, headSha, isClean } = require('../lib/release-state');
+const { goldenVerdict } = require('../golden-assertions');
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
-const PLUGIN_REL = 'plugins/prompt-master';
 const ATT_REL = 'tests/fixtures/attachments';
+// Inputs of a packet that live in the repository besides the scenarios and
+// routes files: the skill, the harness code (and its default routes.json), the
+// attachment fixtures.
+const DIRTY_REL = ['plugins/prompt-master', 'scripts/live', ATT_REL];
 const REF_PREFIX = 'references/';
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+// Closed list of scenario fields (contract api.scenarioFields).
+const SCENARIO_FIELDS = ['id', 'route', 'request', 'attachments', 'followUp', 'mustMatch', 'mustNotMatch', 'why', 'tier'];
 
 class LiveError extends Error {
-  constructor(code, message) {
+  constructor(code, message, exitCode = 1) {
     super(`${code}: ${message}`);
     this.name = 'LiveError';
     this.code = code;
+    this.exitCode = exitCode;
   }
 }
 
@@ -42,17 +55,18 @@ function inside(dir, file) {
   const rel = path.relative(dir, file);
   return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel);
 }
+function sha256(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
+// JSON of a file, or null when it cannot be read or parsed: the caller makes
+// one check after parsing (unreadable, not JSON and wrong shape are one refusal).
+function readJson(file) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+}
 
 // --------------------------------------------------------------- routes
 
 function loadRoutes(file) {
-  let json;
-  try {
-    json = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (error) {
-    fail('LIVE_BAD_ROUTES', `cannot read routes file ${file}: ${error.message}`);
-  }
-  if (!own(json, 'routes') || !isPlainObject(json.routes)) fail('LIVE_BAD_ROUTES', `${file} has no "routes" object`);
+  const json = readJson(file);
+  if (!own(json, 'routes') || !isPlainObject(json.routes)) fail('LIVE_BAD_ROUTES', `${file} is not a readable JSON file with a "routes" object`);
   const names = Object.keys(json.routes);
   if (!names.length) fail('LIVE_BAD_ROUTES', `${file} defines no route`);
   for (const name of names) {
@@ -62,6 +76,28 @@ function loadRoutes(file) {
     }
   }
   return json.routes;
+}
+
+// ------------------------------------------------------------ scenarios
+
+function checkScenario(s) {
+  if (!isPlainObject(s)) fail('LIVE_BAD_SCENARIO', 'scenario must be an object');
+  if (typeof s.id !== 'string' || !SAFE_ID.test(s.id)) fail('LIVE_BAD_SCENARIO', `scenario id ${JSON.stringify(s.id)} must match ${SAFE_ID}`);
+  const unknown = Object.keys(s).filter((k) => !SCENARIO_FIELDS.includes(k));
+  if (unknown.length) fail('LIVE_BAD_SCENARIO', `scenario ${s.id}: unknown field ${unknown.map((k) => JSON.stringify(k)).join(', ')} (allowed: ${SCENARIO_FIELDS.join(', ')})`);
+}
+
+// Every scenario of the file is checked, not only the selected ones.
+function loadScenarios(file) {
+  const json = readJson(file);
+  if (!isPlainObject(json) || !Array.isArray(json.scenarios)) fail('LIVE_BAD_SCENARIO', `${file} is not a readable JSON file with a "scenarios" array`);
+  const seen = new Set();
+  for (const s of json.scenarios) {
+    checkScenario(s);
+    if (seen.has(s.id)) fail('LIVE_BAD_SCENARIO', `duplicate scenario id ${s.id}`);
+    seen.add(s.id);
+  }
+  return json.scenarios;
 }
 
 // A reference path: a relative POSIX path under references/ of the skill
@@ -75,13 +111,16 @@ function stageReference(skillDir, ref) {
   }
   const refRoot = path.join(skillDir, REF_PREFIX);
   const file = path.join(skillDir, ...ref.split('/'));
-  if (!inside(refRoot, file)) fail('LIVE_BAD_REFERENCE', `reference ${ref} leaves ${REF_PREFIX}`);
   let stat;
   try { stat = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', `reference ${ref} not found in ${skillDir}`); }
   if (!stat.isFile()) fail('LIVE_MISSING_REFERENCE', `reference ${ref} is not a file`);
   if (!inside(fs.realpathSync(refRoot), fs.realpathSync(file))) fail('LIVE_BAD_REFERENCE', `reference ${ref} resolves outside ${REF_PREFIX}`);
   return fs.readFileSync(file, 'utf8');
 }
+
+// Separator of the system prompt parts (contract api.separator). The tested
+// model reads it: no route name, no harness name.
+function separator(ref) { return `\n\n<!-- ${ref} -->\n`; }
 
 function stage(repo, routes, route) {
   if (typeof route !== 'string' || !route) fail('LIVE_NO_ROUTE', 'scenario has no "route"');
@@ -96,7 +135,7 @@ function stage(repo, routes, route) {
   for (const ref of refs) {
     if (parts.includes(ref)) fail('LIVE_BAD_REFERENCE', `route ${route} lists ${ref} twice`);
     const body = stageReference(skillDir, ref);
-    text += `\n\n<!-- ${ref}, staged by scripts/live/ for route ${route} -->\n${body}`;
+    text += `${separator(ref)}${body}`;
     parts.push(ref);
   }
   return { parts, text };
@@ -132,7 +171,7 @@ function attachmentBlock({ name, content }) {
 // ----------------------------------------------------------------- task
 
 function buildTask(scenario, { repo, routes } = {}) {
-  if (!isPlainObject(scenario)) fail('LIVE_BAD_SCENARIO', 'scenario must be an object');
+  checkScenario(scenario);
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
   const { parts, text } = stage(repo, routes, scenario.route);
   const attachments = readAttachments(repo, scenario.attachments);
@@ -184,60 +223,90 @@ function agentTask(set, repeats) {
   ].join('\n');
 }
 
-function selectScenarios(scenarios, only) {
-  if (!Array.isArray(scenarios)) fail('LIVE_BAD_SCENARIO', 'scenarios must be an array');
-  const seen = new Set();
-  for (const s of scenarios) {
-    if (!isPlainObject(s) || typeof s.id !== 'string' || !SAFE_ID.test(s.id)) {
-      fail('LIVE_BAD_SCENARIO', `scenario id ${JSON.stringify(s && s.id)} must match ${SAFE_ID}`);
-    }
-    if (seen.has(s.id)) fail('LIVE_BAD_SCENARIO', `duplicate scenario id ${s.id}`);
-    seen.add(s.id);
-  }
-  if (only === undefined || only === null) return scenarios;
-  if (!Array.isArray(only)) fail('LIVE_BAD_ARGS', 'only must be an array of scenario ids');
-  for (const id of only) if (!seen.has(id)) fail('LIVE_UNKNOWN_SCENARIO', `scenario ${JSON.stringify(id)} not found`);
-  return scenarios.filter((s) => only.includes(s.id));
-}
-
-// HEAD of exactly this repository: a directory nested in another work tree
-// does not borrow the outer HEAD.
-function repoState(repo) {
+// HEAD of exactly this repository (a directory nested in another work tree
+// does not borrow the outer HEAD) and whether any input differs from it.
+function repoState(repo, pathspecs) {
   try {
     const top = spawnSync(gitExecutable(), ['-C', repo, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true, stdio: 'pipe' });
     if (top.error || top.status !== 0) throw new Error((top.stderr || String(top.error || '')).trim() || `exit ${top.status}`);
     if (fs.realpathSync(top.stdout.trim()) !== fs.realpathSync(repo)) throw new Error(`${repo} is not the top of a git work tree`);
     const commit = headSha(repo);
     if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error(`unexpected HEAD ${commit}`);
-    return { commit, dirty: !isClean(repo, [PLUGIN_REL]).clean };
+    return { commit, dirty: !isClean(repo, pathspecs).clean };
   } catch (error) {
     return fail('LIVE_NO_COMMIT', `cannot determine the commit of ${repo}: ${error.message}`);
   }
 }
 
-function prepareSet({ repo, routes, scenarios, set, model, only, repeats = 3 } = {}) {
+// An input file of the packet: POSIX path from repo (absolute and external
+// when it lies outside repo) and sha256 of its bytes.
+function inputOf(repo, file) {
+  const abs = path.resolve(file);
+  const realRepo = fs.realpathSync(repo);
+  const real = fs.realpathSync(abs);
+  const external = !inside(realRepo, real);
+  const where = external ? abs : path.relative(realRepo, real).split(path.sep).join('/');
+  return { path: where, sha256: sha256(fs.readFileSync(abs)), external };
+}
+
+// Files in repo used by the tasks, in order of first use, without repeats.
+function usedFiles(repo, rels) {
+  const out = [];
+  for (const rel of rels) {
+    if (!out.some((x) => x.path === rel)) out.push({ path: rel, sha256: sha256(fs.readFileSync(path.join(repo, ...rel.split('/')))) });
+  }
+  return out;
+}
+
+function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats = 3 } = {}) {
   if (typeof model !== 'string' || !model.trim()) fail('LIVE_NO_MODEL', 'model is required (no default model)');
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
   if (typeof set !== 'string' || !set) fail('LIVE_BAD_ARGS', 'set directory is required');
   if (!Number.isInteger(repeats) || repeats < 1) fail('LIVE_BAD_ARGS', `repeats must be a positive integer, got ${JSON.stringify(repeats)}`);
-  const list = selectScenarios(scenarios, only);
+  const selecting = only !== undefined && only !== null;
+  if (selecting && (!Array.isArray(only) || new Set(only).size !== only.length)) fail('LIVE_BAD_ARGS', 'only must be an array of scenario ids without repeats');
+  const scenarios = loadScenarios(scenariosFile);
+  const routes = loadRoutes(routesFile);
+  if (selecting) for (const id of only) if (!scenarios.some((s) => s.id === id)) fail('LIVE_UNKNOWN_SCENARIO', `scenario ${JSON.stringify(id)} not found`);
+  const list = selecting ? scenarios.filter((s) => only.includes(s.id)) : scenarios;
   if (!list.length) fail('LIVE_EMPTY_SET', 'no scenario left after selection');
   const abs = path.resolve(set);
   const existed = fs.existsSync(abs);
   if (existed && (!fs.statSync(abs).isDirectory() || fs.readdirSync(abs).length)) fail('LIVE_SET_EXISTS', `${abs} exists and is not an empty directory`);
   const started = new Date().toISOString();
-  const { commit, dirty } = repoState(repo);
+  const inScenarios = inputOf(repo, scenariosFile);
+  const inRoutes = inputOf(repo, routesFile);
+  const ownInputs = [inScenarios, inRoutes].filter((x) => !x.external).map((x) => x.path);
+  const state = repoState(repo, [...DIRTY_REL, ...ownInputs]);
   // Every task is built before anything is written: one bad scenario, no SET.
   const tasks = list.map((s) => buildTask(s, { repo, routes }));
   const meta = {
     model,
-    commit,
-    dirty,
+    commit: state.commit,
+    dirty: state.dirty || inScenarios.external || inRoutes.external,
     started,
     mode: 'subagent',
     repeats,
+    // Every turn is a separate subagent call (the second turn is a transcript).
+    planned_calls: tasks.reduce((n, t) => n + t.turns.length * repeats, 0),
+    repo: path.resolve(repo),
     environment: { node: process.version, platform: process.platform, arch: process.arch },
-    tasks: tasks.map((t) => ({ id: t.id, route: t.route, parts: t.parts, turns: t.turns.length, attachments: t.attachments.map((a) => a.name) })),
+    inputs: {
+      scenarios: inScenarios,
+      routes: inRoutes,
+      references: usedFiles(repo, tasks.flatMap((t) => t.parts.map((part) => `${SKILL_REL}/${part}`))),
+      attachments: usedFiles(repo, tasks.flatMap((t) => t.attachments.map((a) => `${ATT_REL}/${a.name}`))),
+    },
+    tasks: tasks.map((t) => ({
+      id: t.id,
+      route: t.route,
+      parts: t.parts,
+      turns: t.turns.length,
+      attachments: t.attachments.map((a) => a.name),
+      system_prompt_bytes: Buffer.byteLength(t.systemPrompt),
+      system_prompt_sha256: sha256(t.systemPrompt),
+      turns_sha256: t.turns.map((turn) => sha256(turn)),
+    })),
   };
   try {
     fs.mkdirSync(abs, { recursive: true });
@@ -257,4 +326,42 @@ function prepareSet({ repo, routes, scenarios, set, model, only, repeats = 3 } =
   return meta;
 }
 
-module.exports = { LiveError, loadRoutes, buildTask, prepareSet };
+// ------------------------------------------------------------- verdict
+
+// Offline verdict step (ported goldenVerdict -> results.jsonl): judges the
+// final answer <id>.r<rep>.txt of every task and repeat of a prepared SET.
+// Every check runs before results.jsonl is written. No model is called.
+function verdictSet({ set } = {}) {
+  if (typeof set !== 'string' || !set) fail('LIVE_BAD_ARGS', 'set directory is required');
+  const abs = path.resolve(set);
+  const meta = readJson(path.join(abs, 'meta.json'));
+  if (!isPlainObject(meta) || !Array.isArray(meta.tasks) || !Number.isInteger(meta.repeats) || meta.repeats < 1
+      || !isPlainObject(meta.inputs) || !isPlainObject(meta.inputs.scenarios) || typeof meta.repo !== 'string') {
+    fail('LIVE_BAD_SET', `${abs} has no meta.json of a prepared SET`);
+  }
+  const resultsFile = path.join(abs, 'results.jsonl');
+  if (fs.existsSync(resultsFile)) fail('LIVE_RESULTS_EXIST', `${resultsFile} already exists`);
+  const input = meta.inputs.scenarios;
+  const file = input.external ? String(input.path) : path.join(meta.repo, ...String(input.path).split('/'));
+  let bytes = null;
+  try { bytes = fs.readFileSync(file); } catch { bytes = null; }
+  if (bytes === null || sha256(bytes) !== input.sha256) fail('LIVE_STALE_INPUT', `scenarios ${file} is gone or changed after the SET was prepared`);
+  const scenarios = loadScenarios(file);
+  const jobs = [];
+  for (const t of meta.tasks) {
+    const scenario = scenarios.find((s) => s.id === t.id);
+    for (let rep = 1; rep <= meta.repeats; rep++) {
+      const answer = path.join(abs, `${t.id}.r${rep}.txt`);
+      if (!fs.existsSync(answer)) fail('LIVE_MISSING_ANSWER', `no answer ${answer} for ${t.id} repeat ${rep}`);
+      jobs.push({ scenario, rep, answer });
+    }
+  }
+  const records = jobs.map(({ scenario, rep, answer }) => {
+    const v = goldenVerdict(scenario, fs.readFileSync(answer, 'utf8'));
+    return { id: scenario.id, rep, verdict: v.verdict, form: v.form, meaning: v.meaning };
+  });
+  fs.writeFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
+  return records;
+}
+
+module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet };
