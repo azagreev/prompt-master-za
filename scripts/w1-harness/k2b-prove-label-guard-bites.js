@@ -1,22 +1,25 @@
 #!/usr/bin/env node
 'use strict';
 
-// K2b (issue #50) — prove that the label-form guard in
-// scripts/test-prompt-numbers.js bites.
+// K2b (issue #50) — prove that the A4 self-test scripts/test-prompt-numbers.js
+// bites on the contract the owner chose after issue #50 (spec 0002, 6c16a16):
+// every number of the paste-ready prompt (body of the first code block of the
+// answer, else the whole answer) is checked; "not data" is decided by form
+// classes (а)–(д), labels are not parsed.
 //
-// The K2 library was fixed form by form twice in one PR while the class stayed
-// open: 51 of 69 forms of the same label passed as ok:true. A guard that has
-// never been seen failing is a claim, not a check. This harness copies the
-// self-test, the library and its fixtures into an OS temp directory (it never
-// writes inside the repository), mutates the copied library, runs the copied
-// self-test and requires it to fail with a "K2b" check. The self-test resolves
-// the library and fixtures from its own __dirname, so the copy reads the copy.
+// A guard that has never been seen failing is a claim, not a check. This
+// harness copies the self-test, the library and its fixtures into an OS temp
+// directory (it never writes inside the repository), mutates the copied
+// library, runs the copied self-test and requires it to fail with the named
+// check. The self-test resolves the library and fixtures from its own
+// __dirname, so the copy reads the copy.
 //
 // The library marks each mutation site (contract in the header of
 // scripts/test-prompt-numbers.js, "Mutation proof"):
-//   // <K2b:NAME> … // </K2b:NAME>
+//   // <A4:NAME> … // </A4:NAME>
 // A marker pair that is missing or not unique is a FAILURE, never a skip.
 // The unmutated copy must pass first, otherwise nothing below means anything.
+// (File name kept from K2b: it is already listed in scripts/test-safe.js.)
 //
 //   node scripts/w1-harness/k2b-prove-label-guard-bites.js
 
@@ -30,60 +33,46 @@ const LIB = 'scripts/lib/prompt-numbers.js';
 const TEST = 'scripts/test-prompt-numbers.js';
 const FIXTURES = 'tests/fixtures/attachments';
 
-// The positional regex of b0e7761 (main before K2b), self-contained: the
-// "return the old LABEL_RE" mutant. It knows no unknown labels and no
-// normalisation, exactly like the code issue #50 was filed against.
-const OLD_MATCH_LABEL = String.raw`function matchLabel(line) {
-  const names = ['Data and charts', 'Data', 'Sections', 'Role', 'Audience', 'Goal / outcome', 'Key message',
-    'Delivery', 'Narrative', 'Card count', 'Target slides', 'Tone', 'Text density', 'Visuals', 'Layout',
-    'Exclusions', 'Language', 'Closing', 'Assumed settings', 'Recommended setup'];
-  const aliases = new Map([...names.map((n) => [n.toLowerCase(), n]), ['данные', 'Data'], ['разделы', 'Sections']]);
-  const esc = (s) => s.replace(/[.*+?^$(){}|[\]\\/]/g, '\\$&');
-  const gear = '(?:\\u2699\\uFE0F?[ \\t]*)?';
-  const re = new RegExp(
-    '^ {0,3}(#{1,6}[ \\t]+)?' + gear + '(\\*\\*)?[ \\t]*' + gear +
-    '(' + [...aliases.keys()].sort((a, b) => b.length - a.length).map(esc).join('|') + ')' +
-    '[ \\t]*(?:\\([^)\\n]*\\))?[ \\t]*(\\*\\*)?[ \\t]*(?:\\([^)\\n]*\\))?[ \\t]*(:)?(.*)$',
-    'iu'
-  );
-  const m = re.exec(line);
-  if (!m) return null;
-  const [, heading, boldOpen, written, boldClose, colon, rest] = m;
-  const name = aliases.get(written.toLowerCase());
-  if (colon) return { name, rest };
-  if (rest.trim() !== '') return null;
-  if (heading || (boldOpen && boldClose)) return { name, rest };
-  return null;
-}`;
+// Wraps the original extractPrompt (kept, renamed) so the mutant changes only
+// the scope rule and nothing about how the library finds the block.
+const wrapExtract = (body) => (original) =>
+  `${original.replace(/function\s+extractPrompt\s*\(/, 'function extractPromptOriginal(')}\n${body}`;
 
 const MUTATIONS = [
   {
     id: 'M1',
-    name: 'emphasis is no longer stripped before the name is compared',
-    marker: 'strip-emphasis',
-    replace: '',
-    expect: ['FAIL K2b gen'],
+    name: 'class (а) removed: line-start ordinals become data',
+    marker: 'class-a',
+    replace: () => '',
+    expect: ['FAIL A4 cls-a', 'FAIL A4 gen'],
   },
   {
     id: 'M2',
-    name: 'list-marker prefixes ("- ", "* ", "1. ") are no longer stripped',
-    marker: 'strip-list-prefix',
-    replace: '',
-    expect: ['FAIL K2b gen'],
+    name: 'class (б) removed: layout units and ratios become data',
+    marker: 'class-b',
+    replace: () => '',
+    expect: ['FAIL A4 cls-b', 'FAIL A4 gen'],
   },
   {
     id: 'M3',
-    name: 'an unknown label-shaped line no longer raises unknown-label (open on skip again)',
-    marker: 'unknown-label',
-    replace: '',
-    expect: ['FAIL K2b unknown-label'],
+    name: 'class (в) widened to currency codes: "USD27m" read as an identifier',
+    marker: 'currency',
+    replace: () => 'function gluedToCurrency(src, index) { return false; }',
+    expect: ['FAIL A4 cls-v', 'FAIL A4 gen'],
   },
   {
     id: 'M4',
-    name: 'matchLabel goes back to the positional LABEL_RE of b0e7761',
-    marker: 'match-label',
-    replace: OLD_MATCH_LABEL,
-    expect: ['FAIL K2b gen', 'FAIL K2b unknown-label'],
+    name: 'only the first line of the code block is checked',
+    marker: 'extract-prompt',
+    replace: wrapExtract('function extractPrompt(answer) { const r = extractPromptOriginal(answer); return { ...r, text: String(r.text).split(/\\r?\\n/)[0] }; }'),
+    expect: ['FAIL A4 scope', 'FAIL A4 gen'],
+  },
+  {
+    id: 'M5',
+    name: 'the whole answer is checked instead of the code block',
+    marker: 'extract-prompt',
+    replace: wrapExtract('function extractPrompt(answer) { return { text: String(answer).split(/\\r?\\n/).join(\'\\n\'), startLine: 1 }; }'),
+    expect: ['FAIL A4 scope', 'FAIL A4 gen', 'FAIL A4 real'],
   },
 ];
 
@@ -96,8 +85,8 @@ function copyTree(dest) {
 }
 
 function applyMarker(source, marker, replacement) {
-  const open = `// <K2b:${marker}>`;
-  const close = `// </K2b:${marker}>`;
+  const open = `// <A4:${marker}>`;
+  const close = `// </A4:${marker}>`;
   const starts = source.split(open).length - 1;
   const ends = source.split(close).length - 1;
   if (starts !== 1 || ends !== 1) {
@@ -106,7 +95,7 @@ function applyMarker(source, marker, replacement) {
   const a = source.indexOf(open) + open.length;
   const b = source.indexOf(close);
   if (b < a) throw new Error(`${close} stands before ${open}`);
-  return `${source.slice(0, a)}\n${replacement}\n${source.slice(b)}`;
+  return `${source.slice(0, a)}\n${replacement(source.slice(a, b))}\n${source.slice(b)}`;
 }
 
 function runTest(dir) {
@@ -117,7 +106,7 @@ function runTest(dir) {
 let failures = 0;
 const fail = (msg) => { failures++; console.error(`FAIL ${msg}`); };
 
-const base = fs.mkdtempSync(path.join(os.tmpdir(), 'k2b-bites-'));
+const base = fs.mkdtempSync(path.join(os.tmpdir(), 'a4-bites-'));
 try {
   const clean = path.join(base, 'clean');
   copyTree(clean);
@@ -154,7 +143,7 @@ try {
 }
 
 if (failures) {
-  console.error(`\n${failures} K2b mutation check(s) failed`);
+  console.error(`\n${failures} A4 mutation check(s) failed`);
   process.exit(1);
 }
-console.log(`OK: all ${MUTATIONS.length} K2b mutants turn scripts/test-prompt-numbers.js red`);
+console.log(`OK: all ${MUTATIONS.length} A4 mutants turn scripts/test-prompt-numbers.js red`);
