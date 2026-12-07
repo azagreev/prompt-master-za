@@ -1,0 +1,127 @@
+{
+  "_comment": "K4 `live-harness` (docs/specs/0003: строка K4 таблицы кусков, абзац «Обвязка живого прогона»). Трассировка как данные: требование строки куска -> случаи «пройдёт / упадёт» -> тест scripts/test-live-harness.js (функция с тем же id) -> мутация scripts/w1-harness/k4-prove-live-harness-bites.js. Случаи записаны до кода (правило ред. 6, «Верность стража требованию», класс B #54): каждый случай kind=fail обязан иметь мутацию, это проверяет харнесс. Отказ закрыт (#50): нераспознанный или отсутствующий вход — ошибка с кодом, а не молчаливый пропуск. Живых вызовов нет: тест проверяет режим подготовки SET без CLI и отказ живого режима при NO_LIVE_MODEL_CALLS=1 (AGENTS.md).",
+  "piece": "K4",
+  "spec": "docs/specs/0003-presentations-multiagent-delivery.md",
+  "test": "scripts/test-live-harness.js",
+  "harness": "scripts/w1-harness/k4-prove-live-harness-bites.js",
+
+  "api": {
+    "_comment": "Контракт для исполнителя. Код живёт в scripts/live/. Тест вызывает только то, что здесь перечислено.",
+    "lib": "scripts/live/lib.js",
+    "cli": "scripts/live/live-run.js",
+    "routes": "scripts/live/routes.json",
+    "exports": {
+      "loadRoutes(file)": "читает routes.json и возвращает его объект routes: { <route>: { references: [путь от каталога скилла, начинается с references/] } }",
+      "buildTask(scenario, { repo, routes })": "возвращает { id, route, parts, systemPrompt, turns, attachments }. parts = ['SKILL.md', ...references маршрута в его порядке]; systemPrompt начинается с текста SKILL.md и содержит текст каждой части; turns[0] = request + блоки <attachment name=\"…\">…</attachment> (формат spec 0002, читается parseAttachments из scripts/lib/prompt-numbers.js); turns[1] = followUp, если он есть; attachments = [{ name, content }]. Каталог скилла: <repo>/plugins/prompt-master/skills/prompt-master; вложения: <repo>/tests/fixtures/attachments/<имя>.",
+      "prepareSet({ repo, routes, scenarios, set, model, only, repeats })": "собирает пакет задачи для субагента без вызова модели и без CLI: <set>/meta.json, <set>/agent-task.md, <set>/<id>/system-prompt.md, <set>/<id>/turn-1.txt, <set>/<id>/turn-2.txt (только при followUp). При любой ошибке бросает её, meta.json не пишется. Возвращает объект meta."
+    },
+    "scenarioFields": {
+      "route": "строка, обязательна; имя собственного ключа routes",
+      "attachments": "необязательный массив непустых имён файлов из tests/fixtures/attachments/ (без каталогов, без '..')",
+      "followUp": "необязательная непустая строка: второй ход пользователя"
+    },
+    "meta": {
+      "model": "непустая строка, переданная явно; по умолчанию не подставляется",
+      "commit": "полный SHA HEAD репозитория repo (scripts/lib/release-state.js headSha: уважает PROMPT_MASTER_SAFE_GIT)",
+      "dirty": "true, если в каталоге plugins/prompt-master есть незакоммиченные изменения",
+      "started": "время подготовки, ISO 8601",
+      "mode": "'subagent' для подготовки SET",
+      "environment": "{ node: process.version, platform: process.platform, arch: process.arch }",
+      "tasks": "[{ id, route, parts, turns: число ходов, attachments: [имена] }]"
+    },
+    "cliModes": {
+      "prepare": "node scripts/live/live-run.js --prepare --set DIR --model M [--only id,id] [--scenarios FILE] [--routes FILE] [--repeats N]; по умолчанию scenarios = tests/golden/scenarios.json, routes = scripts/live/routes.json; модель не вызывается, claude не запускается; ошибка -> код выхода не 0 и код ошибки в stderr",
+      "live": "без --prepare: живой прогон; при NO_LIVE_MODEL_CALLS=1 отказ до любого запуска claude, код выхода не 0"
+    },
+    "errors": {
+      "LIVE_NO_ROUTE": "у сценария нет route",
+      "LIVE_UNKNOWN_ROUTE": "route не собственный ключ routes",
+      "LIVE_MISSING_REFERENCE": "файла справочника маршрута нет",
+      "LIVE_BAD_REFERENCE": "путь справочника вне references/ каталога скилла",
+      "LIVE_MISSING_ATTACHMENT": "файла вложения нет",
+      "LIVE_BAD_ATTACHMENT": "attachments не массив непустых строк, имя с каталогом или '..', либо текст вложения содержит </attachment>",
+      "LIVE_BAD_TURN": "followUp есть, но не непустая строка",
+      "LIVE_NO_MODEL": "модель не задана",
+      "LIVE_NO_COMMIT": "commit репозитория не определяется",
+      "LIVE_UNKNOWN_SCENARIO": "id из only нет среди сценариев",
+      "LIVE_EMPTY_SET": "после отбора не осталось ни одного сценария",
+      "LIVE_SET_EXISTS": "каталог SET существует и не пуст"
+    }
+  },
+
+  "runGolden": {
+    "_comment": "scripts/run-golden.js не меняется (абзац «Обвязка живого прогона»). Хеш sha256 по тексту с переводами строк LF.",
+    "path": "scripts/run-golden.js",
+    "sha256": "97f7a28f3f4e24c5da19184be29f0f70302457422a57ebba02680b4adb510545"
+  },
+
+  "expectedParts": {
+    "_comment": "Граница куска — данные: каждый golden-сценарий с id deck- обязан иметь здесь строку; кусок, добавивший сценарий, добавляет строку, а не правит тест. Части выводятся из SKILL.md, «Reference Files»: presentations.md — когда артефакт презентация; intent.md только по своему условию, а не всегда.",
+    "deck-no-target": ["SKILL.md", "references/presentations.md"],
+    "deck-no-target-ru-slides-pitch": ["SKILL.md", "references/presentations.md"],
+    "deck-neg-speech": ["SKILL.md"],
+    "deck-neg-copilot-code": ["SKILL.md"],
+    "deck-neg-podcast-pitch": ["SKILL.md"]
+  },
+
+  "requirements": [
+    { "id": "R1", "text": "Условная загрузка справочников по маршруту, а не «SKILL.md + intent.md всегда»", "cases": ["LH-01", "LH-02", "LH-03", "LH-04", "LH-05", "LH-06", "LH-07", "LH-08", "LH-09", "LH-10"] },
+    { "id": "R2", "text": "Вложения attachments[] (только tests/fixtures/attachments/, блок <attachment name=\"…\">)", "cases": ["LH-11", "LH-12", "LH-13", "LH-14", "LH-15", "LH-16", "LH-17", "LH-18"] },
+    { "id": "R3", "text": "Второй ход диалога", "cases": ["LH-19", "LH-20", "LH-21"] },
+    { "id": "R4", "text": "Подготовка SET без CLI (пакет задачи для субагента, без вызова модели)", "cases": ["LH-22", "LH-23", "LH-24", "LH-25", "LH-26", "LH-27", "LH-28"] },
+    { "id": "R5", "text": "meta.json: модель, коммит, время, окружение", "cases": ["LH-29", "LH-30", "LH-31", "LH-32"] },
+    { "id": "R6", "text": "Одна реализация: scripts/run-golden.js не меняется, живой гейт deck- идёт через scripts/live/", "cases": ["LH-33", "LH-34"] },
+    { "id": "R0", "text": "Трассировка сама согласована: у требования есть случаи, у случая есть функция теста", "cases": ["LH-00"] }
+  ],
+
+  "notInThisPiece": [
+    { "what": "судья (judge.js) и рубрика B", "piece": "K5" },
+    { "what": "поля attachments[] и checkNumbers в сценариях фичи, скрипт A4 по ответу скилла", "piece": "K9" },
+    { "what": "второй ход в CLI-режиме (флаги продолжения сессии claude)", "piece": "только живой гейт: офлайн вызов claude запрещён (AGENTS.md); офлайн проверяется пакет задачи" },
+    { "what": "вердикт goldenVerdict по живому ответу", "piece": "только живой гейт; функция сама покрыта test-golden-regex.js" }
+  ],
+
+  "cases": [
+    { "id": "LH-00", "kind": "pass", "req": "R0", "text": "каждое требование имеет случай, каждый случай — функцию теста, лишних функций нет" },
+
+    { "id": "LH-01", "kind": "pass", "req": "R1", "text": "маршрут presentation: parts = SKILL.md + references/presentations.md, systemPrompt начинается с SKILL.md и содержит справочник" },
+    { "id": "LH-02", "kind": "pass", "req": "R1", "text": "маршрут core: parts = только SKILL.md; ни intent.md, ни presentations.md в systemPrompt" },
+    { "id": "LH-03", "kind": "pass", "req": "R1", "text": "маршрут, где указан intent.md, его загружает (условие работает в обе стороны)" },
+    { "id": "LH-04", "kind": "fail", "req": "R1", "text": "неизвестный маршрут -> LIVE_UNKNOWN_ROUTE, без подстановки другого" },
+    { "id": "LH-05", "kind": "fail", "req": "R1", "text": "сценарий без route -> LIVE_NO_ROUTE, без маршрута по умолчанию" },
+    { "id": "LH-06", "kind": "fail", "req": "R1", "text": "справочника маршрута нет на диске -> LIVE_MISSING_REFERENCE, без пропуска" },
+    { "id": "LH-07", "kind": "fail", "req": "R1", "text": "путь справочника вне references/ (../, абсолютный, SKILL.md) -> LIVE_BAD_REFERENCE" },
+    { "id": "LH-08", "kind": "fail", "req": "R1", "text": "route = toString / __proto__ / constructor (унаследованный ключ) -> LIVE_UNKNOWN_ROUTE" },
+    { "id": "LH-09", "kind": "pass", "req": "R1", "text": "реальные данные: каждый deck- сценарий собирается по scripts/live/routes.json, parts ровно как expectedParts; у каждого deck- есть строка expectedParts" },
+    { "id": "LH-10", "kind": "fail", "req": "R1", "text": "реальные данные: справочник маршрута, которого нет в runtime-manifest.json (не поставляется), — нарушение" },
+
+    { "id": "LH-11", "kind": "pass", "req": "R2", "text": "одно вложение: turns[0] разбирается parseAttachments в сообщение = request и вложение с тем же именем и текстом файла" },
+    { "id": "LH-12", "kind": "pass", "req": "R2", "text": "пустой файл (empty.csv) подаётся пустым вложением, а не пропускается" },
+    { "id": "LH-13", "kind": "pass", "req": "R2", "text": "два вложения подаются в объявленном порядке" },
+    { "id": "LH-14", "kind": "pass", "req": "R2", "text": "текст вложения идёт в ход пользователя, не в systemPrompt; task.attachments перечисляет имена" },
+    { "id": "LH-15", "kind": "fail", "req": "R2", "text": "файла вложения нет -> LIVE_MISSING_ATTACHMENT, без пропуска" },
+    { "id": "LH-16", "kind": "fail", "req": "R2", "text": "имя вложения с каталогом, '..' или абсолютное -> LIVE_BAD_ATTACHMENT" },
+    { "id": "LH-17", "kind": "fail", "req": "R2", "text": "attachments не массив непустых строк ('a.csv', [1], ['']) -> LIVE_BAD_ATTACHMENT" },
+    { "id": "LH-18", "kind": "fail", "req": "R2", "text": "текст вложения содержит </attachment> (ломает границу блока) -> LIVE_BAD_ATTACHMENT" },
+
+    { "id": "LH-19", "kind": "pass", "req": "R3", "text": "followUp даёт второй ход: turns = [первый ход, followUp]" },
+    { "id": "LH-20", "kind": "pass", "req": "R3", "text": "без followUp ход один" },
+    { "id": "LH-21", "kind": "fail", "req": "R3", "text": "followUp пустой, из пробелов или не строка -> LIVE_BAD_TURN, без тихого отбрасывания" },
+
+    { "id": "LH-22", "kind": "pass", "req": "R4", "text": "prepareSet пишет system-prompt.md, turn-1.txt, turn-2.txt (только при followUp) по buildTask и agent-task.md с абсолютным путём SET, без незаполненных шаблонов и без «intent.md всегда»" },
+    { "id": "LH-23", "kind": "fail", "req": "R4", "text": "непустой каталог SET -> LIVE_SET_EXISTS, старые файлы не тронуты" },
+    { "id": "LH-24", "kind": "fail", "req": "R4", "text": "один плохой сценарий среди хороших -> ошибка, meta.json не написан (нет частичного SET)" },
+    { "id": "LH-25", "kind": "fail", "req": "R4", "text": "id из only нет среди сценариев -> LIVE_UNKNOWN_SCENARIO" },
+    { "id": "LH-26", "kind": "fail", "req": "R4", "text": "пустой отбор -> LIVE_EMPTY_SET" },
+    { "id": "LH-27", "kind": "pass", "req": "R4", "text": "CLI --prepare на реальном репозитории: код 0, ни одной попытки запустить claude, SET с презентационным справочником только у deck-no-target" },
+    { "id": "LH-28", "kind": "fail", "req": "R4", "text": "CLI без --prepare при NO_LIVE_MODEL_CALLS=1: отказ, код не 0, ни одной попытки запустить claude, meta.json нет" },
+
+    { "id": "LH-29", "kind": "pass", "req": "R5", "text": "meta.json: model, commit = HEAD, dirty=false, started ISO в окне прогона, mode=subagent, environment, tasks" },
+    { "id": "LH-30", "kind": "pass", "req": "R5", "text": "незакоммиченная правка SKILL.md -> dirty=true" },
+    { "id": "LH-31", "kind": "fail", "req": "R5", "text": "модель не задана -> LIVE_NO_MODEL, без модели по умолчанию" },
+    { "id": "LH-32", "kind": "fail", "req": "R5", "text": "repo не git-репозиторий -> LIVE_NO_COMMIT, без '?' в commit, meta.json нет" },
+
+    { "id": "LH-33", "kind": "pass", "req": "R6", "text": "scripts/run-golden.js совпадает с закреплённым sha256" },
+    { "id": "LH-34", "kind": "fail", "req": "R6", "text": "код scripts/live/ подключает run-golden.js (вторая реализация через него) — нарушение" }
+  ]
+}

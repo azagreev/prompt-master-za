@@ -77,6 +77,14 @@ const DEFAULT_CHECKS = [
   // manifest, sections, Layout defaults, tie-break, deck golden fixtures) and
   // requires the named check to fail. An unmatched anchor fails; never skips.
   { command: process.execPath, args: ['scripts/w1-harness/k3-prove-presentations-bite.js'] },
+  // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
+  // conditional references by route, attachments[], the second turn, the SET
+  // prepared without the CLI, meta.json — and the refusal of the live mode
+  // under NO_LIVE_MODEL_CALLS=1, with the claude deny guard. The harness copies
+  // the tree, emulates one defect per contract case at the module boundary and
+  // requires that case to fail. An unapplied mutation fails; never skips.
+  { command: process.execPath, args: ['scripts/test-live-harness.js'] },
+  { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'] },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },

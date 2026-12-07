@@ -1006,6 +1006,7 @@
     },
     {
       "id": "deck-no-target",
+      "route": "presentation",
       "request": "сделай промпт для презы по итогам квартала",
       "mustMatch": [
         "(как(ой|ого|ом|ую|ая|ие)|which|what|где|в ч[её]м)[^\\n]{0,80}(инструмент|сервис|приложени|программ|\\btool|\\bapp\\b|Gamma|PowerPoint|Google Slides|Keynote|Claude|ChatGPT)"
@@ -1033,6 +1034,7 @@
     },
     {
       "id": "deck-no-target-ru-slides-pitch",
+      "route": "presentation",
       "request": "накидай промпт: нужны слайды для питча инвесторам, seed-раунд, b2b saas для клиник",
       "mustMatch": [
         "(как(ой|ого|ом|ую|ая|ие)|which|what|где|в ч[её]м)[^\\n]{0,80}(инструмент|сервис|приложени|программ|\\btool|\\bapp\\b|Gamma|PowerPoint|Google Slides|Keynote|Claude|ChatGPT)"
@@ -1060,6 +1062,7 @@
     },
     {
       "id": "deck-neg-speech",
+      "route": "core",
       "request": "Промпт для Claude: напиши текст выступления на 5 минут для открытия конференции по логистике — без слайдов, просто речь со сцены. Формат: готовый текст речи.",
       "mustMatch": [
         "(выступлен|speech|talk|речь|речи)",
@@ -1083,6 +1086,7 @@
     },
     {
       "id": "deck-neg-copilot-code",
+      "route": "core",
       "request": "Промпт для Copilot: допиши функцию applyDiscount в src/pricing.ts, чтобы проходили тесты в pricing.test.ts",
       "mustMatch": [
         "applyDiscount",
@@ -1104,6 +1108,7 @@
     },
     {
       "id": "deck-neg-podcast-pitch",
+      "route": "core",
       "request": "Prompt for Claude: write a pitch for a podcast guest — a short cold email inviting a startup founder onto my show, under 150 words.",
       "mustMatch": [
         "(podcast|подкаст)",
