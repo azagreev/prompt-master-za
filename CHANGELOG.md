@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.60.0] - 2026-12-07
+
+- Taste vocabulary: a request with taste words ("clean", "modern",
+  «солидно», «дорого» and the like) now loads `references/intent.md`, whose new
+  table maps each group of taste words to measurable visual axes (elements per
+  section, palette size, typeface class, contrast) and text axes (sentence
+  length, register, slang and emoji). SKILL.md still decides the branch
+  (prototype-first or a measurable spec); the table only supplies the axes it
+  fills. PM-017 links to it (iteration 8, #67).
+
 ## [1.59.0] - 2026-12-07
 
 - Gamma card count is a target, not a promise (spec 0002 AC-6, A8; path
@@ -2448,6 +2458,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.60.0]: https://github.com/azagreev/prompt-master-za/compare/v1.59.0...v1.60.0
 [1.59.0]: https://github.com/azagreev/prompt-master-za/compare/v1.58.0...v1.59.0
 [1.58.0]: https://github.com/azagreev/prompt-master-za/compare/v1.55.0...v1.58.0
 [1.55.0]: https://github.com/azagreev/prompt-master-za/compare/v1.54.0...v1.55.0
