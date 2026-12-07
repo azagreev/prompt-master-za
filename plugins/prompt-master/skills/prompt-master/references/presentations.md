@@ -10,7 +10,9 @@ Filled in a later release; until then follow SKILL.md and Template O.
 
 ## Narratives
 
-The deck goes from the answer to the evidence, and each slide title is a full-sentence claim ("Q3 revenue grew 18% on the Pro plan", not "Q3 revenue") with visual evidence below it [research: Garner, Alley et al., ASEE 2011 — better delayed recall of complex concepts, no difference on basic facts]. The key message is one sentence with the author's position and the stake [practice: Knaflic].
+The deck goes from the answer to the evidence, and each slide title is a full-sentence claim ("Q3 revenue grew 18% on the Pro plan", not "Q3 revenue") with visual evidence below it [research: Garner, Alley et al., ASEE 2011 — better delayed recall of complex concepts, no difference on basic facts].
+
+The key message is one sentence with the author's position and the stake [practice: Knaflic].
 
 The structures below are options for the presentation type, not a mandatory order; the user's own order wins [design].
 
@@ -30,7 +32,11 @@ Filled in a later release; until then follow SKILL.md and Template O.
 
 ## Density
 
-Density follows how the deck is shown, not taste. Live slides support speech: cut what is extra, signal the main point, do not put on screen what is said aloud; the redundancy effect weakens for short text, learner-paced viewing, a non-native audience, or no graphic, so short captions still help [research: Mayer 2023]. A deck read without a presenter is a slidedoc: denser, still scannable [practice: Duarte, Slidedocs]. Numeric limits are [heuristic].
+Density follows how the deck is shown, not taste. Live slides support speech: cut what is extra, signal the main point, do not put on screen what is said aloud; the redundancy effect weakens for short text, learner-paced viewing, a non-native audience, or no graphic, so short captions still help [research: Mayer 2023].
+
+A deck read without a presenter is a slidedoc: denser, still scannable [practice: Duarte, Slidedocs].
+
+The numeric limits in the table are working defaults, not measured results [heuristic].
 
 | Profile | Title | Slide body | Speaker notes | In words, for tools without a density setting | Status |
 |---|---|---|---|---|---|
@@ -58,7 +64,8 @@ Guides the user may override:
 
 - Text size: live body text 22–24 pt or more (never below 20), axis labels and legends 16 pt or more; read decks 12 pt or more [research: Durso et al. 2011; Gottlieb et al. 2024].
 - Bullets: live at most 3, both at most 5 [heuristic: working memory].
-- Words per slide: live about 20, warn above 40 [research: Garner, Alley 2013 — 21 against 41]; read decks warn above 180 [heuristic: presenton].
+- Words per slide, live: about 20, warn above 40 [research: Garner, Alley 2013 — 21 against 41].
+- Words per slide, read decks: warn above 180 [heuristic: presenton].
 - At most 2 typefaces; one palette of at most 3 main colours plus 1 accent; pie only for 2–3 shares; avoid 3D bars [heuristic; 3D bars: small effect, Rho et al. 2024].
 
 The skill does not render the deck; its post-generation checks go in the note under the prompt: slide count against the target (Gamma 5 may differ by a card or two [doc: https://developers.gamma.app/agent-gamma-5/create-agent-generation]), numbers against their sources, and each number in its place (metric, period, currency, sign; percent against percentage points).
