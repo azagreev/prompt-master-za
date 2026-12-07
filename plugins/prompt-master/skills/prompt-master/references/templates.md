@@ -43,7 +43,7 @@ For a simple request, a sentence may be enough. For structured outputs, make req
 
 ### Candidate / Variant Set Fragment
 
-Use only when the user explicitly asks for variants/alternatives/options/directions, or inside the PM-056 taste/prototype-first branch. Never apply this fragment to the PM-056 unfamiliar-domain blindspot branch. Return the requested N exactly for N=2 or N=3; cap N>3 at exactly 3 and state `Variant cap: requested N; returning 3.` outside the fence. An unspecified plural defaults to 3. The prototype-first branch always returns exactly 3 divergent directions. Put all variants inside one fenced output block.
+Use only when the user explicitly asks for variants/alternatives/options/directions. The PM-056 prototype-first and blindspot branches use their own templates in the PM-056 section, not this fragment. Return the requested N exactly for N=2 or N=3; cap N>3 at exactly 3 and state `Variant cap: requested N; returning 3.` outside the fence. An unspecified plural defaults to 3. Put all variants inside one fenced output block.
 If the user asks for multiple prompt variants, write the ready prompt variants here; do not write one prompt that asks the target model to generate variants later.
 For credentials/auth/security/migrations/prod/deploy/database writes/destructive/R5/R6 work, suppress this fragment, return one prompt, and use the core high-risk note.
 
@@ -52,7 +52,7 @@ For each variant:
 - Fit: [what request, taste, or use case this best fits]
 - Risk / tradeoff: [what it may sacrifice or fail at]
 - When to use: [the user reaction or condition that should choose it]
-- Prompt: [paste-ready prompt]; in the prototype-first branch, this direction's section of the one mock prompt, never a separate prompt
+- Prompt: [paste-ready prompt]
 
 Do not include likelihood labels, score fields, private-process fields, or step-by-step trace fields.
 
@@ -593,10 +593,24 @@ Note for the user (outside the prompt block): execute the spec in a **fresh sess
 **PM-056 Prototype-first** *(taste-based / "I'll know it when I see it" criteria — visual/UX/scope-shaping work the user can only recognize, not specify. A throwaway mock costs nothing and drains the unknown cheaply; wiring the real app first makes a wrong guess expensive to revert):*
 ```
 Before wiring anything up, make a single self-contained HTML file with fake data
-showing exactly 3 genuinely different candidate directions for [the thing]
-— not variations of one idea. For each direction include: name, fit,
-risk / tradeoff, and what user reaction would choose it. No backend, routes,
-or state. I'll react and pick.
+showing the 3 genuinely different directions for [the thing] below — not
+variations of one idea. Show each direction's labels above it. No backend,
+routes, or state. I'll react and pick.
+
+Direction A — [name]: [values on the shared axes]
+Fit: [the taste or use case it fits]
+Risk / tradeoff: [what it sacrifices]
+When to use: [the reaction that should choose it]
+
+Direction B — [name]: [values on the shared axes]
+Fit: [the taste or use case it fits]
+Risk / tradeoff: [what it sacrifices]
+When to use: [the reaction that should choose it]
+
+Direction C — [name]: [values on the shared axes]
+Fit: [the taste or use case it fits]
+Risk / tradeoff: [what it sacrifices]
+When to use: [the reaction that should choose it]
 ```
 Note for the user (outside the prompt block): the mock is throwaway — do not let its code leak into the real app; it exists to react to, then rebuild properly.
 

@@ -430,7 +430,11 @@ const cases = [
     requireMatch(sources.skill, /\*\*Question-drainability check:\*\*[^\n]*A taste-based gap \("premium", "like X", "I'll know it when I see it"\) routes to the \*\*prototype-first\*\* branch/, '[INT-42] the core owns the taste branch: drainability check');
     requireMatch(sources.skill, /vague aesthetic \("write a summary" \/ "make it professional"\) → a measurable spec/, '[INT-43] the core owns the taste branch: Format');
     requireMatch(sources.skill, /PM-056 taste\/prototype branch emits exactly 3 directions unasked, in the fence, each with literal `Fit:`, `Risk \/ tradeoff:`, and `When to use:` lines\./, '[INT-44] taste-branch labels: per direction, inside the fence');
-    requireMatch(sources.templates, /^- Prompt: \[paste-ready prompt\]; in the prototype-first branch, this direction's section of the one mock prompt, never a separate prompt$/m, '[INT-45] prototype-first directions are sections of one prompt');
+    const pm056 = sources.templates.slice(sources.templates.indexOf('**PM-056 Prototype-first**'), sources.templates.indexOf('**Blindspot pass**'));
+    const directionBlocks = pm056.match(/^Direction [ABC] — \[name\]: [^\n]+\nFit: [^\n]+\nRisk \/ tradeoff: [^\n]+\nWhen to use: [^\n]+$/gm) || [];
+    assert(directionBlocks.length === 3, '[INT-45] PM-056 prototype template: 3 direction blocks, each with Fit / Risk / When to use lines');
+    const fragment = markdownSection(sources.templates, 'Candidate / Variant Set Fragment', 3);
+    assert(!/prototype-first branch (always|inside)|inside the PM-056/i.test(fragment) && /PM-056 prototype-first and blindspot branches use their own templates/.test(fragment), '[INT-45] the variant fragment does not shape the prototype branch');
     requireMatch(taste, /A taste word outside the table takes the nearest group when one fits\. A visual deliverable uses the visual axes, a text deliverable the text axes\. In the prototype branch the three directions set different values on the same visual axes\./, '[INT-40] words outside the table, deliverable axes, prototype directions');
     for (const owned of [/measurable spec/i, /routes? to|prototype-first|\bmock\b|\bexactly 3\b/i]) assert(!owned.test(taste), `[INT-41] intent.md must not decide the taste branch (${owned})`);
     // [INT-19] Exact text: every paragraph of intent.md and of the PM-067 section
