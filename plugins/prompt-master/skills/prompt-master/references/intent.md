@@ -42,19 +42,18 @@ Write the answer options of a clarifying question as A) B) lines with a free-tex
 
 ## Taste vocabulary
 
-Each group maps taste words to measurable parameters:
+SKILL.md decides which branch a taste word takes (question-drainability check; Format). This table only supplies the axes that branch fills with values:
 
-| Taste words | Measurable parameters |
-|---|---|
-| clean, minimal, «чисто», «минималистично» | elements per screen or section, whitespace share, at most two typefaces, palette of at most three colours |
-| modern, fresh, «современно» | named reference products or year, flat or layered surfaces, corner radius, sans-serif type |
-| professional, solid, «профессионально», «солидно» | audience and register named, no slang or emoji, one term per concept |
-| bold, punchy, «ярко», «дерзко» | contrast ratio, headline length in words, accent saturation, active verbs |
-| friendly, warm, «дружелюбно», «тепло» | second person, sentence length cap, contractions allowed, warm hues, rounded shapes |
-| premium, luxury, «дорого», «премиально» | fewer elements, high-contrast or serif type, muted palette, no discounts or exclamation marks |
-| short, concise, «кратко», «ёмко» | hard limit in words or characters, one idea per sentence, no preamble |
+| Taste words | Visual axes | Text axes |
+|---|---|---|
+| clean, minimal, «чисто», «минималистично» | elements per section, whitespace share, typeface count, palette size | sentences per paragraph, words per sentence |
+| modern, fresh, «современно» | reference products or year, surface style (flat or layered), corner radius, typeface class | reference products or year, sentence length |
+| professional, solid, «профессионально», «солидно» | typeface class, palette size, alignment grid | named audience and register, slang and emoji (yes or no), terms per concept |
+| bold, punchy, «ярко», «дерзко» | contrast ratio, accent saturation, headline size | headline length in words, verb voice |
+| friendly, warm, «дружелюбно», «тепло» | hue temperature, corner radius | grammatical person, maximum sentence length, contractions (yes or no) |
+| premium, luxury, «дорого», «премиально» | elements per section, typeface class, palette saturation | promotional wording (yes or no), exclamation marks (yes or no) |
 
-Taste words with an audience, channel, or constraints are not a taste gap for the question-drainability check in SKILL.md: they become a measurable spec (PM-017). Taste words without these anchors are the taste gap and take the prototype path (PM-056), with every direction written in the parameters of its group.
+A taste word outside the table takes the nearest group. A visual deliverable uses the visual axes, a text deliverable the text axes. In the prototype branch the three directions set different values on the same axes.
 
 ## Assumption lines
 
