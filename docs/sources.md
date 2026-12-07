@@ -1481,12 +1481,12 @@ integrity; `--integrity-only` gates the PR; `scripts/registry-attention.js` buil
 quote failures and calendar findings and runs with `if: always()`. Tests:
 `scripts/test-registry-attention.js`.
 
-## Presentations — `references/presentations.md` (v1.57.0, 2026-12-07)
+## Presentations — `references/presentations.md` (v1.58.0, 2026-12-07)
 
 Sources behind the `[doc]`, `[research]`, `[practice]`, and `[heuristic]` tags in the presentations reference;
 `[design]` marks this skill's own decision.
 Collected for the presentation-prompts research (2026-12-07); maintainer documentation only.
-The reference is a frame in v1.57.0: Questions, Charts, and Data grounding are stubs, and Adapters
+The reference is a frame in v1.58.0: Questions, Charts, and Data grounding are stubs, and Adapters
 covers only the Gamma 5 API; their rules and sources arrive with later releases.
 
 Check layers (spec 0002, AC-10): **A** — regex assertions over the prompt text (golden, form tier);

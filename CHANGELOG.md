@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.57.0] - 2026-12-07
+## [1.58.0] - 2026-12-07
 
 - Presentations reference: a request whose artifact is a presentation (slides,
   deck, pitch deck, .pptx), whatever the route, now loads the new conditional
@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   without "deck" and a keynote talk are not triggers.
 - Contracts `[PRS-01]`…`[PRS-16]`, deck golden scenarios, and the mutation
   harness `scripts/w1-harness/k3-prove-presentations-bite.js` (now in
-  `scripts/test-safe.js`). To return to the previous behaviour, install v1.56.0.
+  `scripts/test-safe.js`). To return to the previous behaviour, install v1.57.0.
 
 ## [1.55.0] - 2026-12-06
 
@@ -2405,7 +2405,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
-[1.57.0]: https://github.com/azagreev/prompt-master-za/compare/v1.56.0...v1.57.0
+[1.58.0]: https://github.com/azagreev/prompt-master-za/compare/v1.57.0...v1.58.0
 [1.55.0]: https://github.com/azagreev/prompt-master-za/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/azagreev/prompt-master-za/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/azagreev/prompt-master-za/compare/v1.53.0...v1.53.1
