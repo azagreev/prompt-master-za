@@ -649,7 +649,8 @@ if (!/fit/i.test(pattern56) || !/risk \/ tradeoff/i.test(pattern56)) {
 for (const [name, rx] of [
   ['explicit opt-in variants', /explicitly asks for variants\/alternatives\/options\/directions\/multiple prompts/i],
   ['single-fence output', /single fenced prompt block/i],
-  ['default one prompt', /may silently compare up to 3 directions; output stays one prompt\./i],
+  ['default one prompt', /Build one prompt by default, ready to paste\./],
+  ['candidate lens', /may silently compare up to 3 directions; that alone never adds variants\./i],
   ['high-risk suppression', /Do not use variants for credentials, auth\/security, migrations, production\/deploy, database writes, destructive actions, or R5\/R6 work/i],
 ]) {
   if (!rx.test(skillText)) errors.push(`SKILL.md missing candidate-set policy: ${name}`);

@@ -532,6 +532,7 @@ const cases = [
       );
     }
     requireMatch(sources.skill, /Two tasks whose results are used separately → a split \(Split is not variants, above\)/, '[INT-32] split only when the results are used separately');
+    requireMatch(sources.skill, /\*\*Split is not variants:\*\* for a split \(requested or diagnosed\), output sequential/, '[INT-32] the split rule owns requested and diagnosed splits');
     requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
   },
 
