@@ -80,7 +80,7 @@ profiles and facts.
 ## PM-017 — Vague aesthetic adjectives
 **Applies when:** subjective labels stand in for observable design or writing attributes.
 **Failure:** the target guesses what words such as polished or professional mean.
-**Repair:** translate the label into concrete composition, tone, hierarchy, density, motion, or exclusion criteria.
+**Repair:** translate the label into concrete composition, tone, hierarchy, density, motion, or exclusion criteria. Split by anchors: taste words with an audience, channel, or constraints → measurable spec; taste without anchors → prototype (PM-056).
 **Do not apply when:** open exploration is intentional and candidates will be compared before commitment.
 **Canonical owner:** patterns.
 **Related:** PM-039, PM-056.

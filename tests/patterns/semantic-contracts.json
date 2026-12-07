@@ -189,6 +189,21 @@
         "GPT-",
         "Gemini"
       ]
+    },
+    {
+      "id": "PARCH-E2E-14-RECORDED",
+      "file": "plugins/prompt-master/skills/prompt-master/references/patterns/prompt-design.md",
+      "pattern_id": "PM-017",
+      "must_include": [
+        "translate the label into concrete composition",
+        "Split by anchors: taste words with an audience, channel, or constraints → measurable spec; taste without anchors → prototype (PM-056)."
+      ],
+      "must_not_include": [
+        "Opus",
+        "Sonnet",
+        "GPT-",
+        "Gemini"
+      ]
     }
   ]
 }
