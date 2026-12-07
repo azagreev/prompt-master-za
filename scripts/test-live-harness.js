@@ -182,6 +182,57 @@ function liveSources() {
   });
 }
 
+
+// ------------------------------------------------- one canon for paths (#68)
+// Forms of the same directory that must compare equal (symbolic link or
+// junction, '..' with a trailing separator), the win32 seam of canonPath with a
+// table of 8.3 short names, and the source ranges of the three path functions
+// (the only places of scripts/live/*.js where realpathSync and .relative( may
+// occur). The canon the test expects is fs.realpathSync.native, computed here,
+// not taken from the code under test.
+
+const PATH_FNS = ['canonPath', 'samePath', 'insideDir'];
+function canonOf(p) { return fs.realpathSync.native(p); }
+function dirLink(target, at) { fs.symlinkSync(target, at, 'junction'); return at; }
+function linkedRepo() { const real = makeRepo(); return { real, at: dirLink(real, path.join(tmpDir('link'), 'repo-link')) }; }
+// '<tmp>/pm-k4-dots-X/../<name of dir>/' for a directory created by tmpDir():
+// built as a string, path.join would fold the '..' away.
+function dotted(dir) { return [tmpDir('dots'), '..', path.basename(dir)].join(path.sep) + path.sep; }
+function pathLib() {
+  const m = lib();
+  for (const name of PATH_FNS) assert(typeof m[name] === 'function', `${CONTRACT.api.lib} must export ${name}() (#68: one canon for paths)`);
+  return m;
+}
+// win32 seam: the runner profile C:\Users\runneradmin seen through its 8.3
+// short name RUNNER~1 (os.tmpdir() on windows-2025). The table realpath
+// expands the short name and keeps the case it was given otherwise (as a
+// realpath that does not fold the drive letter would); unknown paths -> ENOENT.
+const WIN_TMP = 'C:\\Users\\runneradmin\\AppData\\Local\\Temp';
+const WIN_SHORT = 'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp';
+const WIN_KNOWN = [WIN_TMP, ...['r', 'r\\scripts', 'r\\scripts\\live', 'r\\scripts\\live\\routes.json', 'r\\..foo', 'r2', 'r2\\x'].map((x) => `${WIN_TMP}\\${x}`), 'D:\\other', 'D:\\other\\x'];
+function winSeam({ prefix = '' } = {}) {
+  const known = new Set(WIN_KNOWN.map((x) => x.toLowerCase()));
+  const realpath = (p) => {
+    if (typeof p !== 'string' || p.includes('/') || !/^[A-Za-z]:\\/.test(p)) throw new Error(`k4 seam: realpath got ${JSON.stringify(p)}, not path.win32.resolve(p)`);
+    const long = p.replace(/\\RUNNER~1(?=\\|$)/i, '\\runneradmin');
+    if (!known.has(long.toLowerCase())) throw Object.assign(new Error(`ENOENT: no such file or directory, realpath '${p}'`), { code: 'ENOENT' });
+    return prefix + long;
+  };
+  return { platform: 'win32', realpath };
+}
+// [start, end) of the top-level declaration `function <name>(…) { … }` in code;
+// null when it is not declared exactly once at the start of a line.
+function fnRange(code, name) {
+  const found = [...code.matchAll(new RegExp(`(?:^|\\n)function\\s+${name}\\s*\\(`, 'g'))];
+  if (found.length !== 1) return null;
+  const start = found[0].index + (found[0][0].startsWith('\n') ? 1 : 0);
+  let i = code.indexOf('(', start); let depth = 0;
+  for (; i < code.length; i++) { if (code[i] === '(') depth++; else if (code[i] === ')' && --depth === 0) break; }
+  i = code.indexOf('{', i); depth = 0;
+  for (; i < code.length; i++) { if (code[i] === '{') depth++; else if (code[i] === '}' && --depth === 0) return [start, i + 1]; }
+  return null;
+}
+
 // -------------------------------------------------------------------- cases
 
 const CASES = {
@@ -202,7 +253,7 @@ const CASES = {
     }
     for (const id of Object.keys(CASES)) if (!ids.includes(id)) problems.push(`test function ${id} is not in the contract`);
     if (new Set(ids).size !== ids.length) problems.push('duplicate case ids');
-    const listed = { ...CONTRACT.api.scenarioFields, ...CONTRACT.api.meta, ...CONTRACT.api.cliFlags, separator: CONTRACT.api.separator, agentTask: CONTRACT.api.agentTask };
+    const listed = { ...CONTRACT.api.scenarioFields, ...CONTRACT.api.meta, ...CONTRACT.api.cliFlags, separator: CONTRACT.api.separator, agentTask: CONTRACT.api.agentTask, paths: CONTRACT.api.paths };
     for (const [name, v] of Object.entries(listed)) {
       if (name === '_comment') continue;
       if (!v || !Array.isArray(v.cases) || !v.cases.length) problems.push(`api ${name} lists no case`);
@@ -723,7 +774,7 @@ const CASES = {
     const meta = readJson(path.join(a, 'meta.json'));
     assert(eq(meta.inputs, ma.inputs) && eq(meta.tasks, ma.tasks), 'prepareSet returns a different meta than it writes');
     const inp = meta.inputs || {};
-    assert(meta.repo === path.resolve(r), `meta.repo ${meta.repo}`);
+    assert(meta.repo === canonOf(r), `meta.repo ${meta.repo} is not the canon ${canonOf(r)} of repo (#68)`);
     assert(eq(inp.scenarios, { path: SCEN_REL, sha256: shaFile(path.join(r, SCEN_REL)), external: false }), `inputs.scenarios ${JSON.stringify(inp.scenarios)}`);
     assert(eq(inp.routes, { path: ROUTES_REL, sha256: shaFile(path.join(r, ROUTES_REL)), external: false }), `inputs.routes ${JSON.stringify(inp.routes)}`);
     const refs = [`${SKILL_REL}/SKILL.md`, `${SKILL_REL}/references/presentations.md`].map((p) => ({ path: p, sha256: shaFile(path.join(r, p)) }));
@@ -853,6 +904,145 @@ const CASES = {
     write(path.join(set, 'results.jsonl'), 'keep\n');
     expectCode('results exist', () => lib().verdictSet({ set }), 'LIVE_RESULTS_EXIST');
     assert(fs.readFileSync(path.join(set, 'results.jsonl'), 'utf8') === 'keep\n', 'existing results.jsonl was touched');
+  },
+
+  // R9 — one canon for paths (#68)
+  'LH-66'() {
+    const { real, at } = linkedRepo();
+    const set = freshSet();
+    const m = prepare({ repo: at, set });
+    const meta = readJson(path.join(set, 'meta.json'));
+    assert(m.commit === headSha(real) && meta.commit === m.commit, `commit ${m.commit} is not HEAD of the link target`);
+    assert(meta.dirty === false, `dirty ${meta.dirty} on a clean tree given through a link`);
+    assert(meta.repo === canonOf(real), `meta.repo ${meta.repo} is not the canon ${canonOf(real)} of the link target`);
+    fs.symlinkSync(path.join(real, SKILL_REL, 'references/intent.md'), path.join(real, SKILL_REL, 'references/alias.md'));
+    const t = task({ id: 'al', route: 'alias', request: 'x' }, { repo: at, routes: { alias: { references: ['references/alias.md'] } } });
+    assert(t.systemPrompt.includes('INTENT-BODY-MARK'), 'a link inside references/ (repo given through a link) was refused');
+  },
+  'LH-67'() {
+    const real = makeRepo();
+    const set = freshSet();
+    const form = dotted(real);
+    const m = prepare({ repo: form, set });
+    const meta = readJson(path.join(set, 'meta.json'));
+    assert(m.commit === headSha(real), `commit ${m.commit} is not HEAD of ${form}`);
+    assert(meta.dirty === false, `dirty ${meta.dirty} for ${form}`);
+    assert(meta.repo === canonOf(real), `meta.repo ${meta.repo} is not the canon ${canonOf(real)} of ${form}`);
+  },
+  'LH-68'() {
+    const { real, at } = linkedRepo();
+    for (const [repoForm, inForm] of [[at, real], [real, at]]) {
+      const set = freshSet();
+      prepare({ repo: repoForm, set, scenariosFile: path.join(inForm, SCEN_REL), routesFile: path.join(inForm, ROUTES_REL) });
+      const meta = readJson(path.join(set, 'meta.json'));
+      const inp = meta.inputs || {};
+      const label = `repo ${repoForm}, inputs under ${inForm}`;
+      assert(eq(inp.scenarios, { path: SCEN_REL, sha256: shaFile(path.join(real, SCEN_REL)), external: false }), `${label}: inputs.scenarios ${JSON.stringify(inp.scenarios)}`);
+      assert(eq(inp.routes, { path: ROUTES_REL, sha256: shaFile(path.join(real, ROUTES_REL)), external: false }), `${label}: inputs.routes ${JSON.stringify(inp.routes)}`);
+      assert(meta.dirty === false, `${label}: dirty ${meta.dirty} (the same file taken for external)`);
+    }
+  },
+  'LH-69'() {
+    const m = pathLib();
+    const W = winSeam();
+    const shortDir = `${WIN_SHORT}\\r`;
+    const longDir = 'c:/Users/runneradmin/AppData/Local/Temp/r';
+    assert(m.samePath(shortDir, longDir, W) === true, `win32: samePath(${shortDir}, ${longDir}) is not true (8.3 short name, drive letter case)`);
+    assert(m.samePath(`${WIN_SHORT}\\r\\`, `${WIN_TMP}\\r2\\..\\r`, W) === true, 'win32: trailing separator or \'..\' breaks samePath');
+    assert(m.insideDir(shortDir, 'c:/users/RUNNERADMIN/AppData/Local/Temp/r/scripts/live/routes.json', W) === true, 'win32: insideDir of the 8.3 directory and its file in the long form is not true');
+    assert(m.insideDir(`${WIN_TMP}\\r`, `${WIN_SHORT}\\r\\..foo`, W) === true, "win32: the legal name '..foo' is taken for outside");
+    const canon = m.canonPath(`${WIN_SHORT}\\r\\`, winSeam({ prefix: '\\\\?\\' }));
+    assert(canon === `${WIN_TMP}\\r`, `win32: canonPath gives ${JSON.stringify(canon)}, expected ${JSON.stringify(`${WIN_TMP}\\r`)} (8.3 expanded, \\\\?\\ and the trailing separator removed)`);
+    let threw = false;
+    try { m.canonPath('C:\\nowhere\\x', W); } catch { threw = true; }
+    assert(threw, 'canonPath of a missing path returned a lexical path instead of the realpath error');
+    // The default realpath is fs.realpathSync.native: the JS fs.realpathSync
+    // does not expand 8.3 names on win32 (the defect of #68). Spies on both,
+    // the module loaded afresh under them.
+    const real = tmpDir('canon');
+    const origJs = fs.realpathSync; const origNative = fs.realpathSync.native;
+    const calls = { js: 0, native: 0 };
+    const spyJs = function (...a) { calls.js++; return origJs.apply(this, a); };
+    spyJs.native = function (...a) { calls.native++; return origNative.apply(this, a); };
+    let got;
+    delete require.cache[require.resolve(LIB)];
+    fs.realpathSync = spyJs;
+    try { got = require(LIB).canonPath(real); } finally {
+      fs.realpathSync = origJs;
+      delete require.cache[require.resolve(LIB)];
+    }
+    assert(calls.native > 0 && calls.js === 0, `canonPath without a seam called fs.realpathSync ${calls.js} time(s) and fs.realpathSync.native ${calls.native} time(s); the default must be fs.realpathSync.native`);
+    assert(got === canonOf(real), `canonPath(${real}) = ${got}, expected ${canonOf(real)}`);
+    // The real file system of this platform: a link and its target are the
+    // same directory; '..foo' is a name inside the directory.
+    const at = dirLink(real, path.join(tmpDir('link'), 'canon-link'));
+    assert(m.samePath(at, real) === true && m.samePath(dotted(real), real) === true, 'samePath: a link or a \'..\' form of the directory differs from it');
+    write(path.join(real, '..foo'), 'x');
+    assert(m.insideDir(at, path.join(real, '..foo')) === true, "insideDir: the legal name '..foo' is taken for outside");
+  },
+  'LH-70'() {
+    const outer = makeRepo();
+    makeRepo({ gitInit: false, into: path.join(outer, 'nested') });
+    git(outer, ['add', '-A']);
+    git(outer, ['commit', '-q', '-m', 'nested']);
+    const forms = [dirLink(path.join(outer, 'nested'), path.join(tmpDir('link'), 'nested-link')), `${dotted(outer)}nested${path.sep}`];
+    for (const form of forms) {
+      const set = freshSet();
+      expectCode(`repo ${form} nested in another work tree`, () => prepare({ repo: form, set }), 'LIVE_NO_COMMIT');
+      assert(!fs.existsSync(path.join(set, 'meta.json')), `meta.json written with the outer HEAD for ${form}`);
+    }
+  },
+  'LH-71'() {
+    const { real, at } = linkedRepo();
+    fs.symlinkSync(path.join(real, 'outside.md'), path.join(real, SKILL_REL, 'references/ext.md'));
+    const r = { ext: { references: ['references/ext.md'] } };
+    for (const form of [at, dotted(real)]) {
+      expectCode(`repo ${form}: reference link outside references/`, () => task({ id: 'ln', route: 'ext', request: 'x' }, { repo: form, routes: r }), 'LIVE_BAD_REFERENCE');
+    }
+  },
+  'LH-72'() {
+    const { real, at } = linkedRepo();
+    fs.symlinkSync(path.join(real, 'tests/fixtures/secret.txt'), path.join(real, ATT_REL, 'link.csv'));
+    for (const form of [at, dotted(real)]) {
+      expectCode(`repo ${form}: attachment link outside`, () => task({ id: 'ln', route: 'core', request: 'r', attachments: ['link.csv'] }, { repo: form }), 'LIVE_BAD_ATTACHMENT');
+    }
+  },
+  'LH-73'() {
+    const m = pathLib();
+    const W = winSeam();
+    const problems = [];
+    if (m.samePath(`${WIN_SHORT}\\r`, `${WIN_TMP}\\r2`, W) !== false) problems.push('win32: samePath(…\\r, …\\r2) is not false');
+    if (m.insideDir(`${WIN_SHORT}\\r`, `${WIN_TMP}\\r2\\x`, W) !== false) problems.push('win32: …\\r2\\x is taken for inside …\\r (common prefix)');
+    if (m.insideDir(`${WIN_SHORT}\\r`, `${WIN_TMP}\\r`, W) !== false) problems.push('win32: a directory is taken for inside itself');
+    if (m.insideDir(`${WIN_SHORT}\\r`, 'D:\\other\\x', W) !== false) problems.push('win32: a file on another drive is taken for inside');
+    if (m.insideDir(`${WIN_SHORT}\\r\\scripts`, `${WIN_TMP}\\r\\scripts\\..\\..\\r2\\x`, W) !== false) problems.push("win32: '..' leaving the directory is taken for inside");
+    const base = tmpDir('prefix');
+    write(path.join(base, 'r', 'a'), 'a'); write(path.join(base, 'r2', 'x'), 'x');
+    const at = dirLink(path.join(base, 'r'), path.join(tmpDir('link'), 'r-link'));
+    if (m.samePath(at, path.join(base, 'r2')) !== false) problems.push('samePath(r through a link, r2) is not false');
+    if (m.insideDir(at, path.join(base, 'r2', 'x')) !== false) problems.push('r2/x is taken for inside r given through a link (common prefix)');
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-74'() {
+    const problems = [];
+    const files = liveSources();
+    const libName = path.basename(LIB);
+    for (const f of files) {
+      const ranges = f.name === libName ? PATH_FNS.map((n) => [n, fnRange(f.code, n)]) : [];
+      for (const [n, r] of ranges) if (!r) problems.push(`${f.name}: function ${n}( is not declared exactly once at the top level`);
+      const inFn = (i) => ranges.some(([, r]) => r && i >= r[0] && i < r[1]);
+      for (const mm of f.code.matchAll(/\brealpathSync\b|\.relative\s*\(/g)) {
+        if (!inFn(mm.index)) problems.push(`${f.name}:${f.code.slice(0, mm.index).split('\n').length}: ${mm[0].trim()} outside ${PATH_FNS.join('/')}`);
+      }
+      if (f.name === libName) {
+        for (const n of ['samePath', 'insideDir']) {
+          if (![...f.code.matchAll(new RegExp(`\\b${n}\\(`, 'g'))].some((mm) => !inFn(mm.index))) problems.push(`${f.name}: ${n}() is never called (paths compared without it)`);
+        }
+      }
+    }
+    if (!files.some((f) => f.name === libName)) problems.push(`${CONTRACT.api.lib} is missing`);
+    else { const m = lib(); for (const n of PATH_FNS) if (typeof m[n] !== 'function') problems.push(`${CONTRACT.api.lib} does not export ${n}()`); }
+    assert(!problems.length, problems.join('; '));
   },
 
   // R8 — the port is described

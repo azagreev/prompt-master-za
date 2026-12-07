@@ -30,6 +30,11 @@
 //                 code must turn red. A site with a code outside api.errors, or
 //                 a mutation that cannot be applied, is a FAILURE, never a skip.
 //
+// The mutations run in parallel, each worker on its own copy of the sandbox
+// (up to 4; #68: the serial proof did not fit 120 s on windows-2025). The
+// sample uses one canon for paths (canonPath / samePath / insideDir), as the
+// contract requires of the code (api.paths).
+//
 // Offline: no network, no model calls. The CLI is run by the test only with
 // the claude deny guard of scripts/test-safe.js; the CLI mutations of LH-27,
 // LH-28 and LH-54 try to start `claude` on purpose, the guard blocks and
@@ -40,7 +45,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawnSync } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 const { gitExecutable } = require('../lib/release-state');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -82,7 +87,29 @@ class LiveError extends Error {
 function fail(code, message, exitCode) { throw new LiveError(code, message, exitCode); }
 function own(o, k) { return o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
 function plain(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
-function inside(dir, file) { const rel = path.relative(dir, file); return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel); }
+// One canon for paths (#68): realpathSync and .relative( live only here.
+function canonPath(p, { platform = process.platform, realpath = fs.realpathSync.native } = {}) {
+  const P = platform === 'win32' ? path.win32 : path.posix;
+  let r = String(realpath(P.resolve(p)));
+  if (platform === 'win32') {
+    if (r.startsWith('\\\\?\\UNC\\')) r = '\\\\' + r.slice(8);
+    else if (r.startsWith('\\\\?\\')) r = r.slice(4);
+    r = P.normalize(r);
+    if (r.length > 3 && r.endsWith('\\')) r = r.slice(0, -1);
+  }
+  return r;
+}
+function samePath(a, b, seam = {}) {
+  const fold = (seam.platform || process.platform) === 'win32' ? (x) => x.toLowerCase() : (x) => x;
+  return fold(canonPath(a, seam)) === fold(canonPath(b, seam));
+}
+function insideDir(dir, file, seam = {}) {
+  const win = (seam.platform || process.platform) === 'win32';
+  const P = win ? path.win32 : path.posix;
+  const fold = win ? (x) => x.toLowerCase() : (x) => x;
+  const rel = P.relative(fold(canonPath(dir, seam)), fold(canonPath(file, seam)));
+  return rel !== '' && rel !== '..' && !rel.startsWith('..' + P.sep) && !P.isAbsolute(rel);
+}
 function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
 function posix(p) { return p.split(path.sep).join('/'); }
 
@@ -123,7 +150,7 @@ function stageReference(skillDir, ref) {
   let st;
   try { st = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', 'reference ' + ref + ' not found'); }
   if (!st.isFile()) fail('LIVE_MISSING_REFERENCE', 'reference ' + ref + ' is not a file');
-  if (!inside(fs.realpathSync(root), fs.realpathSync(file))) fail('LIVE_BAD_REFERENCE', 'reference ' + ref + ' resolves outside references/');
+  if (!insideDir(root, file)) fail('LIVE_BAD_REFERENCE', 'reference ' + ref + ' resolves outside references/');
   return fs.readFileSync(file, 'utf8');
 }
 
@@ -155,7 +182,7 @@ function readAttachments(repo, list) {
     let st;
     try { st = fs.statSync(file); } catch { fail('LIVE_MISSING_ATTACHMENT', name + ' not found'); }
     if (!st.isFile()) fail('LIVE_MISSING_ATTACHMENT', name + ' is not a file');
-    if (!inside(fs.realpathSync(dir), fs.realpathSync(file))) fail('LIVE_BAD_ATTACHMENT', name + ' resolves outside');
+    if (!insideDir(dir, file)) fail('LIVE_BAD_ATTACHMENT', name + ' resolves outside');
     const content = fs.readFileSync(file, 'utf8');
     if (/<\/attachment\s*>/i.test(content)) fail('LIVE_BAD_ATTACHMENT', name + ' holds </attachment>');
     return { name, content };
@@ -205,7 +232,7 @@ function repoState(repo, extra) {
   try {
     const top = spawnSync(gitExecutable(), ['-C', repo, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: 'pipe' });
     if (top.error || top.status !== 0) throw new Error('not a git work tree');
-    if (fs.realpathSync(top.stdout.trim()) !== fs.realpathSync(repo)) throw new Error('not the top of a work tree');
+    if (!samePath(top.stdout.trim(), repo)) throw new Error('not the top of a work tree');
     const commit = headSha(repo);
     if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('bad HEAD');
     return { commit, dirty: !isClean(repo, [...DIRTY_REL, ...extra]).clean };
@@ -216,9 +243,8 @@ function repoState(repo, extra) {
 
 function inputOf(repo, file) {
   const abs = path.resolve(file);
-  const real = fs.realpathSync(abs);
-  const external = !inside(fs.realpathSync(repo), real);
-  return { path: external ? abs : posix(path.relative(fs.realpathSync(repo), real)), sha256: sha(fs.readFileSync(abs)), external };
+  const external = !insideDir(repo, abs);
+  return { path: external ? abs : posix(canonPath(abs).slice(canonPath(repo).length + 1)), sha256: sha(fs.readFileSync(abs)), external };
 }
 
 function prepareSet(o) {
@@ -255,7 +281,7 @@ function prepareSet(o) {
   const meta = {
     model, commit: state.commit, dirty: state.dirty || inScen.external || inRoutes.external, started, mode: 'subagent', repeats,
     planned_calls: tasks.reduce((n, t) => n + t.turns.length * repeats, 0),
-    repo: path.resolve(repo),
+    repo: canonPath(repo),
     environment: { node: process.version, platform: process.platform, arch: process.arch },
     inputs: { scenarios: inScen, routes: inRoutes, references: refs, attachments: atts },
     tasks: tasks.map((t) => ({ id: t.id, route: t.route, parts: t.parts, turns: t.turns.length, attachments: t.attachments.map((a) => a.name),
@@ -308,7 +334,7 @@ function verdictSet(o) {
   return records;
 }
 
-module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet };
+module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, canonPath, samePath, insideDir };
 `;
 
 const SAMPLE_CLI = String.raw`#!/usr/bin/env node
@@ -462,6 +488,39 @@ module.exports.prepareSet = (o) => {
   meta(o, (x) => { x.dirty = d; }); m.dirty = d; return m;
 };`);
 const VERDICT_PASS = String.raw`module.exports.verdictSet = (o) => { const r = v(o).map((x) => ({ ...x, verdict: 'PASS', form: [], meaning: [] })); fs.writeFileSync(path.join(o.set, 'results.jsonl'), r.map((x) => JSON.stringify(x)).join('\n') + '\n'); return r; };`;
+
+// Source edits of one top-level function of lib.js (#68: the internal calls of
+// canonPath / samePath / insideDir cannot be reached by a shim at the module
+// boundary). fnRange is the same rule as in the test (LH-74).
+function fnRange(code, name) {
+  const found = [...code.matchAll(new RegExp(`(?:^|\\n)function\\s+${name}\\s*\\(`, 'g'))];
+  if (found.length !== 1) return null;
+  const start = found[0].index + (found[0][0].startsWith('\n') ? 1 : 0);
+  let i = code.indexOf('(', start); let depth = 0;
+  for (; i < code.length; i++) { if (code[i] === '(') depth++; else if (code[i] === ')' && --depth === 0) break; }
+  i = code.indexOf('{', i); depth = 0;
+  for (; i < code.length; i++) { if (code[i] === '{') depth++; else if (code[i] === '}' && --depth === 0) return [start, i + 1]; }
+  return null;
+}
+function rangeOf(dir, name) { const t = read(dir, LIB); const r = fnRange(t, name); if (!r) throw new Error(`function ${name}( is not declared once at the top level of ${LIB}`); return [t, r]; }
+// the declaration replaced by code
+const replaceFn = (name, code) => (dir) => { const [t, r] = rangeOf(dir, name); write(dir, LIB, `${t.slice(0, r[0])}${code}${t.slice(r[1])}`); };
+// the original renamed to k4Orig_<name>, code (which may call it) appended
+const wrapFn = (name, code) => (dir) => { const [t, r] = rangeOf(dir, name); write(dir, LIB, `${t.slice(0, r[0])}${t.slice(r[0], r[1]).replace(name, `k4Orig_${name}`)}${t.slice(r[1])}\n${code}\n`); };
+// the bodies of the named functions edited; no change at all = not applied
+const editFns = (names, fn) => (dir) => {
+  let t = read(dir, LIB); let changed = false;
+  for (const name of names) {
+    const r = fnRange(t, name); if (!r) throw new Error(`function ${name}( is not declared once at the top level of ${LIB}`);
+    const body = t.slice(r[0], r[1]); const next = fn(body);
+    if (next !== body) { changed = true; t = `${t.slice(0, r[0])}${next}${t.slice(r[1])}`; }
+  }
+  if (!changed) throw new Error(`nothing to edit in ${names.join(', ')}`);
+  write(dir, LIB, t);
+};
+const CANON_IDENTITY = replaceFn('canonPath', 'function canonPath(p) { return path.resolve(p); }');
+const INSIDE_TRUE = replaceFn('insideDir', 'function insideDir() { return true; }');
+const SAME_PREFIX = replaceFn('samePath', 'function samePath(a, b, seam) { const x = canonPath(a, seam).toLowerCase(); const y = canonPath(b, seam).toLowerCase(); return x.startsWith(y) || y.startsWith(x); }');
 
 const MUTATIONS = [
   // R0
@@ -631,6 +690,22 @@ const MUTATIONS = [
   { case: 'LH-63', name: 'bad SET gives no records instead of an error', apply: libShim(catchVerdict('LIVE_BAD_SET', 'return [];')) },
   { case: 'LH-64', name: 'stale scenarios accepted', apply: libShim(catchVerdict('LIVE_STALE_INPUT', 'return [];')) },
   { case: 'LH-65', name: 'existing results.jsonl overwritten', apply: libShim(catchVerdict('LIVE_RESULTS_EXIST', "fs.rmSync(path.join(o.set, 'results.jsonl')); return v(o);")) },
+  // R9 — one canon for paths (#68)
+  { case: 'LH-66', name: 'M1 canonPath = identity (path.resolve)', apply: CANON_IDENTITY },
+  { case: 'LH-68', name: 'M1 canonPath = identity (path.resolve)', apply: CANON_IDENTITY },
+  { case: 'LH-69', name: 'M1 canonPath = identity (path.resolve)', apply: CANON_IDENTITY },
+  { case: 'LH-69', name: 'M2 default realpath fs.realpathSync.native -> JS fs.realpathSync (the defect of #68)', apply: (dir) => {
+    const t = read(dir, LIB); if (!/realpathSync\.native\b/.test(t)) throw new Error('no realpathSync.native in lib.js'); write(dir, LIB, t.replace(/realpathSync\.native\b/g, 'realpathSync'));
+  } },
+  { case: 'LH-69', name: 'M2 the realpath of the seam ignored (the default used)', apply: wrapFn('canonPath', 'function canonPath(p, seam) { return k4Orig_canonPath(p, { ...(seam || {}), realpath: undefined }); }') },
+  { case: 'LH-69', name: 'M3 case not folded on win32', apply: editFns(['canonPath', 'samePath', 'insideDir'], (b) => b.replace(/\.to(?:Locale)?(?:Lower|Upper)Case\(\)/g, '')) },
+  { case: 'LH-70', name: 'samePath compares by prefix', apply: SAME_PREFIX },
+  { case: 'LH-71', name: 'M5 insideDir always true', apply: INSIDE_TRUE },
+  { case: 'LH-72', name: 'M5 insideDir always true', apply: INSIDE_TRUE },
+  { case: 'LH-73', name: 'M5 insideDir always true', apply: INSIDE_TRUE },
+  { case: 'LH-73', name: 'samePath compares by prefix', apply: SAME_PREFIX },
+  { case: 'LH-74', name: 'M4 repoState back to fs.realpathSync(a) === fs.realpathSync(b), bypassing samePath', apply: editFns(['repoState'], (b) => b.replace(/\bsamePath\(/, '((a, b) => fs.realpathSync(a) === fs.realpathSync(b))(')) },
+  { case: 'LH-74', name: 'path.relative outside the three path functions', apply: appendTo(LIB, '\nfunction k4ProbeRelative(a, b) { return path.relative(a, b); }\n') },
   // R8
   { case: 'LH-36', name: 'portedFrom row without status', apply: contractEdit((j) => { j.portedFrom.rows[0].status = ''; }) },
   { case: 'LH-36', name: 'deferred row sent to «только живой гейт»', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'deferred'); if (!r) throw new Error('no deferred row'); r.piece = 'только живой гейт'; }) },
@@ -702,16 +777,39 @@ function runTest(dir, only) {
   const r = spawnSync(process.execPath, [path.join(dir, TEST), ...(only ? ['--only', only] : [])], { cwd: dir, encoding: 'utf8', env: process.env, timeout: 300000 });
   return { status: r.status, out: `${r.stdout || ''}${r.stderr || ''}${r.error ? String(r.error) : ''}` };
 }
+// The same, asynchronously: the mutations run in parallel, one sandbox copy per
+// worker (#68: the proof did not fit 120 s on windows-2025, where one run of
+// the test costs ~3.6x Linux).
+function runTestAsync(dir, only) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [path.join(dir, TEST), ...(only ? ['--only', only] : [])], { cwd: dir, env: process.env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    const timer = setTimeout(() => { out += '\nk4: timeout after 300000ms'; child.kill('SIGKILL'); }, 300000);
+    child.on('error', (e) => { out += String(e); });
+    child.on('close', (status) => { clearTimeout(timer); resolve({ status, out }); });
+  });
+}
 function failLines(out) { return out.split('\n').filter((l) => /^FAIL /.test(l)); }
 function git(dir, args) {
   const r = spawnSync(gitExecutable(), ['-C', dir, '-c', 'user.name=k4', '-c', 'user.email=k4@example.invalid', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' });
   if (r.error || r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.error || r.stderr}`);
 }
+// Jobs on a pool of sandboxes; results in job order.
+async function pool(jobs, dirs) {
+  const results = new Array(jobs.length);
+  let next = 0;
+  await Promise.all(dirs.map(async (dir) => { while (next < jobs.length) { const i = next++; results[i] = await jobs[i](dir); } }));
+  return results;
+}
+const WORKERS = Math.max(1, Math.min(4, typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length));
 
 let problems = 0;
 let useSample = FORCE_SAMPLE;
-const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-k4-prove-'));
-try {
+const base = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-k4-prove-'));
+const sandbox = path.join(base, 'w0');
+async function main() {
   copyTree(ROOT, sandbox);
 
   // 0. Every "fail" case has a named mutation; every mutation names a known case.
@@ -739,30 +837,32 @@ try {
   git(sandbox, ['init', '-q']);
   git(sandbox, ['add', '-A']);
   git(sandbox, ['commit', '-q', '-m', 'k4 sandbox']);
+  const dirs = [sandbox];
+  for (let k = 1; k < WORKERS; k++) { const d = path.join(base, `w${k}`); fs.cpSync(sandbox, d, { recursive: true }); dirs.push(d); }
 
   // 2. GREEN
   const green = runTest(sandbox);
   console.log(`${green.status === 0 ? 'GREEN ' : 'RED   '}  ${TEST} on the copy${useSample ? ' (sample)' : ''}`);
   if (green.status !== 0) { problems++; failLines(green.out).forEach((l) => console.log(`    ${l}`)); }
+  console.log(`        mutations below run on ${dirs.length} sandbox cop${dirs.length === 1 ? 'y' : 'ies'} in parallel`);
   console.log('');
 
   // 3a. MUTATE: named mutations
   const touched = [LIVE, SCENARIOS, CONTRACT_REL, 'scripts/run-golden.js', `${SKILL}/references/k4-unshipped.md`];
-  let caught = 0;
-  for (const m of MUTATIONS) {
-    const snap = snapshot(sandbox, touched);
+  const named = await pool(MUTATIONS.map((m) => async (dir) => {
+    const snap = snapshot(dir, touched);
     try {
-      try { m.apply(sandbox); } catch (error) { problems++; console.log(`NOT APPLIED ${m.case} ${m.name}: ${error.message}`); continue; }
-      const r = runTest(sandbox, m.case);
-      const ok = r.status !== 0 && new RegExp(`^FAIL ${m.case}:`, 'm').test(r.out);
-      if (ok) { caught++; console.log(`CAUGHT  ${m.case} ${m.name}\n    ${(r.out.match(new RegExp(`^FAIL ${m.case}:[^\\n]*`, 'm')) || [''])[0].slice(0, 200)}`); }
-      else { problems++; console.log(`MISSED  ${m.case} ${m.name} (exit ${r.status})`); r.out.split('\n').slice(0, 4).forEach((l) => console.log(`    ${l}`)); }
+      try { m.apply(dir); } catch (error) { return { problem: true, text: `NOT APPLIED ${m.case} ${m.name}: ${error.message}` }; }
+      const r = await runTestAsync(dir, m.case);
+      if (r.status !== 0 && new RegExp(`^FAIL ${m.case}:`, 'm').test(r.out)) return { caught: true, text: `CAUGHT  ${m.case} ${m.name}\n    ${(r.out.match(new RegExp(`^FAIL ${m.case}:[^\\n]*`, 'm')) || [''])[0].slice(0, 200)}` };
+      return { problem: true, text: [`MISSED  ${m.case} ${m.name} (exit ${r.status})`, ...r.out.split('\n').slice(0, 4).map((l) => `    ${l}`)].join('\n') };
     } finally {
-      restore(sandbox, touched, snap);
+      restore(dir, touched, snap);
     }
-  }
+  }), dirs);
+  for (const x of named) { console.log(x.text); if (x.problem) problems++; }
   console.log('');
-  console.log(`${caught}/${MUTATIONS.length} named mutations caught`);
+  console.log(`${named.filter((x) => x.caught).length}/${MUTATIONS.length} named mutations caught`);
   console.log('');
 
   // 3b. MUTATE: every refusal site disabled in turn
@@ -770,28 +870,30 @@ try {
   const sites = refusalSites(sandbox);
   const codesWithSite = new Set(sites.map((s) => s.code));
   for (const code of errors) if (code !== 'LIVE_ERROR' && !codesWithSite.has(code)) { problems++; console.log(`BRANCH  api.errors ${code} has no refusal site in ${LIVE}/`); }
-  let branchCaught = 0;
-  for (const site of sites) {
+  const branches = await pool(sites.map((site) => async (dir) => {
     const label = `${site.rel}:${site.line} ${site.opener.trim()}'${site.code}'`;
     const cases = CONTRACT.cases.filter((c) => c.code === site.code).map((c) => c.id);
-    if (!errors.includes(site.code) || !cases.length) { problems++; console.log(`UNMATCHED ${label}: ${site.code} has no fail case in the contract`); continue; }
-    const snap = snapshot(sandbox, [LIVE]);
+    if (!errors.includes(site.code) || !cases.length) return { problem: true, text: `UNMATCHED ${label}: ${site.code} has no fail case in the contract` };
+    const snap = snapshot(dir, [LIVE]);
     try {
-      disableSite(sandbox, site);
-      const r = runTest(sandbox, cases.join(','));
+      disableSite(dir, site);
+      const r = await runTestAsync(dir, cases.join(','));
       const red = failLines(r.out).filter((l) => cases.some((id) => l.startsWith(`FAIL ${id}:`)));
-      if (r.status !== 0 && red.length) { branchCaught++; console.log(`CAUGHT  branch ${label} -> ${red.map((l) => l.split(':')[0].slice(5)).join(', ')}`); }
-      else { problems++; console.log(`MISSED  branch ${label}: cases ${cases.join(', ')} stay green`); }
+      if (r.status !== 0 && red.length) return { caught: true, text: `CAUGHT  branch ${label} -> ${red.map((l) => l.split(':')[0].slice(5)).join(', ')}` };
+      return { problem: true, text: `MISSED  branch ${label}: cases ${cases.join(', ')} stay green` };
     } catch (error) {
-      problems++; console.log(`NOT APPLIED branch ${label}: ${error.message}`);
+      return { problem: true, text: `NOT APPLIED branch ${label}: ${error.message}` };
     } finally {
-      restore(sandbox, [LIVE], snap);
+      restore(dir, [LIVE], snap);
     }
-  }
+  }), dirs);
+  for (const x of branches) { console.log(x.text); if (x.problem) problems++; }
   console.log('');
-  console.log(`${branchCaught}/${sites.length} disabled refusal branches caught`);
-} finally {
-  fs.rmSync(sandbox, { recursive: true, force: true });
+  console.log(`${branches.filter((x) => x.caught).length}/${sites.length} disabled refusal branches caught`);
 }
-if (problems) { console.error(`FAIL: ${problems} problem(s) in the K4 live-harness proof`); process.exit(1); }
-console.log(useSample ? 'OK: K4 live-harness tests bite (on the sample implementation)' : 'OK: K4 live-harness tests bite, and scripts/live/ matches the contract');
+
+main().catch((error) => { problems++; console.log(`ERROR   ${error && error.stack ? error.stack : error}`); }).finally(() => {
+  fs.rmSync(base, { recursive: true, force: true });
+  if (problems) { console.error(`FAIL: ${problems} problem(s) in the K4 live-harness proof`); process.exit(1); }
+  console.log(useSample ? 'OK: K4 live-harness tests bite (on the sample implementation)' : 'OK: K4 live-harness tests bite, and scripts/live/ matches the contract');
+});
