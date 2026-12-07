@@ -230,8 +230,11 @@ function assertNoVolatileTemplateLeak(text) {
 // card count" in the Gamma profile. This detector returns every problem it finds
 // in the two texts, tagged [K1-CJ02/<kind>], so a mutation can name the one it
 // expects. A promise inside a negated clause ("does not guarantee an exact card
-// count") or a condition ("if an exact structure is required") is not a promise.
-const K1_NEGATED_BEFORE = /\b(?:not|never|no|without|cannot|instead of|rather than)\b|n't\b|\b(?:if|when|unless|where)\b/i;
+// count") is not a promise. A condition exempts the clause only when it is about
+// the user's exact structure or a template ("if the user needs an exact
+// structure, ..."); any other condition ("When using Gamma, state an exact card
+// count") still promises the count.
+const K1_NEGATED_BEFORE = /\b(?:not|never|no|without|cannot|instead of|rather than)\b|n't\b|\b(?:if|when|unless|where)\b[^.;\n]{0,80}\b(?:(?:exact|fixed|precise|strict)\s+(?:structure|layout|outline|order|sequence|sections?)|templates?|templateId)\b/i;
 
 function k1ClauseBefore(text, index) {
   const head = text.slice(0, index);
@@ -841,6 +844,11 @@ const cases = [
     }
     const honestTemplate = 'Card count: [target N cards — Gamma 5 does not guarantee an exact card count]';
     const honestProfile = '- The card count is a target. If an exact structure is required, use a saved template (templateId) and check the generated cards.\n- Classic with cardSplit inputTextBreaks splits at the breaks and ignores numCards.';
+    // A condition that is not about the user's exact structure does not excuse the promise.
+    const looseCondition = gammaCardCountIssues('Card count: [target N cards]', '- When using Gamma, state an exact card count.').join('\n');
+    assert(looseCondition.includes('[K1-CJ02/exact]'), '[K1-CJ02] detector lets an unrelated condition ("When using Gamma, ...") excuse an exact card count');
+    const structureCondition = gammaCardCountIssues('Card count: [target N cards]', '- When the user needs an exact structure, state an exact card count and use a template.').join('\n');
+    assert(!structureCondition.includes('[K1-CJ02/exact]'), '[K1-CJ02] detector flags an exact count conditioned on the user\'s exact structure');
     const falseAlarms = gammaCardCountIssues(honestTemplate, honestProfile);
     assert(!falseAlarms.length, `[K1-CJ02] detector flags an honest wording: ${falseAlarms.join('; ')}`);
 
