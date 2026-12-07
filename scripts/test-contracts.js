@@ -433,6 +433,7 @@ const cases = [
     const pm056 = sources.templates.slice(sources.templates.indexOf('**PM-056 Prototype-first**'), sources.templates.indexOf('**Blindspot pass**'));
     const directionBlocks = pm056.match(/^Direction [ABC] — \[name\]: [^\n]+\nFit: [^\n]+\nRisk \/ tradeoff: [^\n]+\nWhen to use: [^\n]+$/gm) || [];
     assert(directionBlocks.length === 3, '[INT-45] PM-056 prototype template: 3 direction blocks, each with Fit / Risk / When to use lines');
+    assert(!/^-? ?Prompt:/m.test(pm056), '[INT-45] PM-056 prototype template: one mock prompt, no per-direction Prompt: line');
     const fragment = markdownSection(sources.templates, 'Candidate / Variant Set Fragment', 3);
     assert(!/prototype-first branch (always|inside)|inside the PM-056/i.test(fragment) && /PM-056 prototype-first and blindspot branches use their own templates/.test(fragment), '[INT-45] the variant fragment does not shape the prototype branch');
     requireMatch(taste, /A taste word outside the table takes the nearest group when one fits\. A visual deliverable uses the visual axes, a text deliverable the text axes\. In the prototype branch the three directions set different values on the same visual axes\./, '[INT-40] words outside the table, deliverable axes, prototype directions');
