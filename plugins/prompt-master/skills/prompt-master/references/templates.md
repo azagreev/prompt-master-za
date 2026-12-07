@@ -52,7 +52,7 @@ For each variant:
 - Fit: [what request, taste, or use case this best fits]
 - Risk / tradeoff: [what it may sacrifice or fail at]
 - When to use: [the user reaction or condition that should choose it]
-- Prompt: [paste-ready prompt]
+- Prompt: [paste-ready prompt]; in the prototype-first branch, this direction's section of the one mock prompt, never a separate prompt
 
 Do not include likelihood labels, score fields, private-process fields, or step-by-step trace fields.
 
