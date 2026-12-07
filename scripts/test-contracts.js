@@ -443,7 +443,7 @@ const cases = [
       sources.skill,
       // K3 (docs/specs/0003): the count word is no longer pinned here; [PRS-02]
       // checks that it equals the number of files the sentence lists.
-      /files are conditional and named nowhere else:[\s\S]{0,800}\[intent\.md\]\(references\/intent\.md\) before any clarifying question, an `Assumed goal:`\/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, uses taste words, contradictions, or over 5 constraints[.;]/,
+      /files are conditional and named nowhere else:[\s\S]{0,800}\[intent\.md\]\(references\/intent\.md\) before any clarifying question, an `Assumed goal:`\/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words or has conflicting or over 5 constraints[.;]/,
       '[INT-03] SKILL.md must load intent.md for the intent rules'
     );
     const goal = markdownSection(sources.intent, 'Goal');
@@ -453,7 +453,7 @@ const cases = [
     requireMatch(goal, /keep the user's method and tell the executor to name the mismatch and the alternative/, '[INT-07] XY case must keep the method and name the mismatch');
     requireMatch(goal, /an operation on something that already exists[\s\S]{0,120}even when the object is named/, '[INT-08] a step on an existing object counts as no stated goal');
     const line = markdownSection(sources.intent, 'Assumption lines');
-    requireMatch(line, /Each `Assumed goal:`, `Assumed domain:`, and `Contradiction:` line is one line outside the fence, with the other assumption lines \(SKILL\.md, Output format item 4\), never inside the prompt the user pastes/, '[INT-09] Assumed goal:/Assumed domain: is one line outside the fence, with the other assumption lines');
+    requireMatch(line, /Each `Assumed goal:` and `Assumed domain:` line is one line outside the fence, with the other assumption lines \(SKILL\.md, Output format item 4\), never inside the prompt the user pastes/, '[INT-09] Assumed goal:/Assumed domain: is one line outside the fence, with the other assumption lines');
     requireMatch(line, /The label stays in English exactly as written; the value is in the user's language\./, '[INT-10] Assumed goal:/Assumed domain: label in English, value in the user language');
     requireMatch(goal, /A goal counts as stated when the request gives a purpose \("so that", "чтобы"\), a result, or a recipient\./, '[INT-11] a purpose, result, or recipient counts as a stated goal');
     requireMatch(goal, /A result is a new artifact the user wants to exist together with what it does/, '[INT-12] a result is a new artifact with what it does');
@@ -503,11 +503,16 @@ const cases = [
     requireMatch(taste, /A taste word outside the table takes the nearest group when one fits\. A visual deliverable uses the visual axes, a text deliverable the text axes\. In the prototype branch the three directions set different values on the same visual axes\./, '[INT-40] words outside the table, deliverable axes, prototype directions');
     for (const owned of [/measurable spec/i, /routes? to|prototype-first|\bmock\b|\bexactly 3\b/i]) assert(!owned.test(taste), `[INT-41] intent.md must not decide the taste branch (${owned})`);
     const clash = markdownSection(sources.intent, 'Contradictions and constraints');
-    requireMatch(clash, /A contradiction is two explicit requirements that cannot both hold/, '[INT-46] a contradiction is two explicit requirements that cannot both hold');
-    requireMatch(clash, /With questions allowed, ask it as one A\/B fork that names both sides\./, '[INT-46] with questions allowed, a contradiction is one fork naming both sides');
-    requireMatch(clash, /Under `no questions`, write one `Contradiction:` line outside the fence that names both sides and the side the prompt follows, and build the prompt on that side only\./, '[INT-46] under no questions, one Contradiction: line names both sides and the side followed');
-    requireMatch(clash, /More than 5 constraints: keep every one inside the prompt, grouped under at least 2 named sections/, '[INT-47] over 5 constraints: keep all, grouped under named sections');
-    requireMatch(clash, /check each pair for a conflict; a conflict is a contradiction, handled above\. Never drop, merge, or soften a constraint to shorten the list\./, '[INT-47] constraints are checked for conflicts and never dropped');
+    requireMatch(clash, /A contradiction is two explicit requirements that cannot both hold/, '[INT-46a] a contradiction is two explicit requirements that cannot both hold');
+    requireMatch(clash, /A vague pair \("short" and "detailed"\) is not a contradiction: Diagnostic Checklist, Format in SKILL\.md turns it into a measurable spec\./, '[INT-46b] a vague pair belongs to Diagnostic Checklist, Format');
+    requireMatch(clash, /With questions allowed, ask it as one A\/B fork that names both sides, within the question order and budget of SKILL\.md\./, '[INT-46c] a contradiction fork sits in the SKILL.md question order and budget');
+    requireMatch(clash, /Under `no questions`, when the budget is spent, or when the fork goes unanswered, follow the side that better serves the goal and write one `Contradiction:` line per contradiction outside the fence: both sides, the side followed, and why\./, '[INT-46d] fallback: the goal picks the side; one Contradiction: line per contradiction with both sides and why');
+    requireMatch(clash, /This line is the one-line notice of SKILL\.md Output format item 5, not an assumption or an open fork/, '[INT-46e] Contradiction: is the Output format item 5 notice');
+    assert(!/Contradiction:/.test(sources.skill), '[INT-46f] SKILL.md must not own the Contradiction: line; intent.md owns it');
+    requireMatch(clash, /A constraint here is each explicit requirement the user states on the result \(content, format, length, tone, scope\), counted one per requirement\./, '[INT-47a] what counts as a constraint');
+    requireMatch(clash, /More than 5 constraints: keep every one inside the prompt, grouped under at least 2 named sections/, '[INT-47b] over 5 constraints: keep all, grouped under named sections');
+    requireMatch(clash, /check each pair for a conflict; a conflict is a contradiction, handled above\. Never drop, merge, or soften a constraint to shorten the list\./, '[INT-47c] constraints are checked for conflicts and never dropped');
+    requireMatch(clash, /Where the target profile has no section structure, keep every constraint in that profile's own form; a constraint that a SKILL\.md hard rule removes is reported under Output format item 5\./, '[INT-47d] target form and hard rules bound the grouping rule');
     // [INT-19] Exact text: every paragraph of intent.md and of the PM-067 section
     // must equal the reviewed copy in tests/contract/intent-text.json, so a
     // reworded, flipped, or deleted sentence fails even where no regex above

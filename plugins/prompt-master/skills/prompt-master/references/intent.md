@@ -1,6 +1,6 @@
 # Intent
 
-Load this file before any clarifying question, an `Assumed goal:`/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, uses taste words, contradictions, or over 5 constraints. It holds the detail of the intent rules; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
+Load this file before any clarifying question, an `Assumed goal:`/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words or has conflicting or over 5 constraints. It holds the detail of the intent rules; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
 
 ## Goal
 
@@ -57,10 +57,12 @@ A taste word outside the table takes the nearest group when one fits. A visual d
 
 ## Contradictions and constraints
 
-A contradiction is two explicit requirements that cannot both hold, such as "50 words" and "three pages", or "short" and "every detail". With questions allowed, ask it as one A/B fork that names both sides. Under `no questions`, write one `Contradiction:` line outside the fence that names both sides and the side the prompt follows, and build the prompt on that side only.
+A contradiction is two explicit requirements that cannot both hold, such as "50 words" and "three pages", or "no tables" and "a comparison table". A vague pair ("short" and "detailed") is not a contradiction: Diagnostic Checklist, Format in SKILL.md turns it into a measurable spec.
 
-More than 5 constraints: keep every one inside the prompt, grouped under at least 2 named sections (for example content, format, tone), and check each pair for a conflict; a conflict is a contradiction, handled above. Never drop, merge, or soften a constraint to shorten the list.
+With questions allowed, ask it as one A/B fork that names both sides, within the question order and budget of SKILL.md. Under `no questions`, when the budget is spent, or when the fork goes unanswered, follow the side that better serves the goal and write one `Contradiction:` line per contradiction outside the fence: both sides, the side followed, and why. This line is the one-line notice of SKILL.md Output format item 5, not an assumption or an open fork, and is not repeated as either. The label stays in English; the text is in the user's language.
+
+A constraint here is each explicit requirement the user states on the result (content, format, length, tone, scope), counted one per requirement. More than 5 constraints: keep every one inside the prompt, grouped under at least 2 named sections (for example content, format, tone), and check each pair for a conflict; a conflict is a contradiction, handled above. Never drop, merge, or soften a constraint to shorten the list. Where the target profile has no section structure, keep every constraint in that profile's own form; a constraint that a SKILL.md hard rule removes is reported under Output format item 5.
 
 ## Assumption lines
 
-Each `Assumed goal:`, `Assumed domain:`, and `Contradiction:` line is one line outside the fence, with the other assumption lines (SKILL.md, Output format item 4), never inside the prompt the user pastes. The label stays in English exactly as written; the value is in the user's language. Under `no questions`, write the open goal or domain fork as a statement, never as a question to the user.
+Each `Assumed goal:` and `Assumed domain:` line is one line outside the fence, with the other assumption lines (SKILL.md, Output format item 4), never inside the prompt the user pastes. The label stays in English exactly as written; the value is in the user's language. Under `no questions`, write the open goal or domain fork as a statement, never as a question to the user.
