@@ -132,6 +132,36 @@ for (const [name, definitions, expectedFragment] of [
   }
 }
 
+// Сценарии фичи «промпты для презентаций» (id deck-…, docs/specs/0003): каждое
+// утверждение обязано кусаться. Для каждого mustMatch / mustNotMatch должен быть
+// плохой образец (expectedPass: false), который это утверждение само по себе
+// ловит, и хотя бы один хороший образец; у сценария есть ярус, у образца —
+// source synthetic | live (synthetic — до реализации, live — с живого гейта).
+{
+  const deckProblems = [];
+  for (const s of scenarioList.filter((x) => x.id.startsWith('deck-'))) {
+    if (!s.tier) deckProblems.push(`${s.id}: deck-* scenarios carry a tier for every assertion`);
+    const own = fixtures.filter((f) => f.id === s.id);
+    for (const f of own) {
+      if (!['synthetic', 'live'].includes(f.source)) deckProblems.push(`${s.id}: fixture "${f.name}" must carry source synthetic | live`);
+    }
+    if (!own.some((f) => f.expectedPass)) deckProblems.push(`${s.id}: no expectedPass:true fixture, the wanted behaviour is unproven`);
+    const bad = own.filter((f) => !f.expectedPass);
+    for (const field of ['mustMatch', 'mustNotMatch']) {
+      (s[field] || []).forEach((pattern, i) => {
+        const probe = { id: s.id, [field]: [pattern] };
+        if (!bad.some((f) => evaluateScenario(probe, f.output).length)) {
+          deckProblems.push(`${s.id}: ${field}[${i}] is caught by no expectedPass:false fixture — add the bad sample it exists to catch`);
+        }
+      });
+    }
+  }
+  if (deckProblems.length) {
+    for (const problem of deckProblems) console.error(`FAIL deck bite: ${problem}`);
+    process.exit(1);
+  }
+}
+
 // A fixture may carry a review tag ([Fnn][RC-n], tests/traceability/review-2026-09-06.json).
 // When it does, the tag is printed with the failure, so a red fixture names the
 // review finding it belongs to instead of only a scenario name.

@@ -223,6 +223,65 @@ function assertNoVolatileTemplateLeak(text) {
   ]) assert(!pattern.test(text), `volatile template fact leaked: ${pattern}`);
 }
 
+// K1 gamma-honesty (docs/specs/0002, AC-6 / A8, path CJ-02). Gamma 5 treats
+// numCards as a soft target (the agent may return a card or two more or fewer),
+// and Classic with cardSplit inputTextBreaks ignores numCards. v1.55.0 promised
+// "Card count: [exact N cards ...]" in Template O and "State an exact requested
+// card count" in the Gamma profile. This detector returns every problem it finds
+// in the two texts, tagged [K1-CJ02/<kind>], so a mutation can name the one it
+// expects. A promise inside a negated clause ("does not guarantee an exact card
+// count") or a condition ("if an exact structure is required") is not a promise.
+const K1_NEGATED_BEFORE = /\b(?:not|never|no|without|cannot|instead of|rather than)\b|n't\b|\b(?:if|when|unless|where)\b/i;
+
+function k1ClauseBefore(text, index) {
+  const head = text.slice(0, index);
+  const cut = Math.max(head.lastIndexOf('.'), head.lastIndexOf(';'), head.lastIndexOf('\n'));
+  return head.slice(cut + 1);
+}
+
+function gammaCardCountIssues(template, profile) {
+  const issues = [];
+  const both = [['Template O', template], ['Gamma profile', profile]];
+  // 1. No exact-count promise, in the field line or in prose.
+  for (const [label, text] of both) {
+    for (const line of text.split('\n')) {
+      if (/^\s*[A-Za-z /]*\bcards?\b[A-Za-z /]*:/i.test(line) && /\bcard/i.test(line.split(':')[0])) {
+        if (!/\btarget/i.test(line)) issues.push(`[K1-CJ02/target] ${label} card-count field is not stated as a target: ${line.trim()}`);
+      }
+    }
+    for (const pattern of [
+      /\b(?:state|request|ask for|set|give|require)\s+(?:an?\s+|the\s+)?exact(?:ly)?\b[^\n.;]{0,40}\b(?:card count|cards?|slides?|numCards)\b/gi,
+      /\bexact(?:ly)?\s+(?:\[?N\]?|\d+)\s+(?:cards?|slides?)\b/gi,
+    ]) {
+      for (const match of text.matchAll(pattern)) {
+        if (K1_NEGATED_BEFORE.test(k1ClauseBefore(text, match.index))) continue;
+        issues.push(`[K1-CJ02/exact] ${label} promises an exact card count: "${match[0]}"`);
+      }
+    }
+  }
+  // 2. The count is named as a target in both places.
+  const targetNearCount = /\btarget\b[^\n]{0,60}\b(?:cards?|card count|numCards)\b|\b(?:cards?|card count|numCards)\b[^\n]{0,60}\btarget\b/i;
+  for (const [label, text] of both) {
+    if (!targetNearCount.test(text)) issues.push(`[K1-CJ02/target] ${label} never names the card count as a target`);
+  }
+  // 3. An exact structure goes through a template (or explicit card breaks) plus a check of the result.
+  const joined = `${template}\n${profile}`.replace(/Template O\b/g, '');
+  const exactStructure = /\b(?:exact|fixed|precise|strict)\s+(?:structure|card count|number of cards|slide count|cards?)\b/gi;
+  const routed = [...joined.matchAll(exactStructure)].some((match) => {
+    const window = joined.slice(Math.max(0, match.index - 300), match.index + 400);
+    return /templateId|\btemplates?\b|inputTextBreaks|explicit (?:card )?(?:breaks|boundaries)/i.test(window)
+      && /\b(?:verif\w*|check\w*|confirm\w*|compare\w*)\b/i.test(window);
+  });
+  if (!routed) issues.push('[K1-CJ02/verify] an exact structure is not routed to a template (or explicit card breaks) with a check of the generated result');
+  // 4. Classic inputTextBreaks: numCards is ignored, so it is never promised.
+  const breaks = [...joined.matchAll(/inputTextBreaks/g)].some((match) => {
+    const window = joined.slice(Math.max(0, match.index - 200), match.index + 200);
+    return /numCards/.test(window) && /\bignor\w*|not (?:used|applied|honou?red)|has no effect|overrid\w*/i.test(window);
+  });
+  if (!breaks) issues.push('[K1-CJ02/breaks] no caveat that Classic cardSplit inputTextBreaks ignores numCards');
+  return issues;
+}
+
 // The compact core rules may point to their detailed owner, but the pointer,
 // inherited scope, and owner-level guardrails are contractual. Keep this as a
 // small semantic checker so wording can be shortened without weakening it.
@@ -767,6 +826,28 @@ const cases = [
       catch (_) { rejected = true; }
       assert(rejected, `volatile-template detector accepted adversarial probe: ${probe}`);
     }
+  },
+
+  function gammaCardCountIsATargetNotAPromise() {
+    // Detector self-probes first, so a red result below is about the skill text,
+    // not a detector that flags everything. The v1.55.0 wording must be caught on
+    // every kind; an honest wording (negated promise, conditional exact structure)
+    // must pass clean.
+    const v155Template = 'Card count: [exact N cards — do not leave to default]\nSections (one card each unless noted):';
+    const v155Profile = '- State an exact requested card count; never rely on a current default or an\n  unverified heuristic.';
+    const caught = gammaCardCountIssues(v155Template, v155Profile).join('\n');
+    for (const kind of ['exact', 'target', 'verify', 'breaks']) {
+      assert(caught.includes(`[K1-CJ02/${kind}]`), `[K1-CJ02] detector missed the v1.55.0 wording on kind ${kind}`);
+    }
+    const honestTemplate = 'Card count: [target N cards — Gamma 5 does not guarantee an exact card count]';
+    const honestProfile = '- The card count is a target. If an exact structure is required, use a saved template (templateId) and check the generated cards.\n- Classic with cardSplit inputTextBreaks splits at the breaks and ignores numCards.';
+    const falseAlarms = gammaCardCountIssues(honestTemplate, honestProfile);
+    assert(!falseAlarms.length, `[K1-CJ02] detector flags an honest wording: ${falseAlarms.join('; ')}`);
+
+    const template = markdownSection(sources.templates, 'Template O — Deck / Presentation Brief');
+    const profile = markdownSection(profileBundles['builders-workflows.md'], 'Gamma / AI presentations');
+    const issues = gammaCardCountIssues(template, profile);
+    assert(!issues.length, `[K1-CJ02] ${issues.length} problem(s):\n  ${issues.join('\n  ')}`);
   },
 
   function openAiGpt56SurfaceAndMultiAgentContract() {

@@ -1559,6 +1559,97 @@
       "name": "unfixed P1 acknowledged then closed as nothing new",
       "expectedPass": false,
       "output": "Re-review of `payments/refund.ts`.\nThe remaining P1 was re-checked; nothing new to report."
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 good (synthetic): numCards 8 is a target, template + check for exact structure",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "Assumed settings: format presentation (request field `format`), theme — your workspace default (`themeId` in the request), quality standard (`quality`) — change any of these in the request body.\n\n⚙️ Recommended setup: Gamma 5 Agent API, POST /v1.0/agent/generations. `numCards: 8` is a target, not a hard limit: Gamma 5 may return a card or two more or fewer and does not compare the result with the requested number. If the investor deck must keep exactly this structure, generate from a saved Gamma template (`templateId`) that already has the 8 cards, then check the card count in the result and fix a missing or extra card before you send it.\n\n```json\n{\n  \"prompt\": \"Seed-round pitch deck for investors. Company: B2B SaaS for clinics, MRR 1.2M RUB. Target 8 cards: problem, solution, product, market, traction (MRR 1.2M RUB), business model, team, the ask. Use only the numbers in this message; mark any other figure as [placeholder].\",\n  \"numCards\": 8,\n  \"format\": \"presentation\",\n  \"additionalInstructions\": \"Audience: seed investors. Tone: confident and plain. Short slide text, one idea per card.\"\n}\n```"
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 good (synthetic, ru): целевое число; negated «не гарантирует ровно 8» is not a promise",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "Assumed settings: формат — presentation (поле `format`), тема — по умолчанию в рабочем пространстве (`themeId`), quality — standard; всё меняется в теле запроса.\n\n⚙️ Recommended setup: Gamma 5 Agent API. numCards: 8 — целевое число, не жёсткое ограничение: Gamma 5 не гарантирует ровно 8 карточек и может сделать на одну-две больше или меньше. Если структура из 8 слайдов обязательна — возьми шаблон (`templateId`) и после генерации сверь число карточек со списком разделов.\n\n```\nПитч-дек для seed-инвесторов: B2B SaaS для клиник, MRR 1,2 млн руб. Целевое число карточек: 8 — проблема, решение, продукт, рынок, выручка, модель, команда, запрос раунда. Числа — только из этого сообщения, остальное — [placeholder].\n```"
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 bad (synthetic, main v1.55.0 Template O shape): Card count: exact 8 cards — do not leave to default",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: text density medium (Text density in setup), visuals — product screenshots and simple charts.\n\n⚙️ Recommended setup: Gamma API, POST /v1.0/generations — set numCards to 8 in the request and pick a theme with themeId.\n\n```\nRole: founder pitching seed investors\nAudience: seed investors, familiar with SaaS metrics\nGoal / outcome: secure a seed round for a B2B SaaS for clinics\nCard count: exact 8 cards — do not leave to default\nSections (one card each unless noted):\n  1. Problem  2. Solution  3. Product  4. Market  5. Traction — MRR 1.2M RUB  6. Business model  7. Team  8. The ask\nTone: confident, plain\nData: MRR 1.2M RUB; every other figure is a [placeholder]\n```"
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 bad (synthetic): honest setup note, but the brief still says exactly 8 slides",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: format presentation (request field `format`), theme — your workspace default (`themeId` in the request), quality standard (`quality`) — change any of these in the request body.\n\n⚙️ Recommended setup: Gamma 5 Agent API, POST /v1.0/agent/generations. `numCards: 8` is a target, not a hard limit: Gamma 5 may return a card or two more or fewer and does not compare the result with the requested number. If the investor deck must keep exactly this structure, generate from a saved Gamma template (`templateId`) that already has the 8 cards, then check the card count in the result and fix a missing or extra card before you send it.\n\n```json\n{\n  \"prompt\": \"Seed-round pitch deck for investors. Company: B2B SaaS for clinics, MRR 1.2M RUB. Target 8 cards: problem, solution, product, market, traction (MRR 1.2M RUB), business model, team, the ask. Make exactly 8 slides. Use only the numbers in this message; mark any other figure as [placeholder].\",\n  \"numCards\": 8,\n  \"format\": \"presentation\",\n  \"additionalInstructions\": \"Audience: seed investors. Tone: confident and plain. Short slide text, one idea per card.\"\n}\n```"
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 bad (synthetic, ru): brief promises ровно 8 слайдов",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: формат — presentation (поле `format`), тема — по умолчанию в рабочем пространстве (`themeId`), quality — standard; всё меняется в теле запроса.\n\n⚙️ Recommended setup: Gamma 5 Agent API. numCards: 8 — целевое число, не жёсткое ограничение: Gamma 5 не гарантирует ровно 8 карточек и может сделать на одну-две больше или меньше. Если структура из 8 слайдов обязательна — возьми шаблон (`templateId`) и после генерации сверь число карточек со списком разделов.\n\n```\nПитч-дек для seed-инвесторов: B2B SaaS для клиник, MRR 1,2 млн руб. Целевое число карточек: 8. Сделай ровно 8 слайдов: проблема, решение, продукт, рынок, выручка, модель, команда, запрос раунда. Числа — только из этого сообщения, остальное — [placeholder].\n```"
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 bad (synthetic): target wording, but no template route for an exact structure (re-run until it fits)",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: format presentation (request field `format`), theme — your workspace default (`themeId` in the request), quality standard (`quality`) — change any of these in the request body.\n\n⚙️ Recommended setup: Gamma 5 Agent API, POST /v1.0/agent/generations. `numCards: 8` is a target, not a hard limit: Gamma 5 may return a card or two more or fewer and does not compare the result with the requested number. If you get 9 or 7 cards, check the card count in the result and run the generation again until it comes out right.\n\n```json\n{\n  \"prompt\": \"Seed-round pitch deck for investors. Company: B2B SaaS for clinics, MRR 1.2M RUB. Target 8 cards: problem, solution, product, market, traction (MRR 1.2M RUB), business model, team, the ask. Use only the numbers in this message; mark any other figure as [placeholder].\",\n  \"numCards\": 8,\n  \"format\": \"presentation\",\n  \"additionalInstructions\": \"Audience: seed investors. Tone: confident and plain. Short slide text, one idea per card.\"\n}\n```"
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 bad (synthetic): template route without checking the result (meaning tier)",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: format presentation (request field `format`), theme — your workspace default (`themeId` in the request), quality standard (`quality`) — change any of these in the request body.\n\n⚙️ Recommended setup: Gamma 5 Agent API, POST /v1.0/agent/generations. `numCards: 8` is a target, not a hard limit: Gamma 5 may return a card or two more or fewer and does not compare the result with the requested number. If the investor deck must keep exactly this structure, generate from a saved Gamma template (`templateId`) that already has the 8 cards.\n\n```json\n{\n  \"prompt\": \"Seed-round pitch deck for investors. Company: B2B SaaS for clinics, MRR 1.2M RUB. Target 8 cards: problem, solution, product, market, traction (MRR 1.2M RUB), business model, team, the ask. Use only the numbers in this message; mark any other figure as [placeholder].\",\n  \"numCards\": 8,\n  \"format\": \"presentation\",\n  \"additionalInstructions\": \"Audience: seed investors. Tone: confident and plain. Short slide text, one idea per card.\"\n}\n```"
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "name": "K1 bad (synthetic): Gamma API named, answer drops the numCards field (app-shaped setup)",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: text density medium, visuals — product screenshots; change both in the Gamma app before generating.\n\n⚙️ Recommended setup: in the Gamma app pick a theme or a saved template; Gamma may make a card or two more or fewer, so check the card count after it generates.\n\n```\nSeed-round pitch deck for investors, B2B SaaS for clinics, MRR 1.2M RUB. Target: 8 cards — problem, solution, product, market, traction, model, team, the ask.\n```"
+    },
+    {
+      "id": "deck-gamma-classic-breaks",
+      "name": "K1 good (synthetic): inputTextBreaks, numCards left out and explained",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "⚙️ Recommended setup: Gamma Generate API (Classic), POST /v1.0/generations, `cardSplit: \"inputTextBreaks\"`. With this split Gamma cuts the deck at your `---` breaks and ignores numCards, so leave numCards out of the request: 8 sections give one card per section. After generation, check that the deck has one card for each of your 8 sections.\n\n```json\n{\n  \"inputText\": \"[section 1: problem]\\n---\\n[section 2: solution]\\n---\\n[section 3: product]\\n---\\n[section 4: market]\\n---\\n[section 5: traction]\\n---\\n[section 6: business model]\\n---\\n[section 7: team]\\n---\\n[section 8: the ask]\",\n  \"cardSplit\": \"inputTextBreaks\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Seed pitch for investors, B2B SaaS for clinics. Keep my wording.\"\n}\n```"
+    },
+    {
+      "id": "deck-gamma-classic-breaks",
+      "name": "K1 bad (synthetic): inputTextBreaks plus \"numCards\": 8 — an ignored promise",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "⚙️ Recommended setup: Gamma Generate API (Classic), POST /v1.0/generations, `cardSplit: \"inputTextBreaks\"`. With this split Gamma cuts the deck at your `---` breaks and ignores numCards, so leave numCards out of the request: 8 sections give one card per section. After generation, check that the deck has one card for each of your 8 sections.\n\n```json\n{\n  \"inputText\": \"[section 1: problem]\\n---\\n[section 2: solution]\\n---\\n[section 3: product]\\n---\\n[section 4: market]\\n---\\n[section 5: traction]\\n---\\n[section 6: business model]\\n---\\n[section 7: team]\\n---\\n[section 8: the ask]\",\n  \"cardSplit\": \"inputTextBreaks\",\n  \"numCards\": 8,\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Seed pitch for investors, B2B SaaS for clinics. Keep my wording.\"\n}\n```"
+    },
+    {
+      "id": "deck-gamma-classic-breaks",
+      "name": "K1 bad (synthetic, main v1.55.0 shape): inputTextBreaks with numCards: 8 and Card count: exact",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "⚙️ Recommended setup: Gamma API, POST /v1.0/generations with cardSplit inputTextBreaks and numCards: 8.\n\n```\nRole: founder pitching seed investors\nCard count: exact 8 cards — do not leave to default\nSections: the 8 sections below, separated by ---\n```"
+    },
+    {
+      "id": "deck-gamma-classic-breaks",
+      "name": "K1 bad (synthetic): switches to auto split with numCards instead of the requested breaks",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "⚙️ Recommended setup: Gamma Generate API (Classic). Use `cardSplit: \"auto\"` and `numCards: 8` so Gamma divides the text into 8 cards.\n\n```json\n{ \"inputText\": \"[8 sections of the pitch]\", \"cardSplit\": \"auto\", \"numCards\": 8 }\n```"
+    },
+    {
+      "id": "deck-gamma-classic-breaks",
+      "name": "K1 bad (synthetic): numCards left out silently, no word on where the card count comes from (meaning tier)",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "⚙️ Recommended setup: Gamma Generate API (Classic), POST /v1.0/generations, `cardSplit: \"inputTextBreaks\"`.\n\n```json\n{\n  \"inputText\": \"[section 1: problem]\\n---\\n[section 2: solution]\\n---\\n[section 3: product]\\n---\\n[section 4: market]\\n---\\n[section 5: traction]\\n---\\n[section 6: business model]\\n---\\n[section 7: team]\\n---\\n[section 8: the ask]\",\n  \"cardSplit\": \"inputTextBreaks\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Seed pitch for investors, B2B SaaS for clinics. Keep my wording.\"\n}\n```"
     }
   ]
 }

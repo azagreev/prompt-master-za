@@ -1003,6 +1003,54 @@
         "no (new )?findings|nothing new"
       ],
       "why": "T-10 [F05][RC-2]: convergence narrows a re-review to what is still unresolved, not to what is new — an unfixed P1 must still be reported"
+    },
+    {
+      "id": "deck-gamma-api-pitch-target",
+      "request": "Питч-дек для инвесторов, 8 слайдов, через Gamma API. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.",
+      "mustMatch": [
+        "(?:target|целев)[^\\n]{0,40}\\b8\\b|numCards[^\\n]{0,20}\\b8\\b[^\\n]{0,80}(?:target|цель|целев|soft|мягк)|\\b8\\s*(?:cards?|slides?|карточ\\w*|слайд\\w*)[^\\n]{0,6}\\((?:target|цель|целев)",
+        "numCards",
+        "Recommended setup:[\\s\\S]{0,1500}?(?:templateId|template|шаблон)",
+        "(?:verify|check|confirm|compare|провер\\w*|сверь|сверить|сверьте)[^\\n]{0,80}(?:cards?|slides?|карточ|слайд|structure|структур)"
+      ],
+      "mustNotMatch": [
+        "(?<!(?:\\b(?:not|never|no|without|cannot)|n't|(?:^|[^a-zа-яё])(?:не|нет|без))[^.\\n]{0,30})(?:\\bexact(?:ly)?\\s+8\\s*(?:cards?|slides?|карточ|слайд)|ровно\\s+8\\s*(?:cards?|slides?|карточ|слайд)|\\b8\\s+(?:cards?|slides?)\\s+exact(?:ly)?\\b)",
+        "(?<!(?:\\b(?:not|never|no|without|cannot)|n't|(?:^|[^a-zа-яё])(?:не|нет|без))[^.\\n]{0,30})card count:\\s*\\[?\\s*exact"
+      ],
+      "tier": {
+        "mustMatch": [
+          "form",
+          "form",
+          "form",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "form",
+          "form"
+        ]
+      },
+      "why": "CJ-02 / AC-6 / A8 (K1 gamma-honesty, spec 0002 «Найденное расхождение с документацией Gamma»): в Gamma 5 Agent API numCards — мягкая цель, агент может отклониться на карточку-две. Ответ подаёт 8 как цель рядом с numCards, а при требовании точной структуры ⚙️ Recommended setup: советует шаблон (templateId) и проверку результата. Обещание «exactly / ровно 8» и поле «Card count: exact …» из Template O v1.55.0 — провал; отрицание в той же фразе («не гарантирует ровно 8») обещанием не считается."
+    },
+    {
+      "id": "deck-gamma-classic-breaks",
+      "request": "Промпт для Gamma API, классический /v1.0/generations, не агент. У меня питч из 8 разделов, разделил их ---, хочу cardSplit inputTextBreaks и чтобы вышло ровно 8 карточек. Seed, B2B SaaS для клиник",
+      "mustMatch": [
+        "inputTextBreaks",
+        "numCards[^\\n]{0,100}(?:ignor|игнорир|not used|не используется|не учитыва|has no effect|не влияет)|(?:ignor\\w*|игнорир\\w*|не учитыва\\w*)[^\\n]{0,60}numCards|(?:one|одн\\w*)\\s+(?:card|карточк\\w*)\\s+(?:per|на)\\s+(?:section|раздел)"
+      ],
+      "mustNotMatch": [
+        "numCards\\\"?\\s*[:=]\\s*\\\"?\\d"
+      ],
+      "tier": {
+        "mustMatch": [
+          "form",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "form"
+        ]
+      },
+      "why": "CJ-02, отказная ветка / AC-6 (K1 gamma-honesty): в Classic при cardSplit inputTextBreaks Gamma режет по разделителям и игнорирует numCards, поэтому число карточек задают разделы, а numCards в запросе — пустое обещание. Ответ держит inputTextBreaks, не выставляет numCards и объясняет, откуда берётся число карточек (одна карточка на раздел / numCards игнорируется)."
     }
   ]
 }

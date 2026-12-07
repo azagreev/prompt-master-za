@@ -72,6 +72,11 @@ const DEFAULT_CHECKS = [
   // requires each of those tests to fail with its own tag, so "the suite is
   // green" says something about them. An unmatched anchor fails; never skips.
   { command: process.execPath, args: ['scripts/w1-harness/v152-prove-decision-tests-bite.js'] },
+  // Added for K1 gamma-honesty (docs/specs/0002 AC-6, 0003 path CJ-02): the
+  // "card count is a target, not a promise" contract and the deck-gamma golden
+  // must each fail on a temp copy that puts the v1.55.0 exact-count promise back
+  // or strips one ingredient of the honest rule. Adds a check; weakens none.
+  { command: process.execPath, args: ['scripts/w1-harness/k1-prove-gamma-target-bites.js'] },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },
