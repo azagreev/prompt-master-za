@@ -16,7 +16,8 @@
 //
 // Fail-closed: a missing or unrecognised input (route, reference, attachment,
 // turn, model, commit, selection, scenario field) is an error with a LIVE_*
-// code, never a default or a silent skip. Ported from
+// code, never a default or a silent skip. The scenario fields are the schema
+// of scripts/golden-assertions.js (#75), not a list here. Ported from
 // research/iterations/live/live-run.js (inventory: contract portedFrom).
 //
 // Exports: LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet,
@@ -27,7 +28,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { gitExecutable, headSha, isClean } = require('../lib/release-state');
-const { goldenVerdict, validateScenarios } = require('../golden-assertions');
+const { goldenVerdict, scenarioFieldErrors, validateScenarios } = require('../golden-assertions');
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
 const ATT_REL = 'tests/fixtures/attachments';
@@ -37,8 +38,6 @@ const ATT_REL = 'tests/fixtures/attachments';
 const DIRTY_REL = ['plugins/prompt-master', 'scripts/live', ATT_REL];
 const REF_PREFIX = 'references/';
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-// Closed list of scenario fields (contract api.scenarioFields).
-const SCENARIO_FIELDS = ['id', 'route', 'request', 'attachments', 'followUp', 'mustMatch', 'mustNotMatch', 'why', 'tier'];
 
 class LiveError extends Error {
   constructor(code, message, exitCode = 1) {
@@ -111,8 +110,10 @@ function loadRoutes(file) {
 function checkScenario(s) {
   if (!isPlainObject(s)) fail('LIVE_BAD_SCENARIO', 'scenario must be an object');
   if (typeof s.id !== 'string' || !SAFE_ID.test(s.id)) fail('LIVE_BAD_SCENARIO', `scenario id ${JSON.stringify(s.id)} must match ${SAFE_ID}`);
-  const unknown = Object.keys(s).filter((k) => !SCENARIO_FIELDS.includes(k));
-  if (unknown.length) fail('LIVE_BAD_SCENARIO', `scenario ${s.id}: unknown field ${unknown.map((k) => JSON.stringify(k)).join(', ')} (allowed: ${SCENARIO_FIELDS.join(', ')})`);
+  // The fields belong to the golden format owner (#75): SCENARIO_SCHEMA of
+  // scripts/golden-assertions.js, checked by its scenarioFieldErrors.
+  const fieldErrors = scenarioFieldErrors(s);
+  if (fieldErrors.length) fail('LIVE_BAD_SCENARIO', fieldErrors.join('; '));
 }
 
 // Every scenario of the file is checked, not only the selected ones. The only

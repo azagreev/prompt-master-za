@@ -1,7 +1,8 @@
 {
-  "_comment": "K4 live harness: route -> references staged after SKILL.md, in this order. Paths are relative to the skill directory and must start with references/. The conditions come from SKILL.md «Reference Files»: presentations.md when the requested artifact is a presentation; intent.md only by its own condition, never always. A golden scenario names its route in the field `route`; an unknown or missing route is an error (scripts/live/lib.js), never a default.",
+  "_comment": "K4 live harness: route -> references staged after SKILL.md, in this order. Paths are relative to the skill directory and must start with references/. The conditions come from SKILL.md «Reference Files»: presentations.md when the requested artifact is a presentation; for a named Gamma target (presentation-gamma) also what the skill loads for it: the profile bundle builders-workflows.md (Gamma row of tool-profiles.md), the fact shard facts/gamma.json (pm-load.js route gamma) and templates.md (Template O, named by the profile); intent.md only by its own condition, never always. A golden scenario names its route in the field `route`; an unknown or missing route is an error (scripts/live/lib.js), never a default.",
   "routes": {
     "presentation": { "references": ["references/presentations.md"] },
+    "presentation-gamma": { "references": ["references/presentations.md", "references/profiles/builders-workflows.md", "references/facts/gamma.json", "references/templates.md"] },
     "core": { "references": [] }
   }
 }
