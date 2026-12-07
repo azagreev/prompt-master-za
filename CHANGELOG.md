@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.56.0] - 2026-12-07
+## [1.57.0] - 2026-12-07
 
 - Gamma card count is a target, not a promise (spec 0002 AC-6, A8; path
   CJ-02). Template O asks for `Card count target:` instead of "exact N cards",
@@ -2402,7 +2402,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
-[1.56.0]: https://github.com/azagreev/prompt-master-za/compare/v1.55.0...v1.56.0
+[1.57.0]: https://github.com/azagreev/prompt-master-za/compare/v1.55.0...v1.57.0
 [1.55.0]: https://github.com/azagreev/prompt-master-za/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/azagreev/prompt-master-za/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/azagreev/prompt-master-za/compare/v1.53.0...v1.53.1
