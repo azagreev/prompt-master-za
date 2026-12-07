@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.58.0] - 2026-12-07
+
+- Presentations reference: a request whose artifact is a presentation (slides,
+  deck, pitch deck, .pptx), whatever the route, now loads the new conditional
+  `references/presentations.md` ("Four files are conditional" in SKILL.md). It
+  is a frame: its seven sections open one at a time through `pm-load.js`, and
+  this release fills Narratives, Density, and Layout defaults (hard rules: no
+  overflow, contrast 4.5:1, bar axes from zero, no 3D pie or dual Y axes,
+  0.5 in margin). Questions, Charts, and Data grounding are one-line stubs
+  ("follow SKILL.md and Template O"), and Adapters holds only the Gamma 5 API
+  (`numCards` is a soft target; `themeId` with `templateId` fails with 400);
+  these sections and the adapters for other tools are filled in by later
+  releases. SKILL.md wins on any conflict; tool rules cite vendor docs
+  (`docs/sources.md`, Presentations), and each method rule there carries a
+  research, practice, or heuristic status and its check layer (A, B, or
+  Layout defaults).
+- Presentation tie-break in `tool-profiles.md`: generic deck words
+  (presentation, deck, slides, «презентация», «преза», «слайды», «питч-дек»,
+  «колода», «доклад со слайдами») mark the artifact type and no longer select
+  the Gamma row, which now matches only Gamma. A deck with no named tool gets
+  the ordinary target question; "Copilot" alone stays GitHub Copilot; a pitch
+  without "deck" and a keynote talk are not triggers.
+- Contracts `[PRS-01]`…`[PRS-16]`, deck golden scenarios, and the mutation
+  harness `scripts/w1-harness/k3-prove-presentations-bite.js` (now in
+  `scripts/test-safe.js`). To return to the previous behaviour, install v1.57.0.
+
 ## [1.55.0] - 2026-12-06
 
 - Goal before instructions: Intent Extraction now extracts **Goal** (the
@@ -2379,6 +2405,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.58.0]: https://github.com/azagreev/prompt-master-za/compare/v1.57.0...v1.58.0
 [1.55.0]: https://github.com/azagreev/prompt-master-za/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/azagreev/prompt-master-za/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/azagreev/prompt-master-za/compare/v1.53.0...v1.53.1

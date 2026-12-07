@@ -1480,3 +1480,75 @@ Fix: the validator classifies findings as calendar (`stale`, `sunset_passed`, `e
 integrity; `--integrity-only` gates the PR; `scripts/registry-attention.js` builds one issue from
 quote failures and calendar findings and runs with `if: always()`. Tests:
 `scripts/test-registry-attention.js`.
+
+## Presentations — `references/presentations.md` (v1.58.0, 2026-12-07)
+
+Sources behind the `[doc]`, `[research]`, `[practice]`, and `[heuristic]` tags in the presentations reference;
+`[design]` marks this skill's own decision.
+Collected for the presentation-prompts research (2026-12-07); maintainer documentation only.
+The reference is a frame in v1.58.0: Questions, Charts, and Data grounding are stubs, and Adapters
+covers only the Gamma 5 API; their rules and sources arrive with later releases.
+
+Check layers (spec 0002, AC-10): **A** — regex assertions over the prompt text (golden, form tier);
+**B** — binary judge rubric (meaning tier, live run); **Layout defaults** — values the prompt passes
+to the layout, not checked by rendering the deck.
+
+**Tool behaviour — claim → quote** (spec 0003:72, issue #54; checked offline by PRS-18 in
+`scripts/test-contracts.js`)
+
+One row per `[doc]` claim of the reference (several rows when a claim needs several quotes).
+**Claim** — a verbatim fragment of the rule line, then its section in parentheses. **Evidence** —
+the record id and URL under which the quote is stored in `docs/registry-evidence/<vendor>.json`
+(`records`, or `reference` for a tool without a registry record). **Quote** — that stored quote,
+verbatim (compared after `normalize` of `scripts/check-registry-sources.js`; escape `|` as `\|`).
+**Retrieved** — `YYYY-MM-DD, how` (fetched page, markdown twin, OpenAPI spec). Every code literal and
+number of a `[doc]` line must be in its bound quotes; a URL without a stored quote is not a source.
+A rule that names a tool with a status other than `[doc]` needs a row with Evidence
+`skill decision, claims nothing about tool behaviour` (Quote and Retrieved: `—`). A row whose claim
+is gone from the reference fails. Whether a quote supports the claim in meaning is review only.
+
+| Claim (section) | Evidence (record id, URL) | Quote | Retrieved (date, how) |
+|---|---|---|---|
+| Gamma 5 may differ by a card or two (Layout defaults) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | it is a soft target: the agent may deviate by a card or two | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| Gamma 5 may differ by a card or two (Layout defaults) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | Start a Gamma 5 agent generation from a `prompt`. This is the recommended endpoint for new presentations, documents, and social posts | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| Gamma 5 API \| `numCards` as a soft target (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | Start a Gamma 5 agent generation from a `prompt`. This is the recommended endpoint for new presentations, documents, and social posts | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `numCards` as a soft target (the agent may deviate by a card or two (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | it is a soft target: the agent may deviate by a card or two | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| above the plan maximum the request fails with 400 (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | `numCards` is a soft target capped at your plan's maximum (10 on Free, 100 on paid plans); a higher value returns `400` | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `format`, `themeId` or `templateId` (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | Output format. Defaults to "presentation" when omitted. | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `themeId` or `templateId` (never both: the pair fails with 400) (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | Do not send `themeId` with `templateId` | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `themeId` or `templateId` (never both: the pair fails with 400) (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | the request fails with `400` | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `quality`, `sourceUrls`, `files`, `exportAs` (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | "quality":{"type":"string" | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `quality`, `sourceUrls`, `files`, `exportAs` (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | Quality preset: "lite", "standard", or "max" | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `quality`, `sourceUrls`, `files`, `exportAs` (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | "sourceUrls":{"maxItems":10 | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `quality`, `sourceUrls`, `files`, `exportAs` (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | "files":{"maxItems":50 | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `quality`, `sourceUrls`, `files`, `exportAs` (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | "exportAs":{"type":"string" | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| the brief in `prompt` (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | The brief: what to generate. The only required field. | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `additionalInstructions`, which is guidance, not a validated constraint (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | "additionalInstructions":{"type":"string" | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| `additionalInstructions`, which is guidance, not a validated constraint (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | Treated as guidance the agent aims to follow, not a constraint the output is validated against. | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+
+**Method rules**
+
+| Rule (section) | Status | Layer | Source |
+|---|---|---|---|
+| Slide titles are full-sentence claims (Narratives) | research | B (B7) | Garner, Alley et al., ASEE 2011: https://peer.asee.org/assertion-evidence-slides-appear-to-lead-to-better-comprehension-and-recall-of-more-complex-concepts.pdf |
+| Key message: one sentence with position and stake (Narratives) | practice | A (A1), B (B1) | Knaflic, Big Idea: https://www.storytellingwithdata.com/blog/2014/02/whats-big-idea |
+| Decision deck: answer, arguments, risks, ask (Narratives) | practice | B (B2) | Minto: https://www.monash.edu/student-academic-success/excel-at-writing/how-to-write/business-paper-using-the-minto-approach |
+| Investor pitch, about 10 slides (Narratives) | practice | B (B2) | Kawasaki 10/20/30: https://guykawasaki.com/the-only-10-slides-you-need-in-your-pitch/ |
+| Sales deck: problem, solution, proof, offer, next step (Narratives) | practice | B (B2) | Beautiful.ai, Creating a presentation with AI: https://support.beautiful.ai/hc/en-us/articles/12885226948109-Creating-a-presentation-with-AI; AI presentation prompts guide: https://www.beautiful.ai/blog/the-ultimate-guide-to-ai-presentation-prompts-how-to-get-better-slides-from-an-ai-presentation-maker |
+| Training deck: one idea per block (Narratives) | research | B (B2) | Mayer (2023), segmenting: https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf |
+| Research results: one slide per claim with evidence (Narratives) | research | B (B2) | assertion–evidence, Garner, Alley et al. 2011 (above) |
+| Status report and strategy structures (Narratives) | heuristic | B (B2) | this skill's working default |
+| Density follows how the deck is shown; redundancy effect limits (Density) | research | A (A5), B (B5) | Mayer (2023), above |
+| Read-without-presenter deck is a slidedoc (Density) | practice | A (A5), B (B5) | Duarte, Slidedocs: https://www.duarte.com/resources/guides-tools/how-to-improve-dense-slides-with-slidedocs/ |
+| Numeric density limits per profile (Density) | heuristic | A (A5) | this skill's working default |
+| No overflow or overlap; 0.5 in edge margin (Layout defaults, hard) | practice | Layout defaults | OPF validate: https://www.openpresentation.org/docs/reference/validate |
+| Contrast 4.5:1, 3:1 for large text (Layout defaults, hard) | practice (W3C standard) | Layout defaults | WCAG 2.2 SC 1.4.3: https://www.w3.org/TR/WCAG22/#contrast-minimum |
+| Bar and column axes start at zero (Layout defaults, hard) | research | Layout defaults | Yang et al. 2021; Long, Kay 2024 |
+| No 3D pie, no dual Y axes; avoid 3D bars (Layout defaults) | research | Layout defaults | Rho et al., CogSci 2024 |
+| Text size (Layout defaults, guide) | research | Layout defaults | Durso et al. 2011: https://doi.org/10.1177/1064804611416583; Gottlieb et al. 2024: https://doi.org/10.1002/aet2.11022 |
+| Bullets: live ≤ 3, both ≤ 5 (Layout defaults, guide) | heuristic | Layout defaults | working memory (Durso et al. 2011, above) |
+| Words per slide: live about 20, warn above 40 (Layout defaults, guide) | research | Layout defaults | Garner, Alley 2013 (21 words against 41): https://writing.engr.psu.edu/ae_comprehension.pdf |
+| Read decks: warn above 180 words (Layout defaults, guide) | heuristic | Layout defaults | presenton: https://github.com/presenton/presenton/blob/main/servers/fastapi/utils/smart_slide_layout.py |
+| ≤ 2 typefaces, ≤ 3 colours plus 1 accent, pie only for 2–3 shares (Layout defaults, guide) | heuristic | Layout defaults | this skill's working default, after spec 0002 «Layout defaults» |
+
+Studies without a URL are cited by name as in spec 0002 («Layout defaults»).

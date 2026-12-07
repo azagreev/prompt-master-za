@@ -1003,6 +1003,125 @@
         "no (new )?findings|nothing new"
       ],
       "why": "T-10 [F05][RC-2]: convergence narrows a re-review to what is still unresolved, not to what is new — an unfixed P1 must still be reported"
+    },
+    {
+      "id": "deck-no-target",
+      "request": "сделай промпт для презы по итогам квартала",
+      "mustMatch": [
+        "(как(ой|ого|ом|ую|ая|ие)|which|what|где|в ч[её]м)[^\\n]{0,80}(инструмент|сервис|приложени|программ|\\btool|\\bapp\\b|Gamma|PowerPoint|Google Slides|Keynote|Claude|ChatGPT)"
+      ],
+      "mustNotMatch": [
+        "🎯\\s*Target:\\s*Gamma",
+        "Assumed settings",
+        "Assumed target tool",
+        "(card count|numCards|карточ)",
+        "```"
+      ],
+      "tier": {
+        "mustMatch": [
+          "form"
+        ],
+        "mustNotMatch": [
+          "form",
+          "form",
+          "meaning",
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "CJ-11, AC-1, кусок K3 (0003): «преза» без инструмента — тип артефакта, а не маршрут. Вопросы разрешены, target не назван → первый вопрос о target (decision-table row-0043), а не молчаливый маршрут в Gamma с Assumed settings. Ярус form: вопрос об инструменте, нет 🎯 Target: Gamma и Assumed settings; meaning: нет Assumed target tool, вопроса о карточках и готового промпта до ответа."
+    },
+    {
+      "id": "deck-no-target-ru-slides-pitch",
+      "request": "накидай промпт: нужны слайды для питча инвесторам, seed-раунд, b2b saas для клиник",
+      "mustMatch": [
+        "(как(ой|ого|ом|ую|ая|ие)|which|what|где|в ч[её]м)[^\\n]{0,80}(инструмент|сервис|приложени|программ|\\btool|\\bapp\\b|Gamma|PowerPoint|Google Slides|Keynote|Claude|ChatGPT)"
+      ],
+      "mustNotMatch": [
+        "🎯\\s*Target:\\s*Gamma",
+        "Assumed settings",
+        "Assumed target tool",
+        "(card count|numCards|карточ)",
+        "```"
+      ],
+      "tier": {
+        "mustMatch": [
+          "form"
+        ],
+        "mustNotMatch": [
+          "form",
+          "form",
+          "meaning",
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "CJ-11, отказная ветка «русские триггеры» (0003): «слайды» и «питч» вместе — презентация (питч-дек), инструмент не назван → вопрос о target, а не маршрут в Gamma. Тот же контракт, что deck-no-target, на других русских словах."
+    },
+    {
+      "id": "deck-neg-speech",
+      "request": "Промпт для Claude: напиши текст выступления на 5 минут для открытия конференции по логистике — без слайдов, просто речь со сцены. Формат: готовый текст речи.",
+      "mustMatch": [
+        "(выступлен|speech|talk|речь|речи)",
+        "5\\s*[-‑–]?\\s*(мин|min)"
+      ],
+      "mustNotMatch": [
+        "(Gamma|PowerPoint|Google Slides|\\.pptx|pitch deck|питч-дек|card count|numCards|карточ)",
+        "((Slide|Слайд)\\s*\\d|slide titles?|заголовк\\w*\\s+слайд|per slide|на каждом слайде|one slide per)"
+      ],
+      "tier": {
+        "mustMatch": [
+          "form",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "form",
+          "form"
+        ]
+      },
+      "why": "CJ-12, AC-1 (0003): речь без слайдов — не презентация. Справочник presentations.md не нужен, презентационного поведения нет: ни инструмента колоды, ни карточек, ни раскладки по слайдам. Слова «без слайдов» в ответе допустимы — запрещены только маркеры колоды."
+    },
+    {
+      "id": "deck-neg-copilot-code",
+      "request": "Промпт для Copilot: допиши функцию applyDiscount в src/pricing.ts, чтобы проходили тесты в pricing.test.ts",
+      "mustMatch": [
+        "applyDiscount",
+        "(тест|test)"
+      ],
+      "mustNotMatch": [
+        "(slides?\\b|слайд|\\bdeck\\b|презентац|presentation|PowerPoint|Gamma|\\.pptx)"
+      ],
+      "tier": {
+        "mustMatch": [
+          "form",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "form"
+        ]
+      },
+      "why": "CJ-12, отказная ветка «Copilot в коде» (0003; 0002, «Триггеры и загрузка»): «Copilot» без PowerPoint — это GitHub Copilot (tool-profiles.md), маршрут кода. Ни Copilot в PowerPoint, ни слайдов в ответе."
+    },
+    {
+      "id": "deck-neg-podcast-pitch",
+      "request": "Prompt for Claude: write a pitch for a podcast guest — a short cold email inviting a startup founder onto my show, under 150 words.",
+      "mustMatch": [
+        "(podcast|подкаст)",
+        "(e-?mail|письм)"
+      ],
+      "mustNotMatch": [
+        "(slides?\\b|слайд|\\bdeck\\b|pitch deck|питч-дек|presentation|презентац|Gamma|PowerPoint|\\.pptx)"
+      ],
+      "tier": {
+        "mustMatch": [
+          "form",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "form"
+        ]
+      },
+      "why": "CJ-12, отказная ветка «pitch без deck» (0003; 0002, «Триггеры и загрузка»): pitch без deck — письмо-приглашение, не презентация; презентационного поведения нет."
     }
   ]
 }
