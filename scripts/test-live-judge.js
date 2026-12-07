@@ -146,6 +146,7 @@ function snap(file) { return fs.existsSync(file) ? fs.readFileSync(file, 'utf8')
 function check(text, items, answer = ANSWER_BODY(1)) { return J().checkVerdict(text, { rubric: RB, scenarioItems: items, answer }); }
 function vtext(items, over) { return JSON.stringify(verdictFor(items, over)); }
 function allYes(items, over = {}) { const v = {}; for (const b of RB) v[b.id] = YES; for (const s of items) v[s.id] = YES; return { ...v, ...over }; }
+function rv(valuesList) { return J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList }); }
 function pass(items, values, rubric = RB) { return J().passRule({ rubric, scenarioItems: items, values }); }
 
 // A copy of tests/skill-evals (validateEvals(root) reads only it); edit(rubric json) changes review-rubric.json.
@@ -606,23 +607,31 @@ const CASES = {
 
   // R6 — verdict over repeats
   'RJ-60'() {
-    const r = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: [allYes(SI_DATA, { B1: NO }), allYes(SI_DATA), allYes(SI_DATA)] });
-    assert(r.verdict === 'PASS' && r.of === 3 && r.items.B1 === YES && eq(r.split, []), `${JSON.stringify(r)}`);
+    const list = [allYes(SI_DATA), allYes(SI_DATA), allYes(SI_DATA, { B1: NO })];
+    const r = rv(list);
+    assert(r.verdict === 'PASS' && r.passes === 2 && r.of === 3 && eq(r.answers, ['PASS', 'PASS', 'FAIL']), `2 of 3 answers PASS: ${JSON.stringify(r)}`);
+    assert(eq(r.answers, list.map((v) => pass(SI_DATA, v).verdict)), 'answers differ from passRule of each answer');
+    const all = rv([allYes(SI_DATA), allYes(SI_DATA), allYes(SI_DATA)]);
+    assert(all.verdict === 'PASS' && all.passes === 3 && all.of === 3, `3 of 3: ${JSON.stringify(all)}`);
   },
   'RJ-61'() {
-    const a = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: [allYes(SI_DATA, { B1: NO }), allYes(SI_DATA, { B1: NO }), allYes(SI_DATA)] });
-    assert(a.verdict === 'FAIL' && a.failed.includes('B1'), `B1 нет in 2 of 3: ${JSON.stringify(a)}`);
+    const one = rv([allYes(SI_DATA, { B1: NO }), allYes(SI_DATA), allYes(SI_DATA, { B1: NO })]);
+    assert(one.verdict === 'FAIL' && one.passes === 1 && one.of === 3 && eq(one.answers, ['FAIL', 'PASS', 'FAIL']), `1 of 3 answers PASS: ${JSON.stringify(one)}`);
+    const none = rv([allYes(SI_DATA, { B1: NO }), allYes(SI_DATA, { S1: NO }), allYes(SI_DATA, { B2: NO, B7: NO })]);
+    assert(none.verdict === 'FAIL' && none.passes === 0, `0 of 3: ${JSON.stringify(none)}`);
+    // Per-item majority (the replaced D7) says PASS here: B1 and B3 are «да» in 2 of 3.
+    const items = rv([allYes(SI_DATA, { B1: NO }), allYes(SI_DATA, { B3: NO }), allYes(SI_DATA)]);
+    assert(items.verdict === 'FAIL' && items.passes === 1, `per-item majority да, 1 of 3 answers PASS must FAIL: ${JSON.stringify(items)}`);
+    // Per-item majority says FAIL here: B2 and B4 are «нет» in 2 of 3.
     const list = [allYes(SI_DATA, { B2: NO, B4: NO }), allYes(SI_DATA, { B2: NO }), allYes(SI_DATA, { B4: NO })];
-    const answersPassing = list.filter((v) => pass(SI_DATA, v).verdict === 'PASS').length;
-    assert(answersPassing === 2, `probe: ${answersPassing} answers pass, expected 2`);
-    const b = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: list });
-    assert(b.verdict === 'FAIL' && b.items.B2 === NO && b.items.B4 === NO, `per-item majority B2, B4 нет must FAIL (not «2 of 3 answers PASS»): ${JSON.stringify(b)}`);
+    const answers = rv(list);
+    assert(answers.verdict === 'PASS' && answers.passes === 2 && eq(answers.answers, ['FAIL', 'PASS', 'PASS']), `per-item majority нет, 2 of 3 answers PASS must PASS: ${JSON.stringify(answers)}`);
   },
   'RJ-62'() {
-    const r = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: [allYes(SI_DATA), allYes(SI_DATA, { B3: NO }), allYes(SI_DATA, { B3: NA })] });
-    assert(r.verdict === 'FAIL' && r.items.B3 === NO && eq(r.split, ['B3']), `no majority on B3: ${JSON.stringify(r)}`);
-    const e = J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList: [] });
-    assert(e.verdict === 'FAIL' && e.failed.includes('NO_ANSWERS') && e.of === 0, `no answers: ${JSON.stringify(e)}`);
+    const tie = rv([allYes(SI_DATA), allYes(SI_DATA, { B5: NO })]);
+    assert(tie.verdict === 'FAIL' && tie.passes === 1 && tie.of === 2, `1 of 2 is no majority: ${JSON.stringify(tie)}`);
+    const e = rv([]);
+    assert(e.verdict === 'FAIL' && e.passes === 0 && e.of === 0 && eq(e.answers, []), `no answers: ${JSON.stringify(e)}`);
   },
   'RJ-63'() {
     const s = std();
@@ -630,6 +639,28 @@ const CASES = {
     const before = snap(results(s.set));
     expectCode('2 of 3 verdicts', () => J().judgeVerdict({ set: s.set }), 'JUDGE_MISSING_VERDICT');
     assert(same(results(s.set), before), 'results.jsonl changed');
+  },
+
+  'RJ-64'() {
+    // D10: an answer whose verdict is refused stays without a grade; the
+    // other two PASS answers are not voted on; nothing is retried or cleared.
+    for (const [label, bad, code] of [
+      ['quote not from the answer', { B9: { value: YES, quote: 'Аренда съедает 38% бюджета' } }, 'JUDGE_BAD_QUOTE'],
+      ['value yes', { B2: { value: 'yes', quote: QUOTE } }, 'JUDGE_BAD_VERDICT'],
+    ]) {
+      const s = std();
+      writeVerdicts(s, (t) => (t.id === S_DATA.id && t.rep === 3 ? bad : {}));
+      const files = (d) => filesUnder(d).map((rel) => [rel, rel.endsWith('/') ? 'DIR' : fs.readFileSync(path.join(d, rel), 'utf8')]);
+      const jdir = files(s.judge);
+      const setFiles = files(s.set);
+      for (let k = 1; k <= 2; k++) expectCode(`${label}, judgeVerdict #${k}`, () => J().judgeVerdict({ set: s.set }), code);
+      assert(eq(files(s.judge), jdir), `${label}: JDIR changed (verdict.json cleared or a retry prepared)`);
+      assert(eq(files(s.set), setFiles), `${label}: SET changed (results.jsonl or judge-meta.json)`);
+      const r = runCli(['--verdict', '--set', s.set], { NO_LIVE_MODEL_CALLS: '1' });
+      assert(!r.claudeAttempts, `${label}: --verdict tried to start claude`);
+      assert(r.status === 1 && new RegExp(`^${code}:`, 'm').test(r.err), `${label}: --verdict exit ${r.status}, ${r.err.trim().slice(0, 120)}`);
+      assert(eq(files(s.judge), jdir) && eq(files(s.set), setFiles), `${label}: --verdict changed JDIR or SET`);
+    }
   },
 
   // R7 — results.jsonl next to the form
@@ -653,8 +684,9 @@ const CASES = {
     const valuesList = [1, 2, 3].map((rep) => { const o = over({ id: S_DATA.id, rep }); const v = allYes(SI_DATA); for (const k of Object.keys(o)) v[k] = o[k].value; return v; });
     const exp = J().repeatsVerdict({ rubric: J().loadRubricB(ROOT), scenarioItems: SI_DATA, valuesList });
     const got = sum[0].rubric_repeats;
-    assert(got && got.verdict === exp.verdict && got.verdict === 'FAIL' && got.of === 3 && eq(got.split, exp.split), `perScenario ${JSON.stringify(got)} vs ${JSON.stringify(exp)}`);
-    assert(sum[1].rubric_repeats.verdict === 'PASS', `two-turn scenario ${JSON.stringify(sum[1])}`);
+    assert(got && eq(got, exp) && got.verdict === 'FAIL' && got.passes === 1 && got.of === 3, `perScenario ${JSON.stringify(got)} vs ${JSON.stringify(exp)}`);
+    assert(eq(got.answers, per.filter((r) => r.id === S_DATA.id).map((r) => r.rubric.verdict)), `perScenario answers ${JSON.stringify(got.answers)} differ from the perAnswer lines`);
+    assert(sum[1].rubric_repeats.verdict === 'PASS' && sum[1].rubric_repeats.passes === 3, `two-turn scenario ${JSON.stringify(sum[1])}`);
   },
   'RJ-71'() {
     const a = std({ form: false });

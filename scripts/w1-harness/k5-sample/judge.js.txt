@@ -46,18 +46,10 @@ function passRule({ rubric, scenarioItems, values }) {
 }
 
 function repeatsVerdict({ rubric, scenarioItems, valuesList }) {
-  const n = valuesList.length;
-  if (!n) return { verdict: 'FAIL', failed: ['NO_ANSWERS'], items: {}, split: [], of: 0 };
-  const items = {};
-  const split = [];
-  for (const id of [...rubric.map((i) => i.id), ...scenarioItems.map((i) => i.id)]) {
-    const counts = {};
-    for (const v of valuesList) counts[v[id]] = (counts[v[id]] || 0) + 1;
-    const major = Object.keys(counts).find((k) => counts[k] * 2 > n);
-    if (major === undefined) { items[id] = NO; split.push(id); } else items[id] = major;
-  }
-  const r = passRule({ rubric, scenarioItems, values: items });
-  return { verdict: r.verdict, failed: r.failed, items, split, of: n };
+  const answers = valuesList.map((values) => passRule({ rubric, scenarioItems, values }).verdict);
+  const passes = answers.filter((v) => v === 'PASS').length;
+  const of = answers.length;
+  return { verdict: of && passes * 2 > of ? 'PASS' : 'FAIL', passes, of, answers };
 }
 
 function checkVerdict(text, { rubric, scenarioItems, answer }) {
