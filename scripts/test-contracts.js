@@ -379,7 +379,9 @@ const cases = [
     );
     requireMatch(
       sources.skill,
-      /Three files are conditional and named nowhere else:[\s\S]{0,400}\[intent\.md\]\(references\/intent\.md\) before a domain question, an `Assumed goal:`\/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient\./,
+      // K3 (docs/specs/0003): the count word is no longer pinned here; [PRS-02]
+      // checks that it equals the number of files the sentence lists.
+      /files are conditional and named nowhere else:[\s\S]{0,800}\[intent\.md\]\(references\/intent\.md\) before a domain question, an `Assumed goal:`\/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient[.;]/,
       '[INT-03] SKILL.md must load intent.md for the goal and domain rules'
     );
     const goal = markdownSection(sources.intent, 'Goal');
@@ -435,6 +437,369 @@ const cases = [
       );
     }
     requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
+  },
+
+  // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,
+  // «Структура presentations.md»; docs/specs/0003, K3, CJ-11, CJ-12).
+  // references/presentations.md loads when the requested artifact is a
+  // presentation, whatever the route; generic deck words mark the artifact
+  // type and no longer select the Gamma row. Red until K3 is implemented.
+  function presentationsLoadCondition() {
+    const refs = markdownSection(sources.skill, 'Reference Files');
+    const list = refs.match(/(\w+) files are conditional and named nowhere else:([^\n]*)/);
+    assert(list, '[PRS-02] SKILL.md Reference Files must keep the "<N> files are conditional" sentence');
+    const words = { two: 2, three: 3, four: 4, five: 5, six: 6 };
+    const links = [...list[2].matchAll(/\]\((references\/[^)\s]+\.md)\)/g)].map((m) => m[1]);
+    assert(
+      words[list[1].toLowerCase()] === links.length,
+      `[PRS-02] "${list[1]} files are conditional" must equal the ${links.length} conditional file(s) the sentence lists: ${links.join(', ')}`
+    );
+    assert(
+      links.includes('references/presentations.md'),
+      '[PRS-01] SKILL.md must list [presentations.md](references/presentations.md) among the conditional files'
+    );
+    const at = list[2].indexOf('[presentations.md](references/presentations.md)');
+    const clause = list[2].slice(at).split(/;|\.(?=\s|$)/)[0];
+    for (const [label, pattern] of [
+      ['presentation', /\bpresentation\b/i],
+      ['slides', /\bslides\b/i],
+      ['deck', /\bdeck\b/i],
+      ['pitch deck', /\bpitch deck\b/i],
+      ['.pptx', /\.pptx\b/i],
+      ['route independence', /\b(?:whatever|regardless of|any|every)\b[^;]{0,40}\broute\b/i],
+    ]) {
+      requireMatch(clause, pattern, `[PRS-01] the presentations.md load condition must name ${label} (AC-1): ${clause}`);
+    }
+    assert(!/\bpitch\b(?! deck)/i.test(clause), `[PRS-01] "pitch" alone is not a deck trigger; write "pitch deck": ${clause}`);
+  },
+
+  function presentationsReferenceShipped() {
+    const manifest = JSON.parse(sources.runtimeManifest);
+    assert(
+      manifest.files.includes('references/presentations.md'),
+      '[PRS-03] plugins/prompt-master/runtime-manifest.json must ship references/presentations.md'
+    );
+    const file = path.join(repoRoot, 'plugins/prompt-master/skills/prompt-master/references/presentations.md');
+    assert(fs.existsSync(file), '[PRS-03] references/presentations.md must exist');
+  },
+
+  function presentationsReferenceSections() {
+    const rel = 'plugins/prompt-master/skills/prompt-master/references/presentations.md';
+    assert(fs.existsSync(path.join(repoRoot, rel)), '[PRS-04] references/presentations.md must exist');
+    const text = read(rel).replace(/\r\n?/g, '\n');
+    // One list of sections, in this order, each a level-2 heading the loader
+    // can open by exact name (0002, «Структура presentations.md»).
+    const expected = ['Questions', 'Narratives', 'Charts', 'Density', 'Data grounding', 'Layout defaults', 'Adapters'];
+    const actual = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
+    assert(
+      JSON.stringify(actual) === JSON.stringify(expected),
+      `[PRS-04] presentations.md level-2 headings must be exactly ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`
+    );
+    const loader = require(path.join(repoRoot, 'plugins/prompt-master/skills/prompt-master/references/scripts/pm-load.js'));
+    for (const heading of expected) {
+      let result;
+      try { result = loader.section('references/presentations.md', heading); }
+      catch (error) { throw new Error(`[PRS-04] pm-load.js section references/presentations.md "${heading}" failed: ${error.message}`); }
+      assert(result.heading === heading && result.level === 2, `[PRS-04] pm-load.js must open "## ${heading}" exactly, got ${result.heading} (level ${result.level})`);
+    }
+    requireMatch(text, /SKILL\.md[^.]{0,200}\bwins on any conflict\b/, '[PRS-05] presentations.md must state that SKILL.md wins on any conflict (as intent.md)');
+    assert(!/^\|\s*[AB]\d{1,2}[a-e]?\s*\|/m.test(text), '[PRS-06] the layer A/B check tables live in tests/, never in presentations.md (0002, «Где что живёт»)');
+    for (const heading of ['Layout defaults', 'Adapters']) {
+      const body = markdownSection(text, heading).replace(/^## .*\n/, '').trim();
+      assert(body.length > 0, `[PRS-07] "## ${heading}" must not be empty in K3`);
+    }
+    // Hard layout rules from 0002 «Layout defaults»; guides may be overridden,
+    // these are not weakened without an explicit request.
+    const layout = markdownSection(text, 'Layout defaults');
+    for (const [label, pattern] of [
+      ['no overflow or overlap', /overflow/i],
+      ['contrast 4.5:1', /4[.,]5\s*:\s*1/],
+      ['bar axis starts at zero', /(?:bar|column)[^\n]{0,120}\bzero\b|\bzero\b[^\n]{0,120}(?:bar|column)/i],
+      ['no 3D pie', /\b3-?D pie/i],
+      ['no dual Y axes', /\b(?:dual|two) Y[- ]ax[ie]s/i],
+      ['edge margin 0.5 in', /0[.,]5\s*(?:in\b|inch|")/i],
+    ]) {
+      requireMatch(layout, pattern, `[PRS-08] Layout defaults must keep the hard rule: ${label}`);
+    }
+  },
+
+  // Rule guards for issues #53, #54, #55 (after the analyst's root cause: a
+  // piece's row in spec 0003 was never turned into a checkable contract).
+  // No section names, tool names or hosts are written into this test: the
+  // section boundary, the statuses and the presentation tools are data
+  // (tests/contract/presentations-sections.json), the other tool names come
+  // from the routing index in tool-profiles.md, and a [doc] source is a quote
+  // stored in docs/registry-evidence and bound to the claim in docs/sources.md.
+  function presentationsReviewGuards() {
+    // Every violation is listed, not only the first one.
+    const violations = [];
+    const check = (condition, message) => { if (!condition) violations.push(message); };
+    const map = JSON.parse(read('tests/contract/presentations-sections.json'));
+    const text = read(map.reference).replace(/\r\n?/g, '\n');
+    const headings = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
+    const body = (heading) => markdownSection(text, heading).replace(/^## .*\n/, '');
+    assert(Array.isArray(map.statuses) && map.statuses.length > 0, '[PRS-18 D5] presentations-sections.json must list the statuses (statuses)');
+    const statusTag = new RegExp(`\\[(${map.statuses.join('|')})\\b[^\\]]*\\]`, 'g');
+
+    // [PRS-17] (#53) The piece boundary is data. Every section of the reference
+    // has one row in the map (owner piece, stub or filled) and the map has no
+    // other rows; a stub section holds the map's stub line and nothing else; a
+    // filled section is not empty. A section whose map row lists table rows
+    // holds no table row of another piece. The owner's PR edits the map row.
+    assert(typeof map.stub === 'string' && map.stub.trim(), '[PRS-17] presentations-sections.json must define the stub line');
+    assert(Array.isArray(map.sections) && map.sections.length > 0, '[PRS-17] presentations-sections.json must list the sections');
+    const mapped = map.sections.map((s) => s.heading);
+    check(JSON.stringify(mapped) === JSON.stringify(headings), `[PRS-17] the sections of the reference and of presentations-sections.json must match, in order: reference ${JSON.stringify(headings)}, map ${JSON.stringify(mapped)}`);
+    for (const section of map.sections) {
+      check(/^K\d+$/.test(section.owner || ''), `[PRS-17] "${section.heading}" needs an owner piece (Kn) in presentations-sections.json`);
+      check(['stub', 'filled'].includes(section.status), `[PRS-17] "${section.heading}" status must be stub or filled, got ${JSON.stringify(section.status)}`);
+      const content = body(section.heading).trim();
+      if (section.status === 'stub') {
+        check(content === map.stub.trim(), `[PRS-17] "## ${section.heading}" is a stub until ${section.owner} lands: it holds only the stub line, got: ${content.slice(0, 160)}`);
+        continue;
+      }
+      check(content && content !== map.stub.trim(), `[PRS-17] "## ${section.heading}" is filled in the map but is empty or a stub`);
+      if (section.rows) {
+        const tableRows = content.split('\n').filter((l) => /^\|/.test(l.trim()));
+        const dataRows = tableRows.filter((l, i) => !/^\|[\s:|-]+\|\s*$/.test(l) && !(i + 1 < tableRows.length && /^\|[\s:|-]+\|\s*$/.test(tableRows[i + 1])));
+        for (const row of dataRows) {
+          const key = (row.split('|')[1] || '').trim();
+          check(Object.prototype.hasOwnProperty.call(section.rows, key), `[PRS-17] "## ${section.heading}" row "${key}" has no owner in presentations-sections.json (rows)`);
+        }
+      }
+    }
+
+    // [PRS-18] (#54) A [doc] claim maps to a verbatim evidence quote. Spec 0003
+    // ред. 6 (0003:72): the quote is bound to the claim, not to a host or URL.
+    // Requirement as cases (analyst, issue #54 comment 7485477192):
+    //   pass — a [doc] claim with a row in the claim table of docs/sources.md
+    //          whose quote is stored in docs/registry-evidence and holds every
+    //          literal of the claim; a tool line with [design] and a decision
+    //          row; a rule naming no tool with [design]; [research: …] with a
+    //          method-rule row (PRS-19); a stub section; one quote bound to two
+    //          claims.
+    //   fail — a [doc] URL with no stored quote (D2); a [doc] line with no row
+    //          (D1); a row quote not stored (D2); a literal (`code`, number) in
+    //          no bound quote (D3); a tool from the dictionary with a status
+    //          other than doc and no decision row (D4); an Adapters row without
+    //          [doc] or with a tool outside the dictionary (D4); the intro
+    //          status list differs from the map, or says rules may be untagged
+    //          (D5); a table row with no claim in the reference (reverse).
+    // Offline. What a quote MEANS is review only: the machine proves that the
+    // quote exists, is bound to this claim, and holds its literals.
+    // Mutation proof: scripts/w1-harness/k3-prove-presentations-bite.js.
+    const { normalize } = require(path.join(repoRoot, 'scripts/check-registry-sources.js'));
+    const { extractNumbers } = require(path.join(repoRoot, 'scripts/lib/prompt-numbers.js'));
+    const profilesRel = 'plugins/prompt-master/skills/prompt-master/references/tool-profiles.md';
+    const profiles = read(profilesRel).replace(/\r\n?/g, '\n');
+    const routingStart = profiles.search(/^## Routing index\b/m);
+    assert(routingStart >= 0, '[PRS-18] tool-profiles.md must keep the Routing index');
+    const routingTail = profiles.slice(routingStart);
+    const routingEnd = routingTail.slice(3).search(/^## /m);
+    const routing = routingEnd >= 0 ? routingTail.slice(0, routingEnd + 3) : routingTail;
+    // A word the profiles use in lower case is an ordinary word ("video",
+    // "code"), not a tool name; a name has a word in mixed case.
+    let corpus = profiles;
+    const profilesDir = path.join(repoRoot, path.dirname(profilesRel), 'profiles');
+    for (const name of fs.readdirSync(profilesDir).filter((n) => n.endsWith('.md'))) corpus += `\n${fs.readFileSync(path.join(profilesDir, name), 'utf8')}`;
+    const prose = corpus.replace(/`[^`\n]*`/g, ' ').replace(/\]\([^)]*\)/g, ']').replace(/https?:\/\/\S+/g, ' ');
+    const ordinary = new Set(prose.match(/(?<![\w./-])[a-z][a-z0-9-]*(?![\w./-])/g) || []);
+    const toolNames = new Set();
+    for (const m of routing.matchAll(/^\|\s*\*\*(.+?)\*\*/gm)) {
+      for (const raw of m[1].split(' / ')) {
+        const part = raw.replace(/\s+—.*$/, '').replace(/\([^)]*\)/g, '').trim();
+        for (const candidate of [part, part.split(/\s+/)[0]]) {
+          const words = candidate.split(/\s+/);
+          if (!words.some((w) => /[A-Z]/.test(w) && /[a-z]/.test(w))) continue;
+          if (words.some((w) => ordinary.has(w.toLowerCase()))) continue;
+          toolNames.add(candidate);
+        }
+      }
+    }
+    assert(toolNames.size > 0, '[PRS-18] no tool names found in the Routing index of tool-profiles.md');
+    // The dictionary of tool names: the Routing index plus the presentation
+    // tools of AC-7 (map field `tools`), which are not routing targets.
+    assert(Array.isArray(map.tools) && map.tools.length > 0, '[PRS-18] presentations-sections.json must list the presentation tools of AC-7 (tools)');
+    const dictionary = new Set([...toolNames, ...map.tools]);
+    const names = [...dictionary].sort((a, b) => b.length - a.length);
+    const toolPattern = new RegExp(`(?<![\\w.-])(?:${names.map(escapeRegex).join('|')})(?![\\w-])`, 'g');
+    assert(typeof map.adapters === 'string' && headings.includes(map.adapters), '[PRS-18] presentations-sections.json must name the adapters section (adapters), and the reference must hold it');
+    assert(typeof map.decision === 'string' && map.decision.trim(), '[PRS-18] presentations-sections.json must define the Evidence cell of a decision row (decision)');
+    const normUrl = (u) => u.replace(/[.,;:)>\]|`'"]+$/, '').replace(/\/$/, '');
+
+    // Quote store: docs/registry-evidence/*.json, `records` (registry record id)
+    // and `reference` (claim id, for tools without a registry record).
+    const stored = new Map(); // `${id} ${url}` -> normalized quotes
+    const quotedUrls = new Map(); // url -> normalized quotes under any id
+    const evidenceDir = path.join(repoRoot, 'docs/registry-evidence');
+    for (const name of fs.readdirSync(evidenceDir).filter((n) => n.endsWith('.json'))) {
+      const evidence = JSON.parse(fs.readFileSync(path.join(evidenceDir, name), 'utf8'));
+      for (const group of [evidence.records, evidence.reference]) {
+        for (const [id, urls] of Object.entries(group || {})) {
+          for (const [url, quotes] of Object.entries(urls || {})) {
+            const list = (Array.isArray(quotes) ? quotes : []).filter((q) => typeof q === 'string' && q.trim()).map(normalize);
+            if (!list.length) continue;
+            const key = `${id} ${normUrl(url)}`;
+            stored.set(key, [...(stored.get(key) || []), ...list]);
+            quotedUrls.set(normUrl(url), [...(quotedUrls.get(normUrl(url)) || []), ...list]);
+          }
+        }
+      }
+    }
+
+    // Claim table of docs/sources.md: one row per claim (or per claim and quote).
+    const claimSources = read('docs/sources.md').replace(/\r\n?/g, '\n').split('\n');
+    const claimHeaderAt = claimSources.findIndex((l) => /^\|\s*Claim \(section\)\s*\|\s*Evidence \(record id, URL\)\s*\|\s*Quote\s*\|\s*Retrieved \(date, how\)\s*\|\s*$/.test(l));
+    check(claimHeaderAt >= 0, '[PRS-18 D1] docs/sources.md must keep the claim table "| Claim (section) | Evidence (record id, URL) | Quote | Retrieved (date, how) |"');
+    const claimRows = [];
+    for (let i = claimHeaderAt + 2; claimHeaderAt >= 0 && i < claimSources.length && /^\|/.test(claimSources[i]); i++) {
+      const line = claimSources[i];
+      const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim().replace(/\\\|/g, '|'));
+      const claimCell = (cells[0] || '').match(/^(.+?)\s*\(([^()]+)\)$/) || [];
+      const row = { line, fragment: claimCell[1] || '', section: (claimCell[2] || '').trim(), decision: (cells[1] || '') === map.decision.trim(), used: false };
+      check(cells.length === 4, `[PRS-18 D1] a claim row needs 4 cells: ${line}`);
+      check(row.fragment.length >= 12 && headings.includes(row.section), `[PRS-18 D1] a claim row needs "<verbatim fragment of the rule, 12+ characters> (<section of the reference>)": ${line}`);
+      if (row.decision) {
+        check([...row.fragment.matchAll(toolPattern)].length > 0, `[PRS-18 D4] a decision row names no tool of the dictionary: ${line}`);
+      } else {
+        const ev = (cells[1] || '').match(/^(\S+?),\s*(https?:\/\/\S+)$/);
+        row.id = ev ? ev[1] : '';
+        row.url = ev ? normUrl(ev[2]) : '';
+        row.quote = normalize(cells[2] || '');
+        check(ev, `[PRS-18 D2] a claim row needs Evidence "<record id>, <URL>" or "${map.decision}": ${line}`);
+        check(/^\d{4}-\d{2}-\d{2},\s*\S/.test(cells[3] || ''), `[PRS-18 D2] a claim row needs Retrieved "<YYYY-MM-DD>, <how>": ${line}`);
+        if (ev) check((stored.get(`${row.id} ${row.url}`) || []).includes(row.quote), `[PRS-18 D2] the quote of a claim row is not stored under ${row.id} ${row.url} in docs/registry-evidence/*.json (after normalize): ${cells[2]}`);
+      }
+      claimRows.push(row);
+    }
+
+    const hasLiteral = (haystack, literal, number) => new RegExp(number
+      ? `(?<![\\d.,])${escapeRegex(literal)}(?![\\d]|[.,]\\d)`
+      : `(?<![\\w])${escapeRegex(normalize(literal))}(?![\\w])`).test(haystack);
+    for (const heading of headings) {
+      for (const line of body(heading).split('\n').map((l) => l.trim()).filter(Boolean)) {
+        const plain = line.replace(statusTag, ' ');
+        const tools = [...new Set([...plain.matchAll(toolPattern)].map((m) => m[0]))];
+        const docTags = [...line.matchAll(/\[doc\b([^\]]*)\]/g)];
+        if (!docTags.length) {
+          if (!tools.length) continue;
+          const decided = claimRows.filter((r) => r.decision && r.section === heading && line.includes(r.fragment));
+          decided.forEach((r) => { r.used = true; });
+          check(decided.length > 0, `[PRS-18 D4] "## ${heading}": a line that names ${tools.join(', ')} is a claim about the tool and needs a [doc] tag with its source URL, or a decision row ("${map.decision}") in the claim table of docs/sources.md: ${line}`);
+          continue;
+        }
+        const urls = docTags.flatMap((t) => [...t[1].matchAll(/https?:\/\/[^\s)>|`'"\]]+/g)].map((m) => normUrl(m[0])));
+        check(urls.length > 0, `[PRS-18] "## ${heading}": a [doc] tag needs a source URL after it: ${line}`);
+        for (const url of urls) {
+          check(quotedUrls.has(url), `[PRS-18 D2] "## ${heading}": no quote is stored under ${url} in docs/registry-evidence/*.json, so it is not a source: ${line}`);
+        }
+        if (!urls.length) continue;
+        const bound = claimRows.filter((r) => !r.decision && r.section === heading && urls.includes(r.url) && line.includes(r.fragment));
+        bound.forEach((r) => { r.used = true; });
+        check(bound.length > 0, `[PRS-18 D1] "## ${heading}": a [doc] claim has no row in the claim table of docs/sources.md (same section and URL, Claim a verbatim fragment of this line): ${line}`);
+        // D3: every literal of the line (code and numbers) is in its bound
+        // quotes; with no bound row, in any quote under its URLs (an upper
+        // bound: a literal missing there can never be bound).
+        const quotes = (bound.length ? bound.map((r) => r.quote) : urls.flatMap((u) => quotedUrls.get(u) || [])).join('\n');
+        const claimText = line.replace(statusTag, ' ').replace(/https?:\/\/\S+/g, ' ');
+        const code = [...claimText.matchAll(/`([^`\n]+)`/g)].map((m) => m[1]);
+        const numbers = extractNumbers(claimText.replace(/`[^`\n]*`/g, ' ')).map((n) => n.value);
+        for (const literal of [...new Set(code)]) check(hasLiteral(quotes, literal, false), `[PRS-18 D3] "## ${heading}": literal \`${literal}\` of a [doc] claim is in none of its ${bound.length ? 'bound quotes' : 'stored quotes'}: ${line}`);
+        for (const literal of [...new Set(numbers)]) check(hasLiteral(quotes, literal, true), `[PRS-18 D3] "## ${heading}": number ${literal} of a [doc] claim is in none of its ${bound.length ? 'bound quotes' : 'stored quotes'}: ${line}`);
+      }
+    }
+    // D4: a data row of the adapters table is a claim about a tool by its
+    // structure: the tool is in the dictionary and the row carries [doc].
+    const adapterRows = body(map.adapters).split('\n').map((l) => l.trim()).filter((l) => /^\|/.test(l));
+    adapterRows.forEach((row, i) => {
+      if (/^\|[\s:|-]+\|$/.test(row) || /^\|[\s:|-]+\|$/.test(adapterRows[i + 1] || '')) return;
+      const tool = (row.split('|')[1] || '').trim();
+      check(dictionary.has(tool), `[PRS-18 D4] "## ${map.adapters}" row "${tool}": the tool is not in the dictionary (Routing index of tool-profiles.md or tools in presentations-sections.json)`);
+      check(/\[doc\b/.test(row), `[PRS-18 D4] "## ${map.adapters}" row "${tool}" is a claim about the tool and needs [doc: URL]: ${row}`);
+    });
+    for (const row of claimRows.filter((r) => !r.used)) {
+      check(false, `[PRS-18 reverse] a claim row has no claim in "## ${row.section}" of the reference (no line holds its fragment${row.decision ? '' : ' with the same [doc] URL'}): ${row.line}`);
+    }
+    // D5: the status list is data; the intro defines exactly those statuses
+    // and says every rule carries one.
+    const intro = text.slice(0, text.search(/^## /m));
+    const introStatuses = [...intro.matchAll(/\*\*\[([a-z]+)\]\*\*/g)].map((m) => m[1]);
+    check(JSON.stringify([...introStatuses].sort()) === JSON.stringify([...map.statuses].sort()), `[PRS-18 D5] the reference intro must define exactly the statuses of presentations-sections.json: intro ${JSON.stringify(introStatuses)}, map ${JSON.stringify(map.statuses)}`);
+    check(intro.includes(map.statusRule), `[PRS-18 D5] the reference intro must say: "${map.statusRule}"`);
+
+    // [PRS-19] (#55) Closed by default. Every rule line of a filled section (a
+    // paragraph, list item, or table data row; a lead-in ending in ":" is not a
+    // rule) carries exactly one status: research, practice, heuristic, doc, or
+    // design. Two status tags on one line fail, whatever they are.
+    // Every research/practice/heuristic tag has a row in the method rules table
+    // of docs/sources.md with that section, status, a check layer and a source.
+    for (const section of map.sections.filter((s) => s.status === 'filled')) {
+      const lines = body(section.heading).split('\n').map((l) => l.trim()).filter(Boolean);
+      lines.forEach((line, i) => {
+        if (/^\|[\s:|-]+\|$/.test(line)) return; // table separator
+        if (/^\|/.test(line) && /^\|[\s:|-]+\|$/.test(lines[i + 1] || '')) return; // table header
+        if (/:$/.test(line)) return; // lead-in to a list
+        const tags = [...line.matchAll(new RegExp(statusTag.source, 'g'))].map((m) => m[0]);
+        check(tags.length > 0, `[PRS-19] "## ${section.heading}": a rule needs a status [${map.statuses.join('|')}]: ${line}`);
+        // AC-10 (0002): exactly one status per rule; a line is one rule, so
+        // a second status means the line holds two rules and is split.
+        check(tags.length <= 1, `[PRS-19] "## ${section.heading}": a rule carries exactly one status, found ${tags.length} (${tags.map((t) => t.replace(/^\[([a-z]+)[^\]]*\]$/, '[$1]')).join(' ')}): ${line}`);
+      });
+    }
+    const sourcesText = read('docs/sources.md').replace(/\r\n?/g, '\n');
+    const sourceLines = sourcesText.split('\n');
+    const headerAt = sourceLines.findIndex((l) => /^\|\s*Rule \(section\)\s*\|\s*Status\s*\|\s*Layer\s*\|\s*Source\s*\|/.test(l));
+    check(headerAt >= 0, '[PRS-19] docs/sources.md must keep the "| Rule (section) | Status | Layer | Source |" method rules table');
+    const ruleRows = [];
+    for (let i = headerAt + 2; headerAt >= 0 && i < sourceLines.length && /^\|/.test(sourceLines[i]); i++) {
+      const line = sourceLines[i];
+      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+      const section = (((cells[0] || '').match(/\(([^(),]+)(?:,[^()]*)?\)\s*$/) || [])[1] || '').trim();
+      ruleRows.push({ line, cells, section, status: ((cells[1] || '').match(/^(research|practice|heuristic)\b/) || [])[1] || '' });
+    }
+    for (const row of ruleRows) {
+      check(row.cells.length === 4, `[PRS-19] a method rule row needs 4 cells: ${row.line}`);
+      check(headings.includes(row.section), `[PRS-19] a method rule must name its reference section in parentheses: ${row.line}`);
+      check(row.status, `[PRS-19] a method rule needs a status (research, practice, heuristic): ${row.line}`);
+      const layers = row.cells[2].split(/,\s*/);
+      check(layers.every((l) => /^(?:A \(A\d{1,2}[a-e]?\)|B \(B\d{1,2}[a-e]?\)|Layout defaults)$/.test(l)), `[PRS-19] a method rule needs a check layer: A (An), B (Bn), or Layout defaults: ${row.line}`);
+      check(row.cells[3].length > 0, `[PRS-19] a method rule needs a source: ${row.line}`);
+    }
+    for (const heading of headings) {
+      for (const m of body(heading).matchAll(/\[(research|practice|heuristic)(?::\s*([^\]]+))?[^\]]*\]/g)) {
+        const [tag, kind, source] = m;
+        const candidates = ruleRows.filter((r) => r.section === heading && r.status === kind);
+        check(candidates.length > 0, `[PRS-19] ${tag} in "## ${heading}" has no ${kind} row for that section in docs/sources.md`);
+        const key = source ? (source.match(/[\p{L}][\p{L}.\-–]{2,}/u) || [])[0] : '';
+        if (key) {
+          check(candidates.some((r) => r.line.toLowerCase().includes(key.toLowerCase())), `[PRS-19] ${tag} in "## ${heading}": no ${kind} row in docs/sources.md cites "${key}"`);
+        }
+      }
+    }
+    assert(violations.length === 0, `${violations.length} violation(s):\n  ${violations.join('\n  ')}`);
+  },
+
+  function presentationTieBreak() {
+    const index = sources.profileIndex.replace(/\r\n?/g, '\n');
+    // The Gamma row is chosen only by the word Gamma: every alias in its Match
+    // cell names Gamma (0002, «Presentation tie-break»).
+    const gammaRows = index.split('\n').filter((line) => /^\|/.test(line) && /\[route: `gamma`\]/.test(line));
+    assert(gammaRows.length === 1, `[PRS-09] expected one routing row with route \`gamma\`, got ${gammaRows.length}`);
+    const matchCell = gammaRows[0].split('|')[2] || '';
+    const generic = matchCell.split(',').map((a) => a.trim()).filter((a) => a && !/Gamma/i.test(a));
+    assert(generic.length === 0, `[PRS-09] the Gamma row must not match generic deck words; aliases without Gamma: ${JSON.stringify(generic)}`);
+    const tie = markdownSection(index, 'Presentation tie-break', 3);
+    requireMatch(tie, /artifact type/i, '[PRS-10] generic deck words mark the artifact type, not a route');
+    for (const word of ['presentation', 'deck', 'slides', 'pitch deck', '.pptx', 'презентация', 'преза', 'слайды', 'питч-дек', 'колода', 'доклад со слайдами']) {
+      assert(tie.toLowerCase().includes(word), `[PRS-11] Presentation tie-break must list the trigger "${word}"`);
+    }
+    requireMatch(tie, /\bGamma\b[^.]{0,160}\b(?:only|named)\b|\bonly\b[^.]{0,120}\bGamma\b/i, '[PRS-12] the Gamma row is selected only when Gamma is named');
+    requireMatch(tie, /\b(?:no|without|unnamed)\b[^.]{0,80}\b(?:tool|target)\b[^.]{0,200}\b(?:ask|asks|question)\b[^.]{0,80}\btarget\b/i, '[PRS-13] a deck without a named tool gets the ordinary target question (CJ-11)');
+    requireMatch(tie, /\bClaude\b[^.]{0,200}\brow\b|\brow\b[^.]{0,200}\bClaude\b/i, '[PRS-14] a deck for a named tool (e.g. Claude) keeps that tool\'s row');
+    requireMatch(tie, /\bCopilot\b[^.]{0,200}\bGitHub Copilot\b/, '[PRS-15] "Copilot" alone stays GitHub Copilot (CJ-12)');
+    requireMatch(tie, /PowerPoint Copilot|Copilot in PowerPoint/, '[PRS-15] only "Copilot in PowerPoint" / "PowerPoint Copilot" is a deck tool');
+    requireMatch(tie, /\b(?:pitch|питч)\b[^.]{0,120}\b(?:without|no|без)\b[^.]{0,40}(?:deck|дек)/i, '[PRS-16] "pitch" without "deck" is not a trigger (CJ-12)');
+    requireMatch(tie, /\bkeynote\b/i, '[PRS-16] "keynote" in the sense of a talk is not a trigger');
   },
 
   function canonicalTrustAndNetworkBoundary() {

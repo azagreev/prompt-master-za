@@ -161,6 +161,18 @@ check('builder: quote_missing and fetch_failed are listed with url, error and mi
   assert(!body.includes('v.ok') && !body.includes('v.none') && !body.includes('https://a'), 'confirmed or no-evidence items leaked');
 });
 
+check('builder: a record with one vanished and one unrendered source shows each source in its own section (PR 69 review)', () => {
+  const mixed = { id: 'v.mixed', status: 'quote_missing', sources: [
+    { url: 'https://gone', status: 'quote_missing', missing: ['old text'], seen_by: 'rendered' },
+    { url: 'https://spa', status: 'unrendered', missing: ['shell text'], error: 'no browser to render the page' },
+  ] };
+  const body = attention.buildAttention({ sources: { report: { errors: [], records: [mixed] } } });
+  const gone = body.split('## Stored quotes not found again')[1]?.split('\n## ')[0] || '';
+  const unseen = body.split('## Page not seen')[1]?.split('\n## ')[0] || '';
+  assert(gone.includes('`v.mixed` (quote_missing)') && gone.includes('https://gone') && !gone.includes('https://spa'), body);
+  assert(unseen.includes('`v.mixed`') && unseen.includes('https://spa: no browser to render the page') && !unseen.includes('https://gone'), body);
+});
+
 check('builder: each calendar kind gets its own section, deduplicated by id', () => {
   const calendar = [
     { kind: 'stale', id: 'v.s', message: 'facts/v.json.records[0]: stale for routing (70 days; maximum 60)' },
@@ -235,6 +247,8 @@ check('regression: confirmed record is bumped and publishable while others are s
   for (const record of shard.records) for (const source of record.source || []) {
     const key = crypto.createHash('sha1').update(source.url).digest('hex').slice(0, 12);
     fs.writeFileSync(path.join(cache, `${key}.txt`), page);
+    // Same text after rendering: the victim's quote is really gone, not unseen (#39).
+    fs.writeFileSync(path.join(cache, `${key}.rendered.txt`), page);
   }
   const report = path.join(fx.dir, 'sources.json');
   const run = node('check-registry-sources.js', ['--fetch', '--bump', '--vendor', vendor, '--today', FAR_FUTURE,
