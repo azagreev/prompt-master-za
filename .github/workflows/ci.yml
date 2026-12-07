@@ -21,6 +21,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # strict-safe is split by test-safe.js group (#88): one job carrying every check
+  # under one limit was cancelled with no step named, because the step budgets
+  # added up to twice the job limit. Each job's timeout-minutes is the sum of its
+  # group's check budgets (scripts/test-ci-groups.js holds that) plus 1 minute for
+  # checkout and setup (20-24s on windows-2025 in jobs 146890016673/146903192874),
+  # rounded up. No job-level name: release.yml requires '<job id> (<os>)'.
+  # fast: 36 checks, budgets 34 x 10s + 35s + 80s = 455s -> 9 min; its checks took
+  # 42-44s on windows-2025 (a136802, 39a2bc6). Keeps the historical job id.
   strict-safe:
     if: github.event_name != 'schedule'
     strategy:
@@ -28,7 +36,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 9
     steps:
       - name: Check out repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -42,10 +50,66 @@ jobs:
         with:
           node-version: 22.17.0
 
-      - name: Safe verification (strict, offline)
+      - name: Safe verification, group fast (strict, offline)
         env:
           NO_LIVE_MODEL_CALLS: '1'
-        run: node scripts/test-safe.js --strict
+        run: node scripts/test-safe.js --strict --group fast
+
+  # provers: budgets 125s + 480s + 140s = 745s -> 14 min; test-live-harness and
+  # the K4 prover took 244.5s on windows-2025 (a136802), 271.4s (f3ceab5).
+  strict-safe-provers:
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 14
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.17.0
+
+      - name: Safe verification, group provers (strict, offline)
+        env:
+          NO_LIVE_MODEL_CALLS: '1'
+        run: node scripts/test-safe.js --strict --group provers
+
+  # release: budgets 105s + 360s = 465s -> 9 min; took 217s on windows-2025
+  # (39a2bc6), 187s (a136802).
+  strict-safe-release:
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 9
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.17.0
+
+      - name: Safe verification, group release (strict, offline)
+        env:
+          NO_LIVE_MODEL_CALLS: '1'
+        run: node scripts/test-safe.js --strict --group release
 
   codex-layout-portable:
     if: github.event_name != 'schedule'

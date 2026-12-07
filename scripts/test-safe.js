@@ -31,17 +31,42 @@ const LIVE_ENV_KEYS = [
 // fs.mkdtempSync directory inside os.tmpdir() and only reads from the repository tree.
 // That is the precondition for the --jobs pool; no check is exempted from it, so none
 // needs a post-pool sequential slot.
+//
+// Groups (#88). strict-safe used to be one CI job with one timeout-minutes while the
+// budgets of its checks added up to twice that limit, so a step budget could never fire
+// before the job was cancelled and the cancellation named no step. Every check now
+// carries `group`, and each group is its own CI job (.github/workflows/ci.yml runs
+// `node scripts/test-safe.js --strict --group <name>`) whose timeout-minutes covers the
+// sum of its checks' budgets. scripts/test-ci-groups.js holds that contract.
+//   fast     every check that takes seconds on windows-2025
+//   provers  the K4 live-harness test and its mutation prover (and the #88 prover)
+//   release  the two checks that drive a real git/pwsh toolchain
+// A run without --group runs every check, as before.
+//
+// Budgets are windows-2025 measurements (the slow OS), doubled: a check that uses more
+// than BUDGET_FAIL_RATIO of its budget fails, so a doubled measurement leaves the 60%
+// line ~20% above the slowest run seen. Sources: the job logs quoted in #88 and the
+// per-step gaps of strict-safe (windows-2025) jobs 146890016673 (a136802) and
+// 146903192874 (39a2bc6), read with GET actions/jobs/<id>/logs.
+const CHECK_GROUPS = ['fast', 'provers', 'release'];
+// A fast check without its own timeoutMs gets this budget instead of the 120s default
+// (34 x 120s would force a 68-minute job limit). Slowest fast steps on windows-2025 in
+// jobs 146890016673 / 146903192874, k3 excluded (it has its own budget): v152 prover
+// 3.9s, k2b prover 2.7s, test-registry-attention 2.6s, test-registry 2.3s, the rest
+// under 2.1s. 3.9s x 2 = 7.8s, rounded up to 10s (39% of it on the slowest run).
+const GROUP_CHECK_TIMEOUT_MS = { fast: 10000 };
+const BUDGET_FAIL_RATIO = 0.6;
 const DEFAULT_CHECKS = [
-  { command: process.execPath, args: ['scripts/test-safe-self.js'] },
-  { command: process.execPath, args: ['scripts/test-registry.js'] },
+  { command: process.execPath, args: ['scripts/test-safe-self.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-registry.js'], group: 'fast' },
   // Added in v1.54.0. Quote-anchored re-verification: the offline half checks
   // that every stored quote points at a real record and a URL it cites; the
   // unit suite proves --fetch --bump only moves dates when every quote is found.
-  { command: process.execPath, args: ['scripts/check-registry-sources.js', '--offline'] },
-  { command: process.execPath, args: ['scripts/test-registry-sources.js'] },
-  { command: process.execPath, args: ['scripts/test-registry-attention.js'] },
-  { command: process.execPath, args: ['scripts/test-release-workflow.js'] },
-  { command: process.execPath, args: ['scripts/test-loader.js'] },
+  { command: process.execPath, args: ['scripts/check-registry-sources.js', '--offline'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-registry-sources.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-registry-attention.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-release-workflow.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-loader.js'], group: 'fast' },
   // Added in v1.47.0, against two defect classes this repo has already paid for.
   // A rule restated in several files drifts apart with nothing watching the
   // copies: validate-rules.js gives every rule exactly one owner and scans the
@@ -50,107 +75,114 @@ const DEFAULT_CHECKS = [
   // outside checkers keyed to literal lists: test-reachability.js asks whether
   // SKILL.md can still reach every shipped file, so a file nothing points at
   // fails here instead of riding along.
-  { command: process.execPath, args: ['scripts/validate-rules.js'] },
-  { command: process.execPath, args: ['scripts/test-reachability.js'] },
+  { command: process.execPath, args: ['scripts/validate-rules.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-reachability.js'], group: 'fast' },
   // Added in v1.47.0. The offline half of the core-rewrite acceptance: the
   // decision table must stay total and consistent, and every golden scenario
   // must map to a row.
-  { command: process.execPath, args: ['scripts/test-decision-table.js'] },
+  { command: process.execPath, args: ['scripts/test-decision-table.js'], group: 'fast' },
   // Added in v1.43.0. The check has existed since v1.42.0 but was never wired
   // into a gate, so splitting the GLM routing row broke it silently — precisely
   // the kind of drift it exists to catch. The expected count is derived from
   // this list, not hardcoded, so adding an entry is enough.
-  { command: process.execPath, args: ['scripts/w1-harness/v142-binding-audit.js', '--check'] },
+  { command: process.execPath, args: ['scripts/w1-harness/v142-binding-audit.js', '--check'], group: 'fast' },
   // Added in v1.45.1. dist/ is gitignored, so four consecutive releases were
   // published without the artefact ever reaching the working copy and the gate
   // stayed green. This proves the delivery check speaks up when that recurs.
-  { command: process.execPath, args: ['scripts/w1-harness/v145-prove-dist-delivery.js'] },
+  { command: process.execPath, args: ['scripts/w1-harness/v145-prove-dist-delivery.js'], group: 'fast' },
   // Added in v1.52.0. Wave D's tests — decision owners, per-host context files,
   // the decision-table invariants, the near-copy guard — are the whole point of
   // the release, and this repo has already shipped a green gate over a live
   // defect four times. This harness mutates a temp copy of the tree and
   // requires each of those tests to fail with its own tag, so "the suite is
   // green" says something about them. An unmatched anchor fails; never skips.
-  { command: process.execPath, args: ['scripts/w1-harness/v152-prove-decision-tests-bite.js'] },
+  { command: process.execPath, args: ['scripts/w1-harness/v152-prove-decision-tests-bite.js'], group: 'fast' },
   // Added for K1 gamma-honesty (docs/specs/0002 AC-6, 0003 path CJ-02): the
   // "card count is a target, not a promise" contract and the deck-gamma golden
   // must each fail on a temp copy that puts the v1.55.0 exact-count promise back
   // or strips one ingredient of the honest rule. Adds a check; weakens none.
-  { command: process.execPath, args: ['scripts/w1-harness/k1-prove-gamma-target-bites.js'] },
+  { command: process.execPath, args: ['scripts/w1-harness/k1-prove-gamma-target-bites.js'], group: 'fast' },
   // Added in v1.58.0 (K3 presentations-ref). The harness copies the tree to a
   // temp directory, damages one presentations rule at a time (load condition,
   // manifest, sections, Layout defaults, tie-break, deck golden fixtures) and
   // requires the named check to fail. An unmatched anchor fails; never skips.
-  { command: process.execPath, args: ['scripts/w1-harness/k3-prove-presentations-bite.js'] },
+  // Budget (#88): 16.2s and 16.4s on windows-2025 (jobs 146903192874,
+  // 146890016673), 10.4s locally; 16.4s x 2 = 32.8s, rounded up to 35s.
+  { command: process.execPath, args: ['scripts/w1-harness/k3-prove-presentations-bite.js'], timeoutMs: 35000, group: 'fast' },
   // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
   // conditional references by route, attachments[], the second turn, the SET
   // prepared without the CLI, meta.json — and the refusal of the live mode
   // under NO_LIVE_MODEL_CALLS=1, with the claude deny guard. The harness copies
   // the tree, emulates one defect per contract case at the module boundary and
   // requires that case to fail. An unapplied mutation fails; never skips.
-  { command: process.execPath, args: ['scripts/test-live-harness.js'] },
-  // Budget (#68): the proof runs ~170 test processes; Linux 34.6s serially,
-  // 19.6s on 2 workers, 13.5s on 4 (it runs mutations on one sandbox copy per
-  // core, up to 4). windows-2025 ran one test 3.6x slower (9s vs 2.5s), so a
-  // two-core runner needs ~70s and a serial run ~125s, over the 120s default:
-  // 300s keeps >2x headroom over the serial worst case.
-  { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'], timeoutMs: 300000 },
-  { command: process.execPath, args: ['scripts/test-patterns.js'] },
-  { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
-  { command: process.execPath, args: ['scripts/test-pattern-package.js'] },
-  { command: process.execPath, args: ['scripts/test-runtime-inventory.js'] },
-  { command: process.execPath, args: ['scripts/test-provenance.js'] },
-  { command: process.execPath, args: ['scripts/test-portable-verification.js'] },
-  { command: process.execPath, args: ['scripts/test-contracts.js'] },
-  { command: process.execPath, args: ['scripts/test-hook.js'] },
-  { command: process.execPath, args: ['scripts/test-codex-layout.js'] },
-  { command: process.execPath, args: ['scripts/test-codex-hook.js'] },
-  { command: process.execPath, args: ['scripts/test-codex-agents.js'] },
-  { command: process.execPath, args: ['scripts/validate-skill-evals.js'] },
-  { command: process.execPath, args: ['scripts/test-skill-evals.js'] },
-  { command: process.execPath, args: ['scripts/lint.js'] },
-  { command: process.execPath, args: ['--check', 'scripts/run-golden.js'] },
-  { command: process.execPath, args: ['scripts/test-golden-regex.js'] },
+  // Budget (#88): windows-2025 61.6s (a136802), 33.9s (39a2bc6), 40.4s (f3ceab5);
+  // 61.6s x 2 = 123.2s, rounded up to 125s. Over the 120s default, hence its own.
+  { command: process.execPath, args: ['scripts/test-live-harness.js'], timeoutMs: 125000, group: 'provers' },
+  // Budget (#88, replacing the #68 estimate of ~70s, which was a calculation and
+  // was off by 2.5-3.3x): the proof runs ~260 test processes; windows-2025 took
+  // 182.9s (a136802), 178.4s (39a2bc6) and 231.0s (f3ceab5); ubuntu-24.04 24.1s.
+  // 231s x 2 = 462s, rounded up to 480s (48% of it on the slowest run).
+  { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'], timeoutMs: 480000, group: 'provers' },
+  { command: process.execPath, args: ['scripts/test-patterns.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-pattern-routing.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-pattern-package.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-runtime-inventory.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-provenance.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-portable-verification.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-contracts.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-hook.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-codex-layout.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-codex-hook.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-codex-agents.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/validate-skill-evals.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-skill-evals.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/lint.js'], group: 'fast' },
+  { command: process.execPath, args: ['--check', 'scripts/run-golden.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-golden-regex.js'], group: 'fast' },
   // Added for presentations piece K2 (spec 0002, A4 "no new numbers"): the
   // model-free number check. Only its self-test runs here, with bad inputs.
-  { command: process.execPath, args: ['scripts/test-prompt-numbers.js'] },
+  { command: process.execPath, args: ['scripts/test-prompt-numbers.js'], group: 'fast' },
   // Added for K2b (issues #50, #57): A4 narrowed to decidable checks (allow:
   // table rows against the sources; forbid: distinctive attachment numbers;
   // the rest is unverified signal). This harness mutates a temp copy of the
   // library (first block only, no distinctiveness threshold, markdown-only
   // tables, unverified changes ok, no 'no-data-table') and requires the
   // self-test to fail.
-  { command: process.execPath, args: ['scripts/w1-harness/k2b-prove-label-guard-bites.js'] },
-  { command: process.execPath, args: ['scripts/test-run-golden-safe.js'] },
+  { command: process.execPath, args: ['scripts/w1-harness/k2b-prove-label-guard-bites.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-run-golden-safe.js'], group: 'fast' },
   // Added in v1.51.0 (25 -> 28), against the root causes of the 2026-09-06
   // review. RC-1: release state was read from files and from the working tree,
   // so a tag could name a commit that did not carry its version, a linked
   // worktree reported a released version as untagged, and an unreadable
   // repository reported every version as tagged. test-release-tooling builds a
   // real git repository per case (tens of seconds; hence its own budget) and
-  // exercises the procedure end to end instead of the pieces. Budget: 36s here,
-  // 67s on a two-core windows-2025 runner, so 180s leaves well over 2x headroom.
-  { command: process.execPath, args: ['scripts/test-release-tooling.js'], timeoutMs: 180000, toolchain: true },
+  // exercises the procedure end to end instead of the pieces. Budget (#88):
+  // windows-2025 41.2s (a48e2d5), 41.8s (a136802), 38.4s (39a2bc6), 52.4s
+  // (f3ceab5); 52.4s x 2 = 104.8s, rounded up to 105s (50% on the slowest run).
+  { command: process.execPath, args: ['scripts/test-release-tooling.js'], timeoutMs: 105000, toolchain: true, group: 'release' },
   // RC-0: the matrix that says which test holds which finding down is only worth
   // something if the tests it names exist, print the tag they claim, and carry a
   // mutation. This is the cheap half of that proof.
-  { command: process.execPath, args: ['scripts/test-traceability.js'] },
+  { command: process.execPath, args: ['scripts/test-traceability.js'], group: 'fast' },
   // RC-0, the expensive half: every new test is put back in front of the defect
   // it was written for, in a throwaway copy of the tree, and must fail there
   // with its own tag. F08 and F10 were both green gates over real defects; a
   // suite that has never been shown to bite says nothing when it is green.
-  // Budget: 83-108s here (jobs=6, and jobs=2 — a two-core runner's job count);
-  // doubled again for a runner assumed twice as slow, 420s keeps ~2x headroom.
-  { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 420000, toolchain: true },
+  // Budget (#88): windows-2025 166.1s (a48e2d5), 145.2s (a136802), 178.6s
+  // (39a2bc6); 178.6s x 2 = 357.2s, rounded up to 360s (50% on the slowest run).
+  { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 360000, toolchain: true, group: 'release' },
   // Added for #88 (strict-safe cancelled at its job limit, no step named). The
   // contract: every check is in exactly one group, every group is one CI job whose
   // timeout-minutes covers its budgets, release.yml requires every such job on both
   // OSes, and each check prints TIME and fails past 60% of its budget. The second
   // line puts each "must fail" case of that contract in front of the test as a
-  // mutation of a throwaway copy. Budgets: ~3s and ~7s on Linux (both dominated by
-  // 2s sleeper stubs, not by process count); windows-2025 not measured yet.
-  { command: process.execPath, args: ['scripts/test-ci-groups.js'], timeoutMs: 30000, group: 'fast' },
-  { command: process.execPath, args: ['scripts/w1-harness/ci-prove-time-budget-bites.js'], timeoutMs: 120000, group: 'provers' },
+  // mutation of a throwaway copy. Budgets: no windows-2025 run exists yet, so the
+  // local time (Linux, 4 cores, node 22; 3 runs each: 4.15s and 7.3s, dominated by
+  // 2s sleeper stubs) times the largest windows-2025/local ratio in #88
+  // (test-live-harness 61.6s / 6.5s = 9.5x), doubled: 4.15 x 9.5 x 2 = 78.9s -> 80s;
+  // 7.3 x 9.5 x 2 = 138.7s -> 140s. Replace with a runner measurement once one exists.
+  { command: process.execPath, args: ['scripts/test-ci-groups.js'], timeoutMs: 80000, group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/ci-prove-time-budget-bites.js'], timeoutMs: 140000, group: 'provers' },
 ];
 
 function createClaudeDenyGuard(options = {}) {
@@ -358,6 +390,38 @@ function classifyCheckOutcome({ label, result, thrownError = null, timeoutMs, cl
   return { executed: 1, passed: 0, failed: 1, skipped: 0, message: `FAIL (${outcome}): ${label}\n`, stop: false };
 }
 
+// The budget a check runs under: its own timeoutMs, else its group's, else the
+// caller's default (runChecks options.timeoutMs), else DEFAULT_CHECK_TIMEOUT_MS.
+function checkTimeoutMs(check, defaultTimeoutMs = DEFAULT_CHECK_TIMEOUT_MS) {
+  return check.timeoutMs || GROUP_CHECK_TIMEOUT_MS[check.group] || defaultTimeoutMs || DEFAULT_CHECK_TIMEOUT_MS;
+}
+
+function checksForGroup(name) {
+  if (name === undefined || name === null) return DEFAULT_CHECKS;
+  if (!CHECK_GROUPS.includes(name)) throw new Error(`Unknown --group: ${name} (known: ${CHECK_GROUPS.join(', ')})`);
+  return DEFAULT_CHECKS.filter((check) => check.group === name);
+}
+
+function timeLine(label, elapsedMs, timeoutMs) {
+  return `TIME ${label} ${elapsedMs}/${timeoutMs}\n`;
+}
+
+// #88: a check that passed but used more than BUDGET_FAIL_RATIO of its budget fails, so
+// lost headroom turns the step red on the change that spent it, instead of the job
+// being cancelled without a name on the next one. Applied by both run paths.
+function applyBudget(outcome, { label, elapsedMs, timeoutMs }) {
+  if (outcome.passed !== 1 || elapsedMs <= timeoutMs * BUDGET_FAIL_RATIO) return outcome;
+  const seconds = (ms) => `${(ms / 1000).toFixed(1)}s`;
+  return {
+    executed: 1,
+    passed: 0,
+    failed: 1,
+    skipped: 0,
+    message: `FAIL (budget: ${seconds(elapsedMs)} of ${seconds(timeoutMs)}, over ${Math.round(BUDGET_FAIL_RATIO * 100)}%): ${label}\n`,
+    stop: false,
+  };
+}
+
 function applyOutcome(summary, outcome) {
   summary.executed += outcome.executed;
   summary.passed += outcome.passed;
@@ -365,8 +429,8 @@ function applyOutcome(summary, outcome) {
   summary.skipped += outcome.skipped;
 }
 
-// Sequential gate. This is the default (--jobs 1) path and stays byte-for-byte the
-// historical one: one blocking spawnSync at a time, output streamed in check order.
+// Sequential gate. This is the default (--jobs 1) path: one blocking spawnSync at a
+// time, output streamed in check order, each check followed by its TIME line (#88).
 function runChecks(checks = DEFAULT_CHECKS, options = {}) {
   const spawnCheck = options.spawnSync || spawnSync;
   const stdout = options.stdout || process.stdout;
@@ -382,9 +446,10 @@ function runChecks(checks = DEFAULT_CHECKS, options = {}) {
     // that build a git repository per case — test-release-tooling and the v151
     // mutation harness — legitimately need minutes, and making them borrow the
     // default would turn an honestly slow check into a spurious gate failure.
-    const timeoutMs = check.timeoutMs || defaultTimeoutMs;
+    const timeoutMs = checkTimeoutMs(check, defaultTimeoutMs);
     let result;
     let thrownError = null;
+    const startedAt = Date.now();
     try {
       result = spawnCheck(check.command, check.args || [], {
         cwd: REPO_ROOT,
@@ -396,19 +461,21 @@ function runChecks(checks = DEFAULT_CHECKS, options = {}) {
     } catch (error) {
       thrownError = error;
     }
+    const elapsedMs = Date.now() - startedAt;
 
     if (!thrownError) {
       writeOutput(stdout, result?.stdout || '');
       writeOutput(stderr, result?.stderr || '');
     }
+    writeOutput(stdout, timeLine(label, elapsedMs, timeoutMs));
 
-    const outcome = classifyCheckOutcome({
+    const outcome = applyBudget(classifyCheckOutcome({
       label,
       result,
       thrownError,
       timeoutMs,
       claudeBlocked: claudeMarkerExists(claudeDenyGuard),
-    });
+    }), { label, elapsedMs, timeoutMs });
     applyOutcome(summary, outcome);
     writeOutput(stderr, outcome.message);
     if (outcome.stop) break;
@@ -505,6 +572,7 @@ async function runChecksParallel(checks = DEFAULT_CHECKS, options = {}) {
   const emit = (entry) => {
     writeOutput(stdout, entry.stdout);
     writeOutput(stderr, entry.stderr);
+    writeOutput(stdout, entry.time);
     writeOutput(stderr, entry.outcome.message);
   };
 
@@ -519,21 +587,24 @@ async function runChecksParallel(checks = DEFAULT_CHECKS, options = {}) {
       const check = checks[index];
       const label = checkLabel(check);
       // Same per-check budget rule as the sequential path (see runChecks).
-      const timeoutMs = check.timeoutMs || defaultTimeoutMs;
+      const timeoutMs = checkTimeoutMs(check, defaultTimeoutMs);
+      const startedAt = Date.now();
       const { result, thrownError } = await spawnCheckAsync(spawnCheck, check, {
         env: envForCheck(check, env, claudeDenyGuard), timeoutMs, killGraceMs,
       });
-      const outcome = classifyCheckOutcome({
+      const elapsedMs = Date.now() - startedAt;
+      const outcome = applyBudget(classifyCheckOutcome({
         label,
         result,
         thrownError,
         timeoutMs,
         claudeBlocked: claudeMarkerExists(claudeDenyGuard),
-      });
+      }), { label, elapsedMs, timeoutMs });
       applyOutcome(summary, outcome);
       finished[index] = {
         stdout: thrownError ? '' : (result?.stdout || ''),
         stderr: thrownError ? '' : (result?.stderr || ''),
+        time: timeLine(label, elapsedMs, timeoutMs),
         outcome,
       };
       // A blocked Claude invocation stops the gate exactly as the sequential break does:
@@ -585,20 +656,31 @@ function parseJobs(value) {
   return Number(value);
 }
 
+function parseGroup(value) {
+  if (typeof value !== 'string' || !CHECK_GROUPS.includes(value)) {
+    throw new Error(`Invalid --group value: ${value ? value : '(missing)'} (known: ${CHECK_GROUPS.join(', ')})`);
+  }
+  return value;
+}
+
 function parseArgs(argv) {
   const unknown = [];
   let jobs = 1;
+  let group;
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === '--strict') continue;
     if (arg === '--jobs') { jobs = parseJobs(argv[++index]); continue; }
     if (arg.startsWith('--jobs=')) { jobs = parseJobs(arg.slice('--jobs='.length)); continue; }
+    if (arg === '--group') { group = parseGroup(argv[++index]); continue; }
+    if (arg.startsWith('--group=')) { group = parseGroup(arg.slice('--group='.length)); continue; }
     unknown.push(arg);
   }
   if (unknown.length) throw new Error(`Unknown argument: ${unknown[0]}`);
   // The gate is always fail-closed; --strict makes that invariant explicit in CI.
   // jobs === 1 is the default and keeps the historical sequential path unchanged.
-  return { strict: true, jobs };
+  // group undefined runs every check (a local run); CI runs one group per job.
+  return { strict: true, jobs, group };
 }
 
 function finishRun(summary, claudeDenyGuard) {
@@ -642,8 +724,11 @@ function main(argv = process.argv.slice(2)) {
     return 1;
   }
 
+  const checks = checksForGroup(options.group);
+  if (options.group) console.log(`GROUP ${options.group}: ${checks.length} of ${DEFAULT_CHECKS.length} checks`);
+
   if (options.jobs > 1) {
-    return runChecksParallel(DEFAULT_CHECKS, { claudeDenyGuard, env, jobs: options.jobs })
+    return runChecksParallel(checks, { claudeDenyGuard, env, jobs: options.jobs })
       .then((summary) => finishRun(summary, claudeDenyGuard))
       .catch((error) => {
         removeClaudeDenyGuard(claudeDenyGuard);
@@ -652,7 +737,7 @@ function main(argv = process.argv.slice(2)) {
       });
   }
 
-  const summary = runChecks(DEFAULT_CHECKS, {
+  const summary = runChecks(checks, {
     claudeDenyGuard,
     env,
   });
@@ -666,13 +751,18 @@ if (require.main === module) {
 }
 
 module.exports = {
+  BUDGET_FAIL_RATIO,
+  CHECK_GROUPS,
   DEFAULT_CHECKS,
   DEFAULT_CHECK_TIMEOUT_MS,
   FAKE_CLAUDE_SCRIPT,
   LIVE_ENV_KEYS,
   REPO_ROOT,
   TIMEOUT_KILL_GRACE_MS,
+  applyBudget,
   applyOutcome,
+  checkTimeoutMs,
+  checksForGroup,
   classifyCheckOutcome,
   claudeMarkerExists,
   createClaudeDenyGuard,
