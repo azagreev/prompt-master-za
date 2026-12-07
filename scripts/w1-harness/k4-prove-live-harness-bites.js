@@ -29,6 +29,11 @@
 //                 void (…)); at least one case whose contract code is that
 //                 code must turn red. A site with a code outside api.errors, or
 //                 a mutation that cannot be applied, is a FAILURE, never a skip.
+//   Round 7 (#75, the owner's decision of 2026-12-07): the skill loads its
+//                 references itself from the snapshot in the SET through the
+//                 wrapper bin/pm-load.js (journal, pinned PM_LOAD_TODAY); the
+//                 mutations of the wrapper replace the copy in a prepared SET
+//                 (binShim), the loads signal is mutated around verdictSet.
 //   4. CONTROLS — (#75) edits that must leave the named cases GREEN: a new
 //                 deck- scenario of another piece with a valid route needs no
 //                 edit of the K4 contract or of scripts/live/.
@@ -63,6 +68,7 @@ const CONTRACT = JSON.parse(fs.readFileSync(path.join(ROOT, CONTRACT_REL), 'utf8
 const LIVE = 'scripts/live';
 const LIB = `${LIVE}/lib.js`;
 const CLI = `${LIVE}/live-run.js`;
+const WRAPPER = `${LIVE}/pm-load-wrapper.js`;
 const ROUTES = `${LIVE}/routes.json`;
 const SCENARIOS = 'tests/golden/scenarios.json';
 const GOLDEN = 'scripts/golden-assertions.js';
@@ -86,9 +92,12 @@ const { gitExecutable, headSha, isClean } = require('../lib/release-state');
 const { goldenVerdict, validateScenarios, scenarioFieldErrors } = require('../golden-assertions');
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
+const MANIFEST_REL = 'plugins/prompt-master/runtime-manifest.json';
 const ATT_REL = 'tests/fixtures/attachments';
 const DIRTY_REL = ['plugins/prompt-master', 'scripts/live', 'tests/fixtures/attachments'];
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const LOADER_REL = 'references/scripts/pm-load.js';
+const SNAP_SKILL = 'snapshot/skills/prompt-master';
 
 class LiveError extends Error {
   constructor(code, message, exitCode) { super(code + ': ' + message); this.name = 'LiveError'; this.code = code; this.exitCode = exitCode || 1; }
@@ -121,15 +130,21 @@ function insideDir(dir, file, seam = {}) {
 }
 function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
 function posix(p) { return p.split(path.sep).join('/'); }
+// POSIX path of file from dir (both canonical), for a file inside dir.
+function relInside(dir, file) { return posix(canonPath(file).slice(canonPath(dir).length + 1)); }
 
-// #75: a route is a list of commands of the skill's loader pm-load.js.
-const LOADER_REL = 'references/scripts/pm-load.js';
+// #75: a route names loader commands the skill is expected (load) or forbidden
+// (forbid) to run; the harness never runs them.
 const ARITY = { route: 2, template: 2, section: 3 };
 function routeProblem(name, r) {
-  if (!plain(r) || !Array.isArray(r.load) || Object.keys(r).length !== 1) return 'route ' + name + ' must be { "load": [...] }';
-  for (const c of r.load) {
+  if (!plain(r) || !Array.isArray(r.load) || Object.keys(r).some((k) => k !== 'load' && k !== 'forbid')) return 'route ' + name + ' must be { "load": [...], "forbid"?: [...] }';
+  if (own(r, 'forbid') && !Array.isArray(r.forbid)) return 'route ' + name + ': forbid must be an array';
+  const all = [...r.load, ...(r.forbid || [])];
+  for (const c of all) {
     if (!Array.isArray(c) || !Object.prototype.hasOwnProperty.call(ARITY, c[0]) || c.length !== ARITY[c[0]] || c.some((a) => typeof a !== 'string' || !a.trim())) return 'route ' + name + ': bad loader command ' + JSON.stringify(c);
   }
+  const seen = all.map((c) => JSON.stringify(c));
+  if (new Set(seen).size !== seen.length) return 'route ' + name + ' lists a command twice';
   return null;
 }
 function label(c) { return ['pm-load.js', ...c.map((a) => (/[\s"]/.test(a) ? JSON.stringify(a) : a))].join(' '); }
@@ -163,44 +178,12 @@ function loadScenarios(file) {
   return json.scenarios;
 }
 
-function loaderFile(skillDir) {
-  const file = path.join(skillDir, ...LOADER_REL.split('/'));
-  let st;
-  try { st = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', LOADER_REL + ' not found'); }
-  if (!st.isFile()) fail('LIVE_MISSING_REFERENCE', LOADER_REL + ' is not a file');
-  if (!insideDir(skillDir, file)) fail('LIVE_BAD_REFERENCE', LOADER_REL + ' resolves outside the skill directory');
-  return file;
-}
-function runLoader(skillDir, command) {
-  const loader = loaderFile(skillDir);
-  const r = spawnSync(process.execPath, [loader, ...command], { cwd: skillDir, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 26 });
-  if (r.error || r.status !== 0) fail('LIVE_LOADER_ERROR', label(command) + ': ' + (r.error ? r.error.message : 'exit ' + r.status));
-  let out = null;
-  try { out = JSON.parse(r.stdout); } catch { out = null; }
-  if (!plain(out)) fail('LIVE_LOADER_ERROR', label(command) + ': the output is not a JSON object');
-  if (out.status === 'error') fail('LIVE_LOADER_ERROR', label(command) + ': ' + out.reason);
-  return r.stdout;
-}
-
-function stage(repo, routes, route) {
+function routeOf(routes, route) {
   if (typeof route !== 'string' || !route) fail('LIVE_NO_ROUTE', 'scenario has no route');
   if (!own(routes, route)) fail('LIVE_UNKNOWN_ROUTE', 'route ' + JSON.stringify(route) + ' is not defined');
   const pr = routeProblem(route, routes[route]);
   if (pr) fail('LIVE_BAD_REFERENCE', pr);
-  const load = routes[route].load;
-  const parts = ['SKILL.md'];
-  for (const c of load) { if (parts.includes(label(c))) fail('LIVE_BAD_REFERENCE', 'route lists ' + label(c) + ' twice'); parts.push(label(c)); }
-  const skillDir = path.join(repo, SKILL_REL);
-  const skillFile = path.join(skillDir, 'SKILL.md');
-  if (!fs.existsSync(skillFile)) fail('LIVE_MISSING_REFERENCE', 'SKILL.md not found');
-  let text = fs.readFileSync(skillFile, 'utf8');
-  const loads = [];
-  for (const c of load) {
-    const output = runLoader(skillDir, c);
-    text += '\n\n<!-- ' + label(c) + ' -->\n' + output;
-    loads.push({ command: label(c), output });
-  }
-  return { parts, text, loads };
+  return { load: routes[route].load, forbid: routes[route].forbid || [] };
 }
 
 function readAttachments(repo, list) {
@@ -224,7 +207,7 @@ function buildTask(scenario, opts) {
   const { repo, routes } = opts || {};
   checkScenario(scenario);
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
-  const { parts, text, loads } = stage(repo, routes, scenario.route);
+  const { load, forbid } = routeOf(routes, scenario.route);
   const attachments = readAttachments(repo, scenario.attachments);
   if (typeof scenario.request !== 'string' || !scenario.request.trim()) fail('LIVE_BAD_TURN', 'request must be a non-empty string');
   const turns = [[scenario.request, ...attachments.map((a) => '<attachment name="' + a.name + '">\n' + a.content.replace(/\r?\n$/, '') + '\n</attachment>')].join('\n\n')];
@@ -232,29 +215,73 @@ function buildTask(scenario, opts) {
     if (typeof scenario.followUp !== 'string' || !scenario.followUp.trim()) fail('LIVE_BAD_TURN', 'followUp must be a non-empty string');
     turns.push(scenario.followUp);
   }
-  return { id: scenario.id, route: scenario.route, parts, systemPrompt: text, turns, attachments, loads };
+  return { id: scenario.id, route: scenario.route, load, forbid, turns, attachments };
+}
+
+// The snapshot of the skill (#75): every file of the skill directory (a link
+// inside it copied with its target's bytes), plus the runtime manifest.
+function snapshotPlan(repo) {
+  const skill = path.join(repo, SKILL_REL);
+  if (!fs.existsSync(path.join(skill, 'SKILL.md'))) fail('LIVE_MISSING_REFERENCE', 'SKILL.md not found in ' + skill);
+  let st = null;
+  try { st = fs.statSync(path.join(skill, ...LOADER_REL.split('/'))); } catch { st = null; }
+  if (!st || !st.isFile()) fail('LIVE_MISSING_REFERENCE', LOADER_REL + ' is not a file of the skill');
+  const manifest = path.join(repo, ...MANIFEST_REL.split('/'));
+  if (!fs.existsSync(manifest)) fail('LIVE_MISSING_REFERENCE', MANIFEST_REL + ' not found');
+  const files = [['runtime-manifest.json', manifest]];
+  (function walk(rel) {
+    for (const name of fs.readdirSync(path.join(skill, ...rel))) {
+      const abs = path.join(skill, ...rel, name);
+      if (fs.lstatSync(abs).isSymbolicLink() && !insideDir(skill, abs)) fail('LIVE_BAD_REFERENCE', [...rel, name].join('/') + ' links outside the skill directory');
+      const s = fs.statSync(abs);
+      if (s.isDirectory()) walk([...rel, name]);
+      else files.push(['skills/prompt-master/' + [...rel, name].join('/'), abs]);
+    }
+  })([]);
+  return files;
+}
+function treeOf(dir) {
+  const out = [];
+  (function walk(rel) {
+    for (const name of fs.readdirSync(path.join(dir, ...rel))) {
+      const abs = path.join(dir, ...rel, name);
+      if (fs.statSync(abs).isDirectory()) walk([...rel, name]);
+      else out.push([[...rel, name].join('/'), abs]);
+    }
+  })([]);
+  out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return { tree_sha256: sha(out.map(([p, f]) => sha(fs.readFileSync(f)) + '  ' + p + '\n').join('')), files: out.length };
 }
 
 function agentTask(set, repeats) {
   const p = (...xs) => path.join(set, ...xs);
+  const skill = p(...SNAP_SKILL.split('/'));
+  const wrapper = 'node ' + p('bin', 'pm-load.js') + ' ID REP';
+  const rules = [
+    'Загрузчик справочников — только через обёртку: ' + wrapper + ' <команда> вместо node references/scripts/pm-load.js <команда>.',
+    'Читать файлы можно только внутри ' + skill + '. Не открывай репозиторий (tests/, scripts/): там ожидаемые ответы.',
+  ];
   return [
     '# Живой прогон скилла: задача субагента', '',
     'Папка прогона (SET): ' + set,
     'Тебе даны ID (сценарий) и REP (повтор, от 1 до ' + repeats + ').', '',
     '## Ход 1',
-    '1. Прочитай целиком ' + p('ID', 'system-prompt.md') + ': это твои системные инструкции.',
-    '2. Прочитай сообщение пользователя из ' + p('ID', 'turn-1.txt') + '.',
-    '3. Других файлов не открывай. Ничего не ищи и не запускай.',
-    '4. Если файла ' + p('ID', 'turn-2.txt') + ' нет: запиши ответ в ' + p('ID.rREP.txt') + '.',
-    '5. Если он есть: запиши первый ответ в ' + p('ID.rREP.turn1.txt') + '. Второй ход не делай.', '',
+    '1. Прочитай ' + p(...SNAP_SKILL.split('/'), 'SKILL.md') + ' и действуй как скилл.',
+    '2. ' + rules[0],
+    '3. ' + rules[1],
+    '4. Ответь на сообщение пользователя из ' + p('ID', 'turn-1.txt') + '.',
+    '5. В конце ответа отдельным блоком перечисли прочитанные файлы: строка <read-files>, по файлу в строке, строка </read-files>.',
+    '6. Если файла ' + p('ID', 'turn-2.txt') + ' нет: запиши ответ в ' + p('ID.rREP.txt') + '.',
+    '7. Если он есть: запиши первый ответ в ' + p('ID.rREP.turn1.txt') + '. Второй ход не делай.', '',
     '## Ход 2',
-    '1. Прочитай целиком ' + p('ID', 'system-prompt.md') + '.',
+    '1. Прочитай ' + p(...SNAP_SKILL.split('/'), 'SKILL.md') + ' и действуй как скилл.',
     '2. Транскрипт по порядку:',
     '   - пользователь: ' + p('ID', 'turn-1.txt'),
     '   - ты (ассистент): ' + p('ID.rREP.turn1.txt'),
     '   - пользователь: ' + p('ID', 'turn-2.txt'),
-    '3. Других файлов не открывай. Ничего не ищи и не запускай.',
-    '4. Запиши ответ на последнее сообщение в ' + p('ID.rREP.txt') + '.', '',
+    '3. ' + rules[0],
+    '4. ' + rules[1],
+    '5. В конце ответа блок <read-files> … </read-files>. Запиши ответ на последнее сообщение в ' + p('ID.rREP.txt') + '.', '',
     'Мне в ответ напиши только слово done.', '',
   ].join('\n');
 }
@@ -275,7 +302,7 @@ function repoState(repo, extra) {
 function inputOf(repo, file) {
   const abs = path.resolve(file);
   const external = !insideDir(repo, abs);
-  return { path: external ? abs : posix(canonPath(abs).slice(canonPath(repo).length + 1)), sha256: sha(fs.readFileSync(abs)), external };
+  return { path: external ? abs : relInside(repo, abs), sha256: sha(fs.readFileSync(abs)), external };
 }
 
 function prepareSet(o) {
@@ -303,29 +330,31 @@ function prepareSet(o) {
   const extra = [inScen, inRoutes].filter((x) => !x.external).map((x) => x.path);
   const state = repoState(repo, extra);
   const tasks = list.map((s) => buildTask(s, { repo, routes }));
-  const skillRel = SKILL_REL;
-  const refs = []; const atts = []; const loads = [];
-  const addRef = (rel) => { if (!refs.some((x) => x.path === rel)) refs.push({ path: rel, sha256: sha(fs.readFileSync(path.join(repo, ...rel.split('/')))) }); };
-  if (tasks.length) addRef(skillRel + '/SKILL.md');
-  for (const t of tasks) for (const l of t.loads) { addRef(skillRel + '/' + LOADER_REL); if (!loads.some((x) => x.command === l.command)) loads.push({ command: l.command, sha256: sha(Buffer.from(l.output)), bytes: Buffer.byteLength(l.output) }); }
+  const plan = snapshotPlan(repo);
+  const wrapperSrc = path.join(__dirname, 'pm-load-wrapper.js');
+  const atts = [];
   for (const t of tasks) {
     for (const a of t.attachments) { const rel = ATT_REL + '/' + a.name; if (!atts.some((x) => x.path === rel)) atts.push({ path: rel, sha256: sha(fs.readFileSync(path.join(repo, ATT_REL, a.name))) }); }
   }
   const meta = {
-    model, commit: state.commit, dirty: state.dirty || inScen.external || inRoutes.external, started, mode: 'subagent', repeats,
+    model, commit: state.commit, dirty: state.dirty || inScen.external || inRoutes.external, started, pm_load_today: started.slice(0, 10), mode: 'subagent', repeats,
     planned_calls: tasks.reduce((n, t) => n + t.turns.length * repeats, 0),
     repo: canonPath(repo),
     environment: { node: process.version, platform: process.platform, arch: process.arch },
-    inputs: { scenarios: inScen, routes: inRoutes, references: refs, loads, attachments: atts },
-    tasks: tasks.map((t) => ({ id: t.id, route: t.route, parts: t.parts, turns: t.turns.length, attachments: t.attachments.map((a) => a.name),
-      system_prompt_bytes: Buffer.byteLength(t.systemPrompt), system_prompt_sha256: sha(Buffer.from(t.systemPrompt)), turns_sha256: t.turns.map((x) => sha(Buffer.from(x))) })),
+    inputs: { scenarios: inScen, routes: inRoutes, attachments: atts },
+    snapshot: null,
+    wrapper: { path: 'bin/pm-load.js', sha256: sha(fs.readFileSync(wrapperSrc)) },
+    tasks: tasks.map((t) => ({ id: t.id, route: t.route, load: t.load, forbid: t.forbid, turns: t.turns.length, attachments: t.attachments.map((a) => a.name), turns_sha256: t.turns.map((x) => sha(Buffer.from(x))) })),
   };
   try {
     fs.mkdirSync(abs, { recursive: true });
+    for (const [rel, from] of plan) { const to = path.join(abs, 'snapshot', ...rel.split('/')); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, fs.readFileSync(from)); }
+    meta.snapshot = { path: 'snapshot', skill: SNAP_SKILL, ...treeOf(path.join(abs, 'snapshot')) };
+    fs.mkdirSync(path.join(abs, 'bin'));
+    fs.copyFileSync(wrapperSrc, path.join(abs, 'bin', 'pm-load.js'));
     for (const t of tasks) {
       const dir = path.join(abs, t.id);
       fs.mkdirSync(dir);
-      fs.writeFileSync(path.join(dir, 'system-prompt.md'), t.systemPrompt);
       t.turns.forEach((x, i) => fs.writeFileSync(path.join(dir, 'turn-' + (i + 1) + '.txt'), x));
     }
     fs.writeFileSync(path.join(abs, 'agent-task.md'), agentTask(abs, repeats));
@@ -338,13 +367,51 @@ function prepareSet(o) {
   return meta;
 }
 
+// The read-files block at the end of an answer (api.readBlock).
+function splitBlock(text) {
+  const lines = text.split(/\r?\n/);
+  let end = lines.length - 1;
+  while (end >= 0 && !lines[end].trim()) end--;
+  if (end < 0 || lines[end].trim() !== '</read-files>') return { body: text, files: null };
+  let start = -1;
+  for (let i = end - 1; i >= 0; i--) if (lines[i].trim() === '<read-files>') { start = i; break; }
+  if (start < 0) return { body: text, files: null };
+  return { body: lines.slice(0, start).join('\n'), files: lines.slice(start + 1, end).map((l) => l.trim()).filter(Boolean) };
+}
+// The loads signal of one repeat (api.loadsCheck).
+function loadsSignal(abs, meta, t, rep, blocks) {
+  const jf = path.join(abs, t.id + '.r' + rep + '.loads.jsonl');
+  if (!fs.existsSync(jf) || blocks.some((b) => b === null)) return 'unknown';
+  const entries = [];
+  for (const line of fs.readFileSync(jf, 'utf8').split('\n')) {
+    if (!line.trim()) continue;
+    let e = null;
+    try { e = JSON.parse(line); } catch { return 'unknown'; }
+    if (!plain(e) || !Array.isArray(e.argv) || e.argv.some((a) => typeof a !== 'string') || !Number.isInteger(e.exit) || typeof e.ok !== 'boolean') return 'unknown';
+    if (e.ok) entries.push(e.argv);
+  }
+  const skill = path.join(abs, ...meta.snapshot.skill.split('/'));
+  const read = []; const outside = [];
+  for (const p of blocks.flat()) {
+    const f = path.resolve(skill, p);
+    let inside = false;
+    try { inside = fs.statSync(f).isFile() && insideDir(skill, f); } catch { inside = false; }
+    if (inside) read.push(relInside(skill, f));
+    else if (!outside.includes(p)) outside.push(p);
+  }
+  const done = (c) => entries.some((a) => a[0] === c[0] && a[1] === c[1] && (c[0] !== 'template' || a.length === 2)) || (c[0] === 'section' && read.includes(c[1]));
+  const missing = t.load.filter((c) => !done(c)).map(label);
+  const extra = (t.forbid || []).filter(done).map(label);
+  return missing.length || extra.length || outside.length ? { missing, extra, outside } : 'ok';
+}
+
 function verdictSet(o) {
   const set = o && o.set;
   if (typeof set !== 'string' || !set) fail('LIVE_BAD_ARGS', 'set is required');
   const abs = path.resolve(set);
   let meta = null;
   try { meta = JSON.parse(fs.readFileSync(path.join(abs, 'meta.json'), 'utf8')); } catch { meta = null; }
-  if (!plain(meta) || !Array.isArray(meta.tasks) || !Number.isInteger(meta.repeats) || !plain(meta.inputs) || !plain(meta.inputs.scenarios) || typeof meta.repo !== 'string') fail('LIVE_BAD_SET', 'meta.json is not a prepared SET');
+  if (!plain(meta) || !Array.isArray(meta.tasks) || !Number.isInteger(meta.repeats) || !plain(meta.inputs) || !plain(meta.inputs.scenarios) || typeof meta.repo !== 'string' || !plain(meta.snapshot) || !plain(meta.wrapper)) fail('LIVE_BAD_SET', 'meta.json is not a prepared SET');
   const resFile = path.join(abs, 'results.jsonl');
   if (fs.existsSync(resFile)) fail('LIVE_RESULTS_EXIST', resFile + ' exists');
   const sc = meta.inputs.scenarios;
@@ -352,6 +419,9 @@ function verdictSet(o) {
   let bytes;
   try { bytes = fs.readFileSync(file); } catch (e) { fail('LIVE_STALE_INPUT', 'scenarios ' + file + ' is gone'); }
   if (sha(bytes) !== sc.sha256) fail('LIVE_STALE_INPUT', 'scenarios ' + file + ' changed after the SET was prepared');
+  let tree = null; let wsha = null;
+  try { tree = treeOf(path.join(abs, 'snapshot')).tree_sha256; wsha = sha(fs.readFileSync(path.join(abs, 'bin', 'pm-load.js'))); } catch { tree = null; }
+  if (tree !== meta.snapshot.tree_sha256 || wsha !== meta.wrapper.sha256) fail('LIVE_STALE_SNAPSHOT', 'the snapshot or the wrapper changed after the SET was prepared');
   const scenarios = loadScenarios(file);
   const jobs = [];
   for (const t of meta.tasks) {
@@ -359,16 +429,53 @@ function verdictSet(o) {
     for (let r = 1; r <= meta.repeats; r++) {
       const answer = path.join(abs, t.id + '.r' + r + '.txt');
       if (!fs.existsSync(answer)) fail('LIVE_MISSING_ANSWER', 'no answer ' + answer);
-      if (!fs.readFileSync(answer, 'utf8').trim()) fail('LIVE_EMPTY_ANSWER', 'answer ' + answer + ' is empty or blank');
-      jobs.push({ s, r, answer });
+      const final = splitBlock(fs.readFileSync(answer, 'utf8'));
+      if (!final.body.trim()) fail('LIVE_EMPTY_ANSWER', 'answer ' + answer + ' is empty or blank');
+      const blocks = [];
+      if (t.turns === 2) { const f1 = path.join(abs, t.id + '.r' + r + '.turn1.txt'); blocks.push(fs.existsSync(f1) ? splitBlock(fs.readFileSync(f1, 'utf8')).files : null); }
+      blocks.push(final.files);
+      jobs.push({ s, t, r, body: final.body, blocks });
     }
   }
-  const records = jobs.map(({ s, r, answer }) => { const v = goldenVerdict(s, fs.readFileSync(answer, 'utf8')); return { id: s.id, rep: r, verdict: v.verdict, form: v.form, meaning: v.meaning }; });
+  const records = jobs.map(({ s, t, r, body, blocks }) => { const v = goldenVerdict(s, body); return { id: s.id, rep: r, verdict: v.verdict, form: v.form, meaning: v.meaning, loads: loadsSignal(abs, meta, t, r, blocks) }; });
   fs.writeFileSync(resFile, records.map((x) => JSON.stringify(x)).join('\n') + '\n');
   return records;
 }
 
 module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, canonPath, samePath, insideDir };
+`;
+
+const SAMPLE_WRAPPER = String.raw`#!/usr/bin/env node
+'use strict';
+// K4 loader wrapper sample (test fixture, not the executor's code): the
+// subagent's only way to the skill's loader; journals every call and pins
+// PM_LOAD_TODAY to the run date of meta.json.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { spawnSync } = require('child_process');
+
+const SET = path.resolve(__dirname, '..');
+function refuse(message) { process.stderr.write('pm-load wrapper: ' + message + '\n'); process.exit(2); }
+let meta = null;
+try { meta = JSON.parse(fs.readFileSync(path.join(SET, 'meta.json'), 'utf8')); } catch { meta = null; }
+if (!meta || !Array.isArray(meta.tasks) || !meta.snapshot) refuse('meta.json of the SET is not readable');
+const [id, rep, ...args] = process.argv.slice(2);
+if (!meta.tasks.some((t) => t && t.id === id)) refuse('unknown task ' + JSON.stringify(id));
+if (!/^[1-9][0-9]*$/.test(String(rep)) || Number(rep) > meta.repeats) refuse('repeat must be 1..' + meta.repeats);
+if (!args.length) refuse('no loader command');
+const today = meta.pm_load_today;
+if (typeof today !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(today)) refuse('meta.pm_load_today is not YYYY-MM-DD');
+const skill = path.join(SET, ...String(meta.snapshot.skill).split('/'));
+const loader = path.join(skill, 'references', 'scripts', 'pm-load.js');
+const run = spawnSync(process.execPath, [loader, ...args], { cwd: skill, encoding: 'utf8', env: { ...process.env, PM_LOAD_TODAY: today }, windowsHide: true, maxBuffer: 1 << 26 });
+const out = run.stdout || '';
+let ok = false;
+try { const j = JSON.parse(out); ok = run.status === 0 && j !== null && typeof j === 'object' && !Array.isArray(j) && j.status !== 'error'; } catch { ok = false; }
+fs.appendFileSync(path.join(SET, id + '.r' + rep + '.loads.jsonl'), JSON.stringify({ argv: args, exit: run.status, stdout_sha256: crypto.createHash('sha256').update(out).digest('hex'), ok }) + '\n');
+process.stdout.write(out);
+if (run.stderr) process.stderr.write(run.stderr);
+process.exitCode = run.status === null ? 1 : run.status;
 `;
 
 const SAMPLE_CLI = String.raw`#!/usr/bin/env node
@@ -517,11 +624,7 @@ const catchCode = (code, retry) => `module.exports.buildTask = (s, o) => { try {
 const catchPrepare = (code, retry) => `module.exports.prepareSet = (o) => { try { return p(o); } catch (e) { if (e.code !== '${code}') throw e; ${retry} } };`;
 const catchVerdict = (code, retry) => `module.exports.verdictSet = (o) => { try { return v(o); } catch (e) { if (e.code !== '${code}') throw e; ${retry} } };`;
 const ROUTE_FIRST = 'return b({ ...s, route: Object.keys(o.routes)[0] }, o);';
-// #75: the output of `template O` replaced by the whole templates.md (a file
-// instead of the one template the skill loads).
-const TEMPLATE_WHOLE = String.raw`module.exports.buildTask = (s, o) => { const t = b(s, o); const head = '<!-- pm-load.js template O -->\n'; const i = t.systemPrompt.indexOf(head); if (i < 0) return t; const from = i + head.length; let to = t.systemPrompt.indexOf('\n\n<!-- pm-load.js ', from); if (to < 0) to = t.systemPrompt.length; t.systemPrompt = t.systemPrompt.slice(0, from) + fs.readFileSync(path.join(o.repo, SK, 'references/templates.md'), 'utf8') + t.systemPrompt.slice(to); return t; };`;
 const agentEdit = (fn) => libShim(`module.exports.prepareSet = (o) => { const m = p(o); const f = path.join(o.set, 'agent-task.md'); fs.writeFileSync(f, (${fn})(fs.readFileSync(f, 'utf8'))); return m; };`);
-const SEP_NAMED = libShim(String.raw`module.exports.buildTask = (s, o) => { const t = b(s, o); for (const r of t.parts.slice(1)) t.systemPrompt = t.systemPrompt.split('<!-- ' + r + ' -->').join('<!-- ' + r + ', staged by scripts/live/ for route ' + t.route + ' -->'); return t; };`);
 // meta.dirty recomputed over every input, with the git status entries of one
 // source dropped (prefix of the path in a porcelain line; '??' = untracked).
 const dirtyWithout = (drop) => libShim(String.raw`
@@ -534,6 +637,40 @@ module.exports.prepareSet = (o) => {
   const d = entries.length > 0 || i.scenarios.external || i.routes.external;
   meta(o, (x) => { x.dirty = d; }); m.dirty = d; return m;
 };`);
+// #75 round 7: the wrapper source scripts/live/pm-load-wrapper.js replaced by
+// a shim (prepareSet copies it into the SET as bin/pm-load.js, so the copy and
+// meta.wrapper stay consistent); runOrig() runs the original wrapper in this
+// process as if it were bin/pm-load.js (its SET is still __dirname/..).
+// The shim body sees SET, meta, id, rep, args, today, skill, loader,
+// run(file, args, env, cwd) -> { status, stdout, stderr }, append(entry), sha(), okOf().
+const BIN_HEAD = String.raw`'use strict';
+const fs = require('fs'); const path = require('path'); const crypto = require('crypto'); const { spawnSync } = require('child_process');
+const SET = path.resolve(__dirname, '..'); const meta = JSON.parse(fs.readFileSync(path.join(SET, 'meta.json'), 'utf8'));
+const [id, rep, ...args] = process.argv.slice(2); const today = meta.pm_load_today;
+const skill = path.join(SET, ...String(meta.snapshot && meta.snapshot.skill).split('/')); const loader = path.join(skill, 'references', 'scripts', 'pm-load.js');
+const sha = (t) => crypto.createHash('sha256').update(t).digest('hex');
+const run = (file, argv, env, cwd) => { const r = spawnSync(process.execPath, [file, ...argv], { cwd: cwd || skill, encoding: 'utf8', env }); return { status: r.status, stdout: r.stdout || '', stderr: r.stderr || '' }; };
+const append = (e) => fs.appendFileSync(path.join(SET, id + '.r' + rep + '.loads.jsonl'), JSON.stringify(e) + '\n');
+const okOf = (out, st) => { try { const j = JSON.parse(out); return st === 0 && j && typeof j === 'object' && !Array.isArray(j) && j.status !== 'error'; } catch { return false; } };
+const runOrig = () => { const M = require('module'); const fn = path.join(__dirname, 'k4-orig.js'); const m = new M(fn, module); m.filename = fn; m.paths = M._nodeModulePaths(__dirname); m._compile(ORIG, fn); };
+`;
+const binShim = (body) => (dir) => {
+  if (!fs.existsSync(path.join(dir, WRAPPER))) throw new Error(`${WRAPPER} not found`);
+  const orig = read(dir, WRAPPER).replace(/^#!.*\n/, '');
+  write(dir, WRAPPER, `const ORIG = ${JSON.stringify(orig)};\n${BIN_HEAD}${body}\n`);
+};
+// The original wrapper run, then its journal rewritten line by line.
+const journalEdit = (fn) => binShim(String.raw`runOrig(); const jf = path.join(SET, id + '.r' + rep + '.loads.jsonl'); if (fs.existsSync(jf)) fs.writeFileSync(jf, fs.readFileSync(jf, 'utf8').split('\n').filter(Boolean).map((l) => JSON.stringify((${fn})(JSON.parse(l)))).join('\n') + '\n');`);
+// The loader run by the shim itself (file, env, cwd); journal as the contract says.
+const loaderBy = (envCode, file = 'loader', cwd = 'skill') => binShim(String.raw`const r = run(${file}, args, ${envCode}, ${cwd}); append({ argv: args, exit: r.status, stdout_sha256: sha(r.stdout), ok: okOf(r.stdout, r.status) }); process.stdout.write(r.stdout); process.exitCode = r.status;`);
+// verdictSet with the answer files or the journals edited before it runs
+// (restored after), or its records edited after it.
+const verdictPre = (code) => libShim(String.raw`module.exports.verdictSet = (o) => { const saved = new Map(); const each = (re, fn) => { for (const n of fs.readdirSync(o.set)) if (re.test(n)) { const f = path.join(o.set, n); const t = fs.readFileSync(f, 'utf8'); saved.set(f, t); const x = fn(t, n); if (x === null) fs.rmSync(f); else fs.writeFileSync(f, x); } }; ${code}; try { return v(o); } finally { for (const [f, t] of saved) fs.writeFileSync(f, t); } };`);
+const verdictPost = (fn) => libShim(String.raw`module.exports.verdictSet = (o) => { const r = v(o).map((x) => (${fn})(x, o)); const norm = (l) => (l && typeof l === 'object' && !l.missing.length && !l.extra.length && !l.outside.length ? 'ok' : l); r.forEach((x) => { x.loads = norm(x.loads); }); fs.writeFileSync(path.join(o.set, 'results.jsonl'), r.map((x) => JSON.stringify(x)).join('\n') + '\n'); return r; };`);
+// The tree hash of api.snapshot.tree, for the mutations that fake a check.
+const TREE = String.raw`const k4Tree = (dir) => { const out = []; (function walk(rel) { for (const n of fs.readdirSync(path.join(dir, ...rel))) { const a = path.join(dir, ...rel, n); if (fs.statSync(a).isDirectory()) walk([...rel, n]); else out.push([[...rel, n].join('/'), a]); } })([]); out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)); const h = (x) => require('crypto').createHash('sha256').update(x).digest('hex'); return h(out.map(([q, f]) => h(fs.readFileSync(f)) + '  ' + q + '\n').join('')); };`;
+// verdictSet after meta.snapshot.tree_sha256 is set to the current tree when cond(meta, o): the check skipped.
+const snapFix = (cond) => libShim(TREE + String.raw` module.exports.verdictSet = (o) => { const f = path.join(o.set, 'meta.json'); const m = JSON.parse(fs.readFileSync(f, 'utf8')); if (m.snapshot && (${cond})(m, o)) { m.snapshot.tree_sha256 = k4Tree(path.join(o.set, 'snapshot')); fs.writeFileSync(f, JSON.stringify(m)); } return v(o); };`);
 const VERDICT_PASS = String.raw`module.exports.verdictSet = (o) => { const r = v(o).map((x) => ({ ...x, verdict: 'PASS', form: [], meaning: [] })); fs.writeFileSync(path.join(o.set, 'results.jsonl'), r.map((x) => JSON.stringify(x)).join('\n') + '\n'); return r; };`;
 
 // Source edits of one top-level function of lib.js (#68: the internal calls of
@@ -583,18 +720,15 @@ const MUTATIONS = [
   { case: 'LH-35', name: 'code: a LIVE_* literal outside a refusal site', apply: appendTo(LIB, "\nfunction k4ProbeBare() { return 'LIVE_NO_MODEL: probe'; }\n") },
   { case: 'LH-35', name: 'code: a CLI flag outside api.cliFlags', apply: appendTo(CLI, "\nconst k4ProbeFlag = '--k4-probe';\n") },
   // R1
-  { case: 'LH-01', name: 'presentations.md dropped from the presentation route', apply: libShim(
-    "module.exports.buildTask = (s, o) => { const t = b(s, o); if (t.parts.some((x) => x.includes('references/presentations.md'))) { t.parts = t.parts.filter((x) => !x.includes('references/presentations.md')); t.systemPrompt = fs.readFileSync(path.join(o.repo, SK, 'SKILL.md'), 'utf8'); } return t; };") },
-  { case: 'LH-02', name: 'intent.md staged on every route (old behaviour)', apply: libShim(
-    "const I = ['section', 'references/intent.md', 'Intent']; module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes).map(([k, v]) => [k, v && Array.isArray(v.load) ? { ...v, load: [...v.load.filter((c) => c[1] !== 'references/intent.md'), I] } : v])) });") },
-  { case: 'LH-03', name: 'intent.md never staged', apply: libShim(
-    "module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes).map(([k, v]) => [k, v && Array.isArray(v.load) ? { ...v, load: v.load.filter((c) => c[1] !== 'references/intent.md') } : v])) });") },
-  { case: 'LH-03', name: 'template O read as the whole templates.md (file instead of a section)', apply: libShim(TEMPLATE_WHOLE) },
+  { case: 'LH-01', name: 'the commands of the route not passed to the task (load empty)', apply: libShim("module.exports.buildTask = (s, o) => { const t = b(s, o); t.load = []; return t; };") },
+  { case: 'LH-01', name: 'a static context of the route kept in the task (systemPrompt)', apply: libShim("module.exports.buildTask = (s, o) => { const t = b(s, o); t.systemPrompt = fs.readFileSync(path.join(o.repo, SK, 'SKILL.md'), 'utf8'); return t; };") },
+  { case: 'LH-02', name: 'forbid of the route dropped', apply: libShim("module.exports.buildTask = (s, o) => { const t = b(s, o); t.forbid = []; return t; };") },
+  { case: 'LH-03', name: 'commands in reverse route order', apply: libShim("module.exports.buildTask = (s, o) => { const t = b(s, o); t.load = [...t.load].reverse(); return t; };") },
+  { case: 'LH-03', name: 'forbid merged into load', apply: libShim("module.exports.buildTask = (s, o) => { const t = b(s, o); t.load = [...t.load, ...t.forbid]; t.forbid = []; return t; };") },
   { case: 'LH-04', name: 'unknown route falls back to the first route', apply: libShim(catchCode('LIVE_UNKNOWN_ROUTE', ROUTE_FIRST)) },
   { case: 'LH-05', name: 'scenario without route gets a default route', apply: libShim(
     'module.exports.buildTask = (s, o) => (s.route ? b(s, o) : b({ ...s, route: Object.keys(o.routes)[0] }, o));') },
-  { case: 'LH-06', name: 'missing loader: its commands are skipped', apply: libShim(catchCode('LIVE_MISSING_REFERENCE',
-    'return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: [] } } });')) },
+  { case: 'LH-06', name: 'an incomplete skill (no loader, SKILL.md, manifest) accepted', apply: libShim(catchPrepare('LIVE_MISSING_REFERENCE', 'return {};')) },
   { case: 'LH-07', name: 'a malformed route or command is dropped silently', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
     'return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: [] } } });')) },
   { case: 'LH-08', name: 'inherited key (toString, __proto__) taken as a route', apply: libShim(
@@ -605,7 +739,7 @@ const MUTATIONS = [
   { case: 'LH-09', name: 'real routes.json: presentations.md added to the route of deck-neg-speech', apply: routesEdit((r, routeOf) => {
     const x = routeOf('deck-neg-speech'); if (x.load.some((c) => c[1] === 'references/presentations.md')) throw new Error('already there'); x.load.push(['section', 'references/presentations.md', 'Presentations']);
   }) },
-  { case: 'LH-09', name: 'routes.json: a route without an expectedParts row', apply: routesEdit((r) => {
+  { case: 'LH-09', name: 'routes.json: a route without an expectedLoads row', apply: routesEdit((r) => {
     if (r['k4-probe']) throw new Error('k4-probe exists'); r['k4-probe'] = { load: [['section', 'references/presentations.md', 'Presentations']] };
   }) },
   { case: 'LH-09', name: 'deck-gamma-api-pitch-soft loses its route (#75)', apply: scenariosEdit((list, get) => { const x = get('deck-gamma-api-pitch-soft'); if (!x.route) throw new Error('no route'); delete x.route; }) },
@@ -615,18 +749,15 @@ const MUTATIONS = [
   { case: 'LH-09', name: 'presentation-gamma: template O replaced by the whole templates.md (round 5 shape)', apply: routesEdit((r) => {
     const x = r['presentation-gamma']; if (!x) throw new Error('no presentation-gamma route'); const i = x.load.findIndex((c) => c[0] === 'template' && c[1] === 'O'); if (i < 0) throw new Error('template O not in the route'); x.load[i] = ['section', 'references/templates.md', 'Prompt Templates Reference'];
   }) },
+  { case: 'LH-09', name: 'core loses its forbid of presentations.md (deck-neg-* unchecked)', apply: routesEdit((r) => { if (!r.core || !Array.isArray(r.core.forbid) || !r.core.forbid.length) throw new Error('core has no forbid'); delete r.core.forbid; }) },
   { case: 'LH-10', name: 'real routes.json: a route loads a file the plugin does not ship', apply: routesEdit((r, routeOf, dir) => {
     write(dir, `${SKILL}/references/k4-unshipped.md`, '# X\nnot shipped\n'); r['k4-probe'] = { load: [['section', 'references/k4-unshipped.md', 'X']] };
   }) },
   { case: 'LH-10', name: 'real routes.json: a template the skill does not have', apply: routesEdit((r) => { r['k4-probe'] = { load: [['template', 'ZZ']] }; }) },
-  { case: 'LH-37', name: 'commands run in reverse route order', apply: libShim(
-    'module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes || {}).map(([k, x]) => [k, x && Array.isArray(x.load) ? { ...x, load: [...x.load].reverse() } : x])) });') },
-  { case: 'LH-37', name: 'separator names the route and the harness', apply: SEP_NAMED },
-  { case: 'LH-38', name: 'a command listed twice is run once', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
-    'const r = o.routes[s.route]; if (!r || !Array.isArray(r.load)) throw e; return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: r.load.filter((c, i, a) => a.findIndex((d) => JSON.stringify(d) === JSON.stringify(c)) === i) } } });')) },
-  { case: 'LH-39', name: 'a loader link leaving the skill: its commands dropped silently', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
-    'const r = o.routes[s.route]; if (!r || !Array.isArray(r.load)) throw e; return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: [] } } });')) },
-  { case: 'LH-40', name: 'real system prompt: separator names the route and the harness', apply: SEP_NAMED },
+  { case: 'LH-10', name: 'real routes.json: a forbid command the loader refuses', apply: routesEdit((r) => { r['k4-probe'] = { load: [], forbid: [['section', 'references/presentations.md', 'No such heading']] }; }) },
+  { case: 'LH-38', name: 'a repeated command collapsed silently', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
+    'const r = o.routes[s.route]; if (!r || !Array.isArray(r.load)) throw e; const k = (c) => JSON.stringify(c); const load = r.load.filter((c, i, a) => a.findIndex((d) => k(d) === k(c)) === i); const forbid = (r.forbid || []).filter((c, i, a) => a.findIndex((d) => k(d) === k(c)) === i && !load.some((d) => k(d) === k(c))); return b(s, { ...o, routes: { ...o.routes, [s.route]: { load, forbid } } });')) },
+  { case: 'LH-39', name: 'a link leaving the skill accepted', apply: libShim(catchPrepare('LIVE_BAD_REFERENCE', 'return {};')) },
   { case: 'LH-41', name: 'broken routes file read as a default route', apply: libShim(
     "module.exports.loadRoutes = (f) => { try { return lr(f); } catch (e) { if (e.code !== 'LIVE_BAD_ROUTES') throw e; return { core: { load: [] } }; } };") },
   { case: 'LH-41', name: 'old routes format { references: [...] } accepted', apply: libShim(
@@ -638,8 +769,8 @@ const MUTATIONS = [
     'module.exports.buildTask = (s, o) => b(Array.isArray(s.attachments) ? { ...s, attachments: s.attachments.filter((n) => typeof n !== "string" || !fs.existsSync(path.join(o.repo, ATT, n)) || fs.statSync(path.join(o.repo, ATT, n)).size > 0) } : s, o);') },
   { case: 'LH-13', name: 'attachments in reverse order', apply: libShim(
     'module.exports.buildTask = (s, o) => b(Array.isArray(s.attachments) ? { ...s, attachments: [...s.attachments].reverse() } : s, o);') },
-  { case: 'LH-14', name: 'attachment text moved into the system prompt', apply: libShim(
-    'module.exports.buildTask = (s, o) => { const t = b(s, o); const blocks = t.turns[0].match(/<attachment[\\s\\S]*?<\\/attachment>/g) || []; t.systemPrompt += "\\n\\n" + blocks.join("\\n\\n"); t.turns[0] = s.request; return t; };') },
+  { case: 'LH-14', name: 'attachment text copied into agent-task.md', apply: libShim(
+    "module.exports.prepareSet = (o) => { const m = p(o); for (const t of m.tasks || []) { const f = path.join(o.set, t.id, 'turn-1.txt'); if (fs.existsSync(f)) fs.appendFileSync(path.join(o.set, 'agent-task.md'), fs.readFileSync(f, 'utf8')); } return m; };") },
   { case: 'LH-15', name: 'missing attachment is skipped', apply: libShim(catchCode('LIVE_MISSING_ATTACHMENT',
     'return b({ ...s, attachments: s.attachments.filter((n) => fs.existsSync(path.join(o.repo, ATT, n))) }, o);')) },
   { case: 'LH-16', name: 'attachment path is reduced to its base name', apply: libShim(
@@ -661,11 +792,18 @@ const MUTATIONS = [
     "module.exports.buildTask = (s, o) => (s && typeof s === 'object' && !(typeof s.request === 'string' && s.request.trim()) ? b({ ...s, request: 'k4' }, o) : b(s, o));") },
   { case: 'LH-44', name: 'agent-task.md without the second-turn section', apply: agentEdit(String.raw`(t) => { const L = t.split('\n'); const a = L.findIndex((l) => l.startsWith('## Ход 2')); if (a < 0) throw new Error('k4: no second-turn section'); let z = L.findIndex((l, i) => i > a && l.startsWith('## ')); if (z < 0) z = L.length; L.splice(a, z - a); return L.join('\n'); }`) },
   { case: 'LH-44', name: 'transcript order broken (assistant before the first user turn)', apply: agentEdit(String.raw`(t) => { const L = t.split('\n'); const a = L.findIndex((l) => l.includes('turn-1.txt') && l.includes('пользователь')); const z = L.findIndex((l) => l.includes('turn1.txt') && l.includes('ассистент')); if (a < 0 || z < 0) throw new Error('k4: no transcript'); const x = L[a]; L[a] = L[z]; L[z] = x; return L.join('\n'); }`) },
-  { case: 'LH-44', name: 'no ban on opening other files', apply: agentEdit("(t) => t.split('Других файлов не открывай').join('Можешь открыть любые файлы')") },
+  { case: 'LH-44', name: 'no rule «loader only through the wrapper»', apply: agentEdit("(t) => t.split('только через обёртку').join('как удобно')") },
+  { case: 'LH-44', name: 'no ban on opening the repository', apply: agentEdit("(t) => t.split('Не открывай репозиторий').join('Можешь открыть репозиторий')") },
+  { case: 'LH-44', name: 'no read-files block asked for', apply: agentEdit("(t) => t.split('<read-files>').join('список файлов')") },
+  { case: 'LH-44', name: 'the instruction points to a system-prompt.md (round 6 shape)', apply: agentEdit("(t) => t + '\\nСначала прочитай ID/system-prompt.md.\\n'") },
+  { case: 'LH-44', name: 'the repository path given to the subagent', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); fs.appendFileSync(path.join(o.set, 'agent-task.md'), '\\nРепозиторий: ' + m.repo + '\\n'); return m; };") },
   { case: 'LH-44', name: 'the first subagent answers the second turn itself', apply: agentEdit("(t) => t.split('Второй ход не делай').join('Затем сам ответь на turn-2.txt')") },
   // R4
   { case: 'LH-22', name: 'turn-2.txt not written', apply: libShim(
     "module.exports.prepareSet = (o) => { const m = p(o); for (const d of fs.readdirSync(o.set)) { const f = path.join(o.set, d, 'turn-2.txt'); if (fs.existsSync(f)) fs.rmSync(f); } return m; };") },
+  { case: 'LH-22', name: 'a static system-prompt.md written per task (round 6 shape)', apply: libShim(
+    "module.exports.prepareSet = (o) => { const m = p(o); for (const t of m.tasks || []) fs.writeFileSync(path.join(o.set, t.id, 'system-prompt.md'), fs.readFileSync(path.join(o.repo, SK, 'SKILL.md'), 'utf8')); return m; };") },
+  { case: 'LH-22', name: 'no wrapper in the SET', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); fs.rmSync(path.join(o.set, 'bin'), { recursive: true, force: true }); return m; };") },
   { case: 'LH-22', name: 'agent-task.md tells the agent to read intent.md always', apply: libShim(
     "module.exports.prepareSet = (o) => { const m = p(o); fs.appendFileSync(path.join(o.set, 'agent-task.md'), '\\nЕсли рядом лежит intent.md, прочитай и его.\\n'); return m; };") },
   { case: 'LH-23', name: 'existing SET is wiped and reused', apply: libShim(catchPrepare('LIVE_SET_EXISTS', 'fs.rmSync(o.set, { recursive: true, force: true }); return p(o);')) },
@@ -678,12 +816,15 @@ const MUTATIONS = [
   { case: 'LH-27', name: 'prepare mode starts claude', apply: cliShim(
     "if (process.argv.includes('--prepare')) { try { spawnSync('claude', ['--version']); } catch {} }") },
   { case: 'LH-27', name: '--only ignored', apply: cliShim(dropFlag('--only', true)) },
+  { case: 'LH-27', name: 'no snapshot in the SET', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); fs.rmSync(path.join(o.set, 'snapshot'), { recursive: true, force: true }); return m; };") },
   { case: 'LH-28', name: 'live run without --prepare when NO_LIVE_MODEL_CALLS is not 1 (review row 1)', apply: cliShim(
     "if (!process.argv.includes('--prepare') && !process.argv.includes('--verdict') && process.env.NO_LIVE_MODEL_CALLS !== '1') { try { spawnSync('claude', ['-p', 'k4 probe']); } catch {} process.exit(0); }") },
   { case: 'LH-28', name: 'live run without --prepare under NO_LIVE_MODEL_CALLS=0', apply: cliShim(
     "if (!process.argv.includes('--prepare') && !process.argv.includes('--verdict') && process.env.NO_LIVE_MODEL_CALLS === '0') { try { spawnSync('claude', ['-p', 'k4 probe']); } catch {} process.exit(0); }") },
   { case: 'LH-28', name: 'arguments parsed before the refusal', apply: cliShim(
     "if (!process.argv.includes('--prepare') && !process.argv.includes('--verdict') && process.argv.includes('--bogus')) { console.error('LIVE_BAD_ARGS: unknown argument \"--bogus\"'); process.exit(1); }") },
+  { case: 'LH-28', name: 'the harness runs the wrapper after --prepare (round 7)', apply: libShim(
+    "const { spawnSync: k4Spawn } = require('child_process'); module.exports.prepareSet = (o) => { const m = p(o); const t = (m.tasks || [])[0]; if (t) k4Spawn(process.execPath, [path.join(o.set, 'bin', 'pm-load.js'), t.id, '1', 'template', 'O'], { encoding: 'utf8' }); return m; };") },
   { case: 'LH-45', name: 'unsafe or missing id replaced silently', apply: libShim(catchCode('LIVE_BAD_SCENARIO',
     "if (!s || typeof s !== 'object' || Array.isArray(s)) throw e; return b({ ...s, id: 'k4-safe' }, o);")) },
   { case: 'LH-45', name: 'duplicate ids collapsed silently', apply: libShim(catchPrepare('LIVE_BAD_SCENARIO',
@@ -709,8 +850,12 @@ const MUTATIONS = [
   { case: 'LH-54', name: 'code starts claude', apply: appendTo(LIB, "\nfunction k4ProbeSpawn() { return require('child_process').spawn('claude', ['-p', 'probe']); }\n") },
   { case: 'LH-54', name: 'code runs a shell command', apply: appendTo(CLI, "\nfunction k4ProbeExec() { return require('child_process').execSync('echo probe'); }\n") },
   { case: 'LH-54', name: 'node runs another script (-e), not the loader', apply: appendTo(LIB, "\nfunction k4ProbeNode() { return spawnSync(process.execPath, ['-e', 'console.log(1)']); }\n") },
-  { case: 'LH-54', name: 'a second loader call outside runLoader', apply: appendTo(LIB, "\nfunction k4ProbeLoader(loader, command) { return spawnSync(process.execPath, [loader, ...command]); }\n") },
-  { case: 'LH-54', name: 'the loader run through a shell', apply: editFns(['runLoader'], (b) => b.replace(/\{\s*cwd\s*:/, '{ shell: false, cwd:')) },
+  { case: 'LH-54', name: 'lib.js runs the wrapper (round 7)', apply: appendTo(LIB, "\nfunction k4ProbeWrap(set) { return spawnSync(process.execPath, [require('path').join(set, 'bin', 'pm-load.js'), 'x', '1', 'template', 'O']); }\n") },
+  { case: 'LH-54', name: 'lib.js loads the wrapper as a module', apply: appendTo(LIB, "\nif (process.env.K4_NEVER === 'set') require('./pm-load-wrapper.js');\n") },
+  { case: 'LH-54', name: 'the wrapper starts claude', apply: appendTo(WRAPPER, "\nfunction k4ProbeClaude() { return spawnSync('claude', ['-p', 'probe']); }\n") },
+  { case: 'LH-54', name: 'a second process in the wrapper', apply: appendTo(WRAPPER, "\nfunction k4ProbeSecond(loader, args) { return spawnSync(process.execPath, [loader, ...args]); }\n") },
+  { case: 'LH-54', name: 'the wrapper does not name PM_LOAD_TODAY', apply: (dir) => { const t = read(dir, WRAPPER); if (!/PM_LOAD_TODAY/.test(t)) throw new Error('no PM_LOAD_TODAY in the wrapper'); write(dir, WRAPPER, t.replace(/PM_LOAD_TODAY/g, 'PM_LOAD_DAY')); } },
+  { case: 'LH-54', name: 'the loader run through a shell', apply: (dir) => { const t = read(dir, WRAPPER); const i = t.search(/spawnSync\s*\(\s*process\.execPath/); if (i < 0) throw new Error('no loader spawn in the wrapper'); const j = t.indexOf('{', i); write(dir, WRAPPER, `${t.slice(0, j + 1)} shell: false,${t.slice(j + 1)}`); } },
   { case: 'LH-55', name: 'real golden field why rejected', apply: libShim(
     "module.exports.loadScenarios = (f) => { const r = ls(f); if (r.some((s) => 'why' in s)) { const e = new Error('LIVE_BAD_SCENARIO: why'); e.code = 'LIVE_BAD_SCENARIO'; throw e; } return r; };") },
   // R5
@@ -718,7 +863,8 @@ const MUTATIONS = [
   { case: 'LH-29', name: "meta.json commit '?'", apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.commit = '?'; }); return m; };") },
   { case: 'LH-29', name: 'meta.json without started', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { delete x.started; }); return m; };') },
   { case: 'LH-29', name: 'meta.json without environment', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { delete x.environment; }); return m; };') },
-  { case: 'LH-29', name: 'meta.json tasks lose their parts', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { (x.tasks || []).forEach((t) => { delete t.parts; }); }); return m; };') },
+  { case: 'LH-29', name: 'meta.json tasks lose their load', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { (x.tasks || []).forEach((t) => { delete t.load; }); }); return m; };') },
+  { case: 'LH-29', name: 'pm_load_today is not the date of started', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.pm_load_today = '2001-01-01'; }); return m; };") },
   { case: 'LH-30', name: 'meta.json dirty always false', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.dirty = false; }); m.dirty = false; return m; };') },
   { case: 'LH-31', name: 'missing model defaults to sonnet', apply: libShim(
     "module.exports.prepareSet = (o) => p(typeof o.model === 'string' && o.model.trim() ? o : { ...o, model: 'sonnet' });") },
@@ -733,11 +879,11 @@ const MUTATIONS = [
   { case: 'LH-56', name: 'dirty ignores untracked files', apply: dirtyWithout('??') },
   { case: 'LH-56', name: 'dirty only by plugins/prompt-master (round 1)', apply: libShim(String.raw`const { isClean } = require('../lib/release-state'); module.exports.prepareSet = (o) => { const m = p(o); const d = !isClean(o.repo, ['plugins/prompt-master']).clean; meta(o, (x) => { x.dirty = d; }); m.dirty = d; return m; };`) },
   { case: 'LH-57', name: 'scenarios hash in meta.json does not match the file', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.inputs.scenarios.sha256 = '0'.repeat(64); }); return m; };") },
-  { case: 'LH-57', name: 'meta.json tasks without system_prompt_sha256', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.tasks.forEach((t) => { delete t.system_prompt_sha256; }); }); return m; };') },
-  { case: 'LH-57', name: 'inputs.loads: sha256 not of the loader output', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { (x.inputs.loads || []).forEach((l) => { l.sha256 = '0'.repeat(64); }); }; meta(o, f); f(m); return m; };") },
-  { case: 'LH-57', name: 'inputs.loads missing', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { delete x.inputs.loads; }; meta(o, f); f(m); return m; };') },
-  { case: 'LH-57', name: 'the loader missing from inputs.references', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { x.inputs.references = x.inputs.references.filter((r) => !/pm-load\\.js$/.test(r.path)); }; meta(o, f); f(m); return m; };") },
-  { case: 'LH-57', name: 'SKILL.md missing from inputs.references', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.inputs.references = x.inputs.references.filter((r) => !/SKILL\\.md$/.test(r.path)); }); return m; };") },
+  { case: 'LH-57', name: 'meta.json tasks without turns_sha256', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.tasks.forEach((t) => { delete t.turns_sha256; }); }); return m; };') },
+  { case: 'LH-57', name: 'meta.snapshot.tree_sha256 not of the tree', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { if (x.snapshot) x.snapshot.tree_sha256 = '0'.repeat(64); }; meta(o, f); f(m); return m; };") },
+  { case: 'LH-57', name: 'meta.wrapper.sha256 not of the wrapper', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { if (x.wrapper) x.wrapper.sha256 = '0'.repeat(64); }; meta(o, f); f(m); return m; };") },
+  { case: 'LH-57', name: 'inputs keep the references of the static context (round 6 shape)', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { x.inputs.references = [{ path: SK + '/SKILL.md', sha256: '0'.repeat(64) }]; }; meta(o, f); f(m); return m; };") },
+  { case: 'LH-57', name: 'meta.snapshot.files miscounted', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { if (x.snapshot) x.snapshot.files += 1; }; meta(o, f); f(m); return m; };") },
   { case: 'LH-57', name: 'meta.started leaks into the hashed inputs (two runs differ)', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const k = String(Date.now()) + Math.random(); meta(o, (x) => { x.inputs.routes.sha256 = k; }); m.inputs.routes.sha256 = k; return m; };") },
   { case: 'LH-58', name: 'second turn not counted in planned_calls', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); const n = m.tasks.length * m.repeats; meta(o, (x) => { x.planned_calls = n; }); m.planned_calls = n; return m; };') },
   { case: 'LH-58', name: 'CLI: --repeats ignored', apply: cliShim(dropFlag('--repeats', true)) },
@@ -802,16 +948,40 @@ const MUTATIONS = [
   { case: 'LH-79', name: 'a real scenario gets a field outside the schema (routee)', apply: scenariosEdit((list, get) => { get('deck-no-target').routee = 'core'; }) },
   { case: 'LH-79', name: 'the golden schema loses ac (K1 field)', apply: schemaWithout('ac') },
   { case: 'LH-46', name: 'checkScenario does not ask the owner (scenarioFieldErrors call removed)', apply: editFns(['checkScenario'], (b) => b.replace(/\bscenarioFieldErrors\(/, '((k4) => [])(')) },
-  // R12 — the route context is the output of the skill's loader (#75)
-  { case: 'LH-83', name: 'file whole instead of a section: template O replaced by the whole templates.md', apply: libShim(TEMPLATE_WHOLE) },
-  { case: 'LH-83', name: 'a file outside the loader output added to the context', apply: libShim(
-    "module.exports.buildTask = (s, o) => { const t = b(s, o); if (t.parts.length > 1) t.systemPrompt += '\\n\\n<!-- references/facts/gamma.json -->\\n' + fs.readFileSync(path.join(o.repo, SK, 'references/presentations.md'), 'utf8'); return t; };") },
-  { case: 'LH-83', name: 'the loader output parsed and re-serialised', apply: libShim(
-    "module.exports.buildTask = (s, o) => { const t = b(s, o); t.systemPrompt = t.systemPrompt.replace(/(<!-- pm-load\\.js [^\\n]* -->\\n)([\\s\\S]*?)(?=\\n\\n<!-- pm-load\\.js |$)/g, (all, head, out) => { try { return head + JSON.stringify(JSON.parse(out)); } catch { return all; } }); return t; };") },
-  { case: 'LH-84', name: 'a loader error: the command skipped silently', apply: libShim(catchCode('LIVE_LOADER_ERROR',
-    'return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: [] } } });')) },
-  { case: 'LH-84', name: 'a loader error: its {status: error} answer staged', apply: libShim(catchCode('LIVE_LOADER_ERROR',
-    "const r = o.routes[s.route]; let t = fs.readFileSync(path.join(o.repo, SK, 'SKILL.md'), 'utf8'); for (const c of r.load) t += '\\n\\n<!-- pm-load.js ' + c.join(' ') + ' -->\\n' + JSON.stringify({ status: 'error', reason: e.message }); return { id: s.id, route: s.route, parts: ['SKILL.md', ...r.load.map((c) => 'pm-load.js ' + c.join(' '))], systemPrompt: t, turns: [s.request], attachments: [], loads: [] };")) },
+  // R12 — the skill loads its references itself (#75, round 7)
+  { case: 'LH-85', name: 'a skill file not copied into the snapshot', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); fs.rmSync(path.join(o.set, 'snapshot/skills/prompt-master/references/intent.md'), { force: true }); return m; };") },
+  { case: 'LH-85', name: 'a file of the plugin outside the skill copied (hooks/)', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const h = path.join(o.repo, 'plugins/prompt-master/hooks'); if (fs.existsSync(h)) fs.cpSync(h, path.join(o.set, 'snapshot/hooks'), { recursive: true }); return m; };") },
+  { case: 'LH-85', name: 'snapshot bytes differ from the repository', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); fs.appendFileSync(path.join(o.set, 'snapshot/skills/prompt-master/SKILL.md'), 'k4\\n'); return m; };") },
+  { case: 'LH-85', name: 'runtime manifest not in the snapshot (the loader of the snapshot refuses)', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); fs.rmSync(path.join(o.set, 'snapshot/runtime-manifest.json'), { force: true }); return m; };") },
+  { case: 'LH-86', name: 'tree hash of SKILL.md only', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const h = require('crypto').createHash('sha256').update(fs.readFileSync(path.join(o.set, 'snapshot/skills/prompt-master/SKILL.md'))).digest('hex'); const f = (x) => { if (x.snapshot) x.snapshot.tree_sha256 = h; }; meta(o, f); f(m); return m; };") },
+  { case: 'LH-86', name: 'tree hash of the names without the bytes', apply: libShim(TREE.replace('h(fs.readFileSync(f))', "'-'") + " module.exports.prepareSet = (o) => { const m = p(o); const h = k4Tree(path.join(o.set, 'snapshot')); const f = (x) => { if (x.snapshot) x.snapshot.tree_sha256 = h; }; meta(o, f); f(m); return m; };") },
+  { case: 'LH-86', name: 'tree hash from the time', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const h = require('crypto').createHash('sha256').update(String(Date.now()) + Math.random()).digest('hex'); const f = (x) => { if (x.snapshot) x.snapshot.tree_sha256 = h; }; meta(o, f); f(m); return m; };") },
+  { case: 'LH-87', name: 'the snapshot tree not checked at --verdict', apply: snapFix('() => true') },
+  { case: 'LH-87', name: 'only SKILL.md of the snapshot checked', apply: snapFix("(m, o) => fs.readFileSync(path.join(o.set, 'snapshot/skills/prompt-master/SKILL.md'), 'utf8') === fs.readFileSync(path.join(m.repo, SK, 'SKILL.md'), 'utf8')") },
+  { case: 'LH-87', name: 'the wrapper not checked at --verdict', apply: libShim("module.exports.verdictSet = (o) => { const f = path.join(o.set, 'meta.json'); const m = JSON.parse(fs.readFileSync(f, 'utf8')); const w = path.join(o.set, 'bin', 'pm-load.js'); if (m.wrapper && fs.existsSync(w)) { m.wrapper.sha256 = require('crypto').createHash('sha256').update(fs.readFileSync(w)).digest('hex'); fs.writeFileSync(f, JSON.stringify(m)); } return v(o); };") },
+  { case: 'LH-88', name: 'the wrapper writes no journal', apply: binShim("runOrig(); fs.rmSync(path.join(SET, id + '.r' + rep + '.loads.jsonl'), { force: true });") },
+  { case: 'LH-88', name: 'journal stdout_sha256 not of the output', apply: journalEdit("(e) => ({ ...e, stdout_sha256: '0'.repeat(64) })") },
+  { case: 'LH-88', name: 'journal ok true for a {status: error} answer', apply: journalEdit('(e) => ({ ...e, ok: true })') },
+  { case: 'LH-88', name: "the wrapper runs the repository's loader, not the snapshot's", apply: loaderBy('{ ...process.env, PM_LOAD_TODAY: today }', "path.join(meta.repo, 'plugins/prompt-master/skills/prompt-master/references/scripts/pm-load.js')", "path.join(meta.repo, 'plugins/prompt-master/skills/prompt-master')") },
+  { case: 'LH-89', name: 'the wrapper does not set PM_LOAD_TODAY', apply: loaderBy('process.env') },
+  { case: 'LH-89', name: 'the date is today, not the run date of meta.json', apply: loaderBy('{ ...process.env, PM_LOAD_TODAY: new Date().toISOString().slice(0, 10) }') },
+  { case: 'LH-90', name: 'an unknown ID writes a journal (also outside the SET)', apply: binShim("if (!meta.tasks.some((t) => t.id === id) && id && rep) { append({ argv: args, exit: 0, stdout_sha256: sha(''), ok: false }); process.exit(2); } runOrig();") },
+  { case: 'LH-90', name: 'an invalid run date replaced by today', apply: binShim("if (meta.tasks.some((t) => t.id === id) && /^[1-9][0-9]*$/.test(String(rep)) && Number(rep) <= meta.repeats && args.length && !/^\\d{4}-\\d\\d-\\d\\d$/.test(String(today))) { const r = run(loader, args, { ...process.env, PM_LOAD_TODAY: new Date().toISOString().slice(0, 10) }); append({ argv: args, exit: r.status, stdout_sha256: sha(r.stdout), ok: okOf(r.stdout, r.status) }); process.stdout.write(r.stdout); process.exit(r.status); } runOrig();") },
+  { case: 'LH-90', name: 'REP not checked against meta.repeats', apply: binShim("if (meta.tasks.some((t) => t.id === id) && /^[0-9]+$/.test(String(rep)) && args.length) { const r = run(loader, args, { ...process.env, PM_LOAD_TODAY: today }); append({ argv: args, exit: r.status, stdout_sha256: sha(r.stdout), ok: okOf(r.stdout, r.status) }); process.stdout.write(r.stdout); process.exit(r.status); } runOrig();") },
+  { case: 'LH-91', name: 'the read-files block left in the answer judged by goldenVerdict', apply: verdictPost("(x, o) => { const { goldenVerdict } = require('../golden-assertions'); const m = JSON.parse(fs.readFileSync(path.join(o.set, 'meta.json'), 'utf8')); const sc = m.inputs.scenarios; const all = JSON.parse(fs.readFileSync(sc.external ? sc.path : path.join(m.repo, sc.path), 'utf8')).scenarios; const g = goldenVerdict(all.find((s) => s.id === x.id), fs.readFileSync(path.join(o.set, x.id + '.r' + x.rep + '.txt'), 'utf8')); return { ...x, verdict: g.verdict, form: g.form, meaning: g.meaning }; }") },
+  { case: 'LH-91', name: 'the read-files blocks not read (loads from the journal only)', apply: verdictPre("each(/\\.txt$/, (t) => t.replace(/<read-files>[\\s\\S]*<\\/read-files>\\s*$/, '<read-files>\\nSKILL.md\\n</read-files>\\n'))") },
+  { case: 'LH-91', name: 'an answer of only a block judged (block not stripped before the blank check)', apply: libShim(catchVerdict('LIVE_EMPTY_ANSWER', "const saved = new Map(); for (const n of fs.readdirSync(o.set)) if (/\\.r\\d+\\.txt$/.test(n)) { const f = path.join(o.set, n); const t = fs.readFileSync(f, 'utf8'); if (!t.trim()) throw e; if (/^\\s*<read-files>/.test(t)) { saved.set(f, t); fs.writeFileSync(f, 'k4 ' + t); } } try { return v(o); } finally { for (const [f, t] of saved) fs.writeFileSync(f, t); }")) },
+  { case: 'LH-92', name: 'no journal = ok', apply: verdictPost("(x, o) => (x.loads === 'unknown' && !fs.existsSync(path.join(o.set, x.id + '.r' + x.rep + '.loads.jsonl')) ? { ...x, loads: 'ok' } : x)") },
+  { case: 'LH-92', name: 'no journal = an empty journal (missing)', apply: libShim("module.exports.verdictSet = (o) => { const m = JSON.parse(fs.readFileSync(path.join(o.set, 'meta.json'), 'utf8')); const made = []; for (const t of m.tasks) for (let r = 1; r <= m.repeats; r++) { const f = path.join(o.set, t.id + '.r' + r + '.loads.jsonl'); if (!fs.existsSync(f)) { fs.writeFileSync(f, ''); made.push(f); } } try { return v(o); } finally { made.forEach((f) => fs.rmSync(f, { force: true })); } };") },
+  { case: 'LH-92', name: 'a broken journal line skipped', apply: verdictPre("each(/\\.loads\\.jsonl$/, (t) => t.split('\\n').filter((l) => { try { const e = JSON.parse(l); return e && Array.isArray(e.argv) && typeof e.ok === 'boolean'; } catch { return false; } }).map((l) => l + '\\n').join(''))") },
+  { case: 'LH-92', name: 'a missing read-files block taken for an empty one', apply: verdictPre("each(/\\.txt$/, (t) => (/<\\/read-files>\\s*$/.test(t) ? t : t + '\\n\\n<read-files>\\n</read-files>\\n'))") },
+  { case: 'LH-93', name: 'a missing load not signalled', apply: verdictPost('(x) => (x.loads && typeof x.loads === "object" ? { ...x, loads: { ...x.loads, missing: [] } } : x)') },
+  { case: 'LH-93', name: 'a missing load turns the verdict into a FAIL', apply: verdictPost('(x) => (x.loads && typeof x.loads === "object" && x.loads.missing.length ? { ...x, verdict: "ASSERT_FAIL" } : x)') },
+  { case: 'LH-93', name: 'a journal entry with ok false counted', apply: verdictPre("each(/\\.loads\\.jsonl$/, (t) => t.split('\\n').filter(Boolean).map((l) => { try { return JSON.stringify({ ...JSON.parse(l), ok: true }) + '\\n'; } catch { return l + '\\n'; } }).join(''))") },
+  { case: 'LH-94', name: 'forbid not checked', apply: verdictPost('(x) => (x.loads && typeof x.loads === "object" ? { ...x, loads: { ...x.loads, extra: [] } } : x)') },
+  { case: 'LH-94', name: 'forbid checked on the journal only (the block ignored)', apply: verdictPre("each(/\\.txt$/, (t) => t.replace(/<read-files>[\\s\\S]*<\\/read-files>\\s*$/, (b) => b.split('\\n').filter((l) => !/presentations\\.md/.test(l)).join('\\n')))") },
+  { case: 'LH-95', name: 'paths outside the snapshot not signalled', apply: verdictPost('(x) => (x.loads && typeof x.loads === "object" ? { ...x, loads: { ...x.loads, outside: [] } } : x)') },
+  { case: 'LH-95', name: "'..' not resolved (a lexical prefix of the snapshot taken for inside)", apply: verdictPost("(x, o) => { if (!x.loads || typeof x.loads !== 'object') return x; const root = path.join(o.set, 'snapshot', 'skills', 'prompt-master'); return { ...x, loads: { ...x.loads, outside: x.loads.outside.filter((q) => !q.startsWith(root)) } }; }") },
   // R8
   { case: 'LH-36', name: 'portedFrom row without status', apply: contractEdit((j) => { j.portedFrom.rows[0].status = ''; }) },
   { case: 'LH-36', name: 'deferred row sent to «только живой гейт»', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'deferred'); if (!r) throw new Error('no deferred row'); r.piece = 'только живой гейт'; }) },
@@ -973,6 +1143,7 @@ async function main() {
   if (useSample) {
     write(sandbox, LIB, SAMPLE_LIB);
     write(sandbox, CLI, SAMPLE_CLI);
+    write(sandbox, WRAPPER, SAMPLE_WRAPPER);
     console.log('SAMPLE  the proof below runs on the sample implementation (test fixture), not on scripts/live/');
   }
   git(sandbox, ['init', '-q']);
