@@ -45,8 +45,11 @@ function readSourcesReport(file) {
   }
 }
 
+// A section is about sources, so a record belongs to it when any of its
+// sources has one of the section's statuses. The record's own status is a
+// priority fold and would hide its lower-ranked sources (issue #71).
 function quoteSection(report, statuses = QUOTE_STATUSES) {
-  const bad = report.records.filter((record) => statuses.has(record.status));
+  const bad = report.records.filter((record) => (record.sources || []).some((source) => statuses.has(source.status)));
   return bad.map((record) => {
     const sources = (record.sources || [])
       .filter((source) => statuses.has(source.status))
