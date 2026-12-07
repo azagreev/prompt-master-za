@@ -41,6 +41,7 @@
     "references/patterns/safety-trust.md",
     "references/patterns/schema.json",
     "references/policy.json",
+    "references/presentations.md",
     "references/profiles/builders-workflows.md",
     "references/profiles/coding-agents.md",
     "references/profiles/decompiler-fallback.md",

@@ -72,6 +72,11 @@ const DEFAULT_CHECKS = [
   // requires each of those tests to fail with its own tag, so "the suite is
   // green" says something about them. An unmatched anchor fails; never skips.
   { command: process.execPath, args: ['scripts/w1-harness/v152-prove-decision-tests-bite.js'] },
+  // Added in v1.58.0 (K3 presentations-ref). The harness copies the tree to a
+  // temp directory, damages one presentations rule at a time (load condition,
+  // manifest, sections, Layout defaults, tie-break, deck golden fixtures) and
+  // requires the named check to fail. An unmatched anchor fails; never skips.
+  { command: process.execPath, args: ['scripts/w1-harness/k3-prove-presentations-bite.js'] },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },
@@ -88,6 +93,16 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/lint.js'] },
   { command: process.execPath, args: ['--check', 'scripts/run-golden.js'] },
   { command: process.execPath, args: ['scripts/test-golden-regex.js'] },
+  // Added for presentations piece K2 (spec 0002, A4 "no new numbers"): the
+  // model-free number check. Only its self-test runs here, with bad inputs.
+  { command: process.execPath, args: ['scripts/test-prompt-numbers.js'] },
+  // Added for K2b (issues #50, #57): A4 narrowed to decidable checks (allow:
+  // table rows against the sources; forbid: distinctive attachment numbers;
+  // the rest is unverified signal). This harness mutates a temp copy of the
+  // library (first block only, no distinctiveness threshold, markdown-only
+  // tables, unverified changes ok, no 'no-data-table') and requires the
+  // self-test to fail.
+  { command: process.execPath, args: ['scripts/w1-harness/k2b-prove-label-guard-bites.js'] },
   { command: process.execPath, args: ['scripts/test-run-golden-safe.js'] },
   // Added in v1.51.0 (25 -> 28), against the root causes of the 2026-09-06
   // review. RC-1: release state was read from files and from the working tree,

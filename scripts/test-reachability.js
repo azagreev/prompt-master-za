@@ -217,6 +217,21 @@ check('no reference points outside the runtime manifest', () => {
   assert(unique.length === 0, `${unique.length} dangling target(s):\n  ${unique.join('\n  ')}`);
 });
 
+// Conditional references (quality-gate, context-memory, intent, presentations
+// after K3) are loaded on a condition SKILL.md states, so SKILL.md must link
+// each one directly and the manifest must ship it. The list is read from
+// SKILL.md's own sentence, never written here.
+check('every conditional reference SKILL.md lists is a direct, shipped edge', () => {
+  const sentence = read(ROOT_NODE).match(/files are conditional and named nowhere else:([^\n]*)/);
+  assert(sentence, 'SKILL.md must keep the "<N> files are conditional" sentence');
+  const listed = [...sentence[1].matchAll(/\]\((references\/[^)\s]+\.md)\)/g)].map((m) => m[1]);
+  assert(listed.length > 0, 'the conditional sentence must link its files');
+  const notShipped = listed.filter((file) => !nodeSet.has(file));
+  const notDirect = listed.filter((file) => !edges.get(ROOT_NODE).has(file));
+  assert(notShipped.length === 0, `conditional files missing from the runtime manifest: ${notShipped.join(', ')}`);
+  assert(notDirect.length === 0, `conditional files SKILL.md does not link directly: ${notDirect.join(', ')}`);
+});
+
 check('every profile bundle is routed from tool-profiles.md', () => {
   const profiles = nodes.filter((node) => node.startsWith('references/profiles/') && node.endsWith('.md'));
   const missing = profiles.filter((node) => !profileRowTargets.has(node) && !reached.has(node));
