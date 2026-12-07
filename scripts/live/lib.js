@@ -434,18 +434,34 @@ function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats
 
 // ------------------------------------------------------------- verdict
 
-// The read-files block at the end of an answer (api.readBlock): body = the
-// answer before the block's opening line; files = its non-empty trimmed lines,
-// or null when the answer has no block.
+// The read-files blocks of an answer (api.readBlock, #85). A tag line is a
+// line whose trim is exactly <read-files> or </read-files>; a tag inside a line
+// of text is not one. Three states:
+//   - no tag line: body = the text as is, files = null;
+//   - one block whose closing line is the last non-blank line and no other tag
+//     line: body = the lines before its opening line, files = its non-empty
+//     trimmed lines;
+//   - anything else: every block is cut (an unclosed one up to the end of the
+//     text) with stray closing lines, files = null, misplaced = true.
 function splitBlock(text) {
   const lines = text.split(/\r?\n/);
+  const tag = (l) => (l.trim() === '<read-files>' ? 'open' : l.trim() === '</read-files>' ? 'close' : null);
+  const tags = lines.map(tag);
+  if (!tags.some(Boolean)) return { body: text, files: null, misplaced: false };
   let end = lines.length - 1;
   while (end >= 0 && !lines[end].trim()) end--;
-  if (end < 0 || lines[end].trim() !== '</read-files>') return { body: text, files: null };
-  let start = -1;
-  for (let i = end - 1; i >= 0; i--) if (lines[i].trim() === '<read-files>') { start = i; break; }
-  if (start < 0) return { body: text, files: null };
-  return { body: lines.slice(0, start).join('\n'), files: lines.slice(start + 1, end).map((l) => l.trim()).filter(Boolean) };
+  const first = tags.findIndex(Boolean);
+  if (tags[end] === 'close' && tags[first] === 'open' && tags.filter(Boolean).length === 2) {
+    return { body: lines.slice(0, first).join('\n'), files: lines.slice(first + 1, end).map((l) => l.trim()).filter(Boolean), misplaced: false };
+  }
+  const body = [];
+  let inside = false;
+  lines.forEach((line, i) => {
+    if (inside) { if (tags[i] === 'close') inside = false; return; }
+    if (tags[i] === 'open') { inside = true; return; }
+    if (!tags[i]) body.push(line);
+  });
+  return { body: body.join('\n'), files: null, misplaced: true };
 }
 
 // The loads signal of one repeat (api.loadsCheck): the expected and forbidden
@@ -519,22 +535,28 @@ function verdictSet({ set } = {}) {
       // A blank answer is not an answer: no verdict (orchestrator decision, #72).
       if (!final.body.trim()) fail('LIVE_EMPTY_ANSWER', `answer ${answer} for ${t.id} repeat ${rep} is empty or blank`);
       const blocks = [];
+      let misplaced = final.misplaced;
       if (t.turns === 2) {
         const first = path.join(abs, `${t.id}.r${rep}.turn1.txt`);
-        blocks.push(fs.existsSync(first) ? splitBlock(fs.readFileSync(first, 'utf8')).files : null);
+        const split = fs.existsSync(first) ? splitBlock(fs.readFileSync(first, 'utf8')) : null;
+        blocks.push(split ? split.files : null);
+        if (split && split.misplaced) misplaced = true;
       }
       blocks.push(final.files);
-      jobs.push({ scenario, task: t, rep, body: final.body, blocks });
+      jobs.push({ scenario, task: t, rep, body: final.body, blocks, misplaced });
     }
   }
-  const records = jobs.map(({ scenario, task, rep, body, blocks }) => {
+  const records = jobs.map(({ scenario, task, rep, body, blocks, misplaced }) => {
     const v = goldenVerdict(scenario, body);
-    return { id: scenario.id, rep, verdict: v.verdict, form: v.form, meaning: v.meaning, loads: loadsSignal(abs, task, rep, blocks) };
+    const record = { id: scenario.id, rep, verdict: v.verdict, form: v.form, meaning: v.meaning, loads: loadsSignal(abs, task, rep, blocks) };
+    // A block not at the end is cut from the body; a signal, not a verdict change.
+    if (misplaced) record.signals = ['read_files_misplaced'];
+    return record;
   });
   fs.writeFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
   return records;
 }
 
 // splitBlock is exported for the K5 judge (scripts/live/judge.js): the only
-// parse of the block at the end of an answer (tests/contract/rubric-judge.json).
+// parse of the read-files blocks of an answer (tests/contract/rubric-judge.json).
 module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, splitBlock, canonPath, samePath, insideDir };

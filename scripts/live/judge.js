@@ -13,7 +13,7 @@
 //     by the pass rule of 0002 and the scenario by the majority of its answers
 //     (0003, «Бюджет живых вызовов»), and appends both to SET/results.jsonl
 //     next to the form lines of K4.
-// Contract: tests/contract/rubric-judge.json (decisions D1-D11). Every refusal
+// Contract: tests/contract/rubric-judge.json (decisions D1-D16). Every refusal
 // is fail('JUDGE_...') and every check runs before anything is written.
 
 const fs = require('fs');
@@ -29,9 +29,15 @@ const RUBRIC_REL = ['tests', 'skill-evals', 'review-rubric.json'];
 const RUBRIC_B_ID = /^B\d+$/;
 const VALUES = ['да', 'нет', 'н/п'];
 const [YES, NO, NA] = VALUES;
-const KEY = /^[a-z][a-z0-9]*$/;
+// An opaque key (D8, D15 c): random, independent of the scenario, the repeat
+// and the position of the task.
+const KEY = /^k[0-9a-f]{10}$/;
 const SHA = /^[0-9a-f]{64}$/;
 const NO_CRITICAL_YES = 'NO_CRITICAL_YES';
+// The least quote (D15 a): non-space characters after the normalisation of D2.
+const QUOTE_MIN = 12;
+// The data line of task.md (D14): its first line, from hasData.
+const DATA_LINE = { yes: 'Данные в запросе: есть', no: 'Данные в запросе: нет' };
 
 function fail(code, message) { throw new LiveError(code, message); }
 function sha256(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
@@ -60,15 +66,33 @@ function loadRubricB(root = ROOT) {
   }));
 }
 
+// ------------------------------------------------------------- has data
+
+// The one rule «есть данные» (0002, «Слой B»; D14): a scenario item with
+// data: true or a non-empty list of attachments. Every other place (the data
+// line of task.md, checkVerdict, passRule) gets its value.
+function hasData(scenario) {
+  if (!isPlainObject(scenario)) return false;
+  const dataItem = Array.isArray(scenario.rubric) && scenario.rubric.some((i) => isPlainObject(i) && i.data === true);
+  const attached = Array.isArray(scenario.attachments) && scenario.attachments.length > 0;
+  return dataItem || attached;
+}
+
 // ------------------------------------------------------------- pass rule
 
 // Pass rule of 0002 on one answer. Critical: rubric items with critical and
 // scenario items with data; they must be «да». Others: at most one «нет».
-// «н/п» does not count; a missing or unknown value counts as «нет»; an item
-// applicable only with data (na.when = no_data) does not count without data.
-// At least one counted critical «да» is required (D6).
-function passRule({ rubric, scenarioItems, values }) {
-  const hasData = scenarioItems.some((i) => i.data);
+// «н/п» does not count; an item applicable only with data (na.when = no_data)
+// does not count without data. values must hold exactly the items, each one of
+// VALUES (D15 d). At least one counted critical «да» is required (D6).
+function passRule({ rubric, scenarioItems, values, hasData: data } = {}) {
+  if (typeof data !== 'boolean' || !Array.isArray(rubric) || !Array.isArray(scenarioItems)) {
+    fail('JUDGE_BAD_ARGS', 'passRule needs rubric, scenarioItems and hasData (a boolean from hasData(scenario))');
+  }
+  const ids = [...rubric.map((i) => i.id), ...scenarioItems.map((i) => i.id)];
+  if (!isPlainObject(values) || !sameKeys(values, ids) || ids.some((id) => !VALUES.includes(values[id]))) {
+    fail('JUDGE_BAD_VERDICT', `values must hold exactly the items ${ids.join(', ')}, each one of ${VALUES.join(', ')}`);
+  }
   const failed = [];
   const others = [];
   let criticalYes = 0;
@@ -78,10 +102,10 @@ function passRule({ rubric, scenarioItems, values }) {
     if (critical) {
       if (v === YES) criticalYes++;
       else failed.push(id);
-    } else if (v !== YES) others.push(id);
+    } else if (v === NO) others.push(id);
   };
   for (const item of rubric) {
-    if (item.na && item.na.when === 'no_data' && !hasData) continue;
+    if (item.na && item.na.when === 'no_data' && !data) continue;
     count(item.id, item.critical);
   }
   for (const item of scenarioItems) count(item.id, item.data === true);
@@ -90,47 +114,115 @@ function passRule({ rubric, scenarioItems, values }) {
   return { verdict: failed.length ? 'FAIL' : 'PASS', failed };
 }
 
-// Verdict over repeats (D7): every answer by passRule, PASS by a strict
-// majority of the answers.
-function repeatsVerdict({ rubric, scenarioItems, valuesList }) {
-  const answers = valuesList.map((values) => passRule({ rubric, scenarioItems, values }).verdict);
+// Verdict over repeats (D7, D12): every answer by passRule, PASS by a strict
+// majority of meta.repeats; one values map per repeat, no smaller denominator.
+function repeatsVerdict({ rubric, scenarioItems, valuesList, repeats, hasData: data } = {}) {
+  if (!Number.isInteger(repeats) || repeats < 1 || !Array.isArray(valuesList) || valuesList.length !== repeats) {
+    fail('JUDGE_BAD_ARGS', `repeatsVerdict needs one values map per repeat (repeats ${JSON.stringify(repeats)})`);
+  }
+  const answers = valuesList.map((values) => passRule({ rubric, scenarioItems, values, hasData: data }).verdict);
   const passes = answers.filter((v) => v === 'PASS').length;
-  const of = answers.length;
-  return { verdict: passes * 2 > of ? 'PASS' : 'FAIL', passes, of, answers };
+  return { verdict: passes * 2 > repeats ? 'PASS' : 'FAIL', passes, of: repeats, answers };
 }
 
 // ------------------------------------------------------------ verdict file
 
-// The text of <key>/verdict.json -> { <id>: value }. Exactly the items of
-// rubric B and of the scenario, each { value, quote }; the quote is found in
-// the body of the graded answer (D2); «н/п» only where D3 allows it.
-function checkVerdict(text, { rubric, scenarioItems, answer }) {
+// The first key met twice in one object of a JSON text, or null (D15 b).
+// JSON.parse keeps the last of two equal keys, so the text itself is scanned;
+// it is called only on a text JSON.parse accepted.
+function repeatedKey(text) {
+  let i = 0;
+  const space = () => { while (i < text.length && ' \t\n\r'.includes(text[i])) i++; };
+  const string = () => {
+    const from = i++;
+    while (text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+    i++;
+    return JSON.parse(text.slice(from, i));
+  };
+  const value = () => {
+    space();
+    if (text[i] === '{') {
+      i++;
+      space();
+      if (text[i] === '}') { i++; return null; }
+      const seen = new Set();
+      for (;;) {
+        space();
+        const key = string();
+        if (seen.has(key)) return key;
+        seen.add(key);
+        space();
+        i++; // :
+        const inner = value();
+        if (inner !== null) return inner;
+        space();
+        if (text[i++] === '}') return null;
+      }
+    }
+    if (text[i] === '[') {
+      i++;
+      space();
+      if (text[i] === ']') { i++; return null; }
+      for (;;) {
+        const inner = value();
+        if (inner !== null) return inner;
+        space();
+        if (text[i++] === ']') return null;
+      }
+    }
+    if (text[i] === '"') { string(); return null; }
+    while (i < text.length && !',}] \t\n\r'.includes(text[i])) i++;
+    return null;
+  };
+  return value();
+}
+
+// The text of <key>/verdict.json -> { values: { <id>: value }, signals }.
+// Exactly the items of rubric B and of the scenario, each { value, quote }, no
+// key twice in any object (D15 b); «н/п» only where D3 allows it; without data
+// an item with na.when = no_data is «н/п» whatever the judge wrote, with the
+// signal <id>_overridden when it wrote something else (D14); a quote is at
+// least QUOTE_MIN non-space characters of the body of the graded answer (D2,
+// D15 a).
+function checkVerdict(text, { rubric, scenarioItems, answer, hasData: data } = {}) {
+  if (typeof text !== 'string' || typeof answer !== 'string' || typeof data !== 'boolean' || !Array.isArray(rubric) || !Array.isArray(scenarioItems)) {
+    fail('JUDGE_BAD_ARGS', 'checkVerdict needs the text, rubric, scenarioItems, answer and hasData (a boolean from hasData(scenario))');
+  }
   let json = null;
   try { json = JSON.parse(text); } catch { json = null; }
+  const twice = json === null ? null : repeatedKey(text);
+  if (twice !== null) fail('JUDGE_BAD_VERDICT', `the key ${JSON.stringify(twice)} is repeated in one object of the verdict`);
   if (!isPlainObject(json) || !sameKeys(json, ['items']) || !isPlainObject(json.items)) {
     fail('JUDGE_BAD_VERDICT', 'a verdict must be a JSON object { "items": { "<id>": { "value", "quote" } } }');
   }
-  const hasData = scenarioItems.some((i) => i.data);
   const ids = [...rubric.map((i) => i.id), ...scenarioItems.map((i) => i.id)];
   for (const key of Object.keys(json.items)) {
     if (!ids.includes(key)) fail('JUDGE_BAD_VERDICT', `unknown item ${JSON.stringify(key)} (items: ${ids.join(', ')})`);
   }
   const body = flat(answer);
   const values = {};
+  const signals = [];
   for (const id of ids) {
     const entry = json.items[id];
     if (!isPlainObject(entry) || !sameKeys(entry, ['value', 'quote'])) fail('JUDGE_BAD_VERDICT', `item ${id} is missing or not exactly { "value", "quote" }`);
     if (!VALUES.includes(entry.value)) fail('JUDGE_BAD_VERDICT', `item ${id}: value ${JSON.stringify(entry.value)} is not one of ${VALUES.join(', ')}`);
     if (typeof entry.quote !== 'string') fail('JUDGE_BAD_VERDICT', `item ${id}: quote must be a string`);
     const item = rubric.find((r) => r.id === id);
-    const naAllowed = Boolean(item && item.na && (item.na.when === 'judge' || (item.na.when === 'no_data' && !hasData)));
-    if (entry.value === NA && !naAllowed) fail('JUDGE_BAD_VERDICT', `item ${id} cannot be ${NA}`);
+    if (item && item.na && item.na.when === 'no_data' && !data) {
+      // No data: the harness decided, the judge's value is not counted (D14).
+      values[id] = NA;
+      if (entry.value !== NA) signals.push(`${id.toLowerCase()}_overridden`);
+      continue;
+    }
+    if (entry.value === NA && !(item && item.na && item.na.when === 'judge')) fail('JUDGE_BAD_VERDICT', `item ${id} cannot be ${NA}`);
     const quote = flat(entry.quote);
-    if (entry.value !== NA && !quote) fail('JUDGE_BAD_QUOTE', `item ${id}: ${entry.value} needs a quote from the answer`);
-    if (quote && !body.includes(quote)) fail('JUDGE_BAD_QUOTE', `item ${id}: the quote is not in the graded answer: ${JSON.stringify(entry.quote.slice(0, 80))}`);
+    if (entry.value !== NA || quote) {
+      if (quote.replace(/\s/g, '').length < QUOTE_MIN) fail('JUDGE_BAD_QUOTE', `item ${id}: ${entry.value} needs a quote of at least ${QUOTE_MIN} non-space characters from the answer`);
+      if (!body.includes(quote)) fail('JUDGE_BAD_QUOTE', `item ${id}: the quote is not in the graded answer: ${JSON.stringify(entry.quote.slice(0, 80))}`);
+    }
     values[id] = entry.value;
   }
-  return values;
+  return { values, signals };
 }
 
 // -------------------------------------------------------------------- SET
@@ -157,30 +249,47 @@ function scenariosOf(meta, preparedSha) {
   return { list: loadScenarios(file), sha };
 }
 
-// The body of an answer file without the block of read files at its end.
+// The judged pairs (D12): the tasks of meta.json whose scenario has the field
+// rubric x repeats 1..meta.repeats, in that order. Both steps call it;
+// judge-meta.json only links a key to a pair.
+function judgedPairs(meta, scenarios) {
+  const pairs = [];
+  for (const task of meta.tasks) {
+    const scenario = scenarios.find((s) => s.id === task.id);
+    if (!scenario || !Array.isArray(scenario.rubric)) continue;
+    for (let rep = 1; rep <= meta.repeats; rep++) pairs.push({ task, scenario, rep });
+  }
+  return pairs;
+}
+
+// The body of an answer file without the blocks of read files (lib.splitBlock,
+// D16).
 function answerBody(file, what) {
   const bytes = readBytes(file);
   if (bytes === null) fail('JUDGE_MISSING_ANSWER', `no ${what} ${file}`);
   const body = splitBlock(bytes.toString('utf8')).body;
-  if (!body.trim()) fail('JUDGE_EMPTY_ANSWER', `${what} ${file} is empty or blank without the block of read files`);
+  if (!body.trim()) fail('JUDGE_EMPTY_ANSWER', `${what} ${file} is empty or blank without the blocks of read files`);
   return { body, sha: sha256(bytes) };
 }
 
 // ---------------------------------------------------------------- packet
 
+// judge-task.md: the pinned copy tests/contract/rubric-b-text.json judgeTask
+// for the rubric of the repository (D13).
 function judgeTaskText(rubric) {
   const lines = [
     '# Оценка ответа по рубрике B',
     '',
     'Тебе дан ключ KEY. Читай только этот файл и KEY/task.md в этой папке; другие файлы и папки не открывай.',
-    'В KEY/task.md — запрос пользователя (с вложениями), для двух ходов — первый ответ ассистента и второй ход, сценарные пункты и раздел «Ответ для оценки».',
+    'В KEY/task.md — строка о данных, запрос пользователя (с вложениями), для двух ходов — первый ответ ассистента и второй ход, сценарные пункты и раздел «Ответ для оценки».',
     'Оцени только раздел «Ответ для оценки»: каждый пункт рубрики ниже и каждый сценарный пункт из KEY/task.md.',
     '',
     `Значения: «${YES}», «${NO}» или «${NA}». «${NA}» — только у пунктов, где ниже указано условие «${NA}», и только когда оно выполнено; у сценарных пунктов «${NA}» нет.`,
-    `Цитата: у «${YES}» и «${NO}» — одна непустая цитата дословно из раздела «Ответ для оценки» (не из запроса и не из первого хода); у «${NA}» — пустая строка или цитата оттуда же.`,
-    'Цитата, которой нет в ответе, или пропущенный, лишний или неизвестный пункт делают весь вердикт недействительным.',
+    `Есть ли в запросе данные, уже решено: первая строка KEY/task.md — «${DATA_LINE.yes}» или «${DATA_LINE.no}». Не переоценивай её.`,
+    `Цитата: у «${YES}» и «${NO}» — одна цитата дословно из раздела «Ответ для оценки» (не из запроса и не из первого хода), не короче ${QUOTE_MIN} непробельных символов; у «${NA}» — пустая строка или такая же цитата.`,
+    'Цитата, которой нет в ответе, слишком короткая цитата, пропущенный, повторённый, лишний или неизвестный пункт делают весь вердикт недействительным.',
     '',
-    'Запиши KEY/verdict.json ровно такой формы (все пункты рубрики и все сценарные пункты, без других ключей):',
+    'Запиши KEY/verdict.json ровно такой формы (все пункты рубрики и все сценарные пункты, каждый один раз, без других ключей):',
     '',
     '```json',
     `{ "items": { "<id пункта>": { "value": "${YES}", "quote": "дословная цитата из ответа" } } }`,
@@ -197,8 +306,11 @@ function judgeTaskText(rubric) {
   return `${lines.join('\n')}\n`;
 }
 
-function taskText({ turns, first, items, answer }) {
-  const parts = ['## Запрос пользователя (ход 1)', turns[0].replace(/\s+$/, '')];
+// <key>/task.md: the pinned template task.one / task.two (D13); its first line
+// is the data line from hasData (D14). Nothing in it depends on the repeat or
+// the position of the task (D15 c).
+function taskText({ data, turns, first, items, answer }) {
+  const parts = [data ? DATA_LINE.yes : DATA_LINE.no, '## Запрос пользователя (ход 1)', turns[0].replace(/\s+$/, '')];
   if (first !== null) {
     parts.push('## Ответ ассистента (ход 1)', first.replace(/\s+$/, ''), '## Запрос пользователя (ход 2)', turns[1].replace(/\s+$/, ''));
   }
@@ -206,7 +318,7 @@ function taskText({ turns, first, items, answer }) {
   return `${parts.join('\n\n')}\n`;
 }
 
-// An opaque key: no scenario id, no repeat number, unique in the packet.
+// An opaque key (D15 c): random, unique in the packet.
 function newKey(used) {
   let key;
   do key = `k${crypto.randomBytes(5).toString('hex')}`; while (used.has(key) || !KEY.test(key));
@@ -238,27 +350,27 @@ function prepareJudge({ set, judge, root = ROOT } = {}) {
   const anchor = nearestExisting(D);
   if (anchor !== null && (samePath(anchor, S) || insideDir(S, anchor))) fail('JUDGE_BAD_DIR', `${D} is the SET or inside it: the judge must not see the SET`);
   const scenarios = scenariosOf(meta);
+  const turnsOf = new Map();
   const jobs = [];
-  for (const task of meta.tasks) {
-    const scenario = scenarios.list.find((s) => s.id === task.id);
-    if (!scenario || !Array.isArray(scenario.rubric)) continue;
-    const turns = (Array.isArray(task.turns_sha256) ? task.turns_sha256 : []).map((expected, i) => {
-      const file = path.join(S, task.id, `turn-${i + 1}.txt`);
-      const bytes = readBytes(file);
-      if (bytes === null || sha256(bytes) !== expected) fail('JUDGE_STALE_INPUT', `${file} is gone or changed after the SET was prepared`);
-      return bytes.toString('utf8');
-    });
-    for (let rep = 1; rep <= meta.repeats; rep++) {
-      const first = turns.length === 2 ? answerBody(path.join(S, `${task.id}.r${rep}.turn1.txt`), 'first-turn answer') : null;
-      const answer = answerBody(path.join(S, `${task.id}.r${rep}.txt`), 'answer');
-      jobs.push({ id: task.id, rep, items: scenario.rubric, turns, first, answer });
+  for (const { task, scenario, rep } of judgedPairs(meta, scenarios.list)) {
+    if (!turnsOf.has(task.id)) {
+      turnsOf.set(task.id, (Array.isArray(task.turns_sha256) ? task.turns_sha256 : []).map((expected, i) => {
+        const file = path.join(S, task.id, `turn-${i + 1}.txt`);
+        const bytes = readBytes(file);
+        if (bytes === null || sha256(bytes) !== expected) fail('JUDGE_STALE_INPUT', `${file} is gone or changed after the SET was prepared`);
+        return bytes.toString('utf8');
+      }));
     }
+    const turns = turnsOf.get(task.id);
+    const first = turns.length === 2 ? answerBody(path.join(S, `${task.id}.r${rep}.turn1.txt`), 'first-turn answer') : null;
+    const answer = answerBody(path.join(S, `${task.id}.r${rep}.txt`), 'answer');
+    jobs.push({ id: task.id, rep, data: hasData(scenario), items: scenario.rubric, turns, first, answer });
   }
   if (!jobs.length) fail('JUDGE_EMPTY', `no task of ${S} has a scenario with the field rubric`);
   const judgeTask = judgeTaskText(rubric);
   const used = new Set();
   const tasks = jobs.map((job) => {
-    const text = taskText({ turns: job.turns, first: job.first && job.first.body, items: job.items, answer: job.answer.body });
+    const text = taskText({ data: job.data, turns: job.turns, first: job.first && job.first.body, items: job.items, answer: job.answer.body });
     return { key: newKey(used), id: job.id, rep: job.rep, text, task_sha256: sha256(text), answer_sha256: job.answer.sha };
   });
   const existed = fs.existsSync(D);
@@ -290,20 +402,38 @@ function prepareJudge({ set, judge, root = ROOT } = {}) {
 
 // ---------------------------------------------------------------- verdict
 
-// judge-meta.json of the needed shape whose tasks resolve to scenarios with
-// the field rubric.
-function preparedShape(jm, scenarios) {
+// judge-meta.json of the needed shape (types, keys unique); its pairs are
+// matched against meta.json separately (D12).
+function preparedShape(jm) {
   if (!isPlainObject(jm) || typeof jm.judge !== 'string' || !Number.isInteger(jm.repeats) || !Array.isArray(jm.tasks) || !jm.tasks.length) return false;
   for (const k of ['rubric_sha256', 'scenarios_sha256', 'judge_task_sha256']) if (typeof jm[k] !== 'string' || !SHA.test(jm[k])) return false;
   const keys = new Set();
   for (const t of jm.tasks) {
     if (!isPlainObject(t) || typeof t.key !== 'string' || !KEY.test(t.key) || keys.has(t.key) || typeof t.id !== 'string'
-        || !Number.isInteger(t.rep) || t.rep < 1 || t.rep > jm.repeats || typeof t.task_sha256 !== 'string' || typeof t.answer_sha256 !== 'string') return false;
+        || !Number.isInteger(t.rep) || typeof t.task_sha256 !== 'string' || typeof t.answer_sha256 !== 'string') return false;
     keys.add(t.key);
-    const scenario = scenarios.find((s) => s.id === t.id);
-    if (!scenario || !Array.isArray(scenario.rubric)) return false;
   }
   return true;
+}
+
+// The entries of judge-meta.json by pair, after they are matched one to one
+// with the judged pairs and jm.repeats with meta.repeats (D12).
+function matchPairs(jm, meta, pairs) {
+  const name = (id, rep) => `${id} repeat ${rep}`;
+  const want = new Set(pairs.map((p) => name(p.task.id, p.rep)));
+  const byPair = new Map();
+  const twice = [];
+  for (const t of jm.tasks) {
+    const k = name(t.id, t.rep);
+    if (byPair.has(k)) twice.push(k);
+    else byPair.set(k, t);
+  }
+  const extra = [...byPair.keys()].filter((k) => !want.has(k));
+  const missing = [...want].filter((k) => !byPair.has(k));
+  if (jm.repeats !== meta.repeats || extra.length || missing.length || twice.length) {
+    fail('JUDGE_META_MISMATCH', `judge-meta.json does not match meta.json: repeats ${jm.repeats} (meta ${meta.repeats}); missing: ${missing.join(', ') || 'none'}; twice: ${twice.join(', ') || 'none'}; extra: ${extra.join(', ') || 'none'}`);
+  }
+  return byPair;
 }
 
 function formLines(file) {
@@ -324,44 +454,52 @@ function judgeVerdict({ set, root = ROOT } = {}) {
   const rubric = loadRubricB(root);
   const jm = readJson(path.join(S, 'judge-meta.json'));
   const scenarios = scenariosOf(meta, isPlainObject(jm) ? jm.scenarios_sha256 : undefined);
-  if (!preparedShape(jm, scenarios.list)) fail('JUDGE_NOT_PREPARED', `${path.join(S, 'judge-meta.json')} is missing or not of the judge-meta shape: run --prepare first`);
+  if (!preparedShape(jm)) fail('JUDGE_NOT_PREPARED', `${path.join(S, 'judge-meta.json')} is missing or not of the judge-meta shape: run --prepare first`);
+  const pairs = judgedPairs(meta, scenarios.list);
+  const byPair = matchPairs(jm, meta, pairs);
   const resultsFile = path.join(S, 'results.jsonl');
   const form = formLines(resultsFile);
   if (form === null) fail('JUDGE_NO_FORM', `${resultsFile} is missing or not JSON lines: run the K4 --verdict first`);
   if (form.some((r) => isPlainObject(r) && ('rubric' in r || 'rubric_repeats' in r))) fail('JUDGE_RESULTS_EXIST', `${resultsFile} already holds rubric lines`);
-  for (const t of jm.tasks) {
-    if (!form.some((r) => isPlainObject(r) && r.id === t.id && r.rep === t.rep && typeof r.verdict === 'string')) fail('JUDGE_NO_FORM', `${resultsFile} has no form line for ${t.id} repeat ${t.rep}`);
+  for (const { task, rep } of pairs) {
+    if (!form.some((r) => isPlainObject(r) && r.id === task.id && r.rep === rep && typeof r.verdict === 'string')) fail('JUDGE_NO_FORM', `${resultsFile} has no form line for ${task.id} repeat ${rep}`);
   }
   if (sha256(readBytes(path.join(root, ...RUBRIC_REL))) !== jm.rubric_sha256) fail('JUDGE_STALE', 'the rubric changed after the judge packet was prepared');
   const judgeTask = readBytes(path.join(jm.judge, 'judge-task.md'));
   if (judgeTask === null || sha256(judgeTask) !== jm.judge_task_sha256) fail('JUDGE_STALE', 'judge-task.md is gone or changed after the judge packet was prepared');
   const perAnswer = [];
   const byScenario = new Map();
-  for (const t of jm.tasks) {
-    const task = readBytes(path.join(jm.judge, t.key, 'task.md'));
-    if (task === null || sha256(task) !== t.task_sha256) fail('JUDGE_STALE', `${t.key}/task.md is gone or changed after the judge packet was prepared`);
-    const answer = readBytes(path.join(S, `${t.id}.r${t.rep}.txt`));
-    if (answer === null || sha256(answer) !== t.answer_sha256) fail('JUDGE_STALE_INPUT', `the answer of ${t.id} repeat ${t.rep} is gone or changed after the judge packet was prepared`);
+  for (const { task, scenario, rep } of pairs) {
+    const t = byPair.get(`${task.id} repeat ${rep}`);
+    const taskBytes = readBytes(path.join(jm.judge, t.key, 'task.md'));
+    if (taskBytes === null || sha256(taskBytes) !== t.task_sha256) fail('JUDGE_STALE', `${t.key}/task.md is gone or changed after the judge packet was prepared`);
+    const answer = readBytes(path.join(S, `${task.id}.r${rep}.txt`));
+    if (answer === null || sha256(answer) !== t.answer_sha256) fail('JUDGE_STALE_INPUT', `the answer of ${task.id} repeat ${rep} is gone or changed after the judge packet was prepared`);
     const verdictFile = path.join(jm.judge, t.key, 'verdict.json');
     const verdictText = readBytes(verdictFile);
     if (verdictText === null) fail('JUDGE_MISSING_VERDICT', `no ${verdictFile}`);
-    const items = scenarios.list.find((s) => s.id === t.id).rubric;
-    let values;
+    const data = hasData(scenario);
+    const split = splitBlock(answer.toString('utf8'));
+    let checked;
     try {
-      values = checkVerdict(verdictText.toString('utf8'), { rubric, scenarioItems: items, answer: splitBlock(answer.toString('utf8')).body });
+      checked = checkVerdict(verdictText.toString('utf8'), { rubric, scenarioItems: scenario.rubric, answer: split.body, hasData: data });
     } catch (error) {
       if (error instanceof LiveError) error.message = `${error.message} (${verdictFile})`;
       throw error;
     }
-    const graded = passRule({ rubric, scenarioItems: items, values });
-    perAnswer.push({ id: t.id, rep: t.rep, rubric: { verdict: graded.verdict, failed: graded.failed, items: values } });
-    if (!byScenario.has(t.id)) byScenario.set(t.id, { items, valuesList: [] });
-    byScenario.get(t.id).valuesList.push(values);
+    const signals = [...checked.signals, ...(split.misplaced ? ['read_files_misplaced'] : [])];
+    const graded = passRule({ rubric, scenarioItems: scenario.rubric, values: checked.values, hasData: data });
+    perAnswer.push({ id: task.id, rep, rubric: { verdict: graded.verdict, failed: graded.failed, items: checked.values, signals } });
+    if (!byScenario.has(task.id)) byScenario.set(task.id, { scenario, data, valuesList: [] });
+    byScenario.get(task.id).valuesList.push(checked.values);
   }
-  const perScenario = [...byScenario].map(([id, { items, valuesList }]) => ({ id, rubric_repeats: repeatsVerdict({ rubric, scenarioItems: items, valuesList }) }));
+  const perScenario = [...byScenario].map(([id, { scenario, data, valuesList }]) => ({
+    id,
+    rubric_repeats: repeatsVerdict({ rubric, scenarioItems: scenario.rubric, valuesList, repeats: meta.repeats, hasData: data }),
+  }));
   const records = [...perAnswer, ...perScenario];
   fs.appendFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
   return records;
 }
 
-module.exports = { loadRubricB, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };
+module.exports = { loadRubricB, hasData, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };
