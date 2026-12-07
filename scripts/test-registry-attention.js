@@ -235,6 +235,8 @@ check('regression: confirmed record is bumped and publishable while others are s
   for (const record of shard.records) for (const source of record.source || []) {
     const key = crypto.createHash('sha1').update(source.url).digest('hex').slice(0, 12);
     fs.writeFileSync(path.join(cache, `${key}.txt`), page);
+    // Same text after rendering: the victim's quote is really gone, not unseen (#39).
+    fs.writeFileSync(path.join(cache, `${key}.rendered.txt`), page);
   }
   const report = path.join(fx.dir, 'sources.json');
   const run = node('check-registry-sources.js', ['--fetch', '--bump', '--vendor', vendor, '--today', FAR_FUTURE,
