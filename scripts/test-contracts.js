@@ -493,7 +493,7 @@ const cases = [
     requireMatch(taste, /^\|\ premium,\ luxury,\ «дорого»,\ «премиально»\ \|\ elements\ per\ section,\ typeface\ class,\ palette\ saturation\ \|\ promotional\ wording\ \(yes\ or\ no\),\ exclamation\ marks\ \(yes\ or\ no\)\ \|$/m, '[INT-39] taste group row 6 is pinned whole');
     requireMatch(sources.skill, /\*\*Question-drainability check:\*\*[^\n]*A taste-based gap \("premium", "like X", "I'll know it when I see it"\) routes to the \*\*prototype-first\*\* branch/, '[INT-42] the core owns the taste branch: drainability check');
     requireMatch(sources.skill, /vague aesthetic \("write a summary" \/ "make it professional"\) → a measurable spec/, '[INT-43] the core owns the taste branch: Format');
-    requireMatch(sources.skill, /PM-056 taste\/prototype branch emits exactly 3 directions unasked, in the fence, each with literal `Fit:`, `Risk \/ tradeoff:`, and `When to use:` lines\./, '[INT-44] taste-branch labels: per direction, inside the fence');
+    requireMatch(sources.skill, /PM-056 taste\/prototype branch emits exactly 3 divergent directions unasked, in the fence, each with literal `Fit:`, `Risk \/ tradeoff:`, and `When to use:` lines\./, '[INT-44] taste-branch labels: per direction, inside the fence');
     const pm056 = sources.templates.slice(sources.templates.indexOf('**PM-056 Prototype-first**'), sources.templates.indexOf('**Blindspot pass**'));
     const directionBlocks = pm056.match(/^Direction [ABC] — \[name\]: [^\n]+\nFit: [^\n]+\nRisk \/ tradeoff: [^\n]+\nWhen to use: [^\n]+$/gm) || [];
     assert(directionBlocks.length === 3, '[INT-45] PM-056 prototype template: 3 direction blocks, each with Fit / Risk / When to use lines');
@@ -531,7 +531,8 @@ const cases = [
         `[INT-19] ${label} differs from tests/contract/intent-text.json: missing ${JSON.stringify(missing.map((p) => p.slice(0, 60)))}, unexpected ${JSON.stringify(extra.map((p) => p.slice(0, 60)))}`
       );
     }
-    requireMatch(sources.skill, /Two tasks whose results are used separately → self-contained sequential `Prompt 1` and `Prompt 2`/, '[INT-32] split only when the results are used separately');
+    requireMatch(sources.skill, /Two tasks whose results are used separately → a split \(Split is not variants, above\)/, '[INT-32] split only when the results are used separately');
+    requireMatch(sources.skill, /\*\*Split is not variants:\*\* for a split \(requested or diagnosed\), output sequential/, '[INT-32] the split rule owns requested and diagnosed splits');
     requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
   },
 
