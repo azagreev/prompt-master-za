@@ -35,6 +35,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tie-break fired on a non-presentation"). `deck-neg-speech` and
   `deck-neg-podcast-pitch` `mustMatch[0]` now accept correct core answers
   ("opening remarks", "onto my show").
+- Also shipped in this release (the tag is cut from the tip of main, which
+  already held them; added to this entry afterwards):
+  - Domain slot: before offering options, the skill infers the request's
+    domain from the situation and confirms it in one question when questions
+    are allowed; under `no questions` it writes an `Assumed domain:` line next
+    to `Assumed goal:`. The rule lives in `references/intent.md`, which
+    SKILL.md now also loads before a domain question (iteration 5, #45).
+  - Subtasks and grounded options: operations that feed one deliverable get
+    grouped questions and one prompt, while operations whose results are used
+    separately stay a split; every part's questions are asked in the same
+    turn, one fork per question, within the core question budget. Answer
+    options are read from 2-4 sources through the Canonical Trust Boundary
+    when search is available, otherwise tagged `[uncertain]`, and are written
+    as A) B) lines with a free-text escape (iteration 7, #59).
 
 ## [1.58.0] - 2026-12-07
 
