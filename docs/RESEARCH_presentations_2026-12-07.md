@@ -192,3 +192,13 @@
 - **Судья-модель хорошо видит дизайн и хуже — логику.** В PPTEval корреляция оценок модели с людьми: дизайн 0,90, содержание 0,70, связность 0,55 ([PPTAgent, EMNLP 2025](https://arxiv.org/html/2501.03936v2)). Оговорка: судья там — GPT-4o, работа января 2025; по правилу проекта о свежести это ориентир, а не текущая оценка.
 - **Эстетику лучше мерить вычислимо.** В SlidesGen-Bench вычислимые метрики (гармония цвета, контраст по WCAG, визуальный ритм) совпадают с людьми лучше судьи-модели: Spearman 0,71 против 0,57; согласие людей между собой — 0,85 ([arXiv 2601.09487](https://arxiv.org/html/2601.09487v2)). AeSlides (апрель 2026) проверяет столкновения элементов, выход за границы, лишнюю пустоту и смещение центра тяжести по DOM и картинке ([arXiv 2604.22840](https://doi.org/10.48550/arxiv.2604.22840)).
 - **Готовые правила рендер-проверки** есть в открытом валидаторе OPF: контраст по WCAG 2.2 (4,5:1, для крупного текста от 18 пт — 3:1), минимальный кегль, переполнение, отступы от края не меньше 0,5 дюйма и между блоками не меньше 0,25 дюйма ([OPF validate](https://www.openpresentation.org/docs/reference/validate)).
+
+## Реальные запросы (Exa, 2026-12-07)
+
+Образцы для вводов golden-сценариев. Пересказ, без цитат.
+
+- Сырые заметки встречи: главное утоплено в болтовне; хороший промпт сначала вытаскивает решения и открытые вопросы. [Cyber Corsairs о треде r/ChatGPTPromptGenius](https://cybercorsairs.com/seven-tools-seven-prompts-turn-meeting-notes-into-slides-without-starting-from-a-blank-page/)
+- Рекомендация по смешанным заметкам (поддержка: почта → чат, пилот 19 ч против 4 мин, CSAT 71 → 86, найм около 90 тыс. при бюджете 40 тыс.): модель выдумала решение, которого не было в заметках, и построила вокруг него рекомендацию. [Тред Reddit, снимок 2026-09-22](https://reddit.sentinel-team.org/posts/1wn84j5/snapshots/2026-09-22T23%3A38%3A08.923457Z)
+- Длинный материал целиком: в Gamma вставляют всю переписку с ассистентом. [Ruben Hassid, LinkedIn, 2026-08-03](https://www.linkedin.com/posts/ruben-hassid_claude-is-still-not-the-best-way-to-make-activity-7489998519962058752-3k2G)
+- Цепочка инструментов: ресёрч в ChatGPT, бриф дизайнеру, затем Gamma. [Cyber Corsairs](https://cybercorsairs.com/chatgpt-gamma-the-perfect-ai-slide-deck-hack/), [тред Reddit о регулярных деках](https://reddit.sentinel-team.org/posts/1v5c594/snapshots/2026-07-24T16%3A22%3A02.654753Z)
+- Хаотичный ввод → структурированный промпт для Gamma как отдельный шаг: [сообщество Gamma, 2026-02-20](https://community.gamma.app/x/ideas-and-requests/msg_qxVTumGgLJRp/request-for-gamma-to-add-a-built-in-feature-that-g)

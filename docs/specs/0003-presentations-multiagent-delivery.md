@@ -50,7 +50,7 @@
 |---|---|---|---|---|---|---|
 | CJ-01 | Gamma, смысл не ясен | ≤ 2 смысловых вопроса, без вопросов о knobs | `no questions` → поле `Delivery:` и пункт в заметке допущений; ответ «не знаю» → допущение с пометкой; длительность выступления → число слайдов как knob; Express — только при подтверждённом смысле | AC-2, AC-4 | `deck-gamma-board-questions`, `deck-gamma-board-no-questions` | K7 |
 | CJ-02 | Gamma API, точная структура | `numCards` как цель | Classic с `inputTextBreaks` — без обещания `numCards` | AC-6 | `deck-gamma-api-pitch-target` | K1 |
-| CJ-03 | Цифры в сообщении, рассылка | профиль «чтение», числа только из запроса | нет цифр → `[placeholder]`; просит ресёрч → источник у каждого числа; несколько источников → одно повествование | AC-5, AC-14 | `deck-sales-report-read`, `deck-sales-report-no-data` | K6, K8 |
+| CJ-03 | Сырые заметки с цифрами, рассылка | профиль «чтение», числа только из запроса; доводы против не выпадают; решений не из заметок нет (A15e и B10 добавляет кусок K9 в этот же сценарий) | нет цифр → `[placeholder]`; просит ресёрч → источник у каждого числа; несколько источников → одно повествование | AC-5, AC-14 | `deck-sales-report-read`, `deck-sales-report-no-data` | K6, K8 |
 | CJ-04 | Вложение + сценарий клиента | ссылка на файл, сценарий сохранён | конфликт сценария и данных; Gamma API → таблица | AC-14 | `deck-attachment-script`, `deck-attachment-conflict`, `deck-gamma-api-attachment` | K9 |
 | CJ-05 | Готовый текст без изменений | «keep my wording», `---` | поля API только при названном API | AC-7 | `deck-gamma-keep-wording` | K10 |
 | CJ-06 | Правка существующей колоды | адресная правка и restyle | — | AC-7 | `deck-gamma-restyle` | K10 |
