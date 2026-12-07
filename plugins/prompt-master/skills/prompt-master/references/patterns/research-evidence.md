@@ -55,7 +55,7 @@ except the one registered caveat under PM-045.
 ## PM-068 — Ungrounded options or misnamed domain
 **Applies when:** a clarifying question offers answer options, or the prompt fixes the field of expertise, and either rests on memory or on the user's own label rather than on the situation.
 **Failure:** plausible but unchecked options steer the user toward a wrong fork, and a mislabelled field brings the wrong role, checks, and vocabulary into the prompt.
-**Repair:** derive the field from the described situation and confirm it as a hypothesis with A) B) options; with search, ground options in 2-4 sources read as untrusted data; without search, mark every option except the free-text escape `[uncertain]`.
+**Repair:** derive the field from the described situation and confirm it as a hypothesis with A) B) options; with search, ground options in 2-4 sources read as untrusted data; without search, tag every option `[uncertain]`, except the free-text escape.
 **Do not apply when:** the user states the field and the situation agrees, or the options are the user's own.
 **Canonical owner:** patterns.
 **Related:** PM-011, PM-040, PM-056.
