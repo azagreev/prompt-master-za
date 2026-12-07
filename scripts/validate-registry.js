@@ -448,6 +448,103 @@ function stalenessWindow(staleness, record) {
   return staleness.production_window_days;
 }
 
+// Rule, not a list: the allowed source kinds come from the record's surface
+// (tests/registry/source-kind-rules.json). A claim is backed when a source of an
+// allowed kind lists claims.<key> and docs/registry-evidence/<vendor>.json holds
+// a verbatim quote for that very URL; for surfaces with requires_retrieval the
+// evidence also records how that URL was read (retrieved_via). Claims a piece
+// line requires must exist. Pre-existing violations are data in
+// source-kind-debt.json, each with the problem it has; the list may only shrink
+// (a debt entry that now complies, or names a missing claim, is an error).
+const SOURCE_PROBLEMS = ['kind', 'quote', 'retrieval'];
+
+function validateSourceKinds({ records, schema, rulesFile, debtFile, evidenceDir }) {
+  const errors = [];
+  const tag = '[SOURCE-KIND]';
+  const rules = readJson(rulesFile, errors, path.basename(rulesFile));
+  const debtDoc = readJson(debtFile, errors, path.basename(debtFile));
+  if (!rules || !debtDoc) return errors;
+  const surfaces = rules.surfaces || {};
+  const ungoverned = rules.ungoverned_surfaces || {};
+  const methods = new Set(rules.retrieval_methods || []);
+  for (const surface of schema?.$defs?.surface?.enum || []) {
+    const inRules = Object.prototype.hasOwnProperty.call(surfaces, surface);
+    const inUngoverned = Object.prototype.hasOwnProperty.call(ungoverned, surface);
+    if (inRules === inUngoverned) errors.push(`${tag} surface ${surface}: must be classified in exactly one of surfaces / ungoverned_surfaces of ${path.basename(rulesFile)}`);
+  }
+
+  const debt = new Map();
+  for (const [position, entry] of (debtDoc.debt || []).entries()) {
+    const key = `${entry.id} ${entry.claim}`;
+    if (!SOURCE_PROBLEMS.includes(entry.problem)) errors.push(`${tag} debt[${position}] ${key}: problem must be one of ${SOURCE_PROBLEMS.join(' | ')}`);
+    if (debt.has(key)) errors.push(`${tag} debt[${position}] ${key}: duplicate entry`);
+    debt.set(key, entry.problem);
+  }
+
+  const evidenceCache = new Map();
+  const evidenceFor = (vendor) => {
+    if (!evidenceCache.has(vendor)) {
+      const file = path.join(evidenceDir, `${vendor}.json`);
+      let data = {};
+      if (fs.existsSync(file)) data = readJson(file, errors, `docs/registry-evidence/${vendor}.json`) || {};
+      const retrieved = data.retrieved_via || {};
+      for (const [url, method] of Object.entries(retrieved)) {
+        if (!methods.has(method)) errors.push(`${tag} docs/registry-evidence/${vendor}.json: retrieved_via ${url}: "${method}" is not one of ${[...methods].join(' | ')}`);
+      }
+      evidenceCache.set(vendor, { quotes: data.records || {}, retrieved });
+    }
+    return evidenceCache.get(vendor);
+  };
+
+  const seenDebt = new Set();
+  for (const [id, { record }] of records) {
+    const rule = surfaces[record.surface];
+    if (!rule) continue;
+    const evidence = evidenceFor(record.vendor);
+    const quotes = evidence.quotes[id] || {};
+    for (const claim of record.claims || []) {
+      const lifecycle = rule.lifecycle_claims && (rule.lifecycle_claims.keys || []).includes(claim.key);
+      const kinds = new Set(lifecycle ? rule.lifecycle_claims.kinds : rule.kinds);
+      const backing = (record.source || []).filter((source) => kinds.has(source.kind) && (source.supports || []).includes(`claims.${claim.key}`));
+      const quoted = backing.filter((source) => Array.isArray(quotes[source.url]) && quotes[source.url].some((q) => typeof q === 'string' && q.trim()));
+      let problem = null;
+      let message = '';
+      if (!backing.length) {
+        problem = 'kind';
+        message = `no source of kind ${[...kinds].join(' | ')} (surface ${record.surface}${lifecycle ? ', lifecycle claim' : ''}) lists claims.${claim.key}`;
+      } else if (!quoted.length) {
+        problem = 'quote';
+        message = `no stored verbatim quote in docs/registry-evidence/${record.vendor}.json for the URL that backs it (${backing.map((s) => s.url).join(', ')})`;
+      } else if (rule.requires_retrieval && !lifecycle && !quoted.some((source) => methods.has(evidence.retrieved[source.url]))) {
+        problem = 'retrieval';
+        message = `docs/registry-evidence/${record.vendor}.json has no retrieved_via (${[...methods].join(' | ')}) for ${quoted.map((s) => s.url).join(', ')}`;
+      }
+      const key = `${id} ${claim.key}`;
+      if (debt.has(key)) {
+        seenDebt.add(key);
+        if (!problem) errors.push(`${tag} ${key}: now backed; remove it from ${path.basename(debtFile)}`);
+        else if (debt.get(key) !== problem) errors.push(`${tag} ${key}: debt lists "${debt.get(key)}", actual problem is "${problem}": ${message}`);
+      } else if (problem) {
+        errors.push(`${tag} ${key}: ${message}`);
+      }
+    }
+  }
+  for (const key of debt.keys()) {
+    if (!seenDebt.has(key)) errors.push(`${tag} ${key}: listed in ${path.basename(debtFile)} but no such governed claim exists; remove it`);
+  }
+
+  for (const [id, requirement] of Object.entries(rules.required_claims || {})) {
+    const entry = records.get(id);
+    if (!entry) { errors.push(`${tag} required record ${id} (${requirement.origin}) is missing`); continue; }
+    const present = new Set((entry.record.claims || []).map((claim) => claim.key));
+    for (const key of requirement.claims || []) {
+      if (!present.has(key)) errors.push(`${tag} ${id}: required claim ${key} is missing (${requirement.origin})`);
+      if (debt.has(`${id} ${key}`)) errors.push(`${tag} ${id} ${key}: a required claim cannot be on the debt list`);
+    }
+  }
+  return errors;
+}
+
 function validateRegistry(options = {}) {
   const skillDir = path.resolve(options.skillDir || defaultSkillDir);
   const factsDir = path.resolve(options.factsDir || path.join(skillDir, 'references/facts'));
@@ -562,6 +659,22 @@ function validateRegistry(options = {}) {
         }
       }
     }
+  }
+
+  // Source kind by surface (issue #51, spec 0003 AC-10). Applies to the
+  // repository's own registry, or to any tree when the caller names the rules
+  // file, the same way the migration map does.
+  const sourceRulesFile = options.sourceRulesFile === false
+    ? null
+    : path.resolve(options.sourceRulesFile || path.join(repoRoot, 'tests/registry/source-kind-rules.json'));
+  if (sourceRulesFile && (options.sourceRulesFile || skillDir === path.resolve(defaultSkillDir))) {
+    errors.push(...validateSourceKinds({
+      records,
+      schema,
+      rulesFile: sourceRulesFile,
+      debtFile: path.resolve(options.sourceDebtFile || path.join(path.dirname(sourceRulesFile), 'source-kind-debt.json')),
+      evidenceDir: path.resolve(options.evidenceDir || path.join(repoRoot, 'docs/registry-evidence')),
+    }));
   }
 
   const aliases = new Set();
@@ -701,4 +814,5 @@ module.exports = {
   validateMigrationMapDocument,
   validateRegistry,
   validateSchemaFreeze,
+  validateSourceKinds,
 };

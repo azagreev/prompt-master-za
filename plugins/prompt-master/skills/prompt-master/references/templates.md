@@ -673,13 +673,13 @@ Trust and stop-work: [apply Canonical Trust Boundary; what halts the team and wh
 
 ## Template O — Deck / Presentation Brief
 
-*Use for AI text-to-deck tools (Gamma). The deck is built from **cards**; a structured brief — role, audience, goal, explicit card count, section list, tone, density, visual direction, exclusions, language — beats a vague prompt. See the Gamma profile in [tool-profiles.md](tool-profiles.md).*
+*Use for AI text-to-deck tools (Gamma). The deck is built from **cards**; a structured brief — role, audience, goal, card-count target, section list, tone, density, visual direction, exclusions, language — beats a vague prompt. See the Gamma profile in [tool-profiles.md](tool-profiles.md).*
 
 ```
 Role: [who is presenting — e.g. founder pitching investors]
 Audience: [who reads/views it + their knowledge level]
 Goal / outcome: [what the deck must achieve — the decision or action it drives]
-Card count: [exact N cards — do not leave to default]
+Card count target: [N cards — a target, not a guarantee; do not leave to default]
 Sections (one card each unless noted):
   1. [card 1 title + what it covers]
   2. [card 2 title + what it covers]
@@ -693,3 +693,5 @@ Data: [supply real figures, OR instruct explicit [placeholder]s — do not let G
 ```
 
 **Surface setup:** resolve mode, card-boundary mechanism, card-count range/default, density values, dimensions, visuals, theme, and other controls from the selected Gamma fact record. Use only claims supported for that exact app/API surface; do not transfer an enum or delimiter between surfaces. Put controls in the UI/request setup and state intent in the brief. Deliver an `Assumed settings:` note listing only supported knobs the user did not specify, each with its registry-selected value and change location. If the record or claim is missing/stale, leave the control `[unverified]` and do not invent a default.
+
+**Card count is a target:** on Gamma 5 the generated deck can land a card or two off the requested number, so never promise the count. When the user needs an exact structure, recommend in `Recommended setup:` a saved template (`templateId`) or, on Classic, explicit card boundaries, and tell the user to check the generated deck's card count before using it. On Classic, `cardSplit: inputTextBreaks` splits at the breaks and ignores `numCards`, so never pair the breaks with a `numCards` promise.

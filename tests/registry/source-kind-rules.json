@@ -1,0 +1,55 @@
+{
+  "_comment": [
+    "Source-kind rule for registry claims (issue #51, spec 0003 AC-10: 'вид источника по surface проверяет validate-registry.js'). Read by scripts/validate-registry.js.",
+    "A claim is backed when a source of an allowed kind for the record's surface lists claims.<key> in supports AND docs/registry-evidence/<vendor>.json stores at least one verbatim quote for that source's URL. The quote is bound to the claim through that source, not to the host.",
+    "Every surface in facts/schema.json must appear in exactly one of 'surfaces' or 'ungoverned_surfaces' (closed by default: a new surface fails until someone classifies it).",
+    "retrieved_via: when a surface sets requires_retrieval, the backing URL needs an entry in the evidence file's top-level 'retrieved_via' map (how the quote was obtained: direct | firecrawl | mcp | browser).",
+    "required_claims: claims a piece line of spec 0003 requires to exist. A missing claim is an error and cannot be put on the debt list.",
+    "Pre-existing violations live in tests/registry/source-kind-debt.json; that list may only shrink."
+  ],
+  "retrieval_methods": ["direct", "firecrawl", "mcp", "browser"],
+  "surfaces": {
+    "app": {
+      "kinds": ["official_support"],
+      "requires_retrieval": true,
+      "why": "An app's behaviour (modes, effort levels, presets, eligibility) is documented in the vendor's help centre. An API reference describes the API, not the app (issue #51: the Gamma app's quality_values was backed only by developers.gamma.app).",
+      "lifecycle_claims": {
+        "keys": ["redeployed_on", "version_released_on", "shutdown_on", "access_terms_until"],
+        "kinds": ["official_support", "official_announcement", "official_docs"],
+        "why": "Dates of a release, redeploy or shutdown are not app behaviour; the vendor publishes them in announcements and release notes."
+      }
+    },
+    "api": {
+      "kinds": ["official_docs", "official_model_card"],
+      "requires_retrieval": false,
+      "why": "API behaviour is documented in the API reference; a model card is the vendor's documentation of the model's own properties (context window, modalities). Announcements and help-centre articles do not document an API.",
+      "lifecycle_claims": {
+        "keys": ["redeployed_on", "version_released_on", "shutdown_on", "access_terms_until"],
+        "kinds": ["official_docs", "official_model_card", "official_announcement"],
+        "why": "Release and shutdown dates come from announcements and deprecation pages."
+      }
+    }
+  },
+  "ungoverned_surfaces": {
+    "codex": "agent product; no surface-specific source kind decided yet",
+    "claude-ai": "app surface of a single vendor; not yet classified (no records use it)",
+    "claude-code": "agent product; no surface-specific source kind decided yet",
+    "cowork": "agent product; not yet classified",
+    "agent-api": "vendor-specific API family; to be classified with the api rule",
+    "sonar-api": "vendor-specific API family; to be classified with the api rule",
+    "generate-api": "vendor-specific API family; to be classified with the api rule",
+    "images-api": "vendor-specific API family; to be classified with the api rule",
+    "video-api": "vendor-specific API family; to be classified with the api rule",
+    "variations-api": "vendor-specific API family; to be classified with the api rule",
+    "interactions-api": "vendor-specific API family; to be classified with the api rule",
+    "modelark-api": "vendor-specific API family; to be classified with the api rule",
+    "coding-plan-api": "vendor-specific API family; to be classified with the api rule",
+    "open-weights": "weights and model cards; no source-kind rule"
+  },
+  "required_claims": {
+    "gamma.gamma-app.app": {
+      "claims": ["app_modes", "quality_values"],
+      "origin": "spec 0003, piece K1 gamma-honesty: 'claims приложения (режимы, уровень усилия) с official_support'"
+    }
+  }
+}

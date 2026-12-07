@@ -7,7 +7,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { defaultPolicyFile, validateMigrationMapDocument, validateRegistry } = require('./validate-registry');
+const { defaultPolicyFile, validateMigrationMapDocument, validateRegistry, validateSourceKinds } = require('./validate-registry');
 
 const repoRoot = path.join(__dirname, '..');
 const schemaSource = path.join(
@@ -1746,6 +1746,77 @@ try {
 } catch (error) {
   failed++;
   console.error(`FAIL T-15 [F07][RC-5] astra-api-documented-limits: ${error.message}`);
+}
+
+// ── SOURCE-KIND (#51, spec 0003 AC-10): source kind by surface ─────────────
+// Rule cases for validateSourceKinds on synthetic records. The real registry
+// is checked by validate-registry.js itself (rules and debt are data in
+// tests/registry/); this block proves the rule, its control case and that the
+// debt list can only shrink. Proof against the pre-fix tree (772fb6f) is a run,
+// not a case here: see issue #51.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prompt-master-source-kind-'));
+  const HELP = 'https://help.example.com/modes';
+  const API = 'https://developers.example.com/api';
+  const NEWS = 'https://example.com/blog/launch';
+  const sourceSchema = { $defs: { surface: { enum: ['app', 'api'] } } };
+  const baseRules = {
+    retrieval_methods: ['direct', 'firecrawl', 'mcp', 'browser'],
+    surfaces: {
+      app: { kinds: ['official_support'], requires_retrieval: true, lifecycle_claims: { keys: ['version_released_on'], kinds: ['official_support', 'official_announcement'] } },
+      api: { kinds: ['official_docs', 'official_model_card'], requires_retrieval: false },
+    },
+    ungoverned_surfaces: {},
+    required_claims: { 'gamma.gamma-app.app': { claims: ['app_modes'], origin: 'K1 line' } },
+  };
+  const appRecord = (claims, source) => ({ id: 'gamma.gamma-app.app', vendor: 'gamma', surface: 'app', claims, source });
+  const run = ({ record, extra = [], quotes = {}, retrieved = {}, debt = [], rules = baseRules }) => {
+    fs.writeFileSync(path.join(dir, 'rules.json'), JSON.stringify(rules));
+    fs.writeFileSync(path.join(dir, 'debt.json'), JSON.stringify({ debt }));
+    fs.writeFileSync(path.join(dir, 'gamma.json'), JSON.stringify({ vendor: 'gamma', retrieved_via: retrieved, records: { 'gamma.gamma-app.app': quotes } }));
+    const records = new Map([record, ...extra].map((r) => [r.id, { record: r }]));
+    return validateSourceKinds({ records, schema: sourceSchema, rulesFile: path.join(dir, 'rules.json'), debtFile: path.join(dir, 'debt.json'), evidenceDir: dir });
+  };
+  const good = appRecord([{ key: 'app_modes', value: 'x' }], [{ url: HELP, kind: 'official_support', supports: ['claims.app_modes'] }]);
+  const quoted = { [HELP]: ['The agent asks a few questions'] };
+  const cases = [
+    // Control case of issue #51: official_support + quote + "read via Firecrawl" passes.
+    ['control: official_support, quoted, retrieved_via firecrawl', { record: good, quotes: quoted, retrieved: { [HELP]: 'firecrawl' } }, null],
+    // 772fb6f shape: app claim backed only by an API reference page.
+    ['app claim backed only by official_docs (the 772fb6f shape)', { record: appRecord([{ key: 'app_modes', value: 'x' }], [{ url: API, kind: 'official_docs', supports: ['claims.app_modes'] }]), quotes: { [API]: ['Quality preset'] } }, 'gamma.gamma-app.app app_modes: no source of kind official_support'],
+    ['app claim with official_support but no stored quote', { record: good, retrieved: { [HELP]: 'firecrawl' } }, 'app_modes: no stored verbatim quote'],
+    ['quote stored under another URL than the backing source', { record: good, quotes: { [API]: ['Quality preset'] }, retrieved: { [HELP]: 'firecrawl' } }, 'app_modes: no stored verbatim quote'],
+    ['app claim quoted, retrieval method not recorded', { record: good, quotes: quoted }, 'app_modes: docs/registry-evidence/gamma.json has no retrieved_via'],
+    ['unknown retrieval method', { record: good, quotes: quoted, retrieved: { [HELP]: 'scraped' } }, '"scraped" is not one of'],
+    ['required claim app_modes is missing (the 772fb6f record had none)', { record: appRecord([], []) }, 'required claim app_modes is missing'],
+    ['lifecycle app claim may cite an announcement', { record: appRecord([{ key: 'app_modes', value: 'x' }, { key: 'version_released_on', value: '2026-01-01' }], [...good.source, { url: NEWS, kind: 'official_announcement', supports: ['claims.version_released_on'] }]), quotes: { ...quoted, [NEWS]: ['Released today'] }, retrieved: { [HELP]: 'firecrawl' } }, null],
+    ['api claim backed only by a help-centre article', { record: good, quotes: quoted, retrieved: { [HELP]: 'firecrawl' }, extra: [{ id: 'gamma.x.api', vendor: 'gamma', surface: 'api', claims: [{ key: 'k', value: 1 }], source: [{ url: HELP, kind: 'official_support', supports: ['claims.k'] }] }] }, 'gamma.x.api k: no source of kind official_docs | official_model_card'],
+    ['debt entry for a claim that does not exist fails', { record: good, debt: [{ id: 'gamma.gamma-app.app', claim: 'other', problem: 'kind' }], quotes: quoted, retrieved: { [HELP]: 'firecrawl' } }, 'gamma.gamma-app.app other: listed in debt.json but no such governed claim exists'],
+    ['debt only shrinks: a complying entry must be removed', { record: good, quotes: quoted, retrieved: { [HELP]: 'firecrawl' }, debt: [{ id: 'gamma.gamma-app.app', claim: 'app_modes', problem: 'retrieval' }] }, 'app_modes: now backed; remove it'],
+    ['debt entry does not cover a different problem', { record: good, quotes: quoted, debt: [{ id: 'gamma.gamma-app.app', claim: 'app_modes', problem: 'kind' }] }, 'debt lists "kind", actual problem is "retrieval"'],
+    ['a required claim cannot be parked on the debt list', { record: good, quotes: quoted, debt: [{ id: 'gamma.gamma-app.app', claim: 'app_modes', problem: 'retrieval' }] }, 'a required claim cannot be on the debt list'],
+    ['a surface missing from the rules fails (closed by default)', { record: good, quotes: quoted, retrieved: { [HELP]: 'firecrawl' }, rules: { ...baseRules, surfaces: { app: baseRules.surfaces.app } } }, 'surface api: must be classified'],
+  ];
+  for (const [name, input, expected] of cases) {
+    try {
+      const errors = run(input);
+      if (expected === null) assert(errors.length === 0, `expected no errors, got:\n  ${errors.join('\n  ')}`);
+      else assert(errors.some((e) => e.includes(expected)), `expected an error containing "${expected}", got:\n  ${errors.join('\n  ') || '(none)'}`);
+      passed++;
+    } catch (error) {
+      failed++;
+      console.error(`FAIL SOURCE-KIND ${name}: ${error.message}`);
+    }
+  }
+  try {
+    const real = validateRegistry({ today: fixtureManifest.today, integrityOnly: true }).errors.filter((e) => e.startsWith('[SOURCE-KIND]'));
+    assert(real.length === 0, `the repository registry breaks the source-kind rule:\n  ${real.join('\n  ')}`);
+    passed++;
+  } catch (error) {
+    failed++;
+    console.error(`FAIL SOURCE-KIND repository registry: ${error.message}`);
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
 }
 
 if (failed) {
