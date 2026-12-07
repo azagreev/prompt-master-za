@@ -42,7 +42,7 @@ Write the answer options of a clarifying question as A) B) lines with a free-tex
 
 ## Taste vocabulary
 
-SKILL.md decides which branch a taste word takes (question-drainability check; Format). This table only supplies the axes that branch fills with values:
+SKILL.md decides which branch a taste word takes (question-drainability check; Diagnostic Checklist, Format). This table only supplies the axes that branch fills with values:
 
 | Taste words | Visual axes | Text axes |
 |---|---|---|
@@ -53,7 +53,7 @@ SKILL.md decides which branch a taste word takes (question-drainability check; F
 | friendly, warm, «дружелюбно», «тепло» | hue temperature, corner radius | grammatical person, maximum sentence length, contractions (yes or no) |
 | premium, luxury, «дорого», «премиально» | elements per section, typeface class, palette saturation | promotional wording (yes or no), exclamation marks (yes or no) |
 
-A taste word outside the table takes the nearest group. A visual deliverable uses the visual axes, a text deliverable the text axes. In the prototype branch the three directions set different values on the same axes.
+A taste word outside the table takes the nearest group when one fits. A visual deliverable uses the visual axes, a text deliverable the text axes. In the prototype branch the three directions set different values on the same visual axes.
 
 ## Assumption lines
 
