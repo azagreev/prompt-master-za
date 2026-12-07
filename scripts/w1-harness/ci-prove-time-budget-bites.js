@@ -6,9 +6,10 @@
 // #88: strict-safe (windows-2025) was cancelled at its 10-minute job limit with
 // no step named, because one job carried every check and the step budgets added
 // up to twice the job limit. K4 had already merged at 83% of that limit with a
-// green status. The guard splits the gate into groups with a job each, makes each
-// job limit the sum of its steps' budgets plus setup (a slow step is killed by its
-// own timeout, with its name, first), checks that each CI job really runs its
+// green status. The guard splits the gate into groups with a job each, sets each
+// job limit by measurement and has test-safe.js keep the job's deadline itself
+// (--deadline = timeout-minutes - 1; every step runs under min(its budget, what is
+// left), and the step the deadline runs out on is named), checks that each CI job really runs its
 // group through main(), that nothing in a group job swallows a red step, and that
 // release.yml loops over a parsed list of every group job. There is no per-step
 // ratio rule any more (PR 90 review in #88); TIME lines stay as a log signal. A
@@ -118,6 +119,9 @@ const __wrapRun = (drop, fix) => {
   };
 };`;
 
+// runChecks / runChecksParallel called without options.deadlineAt.
+const DROP_DEADLINE = `((k) => { const o = __m[k]; __m[k] = (c, opt = {}) => { const { deadlineAt, ...rest } = opt; return o(c, rest); }; })`;
+
 const scriptOfJs = `const __script = (c) => (c.args || []).find((a) => /\\.js$/.test(a)) || '';`;
 
 // The PR 90 rule put back: a passing step that used more than 60% of its budget
@@ -171,25 +175,18 @@ const MUTATIONS = [
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(\s+run: node scripts\/test-safe\.js[^\n]*)$/m, '$1 || true')) },
   { tag: 'ci-step-if', expect: 'ci-job-hygiene',
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(\s+)(run: node scripts\/test-safe\.js)/m, "$1if: github.event_name == 'push'\n$1$2")) },
-  // --- budgets: sum of a group <= its job limit (#88) ---------------------
-  { tag: 'job-limit-below-group-sum', expect: 'group-budget-fits-job',
-    apply: (d) => {
-      for (const id of groupJobIds(d)) {
-        edit(d, '.github/workflows/ci.yml', replaceOnce(
-          new RegExp(`(^  ${id}:\\n[\\s\\S]*?^    timeout-minutes:[ \\t]*)\\d+`, 'm'),
-          (match, head) => `${head}1`,
-        ));
-      }
-    } },
-  { tag: 'step-budget-raised-over-job-limit', expect: 'group-budget-fits-job', // a step budget the job limit never sees
-    apply: (d) => append(d, `${scriptOfJs} const k = __m.DEFAULT_CHECKS.find((c) => __script(c) === '${K4}'); if (!k) throw new Error('no K4'); k.timeoutMs += 3600000;`) },
-  { tag: 'job-limit-padded', expect: 'group-budget-fits-job',
+  // --- job limits by measurement, --deadline = timeout-minutes - 1 (#88) -----
+  { tag: 'ci-deadline-equals-limit', expect: 'deadline-matches-job-limit', // no minute for setup
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(test-safe\.js[^\n]*--deadline[ =])(\d+)/, (m, head, n) => `${head}${Number(n) + 1}`)) },
+  { tag: 'ci-deadline-dropped', expect: 'deadline-matches-job-limit', // the #88 job: cancelled, no step named
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(test-safe\.js[^\n]*?) --deadline[ =]\d+/, '$1')) },
+  { tag: 'job-limit-back-to-sum', expect: 'job-limits-measured', // 74 min for a 42-44s job, deadline kept consistent
     apply: (d) => {
       const id = groupJobIds(d)[0];
-      edit(d, '.github/workflows/ci.yml', replaceOnce(
-        new RegExp(`(^  ${id}:\\n[\\s\\S]*?^    timeout-minutes:[ \\t]*)(\\d+)`, 'm'),
-        (match, head, n) => `${head}${Number(n) + 30}`,
-      ));
+      edit(d, '.github/workflows/ci.yml', (text) => {
+        const limit = replaceOnce(new RegExp(`(^  ${id}:\\n[\\s\\S]*?^    timeout-minutes:[ \\t]*)\\d+`, 'm'), (m, head) => `${head}74`)(text);
+        return limit && replaceOnce(new RegExp(`(^  ${id}:\\n[\\s\\S]*?--deadline[ =])\\d+`, 'm'), (m, head) => `${head}73`)(limit);
+      });
     } },
   { tag: 'k4-budget-back-to-480s', expect: 'measured-budgets',
     apply: (d) => append(d, `${scriptOfJs} const k = __m.DEFAULT_CHECKS.find((c) => __script(c) === '${K4}'); if (!k) throw new Error('no K4'); k.timeoutMs = 480000;`) },
@@ -240,6 +237,27 @@ __m.checksForGroup = (n) => (n == null ? o(n) : n === gRel ? [...o(n), k4] : o(n
     apply: (d) => edit(d, '.github/workflows/release.yml', replaceOnce(/(foreach \(\$required in \$requiredChecks\) \{\n)/, "$1            if ($required -like '*-release*') { break }\n")) },
   { tag: 'release-list-reassigned', expect: 'release-requires-all-jobs',
     apply: (d) => edit(d, '.github/workflows/release.yml', replaceOnce(/^(\s*)(foreach \(\$required in \$requiredChecks\))/m, '$1$$requiredChecks = $$requiredChecks[0..1]\n$1$2')) },
+  // --- --deadline: parsed, counted, min() with the step budget, named, stops --
+  { tag: 'deadline-flag-dropped', expect: 'deadline-flag-parsed',
+    apply: (d) => append(d, `const o = __m.parseArgs; __m.parseArgs = (a) => { const r = { ...o(a) }; delete r.deadlineMinutes; return r; };`) },
+  { tag: 'bad-deadline-accepted', expect: 'deadline-flag-parsed',
+    apply: (d) => append(d, `const o = __m.parseArgs; __m.parseArgs = (a) => { try { return o(a); } catch (e) { if (!a.some((x) => String(x).startsWith('--deadline'))) throw e; return { strict: true, jobs: 1, group: undefined, deadlineMinutes: 1 }; } };`) },
+  { tag: 'deadline-ignored-seq', expect: 'deadline-sequential',
+    apply: (d) => append(d, `${DROP_DEADLINE}('runChecks');`) },
+  { tag: 'deadline-ignored-par', expect: 'deadline-parallel',
+    apply: (d) => append(d, `${DROP_DEADLINE}('runChecksParallel');`) },
+  { tag: 'deadline-runs-on-seq', expect: 'deadline-sequential', // names the step, then starts the next one
+    apply: (d) => append(d, `const o = __m.runChecks; __m.runChecks = (c, opt = {}) => { if (!opt.deadlineAt || c.length < 2) return o(c, opt); const s = o(c.slice(0, 1), opt); const { deadlineAt, ...rest } = opt; const t = o(c.slice(1), rest); for (const k of ['executed', 'passed', 'failed', 'skipped']) s[k] += t[k]; s.expected = c.length; return s; };`) },
+  { tag: 'deadline-step-unnamed-seq', expect: 'deadline-sequential',
+    apply: (d) => append(d, `${STREAM_FILTER}\n__wrapRun((l) => /^FAIL \\(deadline/.test(l), () => {});`) },
+  { tag: 'deadline-step-unnamed-par', expect: 'deadline-parallel',
+    apply: (d) => append(d, `${STREAM_FILTER}\n__wrapRun((l) => /^FAIL \\(deadline/.test(l), () => {});`) },
+  { tag: 'deadline-exit-green', expect: 'deadline-sequential',
+    apply: (d) => append(d, `const o = __m.runChecks; __m.runChecks = (c, opt = {}) => { const s = o(c, opt); if (opt.deadlineAt) { s.executed = s.passed = s.expected; s.failed = 0; } return s; };`) },
+  { tag: 'deadline-replaces-own-budget', expect: 'deadline-own-budget-first', // timeout = what is left, not min()
+    apply: (d) => append(d, `for (const k of ['runChecks', 'runChecksParallel']) { const o = __m[k]; __m[k] = (c, opt = {}) => o(opt.deadlineAt ? c.map((x) => ({ ...x, timeoutMs: 3600000 })) : c, opt); }`) },
+  { tag: 'main-ignores-deadline', expect: 'deadline-cli',
+    apply: (d) => prepend(d, `const a = process.argv; for (let i = a.length - 1; i >= 0; i--) { if (a[i] === '--deadline' && /^[0-9.]+$/.test(a[i + 1] || '')) a.splice(i, 2); else if (a[i].startsWith('--deadline=')) a.splice(i, 1); }`) },
   // --- runtime: TIME lines are a signal, not a ratio rule -----------------
   { tag: 'ratio-rule-back-seq', expect: 'time-sequential',
     apply: (d) => append(d, `${STREAM_FILTER}\n${RATIO_BACK}`) },

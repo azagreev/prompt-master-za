@@ -6,12 +6,17 @@
 // before the job was cancelled, the cancellation named no step, and K4 merged at
 // 83% of the job limit with nothing saying so. K5 then tipped windows-2025 over.
 //
-// The fix splits the gate into groups, each its own CI job, and makes the job limit
-// cover the sum of its steps' budgets: a slow step is then killed by its own
-// timeout, with its name, before the job is cancelled without one. Every step prints
+// The fix splits the gate into groups, each its own CI job. The first round made
+// each job limit cover the sum of its steps' budgets; with 36 fast steps at 120s that
+// was a 74-minute limit for a 42-44s job, so a hung job would burn 74 minutes
+// (orchestrator, #88 after PR 90 round 2). The target fix instead: test-safe.js knows
+// its own job's deadline. `--deadline <minutes>` is counted from test-safe's start;
+// every step runs under min(its own budget, what is left of the deadline); when the
+// deadline runs out, the step it ran out on is named, nothing after it starts, and
+// the run exits non-zero. Job limits are then set by measurement and the static rule
+// is: every group job passes --deadline = timeout-minutes - 1. Every step prints
 // `TIME <label> <ms>/<budget>` as a signal in the log; there is no per-step ratio
-// rule (review of PR 90 in #88: a 60% line on a measurement x2 fired at 1.2x of the
-// measurement and was already crossed by a green run). This file is the contract:
+// rule (review of PR 90 in #88). This file is the contract:
 //
 //   scripts/test-safe.js exports
 //     CHECK_GROUPS            array of group names (data, not code)
@@ -20,25 +25,46 @@
 //                             of them, so a local run without --group is unchanged
 //     parseArgs(argv)         accepts --group <name> and --group=<name>, returns
 //                             { group }; an unknown or missing name throws, and so
-//                             does a second --group
+//                             does a second --group. Accepts --deadline <minutes>
+//                             and --deadline=<minutes>, returns { deadlineMinutes }
+//                             (undefined without the flag): a positive decimal
+//                             number of minutes, fractions allowed (0.5 = 30s);
+//                             zero, negative, non-decimal (1e3, Infinity, abc), a
+//                             missing value or a second --deadline throws
 //     checkTimeoutMs(check)   the one budget a check runs under, in a run and in
 //                             --list alike; the same with and without --group
 //     runChecks / runChecksParallel
 //                             write `TIME <label> <ms>/<budget>` for every check to
 //                             the injected stdout or stderr; a check that passes
-//                             inside its budget passes, however close to it
+//                             inside its budget passes, however close to it.
+//                             options.deadlineAt (epoch ms, Date.now() clock): each
+//                             step runs under min(checkTimeoutMs, deadlineAt - now)
+//                             and its TIME line shows that budget; a step killed
+//                             because the deadline ran out (or not started because
+//                             none is left) prints `FAIL (deadline<...>): <label>`,
+//                             no later step starts, and the summary is not passing.
+//                             A step killed by its own, smaller budget is an
+//                             ordinary `FAIL (timeout after <ms>ms)`. Without
+//                             deadlineAt nothing changes.
 //     main(): `--list`        prints one line `CHECK <budgetMs> <label>` per check
 //                             that the same arguments without --list would run, in
 //                             run order, runs nothing, exits 0; with a bad argument
-//                             (two --group included) it exits 2
+//                             (two --group, a bad --deadline) it exits 2.
+//             `--deadline m`  deadlineAt = the time main() started + m minutes.
+//
+//   Why fractional minutes, not a hidden millisecond switch: the unit stays the one
+//   ci.yml speaks (timeout-minutes), and the control case below can drive the real
+//   command line with a deadline of a fraction of a second; a test-only seam would
+//   be a second path that CI never takes. The library takes deadlineAt directly.
 //
 //   .github/workflows/ci.yml has one job per group; each job's only test-safe step
 //   runs exactly
-//     node scripts/test-safe.js --strict --group <name>
+//     node scripts/test-safe.js --strict --group <name> --deadline <timeout-minutes - 1>
 //   on [ubuntu-24.04, windows-2025], with no job-level `name:` (so the check-run
 //   name is `<job id> (<os>)`), no continue-on-error, no `||` and no step-level
-//   `if:`; its timeout-minutes is the sum of its group's budgets rounded up to a
-//   minute, plus one minute for checkout and setup.
+//   `if:`; its timeout-minutes is the measured job limit of its group (JOB_LIMITS),
+//   and the one minute short of it is for checkout and setup (20-24s on
+//   windows-2025) and the kill grace.
 //
 //   .github/workflows/release.yml "Refuse unless the commit's CI is green" assigns
 //   one PowerShell array `$requiredChecks = @( '<name>', ... )` holding exactly the
@@ -61,9 +87,12 @@ const safe = require('./test-safe.js');
 const REQUIRED_OSES = ['ubuntu-24.04', 'windows-2025'];
 // A local run without --group must not give any step less than the historical 120s.
 const LOCAL_MIN_BUDGET_MS = 120000;
-// One minute of every group job goes to checkout and Node setup (20-24s on
-// windows-2025 in jobs 146890016673 / 146903192874), not to test-safe.js.
-const SETUP_MS = 60000;
+// Job limits by measurement (#88, orchestrator after PR 90 round 2), in minutes:
+// fast took 42-44s on windows-2025, provers 244.5-271.4s, release 187-217s.
+const JOB_LIMITS = { fast: 10, provers: 20, release: 15 };
+// The minute between --deadline and timeout-minutes: checkout and Node setup (20-24s
+// on windows-2025 in jobs 146890016673 / 146903192874) and the kill grace.
+const DEADLINE_MARGIN_MINUTES = 1;
 
 // Minimum per-step budgets (#88, decision after the PR 90 review): the largest
 // duration of the step over at least 15 successful windows-2025 runs, times 3.
@@ -135,6 +164,7 @@ function ciJobs(text = read('.github/workflows/ci.yml')) {
         oses: oses ? oses[1].split(',').map((os) => os.trim()).filter(Boolean) : [],
         safeRuns,
         groups: safeRuns.map((run) => (run.match(/--group(?:=|\s+)(\S+)/) || [])[1] || null),
+        deadlines: safeRuns.map((run) => (run.match(/--deadline(?:=|\s+)(\S+)/) || [])[1] || null),
       };
     });
 }
@@ -143,18 +173,19 @@ function groupJobs(text) {
   return ciJobs(text).filter((job) => job.safeRuns.length > 0);
 }
 
-// The #88 invariant as one verdict, used on the real ci.yml and on the #88 control:
-// the steps of a group, each killed at its own budget, must all fit in the job
-// limit after setup, and the limit is that sum rounded up to a minute plus setup.
-function budgetVerdict(job, checks, budgetOf = timeoutOf) {
-  const sum = checks.reduce((total, check) => total + budgetOf(check), 0);
-  const limit = (job.timeoutMinutes || 0) * 60000;
-  const minutes = Math.ceil(sum / 60000) + SETUP_MS / 60000;
-  if (sum + SETUP_MS > limit) {
-    return `${job.id}: the budgets of its steps add up to ${sum}ms; with ${SETUP_MS}ms of setup that is over timeout-minutes ${job.timeoutMinutes} (${limit}ms), so the job would be cancelled with no step named before a step budget fires (#88); timeout-minutes must be ${minutes}`;
+// The #88 static rule as one verdict, used on the real ci.yml and on its control:
+// the job's only test-safe command passes --deadline, an integer number of minutes,
+// one minute short of the job's timeout-minutes, so test-safe names the step the
+// deadline ran out on before the runner cancels the job without one.
+function deadlineVerdict(job) {
+  if (!job.timeoutMinutes) return `${job.id}: no timeout-minutes`;
+  const want = job.timeoutMinutes - DEADLINE_MARGIN_MINUTES;
+  const got = job.deadlines[0];
+  if (got === null || got === undefined) {
+    return `${job.id}: "${job.safeRuns[0]}" has no --deadline; with timeout-minutes ${job.timeoutMinutes} it must pass --deadline ${want}, or a slow job is cancelled with no step named (#88)`;
   }
-  if (job.timeoutMinutes !== minutes) {
-    return `${job.id}: timeout-minutes ${job.timeoutMinutes} is not derived from its steps: ceil(${sum}ms / 1 min) + 1 min setup = ${minutes}`;
+  if (!/^\d+$/.test(got) || Number(got) !== want) {
+    return `${job.id}: --deadline ${got} must be timeout-minutes ${job.timeoutMinutes} - ${DEADLINE_MARGIN_MINUTES} = ${want}`;
   }
   return null;
 }
@@ -221,11 +252,11 @@ function cliArgs(run) {
   return words.slice(2);
 }
 
-function runCli(args) {
+function runCli(args, timeout = 60000) {
   const env = { ...process.env, NO_LIVE_MODEL_CALLS: '1' };
   for (const key of [...safe.LIVE_ENV_KEYS, 'NODE_OPTIONS']) delete env[key];
   return spawnSync(process.execPath, [path.join(ROOT, 'scripts/test-safe.js'), ...args], {
-    cwd: ROOT, env, encoding: 'utf8', timeout: 60000,
+    cwd: ROOT, env, encoding: 'utf8', timeout,
   });
 }
 
@@ -297,6 +328,111 @@ async function timeCase(parallel) {
   assert(!/^FAIL/m.test(hot.text), `${mode}: no FAIL line expected for a step inside its budget:\n${hot.text}`);
 }
 
+// --- --deadline (#88, orchestrator after PR 90 round 2) ----------------------
+
+// A stub step that sleeps `ms` under its own budget `own`; `tag` keeps labels apart.
+function napper(tag, ms, own) {
+  return { command: process.execPath, args: ['-e', `setTimeout(() => {}, ${ms}) /* ${tag} */`], timeoutMs: own };
+}
+const DEADLINE_MS = 1500;
+// Long enough that a run which ignores the deadline overshoots DEADLINE_MS +
+// DEADLINE_SLACK_MS, short enough that the prover's mutations stay cheap.
+const LONG_SLEEP_MS = 6000;
+const OWN_BUDGET_MS = 60000;
+// The --jobs pool's kill grace, shortened for the stubs (they hold no pipes open),
+// plus scheduling slack.
+const KILL_GRACE_MS = 500;
+const DEADLINE_SLACK_MS = 2500;
+
+function deadlineLines(text) {
+  return [...text.matchAll(/^FAIL \(deadline[^)\n]*\): (.+?)\s*$/gm)].map((m) => m[1]);
+}
+
+async function runWith(checks, parallel, extra) {
+  const out = sink();
+  const err = sink();
+  const options = { env: plainEnv(), stdout: out.stream, stderr: err.stream, ...extra };
+  const startedAt = Date.now();
+  const summary = parallel
+    ? await safe.runChecksParallel(checks, { ...options, jobs: 2, killGraceMs: KILL_GRACE_MS })
+    : safe.runChecks(checks, options);
+  return { summary, text: `${out.text()}\n${err.text()}`, elapsed: Date.now() - startedAt };
+}
+
+// The control case: a step that sleeps far past what is left of the deadline (and
+// inside its own budget) is killed when the deadline runs out, named, and nothing
+// after it starts; the gate is red, long before the step's own budget.
+async function deadlineCase(parallel) {
+  const mode = parallel ? 'runChecksParallel' : 'runChecks';
+  const slow = parallel
+    ? [napper('slow-a', LONG_SLEEP_MS, OWN_BUDGET_MS), napper('slow-b', LONG_SLEEP_MS, OWN_BUDGET_MS)]
+    : [napper('slow', LONG_SLEEP_MS, OWN_BUDGET_MS)];
+  const after = napper('after-deadline', 10, OWN_BUDGET_MS);
+  const checks = [...slow, after];
+  const deadlineAt = Date.now() + DEADLINE_MS;
+  const run = await runWith(checks, parallel, { deadlineAt });
+  const named = deadlineLines(run.text);
+  const slowLabels = slow.map(labelOf);
+  assert(named.includes(slowLabels[0]), `${mode}: the step the deadline ran out on must be named in "FAIL (deadline...): ${slowLabels[0]}", got:\n${run.text}`);
+  assert(named.every((label) => slowLabels.includes(label)), `${mode}: only the running step(s) may be named as out of deadline, got ${JSON.stringify(named)}`);
+  assert(!run.text.includes(labelOf(after)), `${mode}: the step after the deadline must not start (no TIME, no FAIL for it):\n${run.text}`);
+  assert(safe.exitCodeFor(run.summary) !== 0 && run.summary.executed < run.summary.expected,
+    `${mode}: an exhausted deadline must leave the gate red with an unstarted step, summary ${JSON.stringify(run.summary)}`);
+  assert(run.elapsed >= DEADLINE_MS * 0.9, `${mode}: the step was stopped after ${run.elapsed}ms, before the ${DEADLINE_MS}ms deadline`);
+  assert(run.elapsed < DEADLINE_MS + DEADLINE_SLACK_MS, `${mode}: the step was stopped after ${run.elapsed}ms; the deadline was ${DEADLINE_MS}ms (own budget ${OWN_BUDGET_MS}ms)`);
+  const time = timeLines(run.text).filter((line) => line.label === slowLabels[0]);
+  assert(time.length === 1 && time[0].budget > 0 && time[0].budget <= DEADLINE_MS,
+    `${mode}: the step must run under min(own ${OWN_BUDGET_MS}ms, ${DEADLINE_MS}ms left), its TIME line says ${JSON.stringify(time)}`);
+}
+
+// min(): a step whose own budget is smaller than what is left of the deadline is
+// killed by its own budget, as an ordinary timeout, and the next step still runs.
+async function ownBudgetFirstCase(parallel) {
+  const mode = parallel ? 'runChecksParallel' : 'runChecks';
+  const own = napper('own-budget', 2500, 800);
+  const next = napper('next', 10, OWN_BUDGET_MS);
+  const run = await runWith([own, next], parallel, { deadlineAt: Date.now() + 15000 });
+  assert(new RegExp(`^FAIL \\(timeout after 800ms\\): ${labelOf(own).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}\\s*$`, 'm').test(run.text),
+    `${mode}: a step over its own 800ms budget, with 15s of deadline left, must fail "FAIL (timeout after 800ms)":\n${run.text}`);
+  assert(deadlineLines(run.text).length === 0, `${mode}: no deadline ran out, none may be reported:\n${run.text}`);
+  const time = timeLines(run.text);
+  assert(time.some((line) => line.label === labelOf(own) && line.budget === 800), `${mode}: TIME of the step must show its own 800ms budget:\n${run.text}`);
+  assert(time.some((line) => line.label === labelOf(next)), `${mode}: the next step must still run when only a step budget fired:\n${run.text}`);
+}
+
+// What the CI job runs: main() with --deadline, counted from its own start. A
+// deadline of a fraction of a second runs out on one of the group's first steps,
+// which is named; no later step of the group starts; the exit code is not 0.
+const CLI_DEADLINE_TIMEOUT_MS = 15000;
+function deadlineCliCase() {
+  groupNames();
+  const group = groupOfStep(FAST_ANCHOR);
+  assert(group, `${FAST_ANCHOR} is in no group`);
+  const labels = safe.checksForGroup(group).map(labelOf);
+  const startedAt = Date.now();
+  // 15s: the run should end in well under a second; a run that ignores --deadline
+  // would go on through the whole group (in the prover's copy, recursing into this
+  // file), and that must fail here, quickly, not at a long timeout.
+  const run = runCli(['--strict', '--group', group, '--deadline', '0.002'], CLI_DEADLINE_TIMEOUT_MS);
+  const elapsed = Date.now() - startedAt;
+  const text = `${run.stdout}${run.stderr}`;
+  const shown = `node scripts/test-safe.js --strict --group ${group} --deadline 0.002`;
+  assert(!run.error, `${shown} did not finish: ${run.error && run.error.message}\n${text}`);
+  assert(run.status !== 0 && run.status !== null, `${shown} must exit non-zero when its deadline runs out, got ${run.status}:\n${text}`);
+  const named = deadlineLines(text);
+  assert(named.length > 0 && named.every((label) => labels.includes(label)),
+    `${shown} must name the step of group ${group} the deadline ran out on as "FAIL (deadline...): <label>", got ${JSON.stringify(named)}:\n${text}`);
+  const last = Math.max(...named.map((label) => labels.indexOf(label)));
+  const started = new Set(timeLines(text).map((line) => line.label));
+  const late = labels.slice(last + 1).filter((label) => started.has(label));
+  assert(late.length === 0, `${shown}: steps started after the deadline ran out: ${late.join('; ')}`);
+  assert(elapsed < CLI_DEADLINE_TIMEOUT_MS, `${shown} took ${elapsed}ms for a 120ms deadline`);
+  for (const bad of [['--deadline', '0'], ['--deadline', 'abc'], ['--deadline']]) {
+    const refused = runCli(['--strict', '--group', group, ...bad, '--list']);
+    assert(refused.status === 2, `${bad.join(' ')} must exit 2 before running anything, got ${refused.status}:\n${refused.stdout}${refused.stderr}`);
+  }
+}
+
 // --- cases --------------------------------------------------------------------
 
 const CASES = [
@@ -349,8 +485,8 @@ const CASES = [
     const jobGroups = [];
     for (const job of jobs) {
       assert(job.safeRuns.length === 1, `${job.id}: runs test-safe.js ${job.safeRuns.length} times`);
-      assert(/^node scripts\/test-safe\.js --strict --group [a-z][a-z0-9-]*$/.test(job.safeRuns[0]),
-        `${job.id}: the step must run exactly "node scripts/test-safe.js --strict --group <name>", got "${job.safeRuns[0]}"`);
+      assert(/^node scripts\/test-safe\.js --strict --group [a-z][a-z0-9-]* --deadline \d+$/.test(job.safeRuns[0]),
+        `${job.id}: the step must run exactly "node scripts/test-safe.js --strict --group <name> --deadline <minutes>", got "${job.safeRuns[0]}"`);
       assert(!job.hasName, `${job.id}: a job-level name: changes the check-run name release.yml looks for`);
       assert(sameSet(job.oses, REQUIRED_OSES), `${job.id}: matrix os must be [${REQUIRED_OSES.join(', ')}], got [${job.oses.join(', ')}]`);
       assert(/^\s+fetch-depth:\s*0\s*$/m.test(job.body) && /^\s+fetch-tags:\s*true\s*$/m.test(job.body), `${job.id}: checkout must fetch full history and tags`);
@@ -408,21 +544,21 @@ const CASES = [
     }
   }],
 
-  ['group-budget-fits-job', () => {
+  ['deadline-matches-job-limit', () => {
     groupNames();
-    for (const job of groupJobs()) {
-      const group = job.groups[0];
-      assert(group && safe.CHECK_GROUPS.includes(group) && job.timeoutMinutes, `${job.id}: no group or no timeout-minutes`);
-      const verdict = budgetVerdict(job, safe.checksForGroup(group));
+    const jobs = groupJobs();
+    assert(jobs.length > 0, 'no ci.yml job runs scripts/test-safe.js');
+    for (const job of jobs) {
+      const verdict = deadlineVerdict(job);
       assert(!verdict, verdict);
     }
   }],
 
-  // The #88 control case through the same reader and verdict: one strict-safe job at
-  // 10 minutes whose steps' budgets add up to 20 minutes (300 + 300 + 180 + 420s)
-  // is red; the same steps under their derived limit are green.
-  ['group-budget-control-88', () => {
-    const yml = (minutes) => [
+  // The #88 control through the same reader and verdict: a job at 10 minutes with
+  // --deadline 9 is green; no --deadline, --deadline equal to the limit, over it, or
+  // a fraction are red.
+  ['deadline-control-88', () => {
+    const yml = (minutes, run) => [
       'jobs:',
       '  strict-safe:',
       '    strategy:',
@@ -432,18 +568,33 @@ const CASES = [
       `    timeout-minutes: ${minutes}`,
       '    steps:',
       '      - name: Safe verification',
-      '        run: node scripts/test-safe.js --strict --group all',
+      `        run: ${run}`,
       '',
     ].join('\n');
-    const steps = [300000, 300000, 180000, 420000].map((timeoutMs) => ({ timeoutMs }));
-    const budgetOf = (check) => check.timeoutMs;
-    const [before] = groupJobs(yml(10));
-    assert(before && before.timeoutMinutes === 10, 'control: the #88 job was not read');
-    assert(budgetVerdict(before, steps, budgetOf), 'control: the #88 job (budgets 20 min, limit 10 min) must be red');
-    const [after] = groupJobs(yml(21));
-    assert(!budgetVerdict(after, steps, budgetOf), `control: budgets 20 min + 1 min setup under a 21-minute limit must be green: ${budgetVerdict(after, steps, budgetOf)}`);
-    const [tight] = groupJobs(yml(20));
-    assert(budgetVerdict(tight, steps, budgetOf), 'control: no minute left for setup must be red');
+    const job = (minutes, tail) => {
+      const [read] = groupJobs(yml(minutes, `node scripts/test-safe.js --strict --group all${tail}`));
+      assert(read && read.timeoutMinutes === minutes, 'control: the job was not read');
+      return read;
+    };
+    assert(!deadlineVerdict(job(10, ' --deadline 9')), `control: timeout-minutes 10 with --deadline 9 must be green: ${deadlineVerdict(job(10, ' --deadline 9'))}`);
+    assert(!deadlineVerdict(job(10, ' --deadline=9')), 'control: --deadline=9 is the same flag');
+    assert(deadlineVerdict(job(10, '')), 'control: no --deadline must be red (the #88 job: cancelled with no step named)');
+    assert(deadlineVerdict(job(10, ' --deadline 10')), 'control: --deadline equal to timeout-minutes leaves no minute for setup; must be red');
+    assert(deadlineVerdict(job(10, ' --deadline 12')), 'control: --deadline over timeout-minutes must be red');
+    assert(deadlineVerdict(job(10, ' --deadline 8.5')), 'control: a fractional --deadline in ci.yml must be red');
+  }],
+
+  // Job limits by measurement, not by the sum of the step budgets (that gave fast 74
+  // minutes for a 42-44s job).
+  ['job-limits-measured', () => {
+    groupNames();
+    const jobs = groupJobs();
+    assert(sameSet(Object.keys(JOB_LIMITS), safe.CHECK_GROUPS), `JOB_LIMITS names [${Object.keys(JOB_LIMITS)}], CHECK_GROUPS [${safe.CHECK_GROUPS}]`);
+    for (const job of jobs) {
+      const group = job.groups[0];
+      assert(group in JOB_LIMITS, `${job.id}: group ${group} has no measured job limit`);
+      assert(job.timeoutMinutes === JOB_LIMITS[group], `${job.id}: timeout-minutes ${job.timeoutMinutes}, the measured limit of group ${group} is ${JOB_LIMITS[group]}`);
+    }
   }],
 
   ['measured-budgets', () => {
@@ -496,6 +647,26 @@ const CASES = [
 
   ['time-sequential', () => timeCase(false)],
   ['time-parallel', () => timeCase(true)],
+
+  ['deadline-flag-parsed', () => {
+    const plain = safe.parseArgs(['--strict']);
+    assert(plain.deadlineMinutes === undefined, `no --deadline must leave deadlineMinutes undefined (behaviour as before), got ${plain.deadlineMinutes}`);
+    assert(safe.parseArgs(['--strict', '--deadline', '9']).deadlineMinutes === 9, '--deadline 9 not parsed');
+    assert(safe.parseArgs(['--deadline=14', '--strict']).deadlineMinutes === 14, '--deadline=14 not parsed');
+    assert(safe.parseArgs(['--deadline', '0.5']).deadlineMinutes === 0.5, '--deadline 0.5 (30s) not parsed; fractions of a minute are allowed');
+    const both = safe.parseArgs(['--strict', '--group', safe.CHECK_GROUPS[0], '--deadline', '19']);
+    assert(both.deadlineMinutes === 19 && both.group === safe.CHECK_GROUPS[0], '--group and --deadline together not parsed');
+    const refuses = (argv) => { try { safe.parseArgs(argv); } catch { return true; } return false; };
+    for (const bad of [['--deadline'], ['--deadline='], ['--deadline', '0'], ['--deadline', '0.0'], ['--deadline', '-1'],
+      ['--deadline', 'abc'], ['--deadline', '1e3'], ['--deadline', 'Infinity'], ['--deadline', '9m'], ['--deadline', '.5'],
+      ['--deadline', '9', '--deadline', '9'], ['--deadline=9', '--deadline', '14']]) {
+      assert(refuses(bad), `${bad.join(' ')} must be refused`);
+    }
+  }],
+  ['deadline-sequential', () => deadlineCase(false)],
+  ['deadline-parallel', () => deadlineCase(true)],
+  ['deadline-own-budget-first', async () => { await ownBudgetFirstCase(false); await ownBudgetFirstCase(true); }],
+  ['deadline-cli', () => deadlineCliCase()],
 ];
 
 async function main(argv = process.argv.slice(2)) {
