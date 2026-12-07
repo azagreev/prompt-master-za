@@ -4,13 +4,16 @@
 // plus the offline verdict step.
 //
 // Builds the task packet of a golden scenario for a subagent run: the system
-// prompt (SKILL.md plus the references of the scenario's route, in order), the
+// prompt (SKILL.md plus the output of the skill's own loader pm-load.js for
+// each command of the scenario's route, in order, #75), the
 // user turns (request + <attachment name="…"> blocks, optional followUp) and
 // meta.json (model, commit, dirty over every input, paths and sha256 of the
 // inputs, planned calls, time, environment). verdictSet judges the answers the
 // subagents wrote into the SET with goldenVerdict -> results.jsonl. It never
 // calls a model and never starts the claude CLI: the orchestrator runs the
-// subagents by the packet (agent-task.md). Contract:
+// subagents by the packet (agent-task.md). The only process besides git is the
+// skill's loader references/scripts/pm-load.js under this same node: it reads
+// the skill's files and prints JSON, it calls no model. Contract:
 // tests/contract/live-harness.json (closed: every LIVE_* code, refusal site,
 // CLI flag and scenario field is listed there with its cases).
 //
@@ -36,7 +39,10 @@ const ATT_REL = 'tests/fixtures/attachments';
 // routes files: the skill, the harness code (and its default routes.json), the
 // attachment fixtures.
 const DIRTY_REL = ['plugins/prompt-master', 'scripts/live', ATT_REL];
-const REF_PREFIX = 'references/';
+// The skill's own context loader (#75, contract api.loader): a route is a list
+// of its commands [verb, ...args]; the arity of each verb.
+const LOADER_REL = 'references/scripts/pm-load.js';
+const LOADER_ARITY = { route: 2, template: 2, section: 3 };
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 class LiveError extends Error {
@@ -91,16 +97,32 @@ function readJson(file) {
 
 // --------------------------------------------------------------- routes
 
+// The shape of one route: { load: [command, ...] }, a command [verb, ...args]
+// of non-blank strings with the verb's arity (api.loader.commands). One check
+// for both entry points; each reports it with its own code. null when fine.
+function routeProblem(name, route) {
+  if (!isPlainObject(route) || !Array.isArray(route.load) || Object.keys(route).length !== 1) return `route "${name}" must be { "load": [...] }`;
+  for (const command of route.load) {
+    const ok = Array.isArray(command) && own(LOADER_ARITY, command[0]) && command.length === LOADER_ARITY[command[0]]
+      && command.every((arg) => typeof arg === 'string' && arg.trim() !== '');
+    if (!ok) return `route "${name}": ${JSON.stringify(command)} is not a loader command [route, alias] | [template, id] | [section, file, heading]`;
+  }
+  return null;
+}
+
+// The name of a command in parts and in the separator (api.loader.label).
+function loadLabel(command) {
+  return ['pm-load.js', ...command.map((arg) => (/[\s"]/.test(arg) ? JSON.stringify(arg) : arg))].join(' ');
+}
+
 function loadRoutes(file) {
   const json = readJson(file);
   if (!own(json, 'routes') || !isPlainObject(json.routes)) fail('LIVE_BAD_ROUTES', `${file} is not a readable JSON file with a "routes" object`);
   const names = Object.keys(json.routes);
   if (!names.length) fail('LIVE_BAD_ROUTES', `${file} defines no route`);
   for (const name of names) {
-    const route = json.routes[name];
-    if (!isPlainObject(route) || !Array.isArray(route.references)) {
-      fail('LIVE_BAD_ROUTES', `${file}: route "${name}" must be { "references": [...] }`);
-    }
+    const problem = routeProblem(name, json.routes[name]);
+    if (problem) fail('LIVE_BAD_ROUTES', `${file}: ${problem}`);
   }
   return json.routes;
 }
@@ -130,22 +152,31 @@ function loadScenarios(file) {
   return json.scenarios;
 }
 
-// A reference path: a relative POSIX path under references/ of the skill
-// directory, no '..', no backslash, an existing regular file that does not
-// resolve (through links) outside references/.
-function stageReference(skillDir, ref) {
-  if (typeof ref !== 'string' || !ref.startsWith(REF_PREFIX) || ref.includes('\\')
-      || path.posix.isAbsolute(ref) || path.isAbsolute(ref)
-      || ref.split('/').some((seg) => seg === '..' || seg === '.' || seg === '')) {
-    fail('LIVE_BAD_REFERENCE', `reference ${JSON.stringify(ref)} must be a path under ${REF_PREFIX} of the skill`);
-  }
-  const refRoot = path.join(skillDir, REF_PREFIX);
-  const file = path.join(skillDir, ...ref.split('/'));
+// The loader file of this repository's skill: a regular file that does not
+// resolve (through links) outside the skill directory.
+function loaderFile(skillDir) {
+  const file = path.join(skillDir, ...LOADER_REL.split('/'));
   let stat;
-  try { stat = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', `reference ${ref} not found in ${skillDir}`); }
-  if (!stat.isFile()) fail('LIVE_MISSING_REFERENCE', `reference ${ref} is not a file`);
-  if (!insideDir(refRoot, file)) fail('LIVE_BAD_REFERENCE', `reference ${ref} resolves outside ${REF_PREFIX}`);
-  return fs.readFileSync(file, 'utf8');
+  try { stat = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', `${LOADER_REL} not found in ${skillDir}`); }
+  if (!stat.isFile()) fail('LIVE_MISSING_REFERENCE', `${LOADER_REL} is not a file`);
+  if (!insideDir(skillDir, file)) fail('LIVE_BAD_REFERENCE', `${LOADER_REL} resolves outside ${skillDir}`);
+  return file;
+}
+
+// One command of the skill's loader, run as the skill runs it: the same node,
+// from the skill directory, no shell. Its stdout is the part, byte for byte.
+// The loader never exits non-zero and prints {status: 'error', reason} instead;
+// any failure is a refusal, never a skipped command.
+function runLoader(skillDir, command) {
+  const loader = loaderFile(skillDir);
+  const name = loadLabel(command);
+  const run = spawnSync(process.execPath, [loader, ...command], { cwd: skillDir, encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+  if (run.error || run.status !== 0) fail('LIVE_LOADER_ERROR', `${name}: ${run.error ? run.error.message : `exit ${run.status}`} ${String(run.stderr || '').trim()}`.trim());
+  let result = null;
+  try { result = JSON.parse(run.stdout); } catch { result = null; }
+  if (!isPlainObject(result)) fail('LIVE_LOADER_ERROR', `${name}: the output is not a JSON object`);
+  if (result.status === 'error') fail('LIVE_LOADER_ERROR', `${name}: ${result.reason} (fallback: ${result.fallback})`);
+  return run.stdout;
 }
 
 // Separator of the system prompt parts (contract api.separator). The tested
@@ -155,20 +186,22 @@ function separator(ref) { return `\n\n<!-- ${ref} -->\n`; }
 function stage(repo, routes, route) {
   if (typeof route !== 'string' || !route) fail('LIVE_NO_ROUTE', 'scenario has no "route"');
   if (!own(routes, route)) fail('LIVE_UNKNOWN_ROUTE', `route ${JSON.stringify(route)} is not defined in routes`);
-  const refs = routes[route] && routes[route].references;
-  if (!Array.isArray(refs)) fail('LIVE_BAD_REFERENCE', `route ${route} has no "references" array`);
+  const problem = routeProblem(route, routes[route]);
+  if (problem) fail('LIVE_BAD_REFERENCE', problem);
+  const commands = routes[route].load;
+  const parts = ['SKILL.md'];
+  for (const command of commands) {
+    const name = loadLabel(command);
+    if (parts.includes(name)) fail('LIVE_BAD_REFERENCE', `route ${route} lists ${name} twice`);
+    parts.push(name);
+  }
   const skillDir = path.join(repo, SKILL_REL);
   const skillFile = path.join(skillDir, 'SKILL.md');
   if (!fs.existsSync(skillFile)) fail('LIVE_MISSING_REFERENCE', `SKILL.md not found in ${skillDir}`);
   let text = fs.readFileSync(skillFile, 'utf8');
-  const parts = ['SKILL.md'];
-  for (const ref of refs) {
-    if (parts.includes(ref)) fail('LIVE_BAD_REFERENCE', `route ${route} lists ${ref} twice`);
-    const body = stageReference(skillDir, ref);
-    text += `${separator(ref)}${body}`;
-    parts.push(ref);
-  }
-  return { parts, text };
+  const loads = commands.map((command) => ({ command: loadLabel(command), output: runLoader(skillDir, command) }));
+  for (const { command, output } of loads) text += `${separator(command)}${output}`;
+  return { parts, text, loads };
 }
 
 // ----------------------------------------------------------- attachments
@@ -203,7 +236,7 @@ function attachmentBlock({ name, content }) {
 function buildTask(scenario, { repo, routes } = {}) {
   checkScenario(scenario);
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
-  const { parts, text } = stage(repo, routes, scenario.route);
+  const { parts, text, loads } = stage(repo, routes, scenario.route);
   const attachments = readAttachments(repo, scenario.attachments);
   if (typeof scenario.request !== 'string' || !scenario.request.trim()) fail('LIVE_BAD_TURN', `scenario ${scenario.id}: request must be a non-empty string`);
   const first = [scenario.request, ...attachments.map(attachmentBlock)].join('\n\n');
@@ -212,7 +245,7 @@ function buildTask(scenario, { repo, routes } = {}) {
     if (typeof scenario.followUp !== 'string' || !scenario.followUp.trim()) fail('LIVE_BAD_TURN', `scenario ${scenario.id}: followUp must be a non-empty string`);
     turns.push(scenario.followUp);
   }
-  return { id: scenario.id, route: scenario.route, parts, systemPrompt: text, turns, attachments };
+  return { id: scenario.id, route: scenario.route, parts, systemPrompt: text, turns, attachments, loads };
 }
 
 // ----------------------------------------------------------------- SET
@@ -287,6 +320,15 @@ function usedFiles(repo, rels) {
   return out;
 }
 
+// The outputs of the loader commands of the tasks, without repeats.
+function loadsOf(tasks) {
+  const out = [];
+  for (const { command, output } of tasks.flatMap((t) => t.loads)) {
+    if (!out.some((x) => x.command === command)) out.push({ command, sha256: sha256(output), bytes: Buffer.byteLength(output) });
+  }
+  return out;
+}
+
 function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats = 3 } = {}) {
   if (typeof model !== 'string' || !model.trim()) fail('LIVE_NO_MODEL', 'model is required (no default model)');
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
@@ -323,7 +365,10 @@ function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats
     inputs: {
       scenarios: inScenarios,
       routes: inRoutes,
-      references: usedFiles(repo, tasks.flatMap((t) => t.parts.map((part) => `${SKILL_REL}/${part}`))),
+      // SKILL.md, and the loader when any command ran (#75).
+      references: usedFiles(repo, [`${SKILL_REL}/SKILL.md`, ...(tasks.some((t) => t.loads.length) ? [`${SKILL_REL}/${LOADER_REL}`] : [])]),
+      // sha256 and size of the output of each command, first use order.
+      loads: loadsOf(tasks),
       attachments: usedFiles(repo, tasks.flatMap((t) => t.attachments.map((a) => `${ATT_REL}/${a.name}`))),
     },
     tasks: tasks.map((t) => ({
