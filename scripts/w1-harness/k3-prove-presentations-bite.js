@@ -165,26 +165,29 @@ const MUTATIONS = [
     find: /GitHub Copilot(?=[^\n]*PowerPoint)/, replace: 'Microsoft Copilot' },
   { name: 'tie-break drops the pitch-without-deck rule', file: PROFILES, run: CONTRACTS, expect: 'PRS-16',
     find: /\b(?:pitch|питч)\b[^.\n]{0,120}\b(?:without|no|без)\b[^.\n]{0,40}(?:deck|дек)/i, replace: 'A pitch' },
-  { name: 'deck-no-target: the Gamma-route sample is marked as passing', file: FIXTURES, run: GOLDEN, expect: 'expected pass=true',
+  // After K1 (#73) the deck-bite rule of test-golden-regex.js runs before the
+  // fixture loop: a bad sample that alone catches an assertion is reported as
+  // that assertion left uncaught, which is the more precise signal.
+  { name: 'deck-no-target: the Gamma-route sample is marked as passing', file: FIXTURES, run: GOLDEN, expect: 'deck-no-target: mustNotMatch[0] is caught by no expectedPass:false fixture',
     editJson(f) { const x = f.fixtures.find((e) => e.id === 'deck-no-target' && e.expectedPass === false && /Target: Gamma/.test(e.output)); if (!x) throw new Error('gone'); x.expectedPass = true; } },
   { name: 'deck-no-target: question-on-a-knob sample is marked as passing', file: FIXTURES, run: GOLDEN, expect: 'expected pass=true',
     editJson(f) { const x = f.fixtures.find((e) => e.id === 'deck-no-target' && e.expectedPass === false && !/```/.test(e.output)); if (!x) throw new Error('gone'); x.expectedPass = true; } },
-  { name: 'deck-neg-speech: slide-by-slide sample is marked as passing', file: FIXTURES, run: GOLDEN, expect: 'expected pass=true',
+  { name: 'deck-neg-speech: slide-by-slide sample is marked as passing', file: FIXTURES, run: GOLDEN, expect: 'deck-neg-speech: mustNotMatch[1] is caught by no expectedPass:false fixture',
     editJson(f) { const x = f.fixtures.find((e) => e.id === 'deck-neg-speech' && e.expectedPass === false && /Slide 1/.test(e.output)); if (!x) throw new Error('gone'); x.expectedPass = true; } },
-  { name: 'deck-neg-copilot-code: Copilot-in-PowerPoint sample is marked as passing', file: FIXTURES, run: GOLDEN, expect: 'one passing and one failing',
+  { name: 'deck-neg-copilot-code: Copilot-in-PowerPoint sample is marked as passing', file: FIXTURES, run: GOLDEN, expect: 'Copilot misrouted to Copilot in PowerPoint: expected pass=true',
     editJson(f) { const x = f.fixtures.find((e) => e.id === 'deck-neg-copilot-code' && e.expectedPass === false); if (!x) throw new Error('gone'); x.expectedPass = true; } },
-  { name: 'deck-neg-podcast-pitch: pitch-deck sample is marked as passing', file: FIXTURES, run: GOLDEN, expect: 'one passing and one failing',
+  { name: 'deck-neg-podcast-pitch: pitch-deck sample is marked as passing', file: FIXTURES, run: GOLDEN, expect: 'misread as a pitch deck: expected pass=true',
     editJson(f) { const x = f.fixtures.find((e) => e.id === 'deck-neg-podcast-pitch' && e.expectedPass === false); if (!x) throw new Error('gone'); x.expectedPass = true; } },
   { name: 'deck-no-target: the Gamma target-line guard is deleted', file: SCENARIOS, run: GOLDEN, expect: 'expected pass=false',
     editJson(s) {
       // With mustMatch and the other guards gone too, only the deleted guard
       // could reject the Gamma-route sample — so its loss must show.
       const x = s.scenarios.find((e) => e.id === 'deck-no-target'); if (!x) throw new Error('gone');
-      x.mustMatch = ['.']; x.mustNotMatch = ['Assumed target tool']; x.tier = { mustMatch: ['form'], mustNotMatch: ['meaning'] };
+      delete x.mustMatch; x.mustNotMatch = ['Assumed target tool']; x.tier = { mustNotMatch: ['meaning'] };
     } },
   { name: 'deck-neg-speech: a scenario without a tier', file: SCENARIOS, run: GOLDEN, expect: 'carry a tier',
     editJson(s) { const x = s.scenarios.find((e) => e.id === 'deck-neg-speech'); if (!x) throw new Error('gone'); delete x.tier; } },
-  { name: 'deck-neg-podcast-pitch: no failing sample left', file: FIXTURES, run: GOLDEN, expect: 'one passing and one failing',
+  { name: 'deck-neg-podcast-pitch: no failing sample left', file: FIXTURES, run: GOLDEN, expect: 'deck-neg-podcast-pitch: mustNotMatch[0] is caught by no expectedPass:false fixture',
     editJson(f) { const n = f.fixtures.length; f.fixtures = f.fixtures.filter((e) => !(e.id === 'deck-neg-podcast-pitch' && e.expectedPass === false)); if (f.fixtures.length === n) throw new Error('gone'); } },
   { name: 'deck fixture without a source', file: FIXTURES, run: GOLDEN, expect: 'carry source',
     editJson(f) { const x = f.fixtures.find((e) => e.id === 'deck-no-target'); if (!x) throw new Error('gone'); delete x.source; } },

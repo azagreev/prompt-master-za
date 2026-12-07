@@ -7,13 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.59.0] - 2026-12-07
+## [1.60.0] - 2026-12-07
 
 - Domain slot: before offering options, the skill infers the request's domain
   from the situation and confirms it in one question when questions are
   allowed; under `no questions` it writes an `Assumed domain:` line next to
   `Assumed goal:`. The rule lives in `references/intent.md`, which SKILL.md now
   also loads before a domain question (iteration 5, #45).
+- Subtasks and grounded options: operations that feed one deliverable get
+  grouped questions and one prompt, while operations whose results are used
+  separately stay a split; every part's questions are asked in the same turn,
+  one fork per question, within the core question budget. Answer options are
+  read from 2-4 sources through the Canonical Trust Boundary when search is
+  available, otherwise tagged `[uncertain]`, and are written as A) B) lines
+  with a free-text escape (iteration 7, #59).
+
+## [1.59.0] - 2026-12-07
+
+- Gamma card count is a target, not a promise (spec 0002 AC-6, A8; path
+  CJ-02). Template O asks for `Card count target:` instead of "exact N cards",
+  and the Gamma profile no longer says "State an exact requested card count":
+  Gamma 5 treats `numCards` as a soft target and may return a card or two more
+  or fewer. When the user needs an exact structure, `Recommended setup:`
+  suggests a saved template (`templateId`) or explicit Classic card boundaries
+  plus a check of the generated deck. Classic `cardSplit: inputTextBreaks`
+  splits at the breaks and ignores `numCards`, so the two are never paired as a
+  promise. Contract `[K1-CJ02/*]` in `scripts/test-contracts.js`, golden
+  `deck-gamma-api-pitch-target` and `deck-gamma-classic-breaks` with offline
+  fixtures, mutation proof `scripts/w1-harness/k1-prove-gamma-target-bites.js`.
+- Registry: new claim key `num_cards_semantics` — `soft_target` on
+  `gamma.gamma-5-agent.generate-api`, the `auto` / `inputTextBreaks` split on
+  `gamma.generate-api.generate-api`; `quality_values` (lite, standard, max) on
+  `gamma.gamma-app.app`. Quotes in `docs/registry-evidence/gamma.json`.
+- Registry: `gamma.gamma-app.app` gains `app_modes` (plan — the default,
+  express, research — Pro and above, only with plan); its effort levels
+  (`quality_values`: lite, standard, max) are now also cited to the effort
+  picker article. Both sources are Gamma Help Center pages
+  (`official_support`); `last_verified` moves to 2026-12-07.
+- Golden (#73): the five K3 `deck-*` scenarios meet the K1 rules — they name
+  AC-1 (clause added to `tests/golden/ac-conditions.json`), carry a minimal-by-AC
+  sample and a bad sample for every assertion (including "the presentation
+  tie-break fired on a non-presentation"). `deck-neg-speech` and
+  `deck-neg-podcast-pitch` `mustMatch[0]` now accept correct core answers
+  ("opening remarks", "onto my show").
 
 ## [1.58.0] - 2026-12-07
 
@@ -39,7 +75,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   without "deck" and a keynote talk are not triggers.
 - Contracts `[PRS-01]`…`[PRS-16]`, deck golden scenarios, and the mutation
   harness `scripts/w1-harness/k3-prove-presentations-bite.js` (now in
-  `scripts/test-safe.js`). To return to the previous behaviour, install v1.57.0.
+  `scripts/test-safe.js`). To return to the previous behaviour, install v1.55.0.
 
 ## [1.55.0] - 2026-12-06
 
@@ -2413,8 +2449,9 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.60.0]: https://github.com/azagreev/prompt-master-za/compare/v1.59.0...v1.60.0
 [1.59.0]: https://github.com/azagreev/prompt-master-za/compare/v1.58.0...v1.59.0
-[1.58.0]: https://github.com/azagreev/prompt-master-za/compare/v1.57.0...v1.58.0
+[1.58.0]: https://github.com/azagreev/prompt-master-za/compare/v1.55.0...v1.58.0
 [1.55.0]: https://github.com/azagreev/prompt-master-za/compare/v1.54.0...v1.55.0
 [1.54.0]: https://github.com/azagreev/prompt-master-za/compare/v1.53.1...v1.54.0
 [1.53.1]: https://github.com/azagreev/prompt-master-za/compare/v1.53.0...v1.53.1

@@ -1,11 +1,34 @@
 {
   "vendor": "gamma",
+  "retrieved_via": {
+    "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma": "firecrawl",
+    "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it": "firecrawl"
+  },
   "records": {
     "gamma.gamma-app.app": {
       "https://gamma.app/products/presentations": [
         "Build powerful AI-generated pitch decks instantly",
         "Transform any text into a dynamic presentation in minutes.",
         "Create a free account in seconds, or sign in if you already have one. Your free plan includes a starter pack of AI credits to generate your first few presentations."
+      ],
+      "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
+        "Quality preset: \"lite\", \"standard\", or \"max\" — the same presets the",
+        "Gamma app offers. `max` requires a plan that includes it and can use more"
+      ],
+      "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma": [
+        "The agent asks a few questions, shows you its plan, and waits for your go-ahead before building. This is the default and the best choice when the details matter.",
+        "The agent skips the questions and the plan review and goes straight to a first draft.",
+        "The agent runs deep research, gathering and reading sources from across the web before it starts writing.",
+        "Research is available on Pro and above, and only works alongside Plan mode"
+      ],
+      "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it": [
+        "There are three levels, each trading off speed, quality, and credit usage:",
+        "Lite delivers quick, solid results for everyday creations, and uses the fewest credits.",
+        "Standard is the recommended balance of quality and speed for most work.",
+        "Max puts our strongest models to work at full effort, for the gammas that matter most. It uses more credits and can take longer to complete.",
+        "you won’t be able to change the power mode after you’ve started the conversation.",
+        "Every plan includes Lite and has a default level, and paid plans unlock more of the ladder:",
+        "Pro: Lite, Standard, and Max."
       ]
     },
     "gamma.generate-api.generate-api": {
@@ -29,6 +52,11 @@
         "**`cardOptions.dimensions`** *(optional)*",
         "#### `themeId` *(optional, defaults to workspace default theme)*",
         "#### `cardSplit` *(optional, defaults to`auto`)*"
+      ],
+      "https://developers.gamma.app/guides/generate-api-parameters-explained": [
+        "Determines how many cards are created if `auto` is chosen in `cardSplit`",
+        "Choosing `auto` tells Gamma to looks at the `numCards` field and divide up content accordingly.",
+        "and divide the content based on this. (It will not respect `numCards`.)"
       ]
     },
     "gamma.gamma-5-agent.generate-api": {
@@ -53,6 +81,8 @@
         "\"sourceUrls\":{\"maxItems\":10",
         "\"files\":{\"maxItems\":50",
         "Optional `pace` sets how long the agent may work: `standard` (the default, up to 20 minutes) or `relaxed`",
+        "Guidance fields (`numCards`, `additionalInstructions`) are soft targets",
+        "it is a soft target: the agent may deviate by a card or two, and the",
         "`numCards` is a soft target capped at your plan's maximum (10 on Free, 100 on paid plans); a higher value returns `400`",
         "it is a soft target: the agent may deviate by a card or two",
         "Do not send `themeId` with `templateId`",
@@ -62,6 +92,10 @@
         "Quality preset: \"lite\", \"standard\", or \"max\"",
         "The brief: what to generate. The only required field.",
         "Treated as guidance the agent aims to follow, not a constraint the output is validated against."
+      ],
+      "https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5": [
+        "numCards is a soft target. Branding needs an explicit themeId or templateId",
+        "Close to numCards; adjust downstream code that expects an exact count."
       ]
     }
   }

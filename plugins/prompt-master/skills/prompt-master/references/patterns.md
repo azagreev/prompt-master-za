@@ -1,6 +1,6 @@
 # Prompt Patterns Catalog
 
-Compatibility router for 67 stable pattern IDs: 66 active patterns and the merged
+Compatibility router for 68 stable pattern IDs: 67 active patterns and the merged
 `PM-036` tombstone. Legacy `pattern #N` references resolve to `PM-NNN` through
 [the machine index](patterns/index.json).
 
@@ -16,7 +16,7 @@ Compatibility router for 67 stable pattern IDs: 66 active patterns and the merge
 |---|---|---|
 | [Prompt design](patterns/prompt-design.md) | task, format, audience, scope, reasoning cue, exploration, deliverable length, goal | PM-001–002, PM-005–006, PM-012, PM-014–017, PM-020, PM-026, PM-036, PM-039, PM-041, PM-056, PM-066, PM-067 |
 | [Context and state](patterns/context-state.md) | memory, project state, artifacts, session health | PM-007–010, PM-013, PM-021, PM-025, PM-028–029, PM-037, PM-053–054 |
-| [Research and evidence](patterns/research-evidence.md) | factual grounding, retrieval, citations, research brief | PM-011, PM-030, PM-043–045 |
+| [Research and evidence](patterns/research-evidence.md) | factual grounding, retrieval, citations, research brief, answer options, domain label | PM-011, PM-030, PM-043–045, PM-068 |
 | [Agentic execution](patterns/agentic-execution.md) | starting/target state, file scope, progress, narration, deviations | PM-022–023, PM-031–033, PM-057, PM-065 |
 | [Orchestration](patterns/orchestration.md) | fan-out, worker contracts, advisor gates, granularity | PM-058–061 |
 | [Evaluation and review](patterns/evaluation-review.md) | success criteria, validation, runnable checks, review, redundant verification | PM-003, PM-042, PM-052, PM-055, PM-064 |
