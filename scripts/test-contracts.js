@@ -429,6 +429,7 @@ const cases = [
     requireMatch(taste, /^\|\ premium,\ luxury,\ «дорого»,\ «премиально»\ \|\ elements\ per\ section,\ typeface\ class,\ palette\ saturation\ \|\ promotional\ wording\ \(yes\ or\ no\),\ exclamation\ marks\ \(yes\ or\ no\)\ \|$/m, '[INT-39] taste group row 6 is pinned whole');
     requireMatch(sources.skill, /\*\*Question-drainability check:\*\*[^\n]*A taste-based gap \("premium", "like X", "I'll know it when I see it"\) routes to the \*\*prototype-first\*\* branch/, '[INT-42] the core owns the taste branch: drainability check');
     requireMatch(sources.skill, /vague aesthetic \("write a summary" \/ "make it professional"\) → a measurable spec/, '[INT-43] the core owns the taste branch: Format');
+    requireMatch(sources.skill, /emits exactly 3 directions unasked, in the fence, each with literal `Fit:`, `Risk \/ tradeoff:`, and `When to use:` lines\./, '[INT-44] taste-branch labels: per direction, inside the fence');
     requireMatch(taste, /A taste word outside the table takes the nearest group when one fits\. A visual deliverable uses the visual axes, a text deliverable the text axes\. In the prototype branch the three directions set different values on the same visual axes\./, '[INT-40] words outside the table, deliverable axes, prototype directions');
     for (const owned of [/measurable spec/i, /routes? to|prototype-first|\bmock\b|\bexactly 3\b/i]) assert(!owned.test(taste), `[INT-41] intent.md must not decide the taste branch (${owned})`);
     // [INT-19] Exact text: every paragraph of intent.md and of the PM-067 section
