@@ -1,61 +1,45 @@
 'use strict';
 
-// A4 "no new numbers": offline check that a generated presentation prompt does
-// not carry numbers it has no right to carry (spec 0002, "A4 — скрипт без модели";
-// spec 0003, piece K2). No model calls, no network, no dependencies.
+// A4 "attachment numbers are not distorted": offline check of the paste-ready
+// presentation prompt in the skill's answer (spec 0002, "A4 — скрипт без
+// модели", owner decision 2026-12-07 after issues #50 and #57; spec 0003,
+// pieces K2 and K2b). No model calls, no network, no dependencies.
 // Contract and examples: scripts/test-prompt-numbers.js.
 //
-// Exports: parseAttachments, extractNumbers, extractDataSections, checkPromptNumbers.
+// Exports: parseAttachments, extractNumbers, extractBlocks, isTableRow,
+// isDistinctive, checkPromptNumbers.
+//
+// What is decided (only what is decidable exactly):
+//  - scope: every top-level fenced code block of the answer, in order; with no
+//    fenced block, the whole answer. Text outside the blocks is not read.
+//  - allow: every number of a TABLE ROW (by row structure: markdown '|', TSV,
+//    CSV with a bare-number field) has a source (message or attachment), else
+//    'not-in-sources'; numbers in the attachments but no table row in the
+//    scope -> 'no-data-table'.
+//  - forbid: a DISTINCTIVE attachment number (3+ digits, a decimal part, or
+//    written with '%') that the message does not hold -> 'copied-from-attachment'.
+//  - every other number with no source is a SIGNAL: unverified[] for judge
+//    B10; it never changes ok.
 //
 // Limits (by design, do not "fix" them here; K9 must know them):
-//  - Numbers written in words ("вдвое", "рекордный", "twice") are not caught;
-//    that is the job of the judge (B10).
-//  - A matching value does not prove that the number sits in the right row,
-//    metric or period: "118" taken from another column still passes.
-//  - Matching is by exact text: "1,2" and "1.2" are different values.
-//  - Whitespace splits numbers: "1 250 млн" passes when the sources have 1 and 250.
-//  - Only attachment names, place references (лист 2, строки 2–13, sheet 3, …),
-//    letter placeholders in brackets and slide ordinals in Sections are "not
-//    data". Any other number inside a data section is a number: "24 pt", "16:9",
-//    "топ-3", "GPT-5.2", "2026 год" are violations if the sources lack them.
-//    Such settings belong in Visuals, Layout, Assumed settings.
-//  - Attachments are read as plain text. CSV with a comma as the field
-//    separator is not supported (the comma is read as a decimal separator);
-//    use ';' or tab-separated files.
-//  - Only the Data, Data and charts and Sections fields are checked (labels in
-//    English, plus Russian "Данные" and "Разделы"). If none is found while the
-//    sources hold numbers, the result is one 'no-data-sections' violation.
+//  - Numbers in words ("вдвое", "рекордный", "twice") and invented numbers in
+//    free text are not failures: judge B10 does that; A4 lists them in
+//    unverified only.
+//  - Exact match: "1.2" in the prompt is not "1,2" of the attachment (forbid
+//    misses it, allow reports it); spec 0002 keeps one number format per
+//    synthetic scenario instead of normalising formats.
+//  - Whitespace splits numbers: "1 250" is two numbers. A matching value does
+//    not prove that the number sits in the right row, metric or period.
+//  - A short integer of the attachment ("12") rewritten into the prompt is not
+//    caught under forbid: it matches slide and card numbers by chance.
+//  - A table row is recognised by structure, not meaning: under allow a table
+//    of slides needs a source for its slide numbers; prose with commas and a
+//    bare number field ("a, b, 5") reads as a CSV row.
 
 const MODES = ['forbid', 'allow'];
-const DATA_LABELS = ['Data and charts', 'Data', 'Sections'];
-const OTHER_LABELS = [
-  'Role', 'Audience', 'Goal / outcome', 'Key message', 'Delivery', 'Narrative',
-  'Card count', 'Target slides', 'Tone', 'Text density', 'Visuals', 'Layout',
-  'Exclusions', 'Language', 'Closing', 'Assumed settings', 'Recommended setup',
-];
-// Written label -> canonical name.
-const ALIASES = new Map([
-  ...[...DATA_LABELS, ...OTHER_LABELS].map((n) => [n.toLowerCase(), n]),
-  ['данные', 'Data'],
-  ['разделы', 'Sections'],
-]);
 const CURRENCIES = ['USD', 'EUR', 'RUB', 'GBP', 'CNY', 'JPY', 'CHF', 'KZT', 'UAH', 'BYN'];
 
-function escapeRe(s) {
-  return s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-}
-
-const LABEL_NAMES = [...ALIASES.keys()].sort((a, b) => b.length - a.length);
-const GEAR = '(?:\\u2699\\uFE0F?[ \\t]*)?';
-// 1: heading #s, 2: opening **, 3: name, 4: ** before colon, 5: colon, 6: rest.
-const LABEL_RE = new RegExp(
-  '^ {0,3}(#{1,6}[ \\t]+)?' + GEAR + '(\\*\\*)?[ \\t]*' + GEAR +
-  '(' + LABEL_NAMES.map(escapeRe).join('|') + ')' +
-  '[ \\t]*(?:\\([^)\\n]*\\))?[ \\t]*(\\*\\*)?[ \\t]*(?:\\([^)\\n]*\\))?[ \\t]*(:)?(.*)$',
-  'iu'
-);
-const HEADING_RE = /^ {0,3}(#{1,6})(?:[ \t]|$)/;
-const FENCE_RE = /^\s*```/;
+// ---------------------------------------------------------------- inputs
 
 function parseAttachments(text) {
   const attachments = [];
@@ -75,6 +59,9 @@ function gluedToCurrency(src, index) {
   return index === 3 || !/[\p{L}\d]/u.test(src[index - 4]);
 }
 
+// A run of digits with at most one decimal separator. Digits glued to a
+// preceding letter or digit are an identifier ("Q3", "B2B"), except after a
+// currency code ("USD27m").
 function extractNumbers(text) {
   const out = [];
   const re = /\d+(?:[.,]\d+)?/g;
@@ -88,116 +75,116 @@ function extractNumbers(text) {
   return out;
 }
 
-function matchLabel(line) {
-  const m = LABEL_RE.exec(line);
-  if (!m) return null;
-  const [, heading, boldOpen, written, boldClose, colon, rest] = m;
-  const name = ALIASES.get(written.toLowerCase());
-  if (colon) return { name, rest };
-  // Without ':' only a markdown heading or a whole bold line is a label;
-  // "Data from the file" is not.
-  if (rest.trim() !== '') return null;
-  if (heading || (boldOpen && boldClose)) return { name, rest };
+// ---------------------------------------------------------------- scope
+
+const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+
+function fenceCloses(line, open) {
+  const m = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(line);
+  return Boolean(m) && m[1][0] === open[0] && m[1].length >= open.length;
+}
+
+// <A4:extract-blocks>
+// Every top-level CommonMark fenced block (``` or ~~~, 3+ long, at most 3
+// spaces of indent; a backtick info string may not hold '`'), closed by the
+// first fence of the same character at least as long; a shorter or
+// other-character fence inside is body; unclosed runs to the end. With no
+// fenced block, the whole answer. startLine: 1-based answer line of the first
+// body line.
+function extractBlocks(answer) {
+  const rows = String(answer).split(/\r?\n/);
+  const blocks = [];
+  for (let i = 0; i < rows.length; i++) {
+    const m = FENCE_OPEN_RE.exec(rows[i]);
+    if (!m || (m[1][0] === '`' && m[2].includes('`'))) continue;
+    let end = rows.length;
+    for (let j = i + 1; j < rows.length; j++) {
+      if (fenceCloses(rows[j], m[1])) {
+        end = j;
+        break;
+      }
+    }
+    blocks.push({ text: rows.slice(i + 1, end).join('\n'), startLine: i + 2 });
+    i = end;
+  }
+  return blocks.length ? blocks : [{ text: rows.join('\n'), startLine: 1 }];
+}
+// </A4:extract-blocks>
+
+// ---------------------------------------------------------------- table rows
+
+// Leading whitespace and '>' (quote), then one list marker ('-', '*', '+',
+// "N." or "N)") followed by whitespace. Returns the offset where the row body
+// starts.
+function rowBodyStart(row) {
+  const lead = /^[\s>]*/.exec(row)[0].length;
+  const marker = /^(?:[-*+]|\d+[.)])(?=\s)\s*/.exec(row.slice(lead));
+  return lead + (marker ? marker[0].length : 0);
+}
+
+const BARE_NUMBER_RE = /^[+\-−]?[$€£₽¥]?\d+(?:[.,]\d+)?\s?%?$/;
+
+// The field separator of a table row body, or null for prose.
+function tableSeparator(body) {
+  if ((body.match(/\|/g) || []).length >= 2) return '|';
+  if (body.includes('\t') && body.split('\t').filter((f) => f.trim() !== '').length >= 2) return '\t';
+  const sep = body.includes(';') ? ';' : ',';
+  const fields = body.split(sep);
+  if (fields.length >= 3 && fields.some((f) => BARE_NUMBER_RE.test(f.trim()))) return sep;
   return null;
 }
 
-function extractDataSections(prompt) {
-  const lines = String(prompt).split(/\r?\n/);
-  const sections = [];
-  let current = null;
-  let inFence = false; // fence state of the whole prompt
-  const close = () => {
-    if (current) sections.push({ name: current.name, text: current.lines.join('\n'), startLine: current.startLine });
-    current = null;
-  };
-  const open = (label, i, headingLevel) => {
-    if (!DATA_LABELS.includes(label.name)) return;
-    current = {
-      name: label.name,
-      startLine: i + 1,
-      lines: [label.rest],
-      headingLevel,
-      labelInFence: inFence,
-      innerFence: false,
-    };
-  };
-  lines.forEach((line, i) => {
-    const isFence = FENCE_RE.test(line);
-    if (current && current.innerFence) {
-      // A fence opened inside the section: everything up to its end is content.
-      current.lines.push(line);
-      if (isFence) {
-        current.innerFence = false;
-        inFence = !inFence;
-      }
-      return;
-    }
-    if (isFence) {
-      inFence = !inFence;
-      if (!current) return;
-      if (current.labelInFence) {
-        close(); // closing fence of the block the label sat in
-      } else {
-        current.innerFence = true;
-        current.lines.push(line);
-      }
-      return;
-    }
-    const label = matchLabel(line);
-    const heading = HEADING_RE.exec(line);
-    if (label) {
-      close();
-      open(label, i, heading ? heading[1].length : null);
-      return;
-    }
-    if (current && heading) {
-      const level = heading[1].length;
-      if (current.headingLevel === null || level <= current.headingLevel) {
-        close();
-        return;
-      }
-    }
-    if (current) current.lines.push(line);
-  });
-  close();
-  return sections;
+// <A4:table-row>
+// A table row by structure, not by label: markdown (2+ '|'), TSV (tab, 2+
+// non-empty fields), CSV (';' else ',', 3+ fields, one of them a bare number).
+function isTableRow(row) {
+  const s = String(row);
+  return tableSeparator(s.slice(rowBodyStart(s))) !== null;
 }
+// </A4:table-row>
 
-// Slide ordinal at the start of a Sections line: "1.", "12)", "(3)", "1.1.",
-// "Slide 3:", "Слайд 3 — …", "Slides 6–7:", "### Slide 1". "1.2 млн" is not one.
-const ORDINAL_RE = new RegExp(
-  '^\\s*(?:#{1,6}\\s*)?(?:\\*\\*)?(?:[-*+]\\s+)?(?:\\*\\*)?' +
-  '(?:\\d+(?:\\.\\d+)*[.)](?!\\d)' +
-  '|\\(\\d+\\)' +
-  '|(?:slides?|слайд(?:ы|а)?)\\s+\\d+(?:\\s*[–—-]\\s*\\d+)?(?=\\s*(?::|\\.(?!\\d)|[–—-]|$)))',
-  'iu'
-);
-// Reference to a place in a source: "лист 2", "строки 2–13", "стр. 5", "Sheet 3".
-const PLACE_RE = new RegExp(
-  '(?<![\\p{L}\\d])(?:листы|лист|строки|строка|строк|страница|стр\\.|столбец|sheet|rows|row|page|p\\.|column)' +
-  '\\s*\\d+(?:\\s*[–—-]\\s*\\d+)?',
-  'giu'
-);
-
-function blank(s) {
-  return s.replace(/[^\n]/g, ' ');
-}
-
-// Blanks what is "not data" in one data-section line, keeping offsets.
-// Brackets need no handling: a letter placeholder has no numbers to check, and
-// a bracket with a number ("[118]", "[Q3 2026 revenue]") must be checked.
-function maskNotData(raw, sectionName, names) {
-  let text = raw;
-  for (const name of names) text = text.split(name).join(blank(name));
-  text = text.replace(PLACE_RE, blank);
-  if (sectionName === 'Sections') {
-    const ord = ORDINAL_RE.exec(text);
-    if (ord) text = blank(ord[0]) + text.slice(ord[0].length);
+// Numbers of one row: { value, index, table }. A table row is read field by
+// field ("Jan,1.2,118,12" -> 1.2, 118, 12); its stripped list-marker number is
+// not a table number.
+function rowNumbers(row) {
+  if (!isTableRow(row)) return extractNumbers(row).map((n) => ({ ...n, table: false }));
+  const start = rowBodyStart(row);
+  const sep = tableSeparator(row.slice(start)) || '|';
+  const out = extractNumbers(row.slice(0, start)).map((n) => ({ ...n, table: false }));
+  let offset = start;
+  for (const field of row.slice(start).split(sep)) {
+    for (const n of extractNumbers(field)) out.push({ value: n.value, index: offset + n.index, table: true });
+    offset += field.length + sep.length;
   }
-  return text;
+  return out;
 }
 
-function checkPromptNumbers({ prompt, message, attachments = [], checkNumbers } = {}) {
+const followedByPercent = (row, n) => /^ ?%/.test(row.slice(n.index + n.value.length));
+
+// ---------------------------------------------------------------- rules
+
+// <A4:distinctive>
+// An attachment number that cannot match a slide or card number by chance:
+// 3+ digits, a decimal part, or written with '%' in the attachment.
+function isDistinctive(value, percent) {
+  return /[.,]/.test(value) || value.length >= 3 || Boolean(percent);
+}
+// </A4:distinctive>
+
+// <A4:verdict>
+// Only violations fail; unverified is a signal for the judge (B10).
+function verdict(violations, unverified) {
+  return violations.length === 0;
+}
+// </A4:verdict>
+
+function maskNames(row, names) {
+  let out = row;
+  for (const name of names) out = out.split(name).join(' '.repeat(name.length));
+  return out;
+}
+
+function checkPromptNumbers({ answer, prompt, message, attachments = [], checkNumbers } = {}) {
   if (!MODES.includes(checkNumbers)) {
     throw new TypeError(`checkNumbers must be 'forbid' or 'allow', got ${JSON.stringify(checkNumbers)}`);
   }
@@ -205,44 +192,55 @@ function checkPromptNumbers({ prompt, message, attachments = [], checkNumbers } 
   const allAttachments = [...(attachments || []), ...parsed.attachments];
   const messageValues = new Set(extractNumbers(parsed.message).map((n) => n.value));
   const attachmentValues = new Set();
+  const distinctive = new Set(); // matches anywhere
+  const distinctivePercent = new Set(); // matches only when followed by '%'
   for (const a of allAttachments) {
-    for (const n of extractNumbers(a.content || '')) attachmentValues.add(n.value);
+    for (const row of String(a.content || '').split(/\r?\n/)) {
+      for (const n of rowNumbers(row)) {
+        attachmentValues.add(n.value);
+        if (isDistinctive(n.value, false)) distinctive.add(n.value);
+        else if (followedByPercent(row, n) && isDistinctive(n.value, true)) distinctivePercent.add(n.value);
+      }
+    }
   }
-  const names = [...new Set(allAttachments.map((a) => a.name).filter(Boolean))]
-    .sort((a, b) => b.length - a.length);
+  const names = [...new Set(allAttachments.map((a) => a.name).filter(Boolean))].sort((x, y) => y.length - x.length);
 
-  const sections = extractDataSections(prompt || '');
+  const blocks = extractBlocks(answer !== undefined ? answer : (prompt || ''));
   const checked = [];
   const violations = [];
-  for (const section of sections) {
-    section.text.split('\n').forEach((raw, i) => {
-      const line = section.startLine + i;
-      const text = maskNotData(raw, section.name, names);
-      for (const { value } of extractNumbers(text)) {
-        checked.push({ value, section: section.name, line });
-        if (messageValues.has(value)) continue;
-        const inAttachment = attachmentValues.has(value);
-        if (inAttachment && checkNumbers === 'allow') continue;
-        violations.push({
-          value,
-          section: section.name,
-          line,
-          reason: inAttachment ? 'copied-from-attachment' : 'not-in-sources',
-        });
+  const unverified = [];
+  let hasTable = false;
+  for (const block of blocks) {
+    block.text.split('\n').forEach((text, i) => {
+      const line = block.startLine + i;
+      // The escape `\n` (a JSON string, Gamma "inputText") splits a line into rows.
+      for (const raw of text.split('\\n')) {
+        const row = maskNames(raw, names);
+        if (isTableRow(row)) hasTable = true;
+        for (const n of rowNumbers(row)) {
+          const { value } = n;
+          checked.push({ value, line });
+          const sourced = messageValues.has(value) || attachmentValues.has(value);
+          if (checkNumbers === 'allow') {
+            if (sourced) continue;
+            if (n.table) violations.push({ value, line, reason: 'not-in-sources' });
+            else unverified.push({ value, line });
+            continue;
+          }
+          const copied = !messageValues.has(value) &&
+            (distinctive.has(value) || (distinctivePercent.has(value) && followedByPercent(row, n)));
+          if (copied) violations.push({ value, line, reason: 'copied-from-attachment' });
+          else if (!sourced) unverified.push({ value, line });
+        }
       }
     });
   }
-  if (sections.length === 0 && (messageValues.size > 0 || attachmentValues.size > 0)) {
-    violations.push({ value: null, section: null, line: null, reason: 'no-data-sections' });
+  // <A4:no-data-table>
+  if (checkNumbers === 'allow' && attachmentValues.size > 0 && !hasTable) {
+    violations.push({ value: '', line: 0, reason: 'no-data-table' });
   }
-  return {
-    ok: violations.length === 0,
-    checkNumbers,
-    sectionsFound: sections.length > 0,
-    sections,
-    checked,
-    violations,
-  };
+  // </A4:no-data-table>
+  return { ok: verdict(violations, unverified), checkNumbers, checked, violations, unverified };
 }
 
-module.exports = { parseAttachments, extractNumbers, extractDataSections, checkPromptNumbers };
+module.exports = { parseAttachments, extractNumbers, extractBlocks, isTableRow, isDistinctive, checkPromptNumbers };
