@@ -2,7 +2,7 @@
 
 Load this file when the requested artifact is a presentation (slides, deck, pitch deck, .pptx), whatever the route: a deck for Claude keeps the Claude row and still loads it. SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the route's profile and the registry keep tool facts and current values. Load one section at a time: `node references/scripts/pm-load.js section references/presentations.md "<heading>"`.
 
-Status tags on method rules: **[research]** a published study; **[practice]** practitioner or vendor guidance; **[heuristic]** a working default, not a measured result. **[doc]** marks tool behaviour taken from the tool's own documentation (sources: `docs/sources.md`, Presentations). An untagged rule is this skill's own design decision.
+Status tags on method rules: **[research]** a published study; **[practice]** practitioner or vendor guidance; **[heuristic]** a working default, not a measured result. **[doc]** marks tool behaviour taken from the tool's own documentation (sources: `docs/sources.md`, Presentations). **[design]** this skill's own decision. Every rule carries exactly one status.
 
 ## Questions
 
