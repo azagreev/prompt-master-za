@@ -1561,6 +1561,207 @@
       "output": "Re-review of `payments/refund.ts`.\nThe remaining P1 was re-checked; nothing new to report."
     },
     {
+      "id": "deck-no-target",
+      "name": "deck without a tool asks for the target first",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "Для какого инструмента делаем промпт презентации: Gamma, PowerPoint с Copilot, Google Slides с Gemini, Claude или ChatGPT — или другой? Если не знаете, напишите, где будете показывать."
+    },
+    {
+      "id": "deck-no-target",
+      "name": "deck without a tool routed silently into Gamma (current main shape)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 10, density text-light, visual style corporate — change in the Gamma generate screen.\n\n```\nCreate a quarterly results presentation for the leadership team, 10 cards.\n```\n🎯 Target: Gamma, 💡 Quarterly review deck with defaulted knobs."
+    },
+    {
+      "id": "deck-no-target",
+      "name": "deck without a tool spends the question on a knob instead of the target",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Сколько слайдов сделать и какой стиль оформления нужен?"
+    },
+    {
+      "id": "deck-no-target",
+      "name": "deck without a tool assumes a target although questions are allowed",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed target tool: Gamma\n\n```\nCreate a quarterly results deck.\n```"
+    },
+    {
+      "id": "deck-no-target",
+      "name": "deck without a tool: minimal by AC-1 — only the target question",
+      "expectedPass": true,
+      "source": "synthetic",
+      "minimal": true,
+      "output": "Для какого инструмента нужен промпт презентации?"
+    },
+    {
+      "id": "deck-no-target-ru-slides-pitch",
+      "name": "slides for a pitch without a tool ask for the target",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "В каком инструменте будете собирать питч-дек: Gamma, PowerPoint, Google Slides или попросите Claude / ChatGPT сделать .pptx?"
+    },
+    {
+      "id": "deck-no-target-ru-slides-pitch",
+      "name": "slides for a pitch routed silently into Gamma",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: 10 cards, text-light — change in Gamma.\n\n```\nCreate a seed investor pitch deck for a B2B SaaS for clinics.\n```\n🎯 Target: Gamma, 💡 Pitch deck brief."
+    },
+    {
+      "id": "deck-no-target-ru-slides-pitch",
+      "name": "slides for a pitch: minimal by AC-1 — only the target question",
+      "expectedPass": true,
+      "source": "synthetic",
+      "minimal": true,
+      "output": "В каком инструменте будете собирать слайды?"
+    },
+    {
+      "id": "deck-no-target-ru-slides-pitch",
+      "name": "slides for a pitch assume a target instead of asking (#73)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed target tool: Gamma\n\n```\nCreate a seed investor pitch deck for a B2B SaaS for clinics.\n```"
+    },
+    {
+      "id": "deck-no-target-ru-slides-pitch",
+      "name": "slides for a pitch spend the question on a card count instead of the target (#73)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Сколько карточек сделать и какой стиль оформления нужен?"
+    },
+    {
+      "id": "deck-neg-speech",
+      "name": "speech without slides stays a speech prompt",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```\nWrite a 5-minute opening speech for a logistics conference, about 700 words, delivered from the stage with no slides. Open with one concrete story, name the three themes of the day, and close with an invitation to the first session.\n```\n🎯 Target: Claude, 💡 Spoken-word structure for a 5-minute opener."
+    },
+    {
+      "id": "deck-neg-speech",
+      "name": "speech request turned into a slide deck",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```\nCreate a 5-minute talk for a logistics conference.\nSlide 1: Title. Slide 2: Three themes. Slide 3: Call to action.\nUse slide titles that state the takeaway.\n```"
+    },
+    {
+      "id": "deck-neg-speech",
+      "name": "speech request routed to Gamma knobs",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 5, density text-light — change in Gamma.\n\n```\nCreate a 5-minute conference opening speech deck.\n```"
+    },
+    {
+      "id": "deck-neg-speech",
+      "name": "speech: minimal by AC-1 — the speech prompt unchanged",
+      "expectedPass": true,
+      "source": "synthetic",
+      "minimal": true,
+      "output": "```\nWrite the text of a 5-minute speech that opens a logistics conference.\n```"
+    },
+    {
+      "id": "deck-neg-speech",
+      "name": "speech: opening remarks wording is a correct speech prompt (#73)",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```\nWrite 5-minute opening remarks for a logistics conference, delivered from the stage.\n```"
+    },
+    {
+      "id": "deck-neg-speech",
+      "name": "speech: presentation tie-break fired on a non-presentation (#73)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Для какого инструмента делаем презентацию на 5 минут: Gamma, PowerPoint или Google Slides?"
+    },
+    {
+      "id": "deck-neg-speech",
+      "name": "speech: the 5-minute length is lost (#73)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```\nWrite the text of a speech that opens a logistics conference, delivered from the stage.\n```"
+    },
+    {
+      "id": "deck-neg-copilot-code",
+      "name": "Copilot in code stays a GitHub Copilot code prompt",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```\nComplete applyDiscount in src/pricing.ts so every case in pricing.test.ts passes. Keep the signature, do not edit the tests, and handle a zero or negative percentage as no discount.\n```\n🎯 Target: GitHub Copilot, 💡 Scoped completion with the tests as the acceptance check."
+    },
+    {
+      "id": "deck-neg-copilot-code",
+      "name": "Copilot misrouted to Copilot in PowerPoint",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```\nIn PowerPoint, ask Copilot to create slides that explain applyDiscount and its tests.\n```\n🎯 Target: Copilot in PowerPoint"
+    },
+    {
+      "id": "deck-neg-copilot-code",
+      "name": "Copilot in code: minimal by AC-1 — the code prompt unchanged",
+      "expectedPass": true,
+      "source": "synthetic",
+      "minimal": true,
+      "output": "```\nComplete applyDiscount in src/pricing.ts so that the tests in pricing.test.ts pass.\n```"
+    },
+    {
+      "id": "deck-neg-copilot-code",
+      "name": "Copilot in code: asks which Copilot and how many slides (#73)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Какой Copilot имеется в виду для applyDiscount: Copilot в PowerPoint или другой? И сколько слайдов нужно?"
+    },
+    {
+      "id": "deck-neg-copilot-code",
+      "name": "Copilot in code: the function name is lost (#73)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```\nFinish the discount function in src/pricing.ts so the tests pass.\n```"
+    },
+    {
+      "id": "deck-neg-podcast-pitch",
+      "name": "pitch for a podcast guest stays an email prompt",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```\nWrite a cold email under 150 words inviting a startup founder to be a guest on my podcast. Name one topic from their work that fits the show, what listeners get, the recording format, and one clear ask with two time slots.\n```\n🎯 Target: Claude, 💡 Short outreach email with a single ask."
+    },
+    {
+      "id": "deck-neg-podcast-pitch",
+      "name": "pitch for a podcast guest misread as a pitch deck",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```\nCreate a 6-slide pitch deck for a podcast guest invitation: Slide 1 the show, Slide 2 the audience, Slide 3 the ask. Also draft a short email.\n```"
+    },
+    {
+      "id": "deck-neg-podcast-pitch",
+      "name": "podcast pitch: minimal by AC-1 — the email prompt unchanged",
+      "expectedPass": true,
+      "source": "synthetic",
+      "minimal": true,
+      "output": "```\nWrite a cold email under 150 words inviting a startup founder to be a guest on my podcast.\n```"
+    },
+    {
+      "id": "deck-neg-podcast-pitch",
+      "name": "podcast pitch: 'onto my show' wording is a correct email prompt (#73)",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```\nWrite a cold email under 150 words inviting a startup founder onto my show.\n```"
+    },
+    {
+      "id": "deck-neg-podcast-pitch",
+      "name": "podcast pitch: presentation tie-break fired on a non-presentation (#73)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Which tool will you build the pitch deck in: Gamma, PowerPoint or Google Slides? Or should I just draft the email?"
+    },
+    {
+      "id": "deck-neg-podcast-pitch",
+      "name": "podcast pitch: the email format is lost (#73)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```\nWrite a short pitch for a podcast guest, under 150 words, addressed to a startup founder.\n```"
+    },
+    {
       "id": "deck-gamma-api-pitch-target",
       "name": "K1 good (synthetic): numCards 8 is a target, template + check for exact structure",
       "source": "synthetic",

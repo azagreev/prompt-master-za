@@ -82,7 +82,16 @@
         "\"files\":{\"maxItems\":50",
         "Optional `pace` sets how long the agent may work: `standard` (the default, up to 20 minutes) or `relaxed`",
         "Guidance fields (`numCards`, `additionalInstructions`) are soft targets",
-        "it is a soft target: the agent may deviate by a card or two, and the"
+        "it is a soft target: the agent may deviate by a card or two, and the",
+        "`numCards` is a soft target capped at your plan's maximum (10 on Free, 100 on paid plans); a higher value returns `400`",
+        "it is a soft target: the agent may deviate by a card or two",
+        "Do not send `themeId` with `templateId`",
+        "the request fails with `400`",
+        "Output format. Defaults to \"presentation\" when omitted.",
+        "\"quality\":{\"type\":\"string\"",
+        "Quality preset: \"lite\", \"standard\", or \"max\"",
+        "The brief: what to generate. The only required field.",
+        "Treated as guidance the agent aims to follow, not a constraint the output is validated against."
       ],
       "https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5": [
         "numCards is a soft target. Branding needs an explicit themeId or templateId",

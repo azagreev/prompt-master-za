@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { normalize, htmlToText } = require('./check-registry-sources');
+const { normalize, htmlToText, renderUrl } = require('./check-registry-sources');
 
 const SCRIPT = path.join(__dirname, 'check-registry-sources.js');
 const URL_A = 'https://docs.example.com/models/alpha';
@@ -64,7 +64,8 @@ function shardText(lastVerified) {
   ].join('\n');
 }
 
-function fixture({ evidence, pageA = PAGE_A, pageB = PAGE_B, cachePages = true }) {
+// rendered: { [url]: text } is what a headless browser would have built (<key>.rendered.txt).
+function fixture({ evidence, pageA = PAGE_A, pageB = PAGE_B, cachePages = true, rendered = {} }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-registry-sources-'));
   const facts = path.join(root, 'facts');
   const ev = path.join(root, 'evidence');
@@ -79,11 +80,16 @@ function fixture({ evidence, pageA = PAGE_A, pageB = PAGE_B, cachePages = true }
     fs.writeFileSync(path.join(cache, `${key(URL_A)}.txt`), pageA);
     fs.writeFileSync(path.join(cache, `${key(URL_B)}.txt`), htmlToText(pageB));
   }
+  for (const [url, text] of Object.entries(rendered)) fs.writeFileSync(path.join(cache, `${key(url)}.rendered.txt`), text);
   return { root, facts, ev, cache };
 }
 
 function run(f, args) {
-  const result = spawnSync(process.execPath, [SCRIPT, '--facts-dir', f.facts, '--evidence-dir', f.ev, ...args], { encoding: 'utf8' });
+  // No browser unless a case feeds rendered pages through the cache: the
+  // offline suite must not depend on what the machine has installed.
+  const env = { ...process.env };
+  delete env.REGISTRY_BROWSER;
+  const result = spawnSync(process.execPath, [SCRIPT, '--facts-dir', f.facts, '--evidence-dir', f.ev, ...args], { encoding: 'utf8', env });
   return { code: result.status, out: `${result.stdout}${result.stderr}` };
 }
 
@@ -147,13 +153,64 @@ check('fetch+bump: every quote found -> confirmed and last_verified moves, one l
   assert(after === before.replace('"last_verified": "2026-01-01"', '"last_verified": "2026-12-04"'), 'bump must change exactly the last_verified line');
 });
 
-check('fetch+bump: a vanished quote -> quote_missing, named, and nothing is bumped', () => {
-  const f = fixture({ evidence: goodEvidence, pageA: PAGE_A.replace('1M tokens', '2M tokens') });
+check('fetch+bump: a vanished quote (absent from the rendered page too) -> quote_missing, named, nothing bumped', () => {
+  const changed = PAGE_A.replace('1M tokens', '2M tokens');
+  const f = fixture({ evidence: goodEvidence, pageA: changed, rendered: { [URL_A]: changed } });
   const r = run(f, ['--fetch', '--bump', '--page-cache', f.cache, '--today', '2026-12-04']);
   assert(r.code === 0 && /QUOTE_MISSING: example\.alpha-1\.api/.test(r.out) && /missing "\| alpha-1 \| 1M tokens \|"/.test(r.out), r.out);
   assert(/bumped 0/.test(r.out), r.out);
   assert(fs.readFileSync(path.join(f.facts, 'example.json'), 'utf8').includes('"last_verified": "2026-01-01"'), 'a record with a missing quote must keep its date');
 });
+
+// Issue #39: single-page-app docs. The raw HTML is a shell; the text exists
+// only in the DOM a browser builds.
+const SHELL = 'Skip to main content Get API key Loading';
+
+check('#39 must pass: quote absent from the raw shell but present on the rendered page -> confirmed and bumped', () => {
+  const f = fixture({ evidence: goodEvidence, pageA: SHELL, rendered: { [URL_A]: PAGE_A } });
+  const report = path.join(f.root, 'report.json');
+  const r = run(f, ['--fetch', '--bump', '--page-cache', f.cache, '--today', '2026-12-04', '--report', report]);
+  assert(r.code === 0 && /"confirmed":1/.test(r.out) && /bumped 1/.test(r.out), r.out);
+  assert(/confirmed only after rendering: 1/.test(r.out), r.out);
+  const sources = JSON.parse(fs.readFileSync(report, 'utf8')).records[0].sources;
+  assert(sources.find((s) => s.url === URL_A).seen_by === 'rendered' && sources.find((s) => s.url === URL_B).seen_by === 'raw', JSON.stringify(sources));
+});
+
+check('#39 must pass: a quote found in the raw page never needs a browser', () => {
+  const f = fixture({ evidence: goodEvidence });
+  const r = run(f, ['--fetch', '--page-cache', f.cache]);
+  assert(r.code === 0 && /"confirmed":1/.test(r.out) && /confirmed only after rendering: 0/.test(r.out), r.out);
+});
+
+check('#39 must fail: quote absent from the raw shell and no browser -> unrendered (unknown), never quote_missing, never bumped', () => {
+  const f = fixture({ evidence: goodEvidence, pageA: SHELL });
+  const r = run(f, ['--fetch', '--bump', '--page-cache', f.cache, '--today', '2026-12-04']);
+  assert(r.code === 0 && /UNRENDERED: example\.alpha-1\.api/.test(r.out) && !/QUOTE_MISSING/.test(r.out), r.out);
+  assert(/no browser to render/.test(r.out) && /bumped 0/.test(r.out), r.out);
+});
+
+check('#39 must fail: rendered page still lacks one of two quotes -> quote_missing names only that quote', () => {
+  const f = fixture({ evidence: goodEvidence, pageA: SHELL, rendered: { [URL_A]: PAGE_A.replace('generally available', 'in preview') } });
+  const r = run(f, ['--fetch', '--bump', '--page-cache', f.cache, '--today', '2026-12-04']);
+  assert(/QUOTE_MISSING/.test(r.out) && /missing "Alpha 1 is generally available\."/.test(r.out) && !/missing "\| alpha-1/.test(r.out), r.out);
+  assert(/bumped 0/.test(r.out), r.out);
+});
+
+// The real browser path. Needs a Chrome/Chromium: CI's registry-sources job
+// sets REGISTRY_BROWSER; elsewhere this case is skipped and says so.
+if (process.env.REGISTRY_BROWSER) {
+  check('render: a headless browser sees text that only JavaScript writes', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-render-'));
+    const file = path.join(dir, 'spa.html');
+    fs.writeFileSync(file, '<html><body><div id="app">Loading</div><script>document.getElementById("app").textContent = "Alpha 1 is " + "generally available.";</script></body></html>');
+    const url = `file://${file.replace(/\\/g, '/')}`;
+    const raw = normalize(htmlToText(fs.readFileSync(file, 'utf8')));
+    assert(!raw.includes('Alpha 1 is generally available.'), 'precondition: the quote is not in the raw HTML');
+    const page = renderUrl(url, process.env.REGISTRY_BROWSER);
+    assert(page.ok, page.error);
+    assert(normalize(page.text).includes('Alpha 1 is generally available.'), page.text.slice(0, 300));
+  });
+} else console.log('note: the real-browser case did not run here (REGISTRY_BROWSER is not set); the registry-sources job runs the browser path against the live pages');
 
 check('fetch+bump: a record without evidence is never bumped', () => {
   const f = fixture({ evidence: { vendor: 'example', records: {} } });

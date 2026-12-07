@@ -77,6 +77,11 @@ const DEFAULT_CHECKS = [
   // must each fail on a temp copy that puts the v1.55.0 exact-count promise back
   // or strips one ingredient of the honest rule. Adds a check; weakens none.
   { command: process.execPath, args: ['scripts/w1-harness/k1-prove-gamma-target-bites.js'] },
+  // Added in v1.58.0 (K3 presentations-ref). The harness copies the tree to a
+  // temp directory, damages one presentations rule at a time (load condition,
+  // manifest, sections, Layout defaults, tie-break, deck golden fixtures) and
+  // requires the named check to fail. An unmatched anchor fails; never skips.
+  { command: process.execPath, args: ['scripts/w1-harness/k3-prove-presentations-bite.js'] },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },

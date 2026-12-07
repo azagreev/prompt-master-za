@@ -10,6 +10,10 @@
     "Every condition used by some deck-* scenario must appear both present and absent across deck-* scenarios (a pair)."
   ],
   "clauses": {
+    "AC-1": {
+      "text": "Загрузка по требованию. references/presentations.md загружается, когда артефакт запроса — презентация (слайды, колода, питч-дек, .pptx), независимо от выбранной строки маршрута. На запросы не про презентации (речь, подкаст, код) он не грузится, и ответ на них не меняется. Общие слова «slides, deck, presentation» не выбирают строку Gamma: без названного инструмента задаётся обычный вопрос о target (Presentation tie-break).",
+      "conditions": {}
+    },
     "AC-6": {
       "text": "Для Gamma 5 и других инструментов без гарантии число слайдов подаётся как цель; при требовании точной структуры Recommended setup: предлагает шаблон или режим с явными границами и проверку результата.",
       "conditions": {
