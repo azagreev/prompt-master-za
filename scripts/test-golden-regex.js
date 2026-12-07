@@ -330,9 +330,9 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
 // scripts/live/routes.json (данные K4, их потребитель — scripts/live/lib.js):
 //   - у каждого deck-* есть route, и это собственный ключ routes;
 //   - deck-neg-* (не презентация) -> route core; остальные deck-* -> маршрут,
-//     чей список references содержит references/presentations.md (SKILL.md,
-//     «Reference Files»: presentations.md, когда артефакт — презентация,
-//     «whatever the route»);
+//     чьи команды загрузчика скилла (load: [[verb, ...args]], #75) содержат
+//     section references/presentations.md (SKILL.md, «Reference Files»:
+//     presentations.md, когда артефакт — презентация, «whatever the route»);
 //   - любой сценарий, у которого route есть, называет собственный ключ routes.
 // Новый deck-* без route краснеет здесь — в офлайн-гейте автора сценария, до
 // слияния, а не только в обвязке K4.
@@ -347,11 +347,12 @@ function deckRouteProblems(list, routes) {
     }
     if (!has(s.route)) { problems.push(`${s.id}: route ${JSON.stringify(s.route)} is not a key of scripts/live/routes.json`); continue; }
     if (!deck) continue;
-    const refs = Array.isArray(routes[s.route].references) ? routes[s.route].references : [];
+    const load = Array.isArray(routes[s.route].load) ? routes[s.route].load : [];
+    const loadsPres = load.some((c) => Array.isArray(c) && c[0] === 'section' && c[1] === 'references/presentations.md');
     if (s.id.startsWith('deck-neg-')) {
       if (s.route !== 'core') problems.push(`${s.id}: deck-neg-* is not a presentation, its route is core, got ${s.route}`);
-    } else if (!refs.includes('references/presentations.md')) {
-      problems.push(`${s.id}: a presentation scenario needs a route that stages references/presentations.md, got ${s.route}`);
+    } else if (!loadsPres) {
+      problems.push(`${s.id}: a presentation scenario needs a route that loads references/presentations.md (pm-load.js section), got ${s.route}`);
     }
   }
   return problems;
@@ -360,7 +361,8 @@ function deckRouteProblems(list, routes) {
 {
   const liveRoutes = JSON.parse(fs.readFileSync(path.join(repoRoot, 'scripts/live/routes.json'), 'utf8')).routes;
   // Самопроверки правила на синтетике (deck-probe-*), как у блока AC.
-  const probeRoutes = { core: { references: [] }, presentation: { references: ['references/presentations.md'] }, gammaish: { references: ['references/presentations.md', 'references/templates.md'] } };
+  const PRES = ['section', 'references/presentations.md', 'Presentations'];
+  const probeRoutes = { core: { load: [] }, presentation: { load: [PRES] }, gammaish: { load: [PRES, ['route', 'gamma'], ['template', 'O']] }, templateOnly: { load: [['template', 'O']] } };
   const pres = { id: 'deck-probe-pres', route: 'presentation' };
   const gam = { id: 'deck-probe-gamma', route: 'gammaish' };
   const neg = { id: 'deck-neg-probe', route: 'core' };
@@ -371,7 +373,8 @@ function deckRouteProblems(list, routes) {
     ['deck-* with an inherited key as route', [{ ...pres, route: 'toString' }], 'is not a key of scripts/live/routes.json'],
     ['deck-* with an empty route', [{ ...pres, route: '' }], 'is not a key of scripts/live/routes.json'],
     ['deck-neg-* routed as a presentation', [{ ...neg, route: 'presentation' }], 'its route is core'],
-    ['presentation routed to core', [{ ...gam, route: 'core' }], 'stages references/presentations.md'],
+    ['presentation routed to core', [{ ...gam, route: 'core' }], 'loads references/presentations.md'],
+    ['presentation routed to a route without presentations.md', [{ ...gam, route: 'templateOnly' }], 'loads references/presentations.md'],
     ['non-deck scenario with an unknown route', [{ id: 'plain', route: 'ghost' }], 'is not a key of scripts/live/routes.json'],
   ]) {
     const got = deckRouteProblems(list, probeRoutes);

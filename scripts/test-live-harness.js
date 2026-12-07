@@ -12,7 +12,9 @@
 //   - блок вложения <attachment name="…">…</attachment> — spec 0002, «Вложение в
 //     тестах»; разбирается scripts/lib/prompt-numbers.js parseAttachments;
 //   - файлы вложений — tests/fixtures/attachments/ (спека 0003, «Среда»);
-//   - условия загрузки справочников — SKILL.md, «Reference Files»;
+//   - условия загрузки справочников — SKILL.md, «Reference Files» и «Tool
+//     Routing»; маршрут — команды загрузчика скилла references/scripts/pm-load.js
+//     (route / template / section), контекст = SKILL.md + их выводы (#75);
 //   - SET, agent-task, results.jsonl — research/iterations/live/ (переносимая
 //     обвязка), второй ход — транскрипт (решение оркестратора, #62).
 //
@@ -52,14 +54,15 @@ const TMP = [];
 const DECKS = JSON.parse(fs.readFileSync(REAL_SCENARIOS, 'utf8')).scenarios.filter((s) => s.id.startsWith('deck-')).map((s) => s.id);
 // expectedParts is a table by route (#75): the oracle for routes.json.
 function partsRows() { const rows = { ...CONTRACT.expectedParts }; delete rows._comment; return rows; }
-// Every deck- scenario of list builds with parts = the expectedParts row of its
-// route; the keys of expectedParts and of routes match.
-function deckPartsProblems(m, list, routesObj) {
+// Every deck- scenario of list (or every scenario pick() selects) builds with
+// parts = the expectedParts row of its route; the keys of expectedParts and of
+// routes match.
+function deckPartsProblems(m, list, routesObj, pick = (x) => x.id.startsWith('deck-')) {
   const rows = partsRows();
   const problems = [];
   for (const name of Object.keys(routesObj)) if (!Object.prototype.hasOwnProperty.call(rows, name)) problems.push(`route ${name} of routes.json has no expectedParts row in tests/contract/live-harness.json`);
   for (const name of Object.keys(rows)) if (!Object.prototype.hasOwnProperty.call(routesObj, name)) problems.push(`expectedParts row ${name} is not a route of routes.json`);
-  for (const s of list.filter((x) => x.id.startsWith('deck-'))) {
+  for (const s of list.filter(pick)) {
     try {
       const t = m.buildTask(s, { repo: ROOT, routes: routesObj });
       const want = Object.prototype.hasOwnProperty.call(rows, s.route) ? rows[s.route] : null;
@@ -80,6 +83,26 @@ function stripNl(s) { return String(s).replace(/(\r?\n)+$/, ''); }
 function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
 function shaFile(file) { return sha(fs.readFileSync(file)); }
 function readJson(file) { return JSON.parse(fs.readFileSync(file, 'utf8')); }
+
+// The skill's own loader (#75): a route is a list of its commands, the context
+// is SKILL.md + separator(label) + stdout of each command. The test runs the
+// loader itself (the same node, from the skill directory) and compares bytes.
+const LOADER_REL = CONTRACT.api.loader.file;
+function label(cmd) { return ['pm-load.js', ...cmd.map((a) => (/[\s"]/.test(a) ? JSON.stringify(a) : a))].join(' '); }
+function pmLoad(repoDir, cmd) {
+  const skill = path.join(repoDir, SKILL_REL);
+  const r = spawnSync(process.execPath, [path.join(skill, ...LOADER_REL.split('/')), ...cmd], { cwd: skill, encoding: 'utf8' });
+  if (r.error || r.status !== 0) throw new Error(`test: pm-load.js ${cmd.join(' ')} failed: ${r.error || r.stderr}`);
+  return r.stdout;
+}
+function pmLoadJson(repoDir, cmd) { return JSON.parse(pmLoad(repoDir, cmd)); }
+function contextOf(repoDir, load) {
+  let text = fs.readFileSync(path.join(repoDir, SKILL_REL, 'SKILL.md'), 'utf8');
+  for (const cmd of load) text += sep(label(cmd)) + pmLoad(repoDir, cmd);
+  return text;
+}
+// A JSON-escaped fragment of a text: how a file's text appears in the loader's output.
+function esc(text) { return JSON.stringify(text).slice(1, -1); }
 
 function lib() {
   if (!fs.existsSync(LIB)) throw new Error(`${CONTRACT.api.lib} is missing (K4 not implemented)`);
@@ -108,6 +131,10 @@ function git(dir, args) {
 const SKILL_TEXT = '# Fixture skill\nSKILL-BODY-MARK\n';
 const PRES_TEXT = '# Presentations\nPRES-BODY-MARK\n';
 const INTENT_TEXT = '# Intent\nINTENT-BODY-MARK\n';
+const TEMPLATES_TEXT = '# Templates\n\n## Template A — Alpha\nTEMPLATE-A-MARK\n\n## Template O — Deck\nTEMPLATE-O-MARK\n';
+const C_PRES = ['section', 'references/presentations.md', 'Presentations'];
+const C_INTENT = ['section', 'references/intent.md', 'Intent'];
+const C_O = ['template', 'O'];
 
 // A scenario file passes validateScenarios (#72): every scenario given to
 // prepareSet / verdictSet carries at least one assertion (ASSERTS).
@@ -117,10 +144,11 @@ const S_CORE = { id: 'c1', route: 'core', request: 'Prompt for Claude: a 5-minut
 
 function routes() {
   return {
-    presentation: { references: ['references/presentations.md'] },
-    core: { references: [] },
-    intentful: { references: ['references/intent.md'] },
-    twoRefs: { references: ['references/intent.md', 'references/presentations.md'] },
+    presentation: { load: [C_PRES] },
+    core: { load: [] },
+    intentful: { load: [C_INTENT] },
+    twoRefs: { load: [C_INTENT, C_PRES] },
+    templ: { load: [C_O] },
   };
 }
 
@@ -133,6 +161,10 @@ function makeRepo({ gitInit = true, scenarios = [S_PRES, S_CORE], into = null } 
   write(path.join(skill, 'SKILL.md'), SKILL_TEXT);
   write(path.join(skill, 'references/presentations.md'), PRES_TEXT);
   write(path.join(skill, 'references/intent.md'), INTENT_TEXT);
+  write(path.join(skill, 'references/templates.md'), TEMPLATES_TEXT);
+  fs.mkdirSync(path.join(skill, 'references/scripts'), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, SKILL_REL, LOADER_REL), path.join(skill, LOADER_REL));
+  write(path.join(dir, 'plugins/prompt-master/runtime-manifest.json'), `${JSON.stringify({ root: SKILL_REL, files: ['SKILL.md', 'references/intent.md', 'references/presentations.md', LOADER_REL, 'references/templates.md'] }, null, 2)}\n`);
   write(path.join(skill, 'outside.md'), 'OUTSIDE-MARK\n');
   write(path.join(dir, 'outside.md'), 'OUTSIDE-MARK\n');
   fs.mkdirSync(path.join(dir, ATT_REL), { recursive: true });
@@ -316,7 +348,7 @@ const CASES = {
     }
     for (const id of Object.keys(CASES)) if (!ids.includes(id)) problems.push(`test function ${id} is not in the contract`);
     if (new Set(ids).size !== ids.length) problems.push('duplicate case ids');
-    const listed = { ...CONTRACT.api.scenarioFields, ...CONTRACT.api.meta, ...CONTRACT.api.cliFlags, separator: CONTRACT.api.separator, agentTask: CONTRACT.api.agentTask, paths: CONTRACT.api.paths };
+    const listed = { ...CONTRACT.api.scenarioFields, ...CONTRACT.api.meta, ...CONTRACT.api.cliFlags, separator: CONTRACT.api.separator, agentTask: CONTRACT.api.agentTask, paths: CONTRACT.api.paths, loader: CONTRACT.api.loader };
     for (const [name, v] of Object.entries(listed)) {
       if (name === '_comment') continue;
       if (!v || !Array.isArray(v.cases) || !v.cases.length) problems.push(`api ${name} lists no case`);
@@ -356,12 +388,13 @@ const CASES = {
     assert(!problems.length, problems.join('; '));
   },
 
-  // R1 — conditional loading by route
+  // R1 — conditional loading by route (#75: the route is a list of commands of
+  // the skill's loader pm-load.js; parts = SKILL.md + the label of each command)
   'LH-01'() {
     const t = task({ id: 'a', route: 'presentation', request: 'deck' });
-    assert(eq(t.parts, ['SKILL.md', 'references/presentations.md']), `parts ${JSON.stringify(t.parts)}`);
-    assert(t.systemPrompt.startsWith(SKILL_TEXT.trimEnd()), 'systemPrompt must start with SKILL.md');
-    assert(t.systemPrompt.includes(PRES_TEXT.trimEnd()), 'systemPrompt lacks presentations.md');
+    assert(eq(t.parts, ['SKILL.md', label(C_PRES)]), `parts ${JSON.stringify(t.parts)}`);
+    assert(t.systemPrompt.startsWith(SKILL_TEXT), 'systemPrompt must start with SKILL.md');
+    assert(t.systemPrompt.includes(esc(PRES_TEXT)), 'systemPrompt lacks the pm-load output of presentations.md');
     assert(t.systemPrompt.indexOf('PRES-BODY-MARK') > t.systemPrompt.indexOf('SKILL-BODY-MARK'), 'reference must follow SKILL.md');
     assert(!t.systemPrompt.includes('INTENT-BODY-MARK'), 'intent.md staged without its route');
     assert(t.id === 'a' && t.route === 'presentation', 'task must carry id and route');
@@ -369,13 +402,15 @@ const CASES = {
   'LH-02'() {
     const t = task({ id: 'b', route: 'core', request: 'speech' });
     assert(eq(t.parts, ['SKILL.md']), `parts ${JSON.stringify(t.parts)}`);
-    assert(!t.systemPrompt.includes('INTENT-BODY-MARK'), 'intent.md staged always (old behaviour)');
-    assert(!t.systemPrompt.includes('PRES-BODY-MARK'), 'presentations.md staged on core route');
+    assert(t.systemPrompt === SKILL_TEXT, 'core route: systemPrompt is not exactly SKILL.md');
   },
   'LH-03'() {
     const t = task({ id: 'c', route: 'intentful', request: 'x' });
-    assert(eq(t.parts, ['SKILL.md', 'references/intent.md']), `parts ${JSON.stringify(t.parts)}`);
+    assert(eq(t.parts, ['SKILL.md', label(C_INTENT)]), `parts ${JSON.stringify(t.parts)}`);
     assert(t.systemPrompt.includes('INTENT-BODY-MARK'), 'intent.md not staged on its route');
+    const o = task({ id: 'c2', route: 'templ', request: 'x' });
+    assert(eq(o.parts, ['SKILL.md', label(C_O)]), `parts ${JSON.stringify(o.parts)}`);
+    assert(o.systemPrompt.includes('TEMPLATE-O-MARK') && !o.systemPrompt.includes('TEMPLATE-A-MARK'), 'template O: the whole templates.md staged instead of one template');
   },
   'LH-04'() { expectCode('unknown route', () => task({ id: 'd', route: 'gamma-deck', request: 'x' }), 'LIVE_UNKNOWN_ROUTE'); },
   'LH-05'() {
@@ -383,21 +418,21 @@ const CASES = {
     expectCode('empty route', () => task({ id: 'e2', route: '', request: 'x' }), 'LIVE_NO_ROUTE');
   },
   'LH-06'() {
-    const r = { gone: { references: ['references/presentations.md', 'references/missing.md'] }, dir: { references: ['references/sub'] } };
-    expectCode('missing reference', () => task({ id: 'f', route: 'gone', request: 'x' }, { routes: r }), 'LIVE_MISSING_REFERENCE');
     const own = makeRepo();
-    fs.mkdirSync(path.join(own, SKILL_REL, 'references/sub'));
-    expectCode('reference is a directory', () => task({ id: 'f2', route: 'dir', request: 'x' }, { repo: own, routes: r }), 'LIVE_MISSING_REFERENCE');
+    const loader = path.join(own, SKILL_REL, LOADER_REL);
+    fs.rmSync(loader);
+    expectCode('loader missing', () => task({ id: 'f', route: 'presentation', request: 'x' }, { repo: own }), 'LIVE_MISSING_REFERENCE');
+    fs.mkdirSync(loader);
+    expectCode('loader is a directory', () => task({ id: 'f2', route: 'presentation', request: 'x' }, { repo: own }), 'LIVE_MISSING_REFERENCE');
     fs.rmSync(path.join(own, SKILL_REL, 'SKILL.md'));
     expectCode('no SKILL.md', () => task({ id: 'f3', route: 'core', request: 'x' }, { repo: own }), 'LIVE_MISSING_REFERENCE');
   },
   'LH-07'() {
-    for (const ref of ['outside.md', 'references/../outside.md', '../../../../outside.md', 'SKILL.md', path.join(repo(), SKILL_REL, 'references/intent.md')]) {
-      const r = { bad: { references: [ref] } };
-      expectCode(`reference ${ref}`, () => task({ id: 'g', route: 'bad', request: 'x' }, { routes: r }), 'LIVE_BAD_REFERENCE');
-    }
-    for (const bad of [{}, { references: 'references/intent.md' }, null]) {
-      expectCode(`route ${JSON.stringify(bad)}`, () => task({ id: 'g2', route: 'bad', request: 'x' }, { routes: { bad } }), 'LIVE_BAD_REFERENCE');
+    const bads = [{}, null, { references: ['references/intent.md'] }, { load: 'x' }, { load: [C_PRES], references: [] },
+      { load: [[]] }, { load: ['route gamma'] }, { load: [['pattern', 'PM-001']] }, { load: [['route']] }, { load: [['route', 'gamma', '--record']] },
+      { load: [['template', 5]] }, { load: [['section', 'references/intent.md']] }, { load: [['section', '', 'Intent']] }, { load: [['template', '  ']] }];
+    for (const bad of bads) {
+      expectCode(`route ${JSON.stringify(bad)}`, () => task({ id: 'g', route: 'bad', request: 'x' }, { routes: { bad } }), 'LIVE_BAD_REFERENCE');
     }
   },
   'LH-08'() {
@@ -415,33 +450,37 @@ const CASES = {
   },
   'LH-10'() {
     const real = lib().loadRoutes(ROUTES_FILE);
-    const manifest = readJson(path.join(ROOT, 'plugins/prompt-master/runtime-manifest.json'));
     const names = Object.keys(real);
     assert(names.length > 0, 'routes.json has no routes');
     const problems = [];
     for (const name of names) {
-      const refs = real[name] && real[name].references;
-      if (!Array.isArray(refs)) { problems.push(`route ${name}: references must be an array`); continue; }
-      for (const ref of refs) if (!manifest.files.includes(ref)) problems.push(`route ${name}: ${ref} is not shipped (runtime-manifest.json)`);
+      const load = real[name] && real[name].load;
+      if (!Array.isArray(load)) { problems.push(`route ${name}: load must be an array`); continue; }
+      for (const cmd of load) {
+        const out = pmLoadJson(ROOT, cmd);
+        if (!out || out.status === 'error') problems.push(`route ${name}: ${label(cmd)} is refused by the skill's loader: ${out && out.reason}`);
+      }
     }
     assert(!problems.length, problems.join('; '));
   },
   'LH-37'() {
     const t = task({ id: 'two', route: 'twoRefs', request: 'x' });
-    assert(eq(t.parts, ['SKILL.md', 'references/intent.md', 'references/presentations.md']), `parts not in route order: ${JSON.stringify(t.parts)}`);
-    const want = SKILL_TEXT + sep('references/intent.md') + INTENT_TEXT + sep('references/presentations.md') + PRES_TEXT;
-    assert(t.systemPrompt === want, `systemPrompt differs from SKILL.md + separator(ref) + text in route order: ${JSON.stringify(t.systemPrompt.slice(SKILL_TEXT.length, SKILL_TEXT.length + 120))}`);
+    assert(eq(t.parts, ['SKILL.md', label(C_INTENT), label(C_PRES)]), `parts not in route order: ${JSON.stringify(t.parts)}`);
+    const want = SKILL_TEXT + sep(label(C_INTENT)) + pmLoad(repo(), C_INTENT) + sep(label(C_PRES)) + pmLoad(repo(), C_PRES);
+    assert(t.systemPrompt === want, `systemPrompt differs from SKILL.md + separator(label) + pm-load output in route order: ${JSON.stringify(t.systemPrompt.slice(SKILL_TEXT.length, SKILL_TEXT.length + 120))}`);
     assert(!t.systemPrompt.includes('twoRefs'), 'systemPrompt names the route');
   },
   'LH-38'() {
-    const r = { twice: { references: ['references/intent.md', 'references/intent.md'] } };
-    expectCode('reference listed twice', () => task({ id: 'dup', route: 'twice', request: 'x' }, { routes: r }), 'LIVE_BAD_REFERENCE');
+    const r = { twice: { load: [C_INTENT, C_PRES, [...C_INTENT]] } };
+    expectCode('command listed twice', () => task({ id: 'dup', route: 'twice', request: 'x' }, { routes: r }), 'LIVE_BAD_REFERENCE');
   },
   'LH-39'() {
     const own = makeRepo();
-    fs.symlinkSync(path.join(own, 'outside.md'), path.join(own, SKILL_REL, 'references/ext.md'));
-    const r = { ext: { references: ['references/ext.md'] } };
-    expectCode('reference symlink outside references/', () => task({ id: 'ln', route: 'ext', request: 'x' }, { repo: own, routes: r }), 'LIVE_BAD_REFERENCE');
+    const loader = path.join(own, SKILL_REL, LOADER_REL);
+    write(path.join(own, 'outside-loader.js'), "process.stdout.write(JSON.stringify({ text: 'OUTSIDE-MARK' }) + '\\n');\n");
+    fs.rmSync(loader);
+    fs.symlinkSync(path.join(own, 'outside-loader.js'), loader);
+    expectCode('loader link outside the skill directory', () => task({ id: 'ln', route: 'templ', request: 'x' }, { repo: own }), 'LIVE_BAD_REFERENCE');
   },
   'LH-40'() {
     const t = lib().buildTask(readJson(REAL_SCENARIOS).scenarios.find((s) => s.id === 'deck-no-target'), { repo: ROOT, routes: lib().loadRoutes(ROUTES_FILE) });
@@ -450,7 +489,8 @@ const CASES = {
   },
   'LH-41'() {
     const m = lib();
-    for (const raw of ['{bad json', '', '{}', '{"routes":[]}', '{"routes":{}}', '{"routes":{"a":{}}}', '{"routes":{"a":{"references":"x"}}}', '{"routes":{"a":null}}']) {
+    for (const raw of ['{bad json', '', '{}', '{"routes":[]}', '{"routes":{}}', '{"routes":{"a":{}}}', '{"routes":{"a":{"load":"x"}}}', '{"routes":{"a":null}}',
+      '{"routes":{"a":{"references":["references/presentations.md"]}}}', '{"routes":{"a":{"load":[["pattern","PM-001"]]}}}', '{"routes":{"a":{"load":[["route"]]}}}', '{"routes":{"a":{"load":["route gamma"]}}}', '{"routes":{"a":{"load":[],"references":[]}}}']) {
       expectCode(`routes ${JSON.stringify(raw)}`, () => m.loadRoutes(routesFileOf(null, raw)), 'LIVE_BAD_ROUTES');
     }
     expectCode('routes file missing', () => m.loadRoutes(path.join(tmpDir('nr'), 'none.json')), 'LIVE_BAD_ROUTES');
@@ -598,14 +638,14 @@ const CASES = {
     assert(r.status === 0, `prepare exit ${r.status}: ${r.out.slice(0, 400)}`);
     const meta = readJson(path.join(set, 'meta.json'));
     assert(eq(meta.tasks.map((t) => t.id).sort(), [...DECKS].sort()), `meta.tasks ${JSON.stringify(meta.tasks.map((t) => t.id))} are not the --only selection`);
-    const pres = fs.readFileSync(path.join(ROOT, SKILL_REL, 'references/presentations.md'), 'utf8').trimEnd();
+    const pres = esc(fs.readFileSync(path.join(ROOT, SKILL_REL, 'references/presentations.md'), 'utf8').trimEnd());
     const intent = fs.readFileSync(path.join(ROOT, SKILL_REL, 'references/intent.md'), 'utf8').trimEnd();
     for (const id of DECKS) {
       const sp = fs.readFileSync(path.join(set, id, 'system-prompt.md'), 'utf8');
       const route = readJson(REAL_SCENARIOS).scenarios.find((s) => s.id === id).route;
-      const wantPres = (partsRows()[route] || []).includes('references/presentations.md');
+      const wantPres = (partsRows()[route] || []).some((part) => part.includes('references/presentations.md'));
       assert(sp.includes(pres) === wantPres, `${id}: presentations.md ${wantPres ? 'missing' : 'staged'}`);
-      assert(!sp.includes(intent), `${id}: intent.md staged outside its route`);
+      assert(!sp.includes(intent) && !sp.includes(esc(intent)), `${id}: intent.md staged outside its route`);
     }
     assert(meta.commit === headSha(ROOT), `meta.commit ${meta.commit} is not HEAD`);
     assert(meta.model === 'sonnet', `meta.model ${meta.model}`);
@@ -736,9 +776,18 @@ const CASES = {
   },
   'LH-54'() {
     const problems = [];
+    // Processes: git, and the skill's loader pm-load.js under the same node
+    // (#75, api.loader) — exactly one such call, in runLoader of lib.js, whose
+    // first argument is the loader file loaderFile() resolves; no -e, no other script.
+    const libName = path.basename(LIB);
+    let loaderCalls = 0;
     for (const f of liveSources()) {
+      const run = f.name === libName ? fnRange(f.code, 'runLoader') : null;
       for (const m of f.code.matchAll(/\b(spawn|spawnSync|exec|execSync|execFile|execFileSync|fork)\s*\(/g)) {
-        if (!(m[1] === 'spawnSync' && /^spawnSync\s*\(\s*gitExecutable\(\)\s*,/.test(f.code.slice(m.index)))) problems.push(`${f.name}: ${m[1]}( other than spawnSync(gitExecutable(), …)`);
+        const at = f.code.slice(m.index);
+        if (m[1] === 'spawnSync' && /^spawnSync\s*\(\s*gitExecutable\(\)\s*,/.test(at)) continue;
+        if (m[1] === 'spawnSync' && run && m.index >= run[0] && m.index < run[1] && /^spawnSync\s*\(\s*process\.execPath\s*,\s*\[\s*loader\s*,\s*\.\.\.\s*command\s*\]/.test(at)) { loaderCalls++; continue; }
+        problems.push(`${f.name}: ${m[1]}( other than spawnSync(gitExecutable(), …) or spawnSync(process.execPath, [loader, ...command], …) in runLoader`);
       }
       for (const m of f.code.matchAll(/require\(\s*['"](?:node:)?(child_process|worker_threads|cluster)['"]\s*\)/g)) {
         const before = f.code.slice(Math.max(0, m.index - 60), m.index);
@@ -746,7 +795,18 @@ const CASES = {
       }
       if (/['"`]claude(?:\.cmd|\.exe)?['"`]/.test(f.code)) problems.push(`${f.name}: names the claude executable`);
       if (/\bprocess\.(?:binding|dlopen)\b/.test(f.code)) problems.push(`${f.name}: process.binding/dlopen`);
+      if (/\bshell\s*:/.test(f.code)) problems.push(`${f.name}: a process started with a shell option`);
+      if (f.name === libName) {
+        const run = fnRange(f.code, 'runLoader');
+        const file = fnRange(f.code, 'loaderFile');
+        if (!run) problems.push(`${f.name}: function runLoader( is not declared once at the top level`);
+        else if (!/\bconst\s+loader\s*=\s*loaderFile\(\s*skillDir\s*\)/.test(f.code.slice(run[0], run[1]))) problems.push(`${f.name}: runLoader does not take its loader from loaderFile(skillDir)`);
+        if (!file) problems.push(`${f.name}: function loaderFile( is not declared once at the top level`);
+        else if (!/\bLOADER_REL\b/.test(f.code.slice(file[0], file[1])) || !/\binsideDir\(/.test(f.code.slice(file[0], file[1]))) problems.push(`${f.name}: loaderFile does not resolve LOADER_REL and check it with insideDir`);
+        if (!new RegExp(`\\bconst\\s+LOADER_REL\\s*=\\s*['"]${LOADER_REL.replace(/[.]/g, '\\.')}['"]`).test(f.code)) problems.push(`${f.name}: no const LOADER_REL = '${LOADER_REL}'`);
+      }
     }
+    if (loaderCalls !== 1) problems.push(`spawnSync(process.execPath, [loader, ...command], …) in runLoader occurs ${loaderCalls} time(s), expected exactly 1`);
     assert(!problems.length, problems.join('; '));
   },
   'LH-55'() {
@@ -779,7 +839,7 @@ const CASES = {
     assert(env.node === process.version && env.platform === process.platform && env.arch === process.arch, `environment ${JSON.stringify(meta.environment)}`);
     const tasks = (meta.tasks || []).map((x) => [x.id, x.route, x.parts, x.turns, x.attachments]);
     assert(eq(tasks, [
-      ['p1', 'presentation', ['SKILL.md', 'references/presentations.md'], 2, ['sales-ru.csv']],
+      ['p1', 'presentation', ['SKILL.md', label(C_PRES)], 2, ['sales-ru.csv']],
       ['c1', 'core', ['SKILL.md'], 1, []],
     ]), `tasks ${JSON.stringify(meta.tasks)}`);
   },
@@ -838,8 +898,10 @@ const CASES = {
     assert(meta.repo === canonOf(r), `meta.repo ${meta.repo} is not the canon ${canonOf(r)} of repo (#68)`);
     assert(eq(inp.scenarios, { path: SCEN_REL, sha256: shaFile(path.join(r, SCEN_REL)), external: false }), `inputs.scenarios ${JSON.stringify(inp.scenarios)}`);
     assert(eq(inp.routes, { path: ROUTES_REL, sha256: shaFile(path.join(r, ROUTES_REL)), external: false }), `inputs.routes ${JSON.stringify(inp.routes)}`);
-    const refs = [`${SKILL_REL}/SKILL.md`, `${SKILL_REL}/references/presentations.md`].map((p) => ({ path: p, sha256: shaFile(path.join(r, p)) }));
-    assert(eq(inp.references, refs), `inputs.references ${JSON.stringify(inp.references)}`);
+    const refs = [`${SKILL_REL}/SKILL.md`, `${SKILL_REL}/${LOADER_REL}`].map((p) => ({ path: p, sha256: shaFile(path.join(r, p)) }));
+    assert(eq(inp.references, refs), `inputs.references ${JSON.stringify(inp.references)} (SKILL.md and the loader pm-load.js)`);
+    const out = pmLoad(r, C_PRES);
+    assert(eq(inp.loads, [{ command: label(C_PRES), sha256: sha(Buffer.from(out)), bytes: Buffer.byteLength(out) }]), `inputs.loads ${JSON.stringify(inp.loads)} is not the sha256 of the pm-load output of each command`);
     assert(eq(inp.attachments, [{ path: `${ATT_REL}/sales-ru.csv`, sha256: shaFile(path.join(r, ATT_REL, 'sales-ru.csv')) }]), `inputs.attachments ${JSON.stringify(inp.attachments)}`);
     for (const t of meta.tasks) {
       const sp = fs.readFileSync(path.join(a, t.id, 'system-prompt.md'));
@@ -862,12 +924,12 @@ const CASES = {
   },
   'LH-59'() {
     const sc = scenFile([{ id: 'ext-probe', route: 'k4ext', request: 'external scenario', ...ASSERTS }]);
-    const rt = routesFileOf({ k4ext: { references: ['references/presentations.md'] } });
+    const rt = routesFileOf({ k4ext: { load: [['section', 'references/presentations.md', 'Presentations']] } });
     const set = freshSet();
     const r = runCli(['--prepare', '--set', set, '--model', 'm', '--scenarios', sc, '--routes', rt], { NO_LIVE_MODEL_CALLS: '1' });
     assert(r.status === 0, `CLI exit ${r.status}: ${r.out.slice(0, 300)}`);
     const meta = readJson(path.join(set, 'meta.json'));
-    assert(eq(meta.tasks.map((t) => [t.id, t.parts]), [['ext-probe', ['SKILL.md', 'references/presentations.md']]]), `--scenarios/--routes not used: ${JSON.stringify(meta.tasks)}`);
+    assert(eq(meta.tasks.map((t) => [t.id, t.parts]), [['ext-probe', ['SKILL.md', 'pm-load.js section references/presentations.md Presentations']]]), `--scenarios/--routes not used: ${JSON.stringify(meta.tasks)}`);
     const inp = meta.inputs || {};
     assert(inp.scenarios && inp.scenarios.external === true && inp.scenarios.path === path.resolve(sc) && inp.scenarios.sha256 === shaFile(sc), `inputs.scenarios ${JSON.stringify(inp.scenarios)}`);
     assert(inp.routes && inp.routes.external === true && inp.routes.path === path.resolve(rt) && inp.routes.sha256 === shaFile(rt), `inputs.routes ${JSON.stringify(inp.routes)}`);
@@ -1119,9 +1181,11 @@ const CASES = {
     assert(m.commit === headSha(real) && meta.commit === m.commit, `commit ${m.commit} is not HEAD of the link target`);
     assert(meta.dirty === false, `dirty ${meta.dirty} on a clean tree given through a link`);
     assert(meta.repo === canonOf(real), `meta.repo ${meta.repo} is not the canon ${canonOf(real)} of the link target`);
-    fs.symlinkSync(path.join(real, SKILL_REL, 'references/intent.md'), path.join(real, SKILL_REL, 'references/alias.md'));
-    const t = task({ id: 'al', route: 'alias', request: 'x' }, { repo: at, routes: { alias: { references: ['references/alias.md'] } } });
-    assert(t.systemPrompt.includes('INTENT-BODY-MARK'), 'a link inside references/ (repo given through a link) was refused');
+    const loader = path.join(real, SKILL_REL, LOADER_REL);
+    fs.renameSync(loader, `${loader.slice(0, -3)}-impl.js`);
+    fs.symlinkSync(`${loader.slice(0, -3)}-impl.js`, loader);
+    const t = task({ id: 'al', route: 'intentful', request: 'x' }, { repo: at });
+    assert(t.systemPrompt.includes('INTENT-BODY-MARK'), 'a loader link inside the skill directory (repo given through a link) was refused');
   },
   'LH-67'() {
     const real = makeRepo();
@@ -1198,10 +1262,12 @@ const CASES = {
   },
   'LH-71'() {
     const { real, at } = linkedRepo();
-    fs.symlinkSync(path.join(real, 'outside.md'), path.join(real, SKILL_REL, 'references/ext.md'));
-    const r = { ext: { references: ['references/ext.md'] } };
+    const loader = path.join(real, SKILL_REL, LOADER_REL);
+    write(path.join(real, 'outside-loader.js'), "process.stdout.write(JSON.stringify({ text: 'OUTSIDE-MARK' }) + '\\n');\n");
+    fs.rmSync(loader);
+    fs.symlinkSync(path.join(real, 'outside-loader.js'), loader);
     for (const form of [at, dotted(real)]) {
-      expectCode(`repo ${form}: reference link outside references/`, () => task({ id: 'ln', route: 'ext', request: 'x' }, { repo: form, routes: r }), 'LIVE_BAD_REFERENCE');
+      expectCode(`repo ${form}: loader link outside the skill directory`, () => task({ id: 'ln', route: 'templ', request: 'x' }, { repo: form }), 'LIVE_BAD_REFERENCE');
     }
   },
   'LH-72'() {
@@ -1280,15 +1346,92 @@ const CASES = {
     const base = readJson(REAL_SCENARIOS).scenarios;
     const tmpl = base.find((s) => s.id === 'deck-no-target');
     assert(tmpl, 'deck-no-target missing from tests/golden/scenarios.json');
-    const probe = { ...tmpl, id: 'deck-probe-k6', route: 'presentation', ac: ['AC-1'] };
-    const negProbe = { ...tmpl, id: 'deck-neg-probe-k6', route: 'core', ac: ['AC-1'] };
+    // Probe ids that no real scenario can take (prefix zz-probe-), not an id a
+    // later piece may add (deck-probe-k6 could collide with K6).
+    assert(!base.some((s) => s.id.startsWith('zz-probe-')), 'a real scenario uses the reserved probe prefix zz-probe-');
+    const probe = { ...tmpl, id: 'zz-probe-k6', route: 'presentation', ac: ['AC-1'] };
+    const negProbe = { ...tmpl, id: 'zz-probe-k6-neg', route: 'core', ac: ['AC-1'] };
     const file = scenFile([...base, probe, negProbe]);
     const loaded = m.loadScenarios(file);
     assert(loaded.length === base.length + 2, `loadScenarios returned ${loaded.length} of ${base.length + 2} scenarios`);
-    const problems = deckPartsProblems(m, loaded, real);
-    assert(!problems.length, `a new deck- scenario with a valid route needs a contract edit: ${problems.join('; ')}`);
+    const pick = (x) => x.id.startsWith('deck-') || x.id.startsWith('zz-probe-');
+    const problems = deckPartsProblems(m, loaded, real, pick);
+    assert(!problems.length, `a new scenario with a valid route needs a contract edit: ${problems.join('; ')}`);
     const { route, ...noRoute } = probe;
-    expectCode('deck-probe-k6 without route', () => m.buildTask(noRoute, { repo: ROOT, routes: real }), 'LIVE_NO_ROUTE');
+    expectCode('zz-probe-k6 without route', () => m.buildTask(noRoute, { repo: ROOT, routes: real }), 'LIVE_NO_ROUTE');
+  },
+  // R12 — the route context is the output of the skill's loader (#75)
+  'LH-83'() {
+    const m = lib();
+    const real = m.loadRoutes(ROUTES_FILE);
+    const rows = partsRows();
+    const problems = [];
+    const tmpl = readJson(REAL_SCENARIOS).scenarios.find((s) => s.id === 'deck-no-target');
+    for (const name of Object.keys(real)) {
+      const load = real[name].load;
+      if (!eq(['SKILL.md', ...load.map(label)], rows[name])) problems.push(`route ${name}: commands ${JSON.stringify(load.map(label))} differ from the expectedParts row ${JSON.stringify(rows[name])}`);
+      const t = m.buildTask({ ...tmpl, id: `zz-probe-${name}`, route: name }, { repo: ROOT, routes: real });
+      const want = contextOf(ROOT, load);
+      if (t.systemPrompt !== want) {
+        let i = 0; while (i < want.length && t.systemPrompt[i] === want[i]) i++;
+        problems.push(`route ${name}: the context is not SKILL.md + separator(label) + pm-load output of its commands (${Buffer.byteLength(t.systemPrompt)} vs ${Buffer.byteLength(want)} bytes, first difference at ${i}: ${JSON.stringify(t.systemPrompt.slice(i, i + 60))})`);
+      }
+    }
+    // The Gamma route by the skill (SKILL.md «Tool Routing», «Reference Files»):
+    // the loader's route row and one template, never the whole templates.md.
+    const g = real['presentation-gamma'];
+    assert(g, 'routes.json has no presentation-gamma route');
+    const gt = m.buildTask({ ...tmpl, id: 'zz-probe-g', route: 'presentation-gamma' }, { repo: ROOT, routes: real });
+    const templates = fs.readFileSync(path.join(ROOT, SKILL_REL, 'references/templates.md'), 'utf8');
+    const heads = templates.split('\n').filter((l) => /^## Template [A-Z]\b/.test(l));
+    assert(heads.length > 2, 'fixture self-check: templates.md has no Template headings');
+    const staged = heads.filter((h) => gt.systemPrompt.includes(esc(h)) || gt.systemPrompt.includes(h));
+    if (!eq(staged.map((h) => h.split(' ')[2]), ['O'])) problems.push(`presentation-gamma stages templates ${JSON.stringify(staged)}, expected only Template O`);
+    const gamma = pmLoadJson(ROOT, ['route', 'gamma']);
+    if (!gamma.shard || !gt.systemPrompt.includes(gamma.shard)) problems.push('presentation-gamma lacks the output of pm-load.js route gamma');
+    // The fixture repository: the same rule with a loader the test did not write.
+    for (const name of ['presentation', 'twoRefs', 'templ', 'core']) {
+      const t = task({ id: `zz-${name}`, route: name, request: 'x' });
+      if (t.systemPrompt !== contextOf(repo(), routes()[name].load)) problems.push(`fixture route ${name}: the context differs from the pm-load outputs`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-84'() {
+    const m = lib();
+    const problems = [];
+    const check = (label0, fn, reason) => {
+      const e = thrown(fn);
+      if (!e || e.code !== 'LIVE_LOADER_ERROR') problems.push(`${label0}: ${e ? (e.code || e.message) : 'accepted (the command was skipped or its error staged)'}, expected LIVE_LOADER_ERROR`);
+      else if (reason && !e.message.includes(reason)) problems.push(`${label0}: message lacks the loader's reason «${reason}»`);
+    };
+    for (const cmd of [['route', 'no-such-alias'], ['template', 'ZZ'], ['section', 'references/presentations.md', 'No such heading'], ['section', 'references/missing.md', 'X'], ['section', '../outside.md', 'X']]) {
+      const out = pmLoadJson(repo(), cmd);
+      assert(out.status === 'error', `fixture self-check: pm-load.js ${cmd.join(' ')} is not refused`);
+      check(`buildTask ${label(cmd)}`, () => task({ id: 'le', route: 'bad', request: 'x' }, { routes: { bad: { load: [C_PRES, cmd] } } }), out.reason);
+    }
+    const out = pmLoadJson(ROOT, ['template', 'ZZ']);
+    check('real skill: template ZZ', () => m.buildTask({ id: 'le', route: 'bad', request: 'x', ...ASSERTS }, { repo: ROOT, routes: { bad: { load: [['template', 'ZZ']] } } }), out.reason);
+    // A loader that exits non-zero, prints no JSON object, or prints none at all.
+    for (const [what, code] of [
+      ['exit 3 after a valid answer', "process.stdout.write(JSON.stringify({ text: 'LOADER-MARK' }) + '\\n'); process.exitCode = 3;\n"],
+      ['not JSON', "process.stdout.write('LOADER-MARK, not json\\n');\n"],
+      ['JSON, not an object', "process.stdout.write('[\"LOADER-MARK\"]\\n');\n"],
+      ['nothing', '\n'],
+    ]) {
+      const own = makeRepo();
+      write(path.join(own, SKILL_REL, LOADER_REL), code);
+      check(`loader: ${what}`, () => task({ id: 'lx', route: 'templ', request: 'x' }, { repo: own }));
+    }
+    const sc = scenFile([{ id: 'le', route: 'bad', request: 'x', ...ASSERTS }]);
+    const rt = routesFileOf({ bad: { load: [['template', 'ZZ']] } });
+    const set = freshSet();
+    check('prepareSet', () => m.prepareSet({ repo: ROOT, scenariosFile: sc, routesFile: rt, set, model: 'm', repeats: 1 }), out.reason);
+    if (fs.existsSync(set)) problems.push('prepareSet: SET created despite a loader error');
+    const cset = freshSet();
+    const r = runCli(['--prepare', '--set', cset, '--model', 'm', '--scenarios', sc, '--routes', rt], { NO_LIVE_MODEL_CALLS: '1' });
+    problems.push(...cliRefused('CLI --prepare', r, 'LIVE_LOADER_ERROR'));
+    if (fs.existsSync(cset)) problems.push('CLI --prepare: SET created despite a loader error');
+    assert(!problems.length, problems.join('; '));
   },
   'LH-36'() {
     const ids = CONTRACT.cases.map((c) => c.id);

@@ -34,7 +34,7 @@
 //                 edit of the K4 contract or of scripts/live/.
 //   5. GOLDEN   — (#75) the scenario schema and the rules over deck-* (route
 //                 present, a key of routes.json, deck-neg-* -> core, other
-//                 deck-* -> a route staging presentations.md) belong to
+//                 deck-* -> a route loading presentations.md via pm-load.js) belong to
 //                 scripts/test-golden-regex.js: it is green on the copy, and
 //                 each GOLDEN_MUTATIONS edit turns it red with its fragment.
 //
@@ -122,13 +122,25 @@ function insideDir(dir, file, seam = {}) {
 function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
 function posix(p) { return p.split(path.sep).join('/'); }
 
+// #75: a route is a list of commands of the skill's loader pm-load.js.
+const LOADER_REL = 'references/scripts/pm-load.js';
+const ARITY = { route: 2, template: 2, section: 3 };
+function routeProblem(name, r) {
+  if (!plain(r) || !Array.isArray(r.load) || Object.keys(r).length !== 1) return 'route ' + name + ' must be { "load": [...] }';
+  for (const c of r.load) {
+    if (!Array.isArray(c) || !Object.prototype.hasOwnProperty.call(ARITY, c[0]) || c.length !== ARITY[c[0]] || c.some((a) => typeof a !== 'string' || !a.trim())) return 'route ' + name + ': bad loader command ' + JSON.stringify(c);
+  }
+  return null;
+}
+function label(c) { return ['pm-load.js', ...c.map((a) => (/[\s"]/.test(a) ? JSON.stringify(a) : a))].join(' '); }
+
 function loadRoutes(file) {
   let json = null;
   try { json = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { json = null; }
   if (!own(json, 'routes') || !plain(json.routes)) fail('LIVE_BAD_ROUTES', file + ' is not a readable JSON file with a "routes" object');
   const names = Object.keys(json.routes);
   if (!names.length) fail('LIVE_BAD_ROUTES', file + ' defines no route');
-  for (const n of names) if (!plain(json.routes[n]) || !Array.isArray(json.routes[n].references)) fail('LIVE_BAD_ROUTES', 'route ' + n + ' must be { "references": [...] }');
+  for (const n of names) { const pr = routeProblem(n, json.routes[n]); if (pr) fail('LIVE_BAD_ROUTES', file + ': ' + pr); }
   return json.routes;
 }
 
@@ -151,34 +163,44 @@ function loadScenarios(file) {
   return json.scenarios;
 }
 
-function stageReference(skillDir, ref) {
-  if (typeof ref !== 'string' || !ref.startsWith('references/') || ref.includes('\\') || path.isAbsolute(ref)
-      || ref.split('/').some((x) => x === '..' || x === '.' || x === '')) fail('LIVE_BAD_REFERENCE', 'reference ' + JSON.stringify(ref) + ' must be under references/');
-  const root = path.join(skillDir, 'references');
-  const file = path.join(skillDir, ...ref.split('/'));
+function loaderFile(skillDir) {
+  const file = path.join(skillDir, ...LOADER_REL.split('/'));
   let st;
-  try { st = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', 'reference ' + ref + ' not found'); }
-  if (!st.isFile()) fail('LIVE_MISSING_REFERENCE', 'reference ' + ref + ' is not a file');
-  if (!insideDir(root, file)) fail('LIVE_BAD_REFERENCE', 'reference ' + ref + ' resolves outside references/');
-  return fs.readFileSync(file, 'utf8');
+  try { st = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', LOADER_REL + ' not found'); }
+  if (!st.isFile()) fail('LIVE_MISSING_REFERENCE', LOADER_REL + ' is not a file');
+  if (!insideDir(skillDir, file)) fail('LIVE_BAD_REFERENCE', LOADER_REL + ' resolves outside the skill directory');
+  return file;
+}
+function runLoader(skillDir, command) {
+  const loader = loaderFile(skillDir);
+  const r = spawnSync(process.execPath, [loader, ...command], { cwd: skillDir, encoding: 'utf8', windowsHide: true, maxBuffer: 1 << 26 });
+  if (r.error || r.status !== 0) fail('LIVE_LOADER_ERROR', label(command) + ': ' + (r.error ? r.error.message : 'exit ' + r.status));
+  let out = null;
+  try { out = JSON.parse(r.stdout); } catch { out = null; }
+  if (!plain(out)) fail('LIVE_LOADER_ERROR', label(command) + ': the output is not a JSON object');
+  if (out.status === 'error') fail('LIVE_LOADER_ERROR', label(command) + ': ' + out.reason);
+  return r.stdout;
 }
 
 function stage(repo, routes, route) {
   if (typeof route !== 'string' || !route) fail('LIVE_NO_ROUTE', 'scenario has no route');
   if (!own(routes, route)) fail('LIVE_UNKNOWN_ROUTE', 'route ' + JSON.stringify(route) + ' is not defined');
-  const refs = routes[route] && routes[route].references;
-  if (!Array.isArray(refs)) fail('LIVE_BAD_REFERENCE', 'route ' + route + ' has no references array');
+  const pr = routeProblem(route, routes[route]);
+  if (pr) fail('LIVE_BAD_REFERENCE', pr);
+  const load = routes[route].load;
+  const parts = ['SKILL.md'];
+  for (const c of load) { if (parts.includes(label(c))) fail('LIVE_BAD_REFERENCE', 'route lists ' + label(c) + ' twice'); parts.push(label(c)); }
   const skillDir = path.join(repo, SKILL_REL);
   const skillFile = path.join(skillDir, 'SKILL.md');
   if (!fs.existsSync(skillFile)) fail('LIVE_MISSING_REFERENCE', 'SKILL.md not found');
   let text = fs.readFileSync(skillFile, 'utf8');
-  const parts = ['SKILL.md'];
-  for (const ref of refs) {
-    if (parts.includes(ref)) fail('LIVE_BAD_REFERENCE', 'route lists ' + ref + ' twice');
-    text += '\n\n<!-- ' + ref + ' -->\n' + stageReference(skillDir, ref);
-    parts.push(ref);
+  const loads = [];
+  for (const c of load) {
+    const output = runLoader(skillDir, c);
+    text += '\n\n<!-- ' + label(c) + ' -->\n' + output;
+    loads.push({ command: label(c), output });
   }
-  return { parts, text };
+  return { parts, text, loads };
 }
 
 function readAttachments(repo, list) {
@@ -202,7 +224,7 @@ function buildTask(scenario, opts) {
   const { repo, routes } = opts || {};
   checkScenario(scenario);
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
-  const { parts, text } = stage(repo, routes, scenario.route);
+  const { parts, text, loads } = stage(repo, routes, scenario.route);
   const attachments = readAttachments(repo, scenario.attachments);
   if (typeof scenario.request !== 'string' || !scenario.request.trim()) fail('LIVE_BAD_TURN', 'request must be a non-empty string');
   const turns = [[scenario.request, ...attachments.map((a) => '<attachment name="' + a.name + '">\n' + a.content.replace(/\r?\n$/, '') + '\n</attachment>')].join('\n\n')];
@@ -210,7 +232,7 @@ function buildTask(scenario, opts) {
     if (typeof scenario.followUp !== 'string' || !scenario.followUp.trim()) fail('LIVE_BAD_TURN', 'followUp must be a non-empty string');
     turns.push(scenario.followUp);
   }
-  return { id: scenario.id, route: scenario.route, parts, systemPrompt: text, turns, attachments };
+  return { id: scenario.id, route: scenario.route, parts, systemPrompt: text, turns, attachments, loads };
 }
 
 function agentTask(set, repeats) {
@@ -282,9 +304,11 @@ function prepareSet(o) {
   const state = repoState(repo, extra);
   const tasks = list.map((s) => buildTask(s, { repo, routes }));
   const skillRel = SKILL_REL;
-  const refs = []; const atts = [];
+  const refs = []; const atts = []; const loads = [];
+  const addRef = (rel) => { if (!refs.some((x) => x.path === rel)) refs.push({ path: rel, sha256: sha(fs.readFileSync(path.join(repo, ...rel.split('/')))) }); };
+  if (tasks.length) addRef(skillRel + '/SKILL.md');
+  for (const t of tasks) for (const l of t.loads) { addRef(skillRel + '/' + LOADER_REL); if (!loads.some((x) => x.command === l.command)) loads.push({ command: l.command, sha256: sha(Buffer.from(l.output)), bytes: Buffer.byteLength(l.output) }); }
   for (const t of tasks) {
-    for (const part of t.parts) { const rel = skillRel + '/' + part; if (!refs.some((x) => x.path === rel)) refs.push({ path: rel, sha256: sha(fs.readFileSync(path.join(repo, ...rel.split('/')))) }); }
     for (const a of t.attachments) { const rel = ATT_REL + '/' + a.name; if (!atts.some((x) => x.path === rel)) atts.push({ path: rel, sha256: sha(fs.readFileSync(path.join(repo, ATT_REL, a.name))) }); }
   }
   const meta = {
@@ -292,7 +316,7 @@ function prepareSet(o) {
     planned_calls: tasks.reduce((n, t) => n + t.turns.length * repeats, 0),
     repo: canonPath(repo),
     environment: { node: process.version, platform: process.platform, arch: process.arch },
-    inputs: { scenarios: inScen, routes: inRoutes, references: refs, attachments: atts },
+    inputs: { scenarios: inScen, routes: inRoutes, references: refs, loads, attachments: atts },
     tasks: tasks.map((t) => ({ id: t.id, route: t.route, parts: t.parts, turns: t.turns.length, attachments: t.attachments.map((a) => a.name),
       system_prompt_bytes: Buffer.byteLength(t.systemPrompt), system_prompt_sha256: sha(Buffer.from(t.systemPrompt)), turns_sha256: t.turns.map((x) => sha(Buffer.from(x))) })),
   };
@@ -493,6 +517,9 @@ const catchCode = (code, retry) => `module.exports.buildTask = (s, o) => { try {
 const catchPrepare = (code, retry) => `module.exports.prepareSet = (o) => { try { return p(o); } catch (e) { if (e.code !== '${code}') throw e; ${retry} } };`;
 const catchVerdict = (code, retry) => `module.exports.verdictSet = (o) => { try { return v(o); } catch (e) { if (e.code !== '${code}') throw e; ${retry} } };`;
 const ROUTE_FIRST = 'return b({ ...s, route: Object.keys(o.routes)[0] }, o);';
+// #75: the output of `template O` replaced by the whole templates.md (a file
+// instead of the one template the skill loads).
+const TEMPLATE_WHOLE = String.raw`module.exports.buildTask = (s, o) => { const t = b(s, o); const head = '<!-- pm-load.js template O -->\n'; const i = t.systemPrompt.indexOf(head); if (i < 0) return t; const from = i + head.length; let to = t.systemPrompt.indexOf('\n\n<!-- pm-load.js ', from); if (to < 0) to = t.systemPrompt.length; t.systemPrompt = t.systemPrompt.slice(0, from) + fs.readFileSync(path.join(o.repo, SK, 'references/templates.md'), 'utf8') + t.systemPrompt.slice(to); return t; };`;
 const agentEdit = (fn) => libShim(`module.exports.prepareSet = (o) => { const m = p(o); const f = path.join(o.set, 'agent-task.md'); fs.writeFileSync(f, (${fn})(fs.readFileSync(f, 'utf8'))); return m; };`);
 const SEP_NAMED = libShim(String.raw`module.exports.buildTask = (s, o) => { const t = b(s, o); for (const r of t.parts.slice(1)) t.systemPrompt = t.systemPrompt.split('<!-- ' + r + ' -->').join('<!-- ' + r + ', staged by scripts/live/ for route ' + t.route + ' -->'); return t; };`);
 // meta.dirty recomputed over every input, with the git status entries of one
@@ -557,46 +584,53 @@ const MUTATIONS = [
   { case: 'LH-35', name: 'code: a CLI flag outside api.cliFlags', apply: appendTo(CLI, "\nconst k4ProbeFlag = '--k4-probe';\n") },
   // R1
   { case: 'LH-01', name: 'presentations.md dropped from the presentation route', apply: libShim(
-    "module.exports.buildTask = (s, o) => { const t = b(s, o); if (t.parts.includes('references/presentations.md')) { t.parts = t.parts.filter((x) => x !== 'references/presentations.md'); t.systemPrompt = fs.readFileSync(path.join(o.repo, SK, 'SKILL.md'), 'utf8'); } return t; };") },
+    "module.exports.buildTask = (s, o) => { const t = b(s, o); if (t.parts.some((x) => x.includes('references/presentations.md'))) { t.parts = t.parts.filter((x) => !x.includes('references/presentations.md')); t.systemPrompt = fs.readFileSync(path.join(o.repo, SK, 'SKILL.md'), 'utf8'); } return t; };") },
   { case: 'LH-02', name: 'intent.md staged on every route (old behaviour)', apply: libShim(
-    "module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes).map(([k, v]) => [k, { ...v, references: [...v.references.filter((r) => r !== 'references/intent.md'), 'references/intent.md'] }])) });") },
+    "const I = ['section', 'references/intent.md', 'Intent']; module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes).map(([k, v]) => [k, v && Array.isArray(v.load) ? { ...v, load: [...v.load.filter((c) => c[1] !== 'references/intent.md'), I] } : v])) });") },
   { case: 'LH-03', name: 'intent.md never staged', apply: libShim(
-    "module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes).map(([k, v]) => [k, { ...v, references: v.references.filter((r) => r !== 'references/intent.md') }])) });") },
+    "module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes).map(([k, v]) => [k, v && Array.isArray(v.load) ? { ...v, load: v.load.filter((c) => c[1] !== 'references/intent.md') } : v])) });") },
+  { case: 'LH-03', name: 'template O read as the whole templates.md (file instead of a section)', apply: libShim(TEMPLATE_WHOLE) },
   { case: 'LH-04', name: 'unknown route falls back to the first route', apply: libShim(catchCode('LIVE_UNKNOWN_ROUTE', ROUTE_FIRST)) },
   { case: 'LH-05', name: 'scenario without route gets a default route', apply: libShim(
     'module.exports.buildTask = (s, o) => (s.route ? b(s, o) : b({ ...s, route: Object.keys(o.routes)[0] }, o));') },
-  { case: 'LH-06', name: 'missing reference is skipped', apply: libShim(catchCode('LIVE_MISSING_REFERENCE',
-    'const r = o.routes[s.route]; return b(s, { ...o, routes: { ...o.routes, [s.route]: { ...r, references: r.references.filter((x) => fs.existsSync(path.join(o.repo, SK, x))) } } });')) },
-  { case: 'LH-07', name: 'reference outside references/ is dropped silently', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
-    'return b(s, { ...o, routes: { ...o.routes, [s.route]: { references: [] } } });')) },
+  { case: 'LH-06', name: 'missing loader: its commands are skipped', apply: libShim(catchCode('LIVE_MISSING_REFERENCE',
+    'return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: [] } } });')) },
+  { case: 'LH-07', name: 'a malformed route or command is dropped silently', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
+    'return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: [] } } });')) },
   { case: 'LH-08', name: 'inherited key (toString, __proto__) taken as a route', apply: libShim(
-    "module.exports.buildTask = (s, o) => (typeof s.route === 'string' && s.route in o.routes && !Object.prototype.hasOwnProperty.call(o.routes, s.route) ? b({ ...s, route: '__inherited' }, { ...o, routes: { ...o.routes, __inherited: { references: [] } } }) : b(s, o));") },
+    "module.exports.buildTask = (s, o) => (typeof s.route === 'string' && s.route in o.routes && !Object.prototype.hasOwnProperty.call(o.routes, s.route) ? b({ ...s, route: '__inherited' }, { ...o, routes: { ...o.routes, __inherited: { load: [] } } }) : b(s, o));") },
   { case: 'LH-09', name: 'real routes.json: presentations.md removed from the route of deck-no-target', apply: routesEdit((r, routeOf) => {
-    const x = routeOf('deck-no-target'); const n = x.references.length; x.references = x.references.filter((f) => f !== 'references/presentations.md'); if (x.references.length === n) throw new Error('presentations.md not in the route');
+    const x = routeOf('deck-no-target'); const n = x.load.length; x.load = x.load.filter((c) => c[1] !== 'references/presentations.md'); if (x.load.length === n) throw new Error('presentations.md not in the route');
   }) },
   { case: 'LH-09', name: 'real routes.json: presentations.md added to the route of deck-neg-speech', apply: routesEdit((r, routeOf) => {
-    const x = routeOf('deck-neg-speech'); if (x.references.includes('references/presentations.md')) throw new Error('already there'); x.references.push('references/presentations.md');
+    const x = routeOf('deck-neg-speech'); if (x.load.some((c) => c[1] === 'references/presentations.md')) throw new Error('already there'); x.load.push(['section', 'references/presentations.md', 'Presentations']);
   }) },
   { case: 'LH-09', name: 'routes.json: a route without an expectedParts row', apply: routesEdit((r) => {
-    if (r['k4-probe']) throw new Error('k4-probe exists'); r['k4-probe'] = { references: ['references/presentations.md'] };
+    if (r['k4-probe']) throw new Error('k4-probe exists'); r['k4-probe'] = { load: [['section', 'references/presentations.md', 'Presentations']] };
   }) },
   { case: 'LH-09', name: 'deck-gamma-api-pitch-soft loses its route (#75)', apply: scenariosEdit((list, get) => { const x = get('deck-gamma-api-pitch-soft'); if (!x.route) throw new Error('no route'); delete x.route; }) },
-  { case: 'LH-09', name: 'presentation-gamma loses the Gamma profile', apply: routesEdit((r) => {
-    const x = r['presentation-gamma']; if (!x) throw new Error('no presentation-gamma route'); const n = x.references.length; x.references = x.references.filter((f) => f !== 'references/profiles/builders-workflows.md'); if (x.references.length === n) throw new Error('profile not in the route');
+  { case: 'LH-09', name: 'presentation-gamma loses template O', apply: routesEdit((r) => {
+    const x = r['presentation-gamma']; if (!x) throw new Error('no presentation-gamma route'); const n = x.load.length; x.load = x.load.filter((c) => !(c[0] === 'template' && c[1] === 'O')); if (x.load.length === n) throw new Error('template O not in the route');
   }) },
-  { case: 'LH-10', name: 'real routes.json: a route stages a file the plugin does not ship', apply: routesEdit((r, routeOf, dir) => {
-    write(dir, `${SKILL}/references/k4-unshipped.md`, 'not shipped\n'); r['k4-probe'] = { references: ['references/k4-unshipped.md'] };
+  { case: 'LH-09', name: 'presentation-gamma: template O replaced by the whole templates.md (round 5 shape)', apply: routesEdit((r) => {
+    const x = r['presentation-gamma']; if (!x) throw new Error('no presentation-gamma route'); const i = x.load.findIndex((c) => c[0] === 'template' && c[1] === 'O'); if (i < 0) throw new Error('template O not in the route'); x.load[i] = ['section', 'references/templates.md', 'Prompt Templates Reference'];
   }) },
-  { case: 'LH-37', name: 'references staged in reverse route order', apply: libShim(
-    'module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes || {}).map(([k, x]) => [k, x && Array.isArray(x.references) ? { ...x, references: [...x.references].reverse() } : x])) });') },
+  { case: 'LH-10', name: 'real routes.json: a route loads a file the plugin does not ship', apply: routesEdit((r, routeOf, dir) => {
+    write(dir, `${SKILL}/references/k4-unshipped.md`, '# X\nnot shipped\n'); r['k4-probe'] = { load: [['section', 'references/k4-unshipped.md', 'X']] };
+  }) },
+  { case: 'LH-10', name: 'real routes.json: a template the skill does not have', apply: routesEdit((r) => { r['k4-probe'] = { load: [['template', 'ZZ']] }; }) },
+  { case: 'LH-37', name: 'commands run in reverse route order', apply: libShim(
+    'module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes || {}).map(([k, x]) => [k, x && Array.isArray(x.load) ? { ...x, load: [...x.load].reverse() } : x])) });') },
   { case: 'LH-37', name: 'separator names the route and the harness', apply: SEP_NAMED },
-  { case: 'LH-38', name: 'a reference listed twice is staged once', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
-    'const r = o.routes[s.route]; if (!r || !Array.isArray(r.references)) throw e; return b(s, { ...o, routes: { ...o.routes, [s.route]: { references: [...new Set(r.references)] } } });')) },
-  { case: 'LH-39', name: 'a reference link leaving references/ is dropped silently', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
-    'const r = o.routes[s.route]; if (!r || !Array.isArray(r.references)) throw e; return b(s, { ...o, routes: { ...o.routes, [s.route]: { references: r.references.filter((x) => !fs.lstatSync(path.join(o.repo, SK, x)).isSymbolicLink()) } } });')) },
+  { case: 'LH-38', name: 'a command listed twice is run once', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
+    'const r = o.routes[s.route]; if (!r || !Array.isArray(r.load)) throw e; return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: r.load.filter((c, i, a) => a.findIndex((d) => JSON.stringify(d) === JSON.stringify(c)) === i) } } });')) },
+  { case: 'LH-39', name: 'a loader link leaving the skill: its commands dropped silently', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
+    'const r = o.routes[s.route]; if (!r || !Array.isArray(r.load)) throw e; return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: [] } } });')) },
   { case: 'LH-40', name: 'real system prompt: separator names the route and the harness', apply: SEP_NAMED },
   { case: 'LH-41', name: 'broken routes file read as a default route', apply: libShim(
-    "module.exports.loadRoutes = (f) => { try { return lr(f); } catch (e) { if (e.code !== 'LIVE_BAD_ROUTES') throw e; return { core: { references: [] } }; } };") },
+    "module.exports.loadRoutes = (f) => { try { return lr(f); } catch (e) { if (e.code !== 'LIVE_BAD_ROUTES') throw e; return { core: { load: [] } }; } };") },
+  { case: 'LH-41', name: 'old routes format { references: [...] } accepted', apply: libShim(
+    "module.exports.loadRoutes = (f) => { try { return lr(f); } catch (e) { if (e.code !== 'LIVE_BAD_ROUTES') throw e; const j = JSON.parse(fs.readFileSync(f, 'utf8')); if (!j || !j.routes || typeof j.routes !== 'object' || !Object.keys(j.routes).length) throw e; return Object.fromEntries(Object.keys(j.routes).map((k) => [k, { load: [] }])); } };") },
   // R2
   { case: 'LH-11', name: 'attachment block keeps the name, loses the text', apply: libShim(
     "module.exports.buildTask = (s, o) => { const t = b(s, o); t.turns[0] = t.turns[0].replace(/(<attachment[^>]*>)[\\s\\S]*?(<\\/attachment>)/g, '$1\\n\\n$2'); return t; };") },
@@ -674,6 +708,9 @@ const MUTATIONS = [
   { case: 'LH-53', name: 'unexpected error reported without LIVE_ERROR', apply: cliShim('', { filterErr: '/^LIVE_ERROR: /m' }) },
   { case: 'LH-54', name: 'code starts claude', apply: appendTo(LIB, "\nfunction k4ProbeSpawn() { return require('child_process').spawn('claude', ['-p', 'probe']); }\n") },
   { case: 'LH-54', name: 'code runs a shell command', apply: appendTo(CLI, "\nfunction k4ProbeExec() { return require('child_process').execSync('echo probe'); }\n") },
+  { case: 'LH-54', name: 'node runs another script (-e), not the loader', apply: appendTo(LIB, "\nfunction k4ProbeNode() { return spawnSync(process.execPath, ['-e', 'console.log(1)']); }\n") },
+  { case: 'LH-54', name: 'a second loader call outside runLoader', apply: appendTo(LIB, "\nfunction k4ProbeLoader(loader, command) { return spawnSync(process.execPath, [loader, ...command]); }\n") },
+  { case: 'LH-54', name: 'the loader run through a shell', apply: editFns(['runLoader'], (b) => b.replace(/\{\s*cwd\s*:/, '{ shell: false, cwd:')) },
   { case: 'LH-55', name: 'real golden field why rejected', apply: libShim(
     "module.exports.loadScenarios = (f) => { const r = ls(f); if (r.some((s) => 'why' in s)) { const e = new Error('LIVE_BAD_SCENARIO: why'); e.code = 'LIVE_BAD_SCENARIO'; throw e; } return r; };") },
   // R5
@@ -697,6 +734,9 @@ const MUTATIONS = [
   { case: 'LH-56', name: 'dirty only by plugins/prompt-master (round 1)', apply: libShim(String.raw`const { isClean } = require('../lib/release-state'); module.exports.prepareSet = (o) => { const m = p(o); const d = !isClean(o.repo, ['plugins/prompt-master']).clean; meta(o, (x) => { x.dirty = d; }); m.dirty = d; return m; };`) },
   { case: 'LH-57', name: 'scenarios hash in meta.json does not match the file', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.inputs.scenarios.sha256 = '0'.repeat(64); }); return m; };") },
   { case: 'LH-57', name: 'meta.json tasks without system_prompt_sha256', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.tasks.forEach((t) => { delete t.system_prompt_sha256; }); }); return m; };') },
+  { case: 'LH-57', name: 'inputs.loads: sha256 not of the loader output', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { (x.inputs.loads || []).forEach((l) => { l.sha256 = '0'.repeat(64); }); }; meta(o, f); f(m); return m; };") },
+  { case: 'LH-57', name: 'inputs.loads missing', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { delete x.inputs.loads; }; meta(o, f); f(m); return m; };') },
+  { case: 'LH-57', name: 'the loader missing from inputs.references', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const f = (x) => { x.inputs.references = x.inputs.references.filter((r) => !/pm-load\\.js$/.test(r.path)); }; meta(o, f); f(m); return m; };") },
   { case: 'LH-57', name: 'SKILL.md missing from inputs.references', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.inputs.references = x.inputs.references.filter((r) => !/SKILL\\.md$/.test(r.path)); }); return m; };") },
   { case: 'LH-57', name: 'meta.started leaks into the hashed inputs (two runs differ)', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const k = String(Date.now()) + Math.random(); meta(o, (x) => { x.inputs.routes.sha256 = k; }); m.inputs.routes.sha256 = k; return m; };") },
   { case: 'LH-58', name: 'second turn not counted in planned_calls', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); const n = m.tasks.length * m.repeats; meta(o, (x) => { x.planned_calls = n; }); m.planned_calls = n; return m; };') },
@@ -762,6 +802,16 @@ const MUTATIONS = [
   { case: 'LH-79', name: 'a real scenario gets a field outside the schema (routee)', apply: scenariosEdit((list, get) => { get('deck-no-target').routee = 'core'; }) },
   { case: 'LH-79', name: 'the golden schema loses ac (K1 field)', apply: schemaWithout('ac') },
   { case: 'LH-46', name: 'checkScenario does not ask the owner (scenarioFieldErrors call removed)', apply: editFns(['checkScenario'], (b) => b.replace(/\bscenarioFieldErrors\(/, '((k4) => [])(')) },
+  // R12 — the route context is the output of the skill's loader (#75)
+  { case: 'LH-83', name: 'file whole instead of a section: template O replaced by the whole templates.md', apply: libShim(TEMPLATE_WHOLE) },
+  { case: 'LH-83', name: 'a file outside the loader output added to the context', apply: libShim(
+    "module.exports.buildTask = (s, o) => { const t = b(s, o); if (t.parts.length > 1) t.systemPrompt += '\\n\\n<!-- references/facts/gamma.json -->\\n' + fs.readFileSync(path.join(o.repo, SK, 'references/presentations.md'), 'utf8'); return t; };") },
+  { case: 'LH-83', name: 'the loader output parsed and re-serialised', apply: libShim(
+    "module.exports.buildTask = (s, o) => { const t = b(s, o); t.systemPrompt = t.systemPrompt.replace(/(<!-- pm-load\\.js [^\\n]* -->\\n)([\\s\\S]*?)(?=\\n\\n<!-- pm-load\\.js |$)/g, (all, head, out) => { try { return head + JSON.stringify(JSON.parse(out)); } catch { return all; } }); return t; };") },
+  { case: 'LH-84', name: 'a loader error: the command skipped silently', apply: libShim(catchCode('LIVE_LOADER_ERROR',
+    'return b(s, { ...o, routes: { ...o.routes, [s.route]: { load: [] } } });')) },
+  { case: 'LH-84', name: 'a loader error: its {status: error} answer staged', apply: libShim(catchCode('LIVE_LOADER_ERROR',
+    "const r = o.routes[s.route]; let t = fs.readFileSync(path.join(o.repo, SK, 'SKILL.md'), 'utf8'); for (const c of r.load) t += '\\n\\n<!-- pm-load.js ' + c.join(' ') + ' -->\\n' + JSON.stringify({ status: 'error', reason: e.message }); return { id: s.id, route: s.route, parts: ['SKILL.md', ...r.load.map((c) => 'pm-load.js ' + c.join(' '))], systemPrompt: t, turns: [s.request], attachments: [], loads: [] };")) },
   // R8
   { case: 'LH-36', name: 'portedFrom row without status', apply: contractEdit((j) => { j.portedFrom.rows[0].status = ''; }) },
   { case: 'LH-36', name: 'deferred row sent to «только живой гейт»', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'deferred'); if (!r) throw new Error('no deferred row'); r.piece = 'только живой гейт'; }) },
@@ -790,6 +840,7 @@ const GOLDEN_MUTATIONS = [
   { name: 'deck-neg-speech routed as a presentation', want: 'deck-neg-speech: deck-neg-* is not a presentation', apply: scenariosEdit((list, get) => { get('deck-neg-speech').route = 'presentation'; }) },
   { name: 'deck-gamma-classic-breaks routed to core', want: 'deck-gamma-classic-breaks: a presentation scenario needs a route', apply: scenariosEdit((list, get) => { get('deck-gamma-classic-breaks').route = 'core'; }) },
   { name: 'deck-no-target with a misspelt route', want: 'deck-no-target: route "presentaton" is not a key', apply: scenariosEdit((list, get) => { get('deck-no-target').route = 'presentaton'; }) },
+  { name: 'routes.json: presentation loses its presentations.md command', want: 'deck-no-target: a presentation scenario needs a route that loads references/presentations.md', apply: routesEdit((r) => { const x = r.presentation; if (!x) throw new Error('no presentation route'); x.load = x.load.filter((c) => c[1] !== 'references/presentations.md'); }) },
   { name: 'routes.json: presentation-gamma renamed', want: 'route "presentation-gamma" is not a key', apply: routesEdit((r) => { if (!r['presentation-gamma']) throw new Error('no presentation-gamma'); r['presentation-gamma-x'] = r['presentation-gamma']; delete r['presentation-gamma']; }) },
 ];
 function runGolden(dir) {
