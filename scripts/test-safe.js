@@ -82,6 +82,19 @@ const DEFAULT_CHECKS = [
   // manifest, sections, Layout defaults, tie-break, deck golden fixtures) and
   // requires the named check to fail. An unmatched anchor fails; never skips.
   { command: process.execPath, args: ['scripts/w1-harness/k3-prove-presentations-bite.js'] },
+  // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
+  // conditional references by route, attachments[], the second turn, the SET
+  // prepared without the CLI, meta.json — and the refusal of the live mode
+  // under NO_LIVE_MODEL_CALLS=1, with the claude deny guard. The harness copies
+  // the tree, emulates one defect per contract case at the module boundary and
+  // requires that case to fail. An unapplied mutation fails; never skips.
+  { command: process.execPath, args: ['scripts/test-live-harness.js'] },
+  // Budget (#68): the proof runs ~170 test processes; Linux 34.6s serially,
+  // 19.6s on 2 workers, 13.5s on 4 (it runs mutations on one sandbox copy per
+  // core, up to 4). windows-2025 ran one test 3.6x slower (9s vs 2.5s), so a
+  // two-core runner needs ~70s and a serial run ~125s, over the 120s default:
+  // 300s keeps >2x headroom over the serial worst case.
+  { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'], timeoutMs: 300000 },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },

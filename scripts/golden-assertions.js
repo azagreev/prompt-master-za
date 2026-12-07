@@ -72,6 +72,38 @@ function hasForbiddenMatch(text, pattern) {
   return matches.some((match) => !isLocallyNegated(text, match.index || 0, match[0].length));
 }
 
+// Закрытая схема полей сценария golden (#75): имя -> { required, text }, где
+// text — инвариант значения. Владелец формата — этот модуль; другие куски
+// (обвязка K4 scripts/live/) импортируют scenarioFieldErrors и своих списков
+// полей не держат. Новое поле куска добавляется сюда.
+const SCENARIO_SCHEMA = {
+  id: { required: true, text: 'непустая строка, уникальна в файле' },
+  request: { required: false, text: 'строка: первый ход пользователя' },
+  mustMatch: { required: false, text: 'непустой массив корректных regex; у сценария хотя бы одно утверждение mustMatch или mustNotMatch' },
+  mustNotMatch: { required: false, text: 'непустой массив корректных regex' },
+  tier: { required: false, text: '{ mustMatch?, mustNotMatch? }: по ярусу form | meaning на каждое утверждение поля' },
+  why: { required: false, text: 'строка: зачем сценарий; не судится' },
+  ac: { required: false, text: 'массив ключей tests/golden/ac-conditions.json (у deck-* обязателен, проверяет scripts/test-golden-regex.js)' },
+  route: { required: false, text: 'собственный ключ scripts/live/routes.json (у deck-* обязателен, проверяет scripts/test-golden-regex.js)' },
+  attachments: { required: false, text: 'массив имён файлов из tests/fixtures/attachments/ (живой прогон K4)' },
+  followUp: { required: false, text: 'непустая строка: второй ход пользователя (живой прогон K4)' },
+};
+
+// Проверка полей одного сценария по схеме: поле вне схемы и отсутствующее
+// обязательное поле. Значения утверждений проверяет validateScenarios.
+function scenarioFieldErrors(scenario) {
+  if (!scenario || typeof scenario !== 'object' || Array.isArray(scenario)) return ['scenario must be an object'];
+  const label = typeof scenario.id === 'string' && scenario.id ? scenario.id : 'scenario';
+  const errors = [];
+  for (const key of Object.keys(scenario)) {
+    if (!Object.prototype.hasOwnProperty.call(SCENARIO_SCHEMA, key)) errors.push(`${label}: unknown field ${JSON.stringify(key)} (schema: SCENARIO_SCHEMA in scripts/golden-assertions.js)`);
+  }
+  for (const [key, def] of Object.entries(SCENARIO_SCHEMA)) {
+    if (def.required && !(key in scenario)) errors.push(`${label}: missing required field ${JSON.stringify(key)}`);
+  }
+  return errors;
+}
+
 function validateScenarios(scenarios) {
   const errors = [];
   if (!Array.isArray(scenarios) || scenarios.length === 0) {
@@ -92,6 +124,8 @@ function validateScenarios(scenarios) {
     } else {
       seen.add(scenario.id);
     }
+
+    for (const error of scenarioFieldErrors(scenario)) if (!/missing required field "id"/.test(error)) errors.push(error);
 
     let assertionCount = 0;
     for (const field of ['mustMatch', 'mustNotMatch']) {
@@ -195,6 +229,7 @@ function evaluateScenario(scenario, rawOutput) {
 }
 
 module.exports = {
+  SCENARIO_SCHEMA,
   TIERS,
   clauseBounds,
   evaluateScenario,
@@ -205,5 +240,6 @@ module.exports = {
   isLocallyNegated,
   normalizeOutput,
   isReasoningLeakPattern,
+  scenarioFieldErrors,
   validateScenarios,
 };
