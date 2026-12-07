@@ -72,6 +72,11 @@ const DEFAULT_CHECKS = [
   // requires each of those tests to fail with its own tag, so "the suite is
   // green" says something about them. An unmatched anchor fails; never skips.
   { command: process.execPath, args: ['scripts/w1-harness/v152-prove-decision-tests-bite.js'] },
+  // Added in v1.58.0 (K3 presentations-ref). The harness copies the tree to a
+  // temp directory, damages one presentations rule at a time (load condition,
+  // manifest, sections, Layout defaults, tie-break, deck golden fixtures) and
+  // requires the named check to fail. An unmatched anchor fails; never skips.
+  { command: process.execPath, args: ['scripts/w1-harness/k3-prove-presentations-bite.js'] },
   { command: process.execPath, args: ['scripts/test-patterns.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'] },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'] },
