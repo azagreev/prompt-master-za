@@ -41,13 +41,34 @@ const ATT_REL = 'tests/fixtures/attachments';
 const SCEN_REL = 'tests/golden/scenarios.json';
 const ROUTES_REL = 'scripts/live/routes.json';
 const { parseAttachments } = require('./lib/prompt-numbers');
-const { goldenVerdict, validateScenarios } = require('./golden-assertions');
+const { goldenVerdict, validateScenarios, SCENARIO_SCHEMA, scenarioFieldErrors } = require('./golden-assertions');
 const { gitExecutable, headSha } = require('./lib/release-state');
 const { createClaudeDenyGuard, removeClaudeDenyGuard, withClaudeDenyGuard, resolveSafeGit } = require('./test-safe');
 
 const SAFE_GIT = resolveSafeGit(process.env);
 const TMP = [];
-const DECKS = Object.keys(CONTRACT.expectedParts).filter((k) => k !== '_comment');
+// deck- scenarios come from the real file, not from a list in the contract (#75):
+// a new deck- scenario of another piece with a valid route needs no contract edit.
+const DECKS = JSON.parse(fs.readFileSync(REAL_SCENARIOS, 'utf8')).scenarios.filter((s) => s.id.startsWith('deck-')).map((s) => s.id);
+// expectedParts is a table by route (#75): the oracle for routes.json.
+function partsRows() { const rows = { ...CONTRACT.expectedParts }; delete rows._comment; return rows; }
+// Every deck- scenario of list builds with parts = the expectedParts row of its
+// route; the keys of expectedParts and of routes match.
+function deckPartsProblems(m, list, routesObj) {
+  const rows = partsRows();
+  const problems = [];
+  for (const name of Object.keys(routesObj)) if (!Object.prototype.hasOwnProperty.call(rows, name)) problems.push(`route ${name} of routes.json has no expectedParts row in tests/contract/live-harness.json`);
+  for (const name of Object.keys(rows)) if (!Object.prototype.hasOwnProperty.call(routesObj, name)) problems.push(`expectedParts row ${name} is not a route of routes.json`);
+  for (const s of list.filter((x) => x.id.startsWith('deck-'))) {
+    try {
+      const t = m.buildTask(s, { repo: ROOT, routes: routesObj });
+      const want = Object.prototype.hasOwnProperty.call(rows, s.route) ? rows[s.route] : null;
+      if (!want) problems.push(`${s.id}: route ${s.route} has no expectedParts row`);
+      else if (!eq(t.parts, want)) problems.push(`${s.id}: parts ${JSON.stringify(t.parts)}, expected ${JSON.stringify(want)} (row ${s.route})`);
+    } catch (e) { problems.push(`${s.id}: ${e.code || e.message}`); }
+  }
+  return problems;
+}
 
 // ------------------------------------------------------------------ helpers
 
@@ -387,18 +408,9 @@ const CASES = {
   'LH-09'() {
     const m = lib();
     const real = m.loadRoutes(ROUTES_FILE);
-    const expected = { ...CONTRACT.expectedParts }; delete expected._comment;
     const decks = readJson(REAL_SCENARIOS).scenarios.filter((s) => s.id.startsWith('deck-'));
-    const problems = [];
-    for (const s of decks) {
-      if (!expected[s.id]) { problems.push(`${s.id} has no expectedParts row in tests/contract/live-harness.json`); continue; }
-      try {
-        const t = m.buildTask(s, { repo: ROOT, routes: real });
-        if (!eq(t.parts, expected[s.id])) problems.push(`${s.id}: parts ${JSON.stringify(t.parts)}, expected ${JSON.stringify(expected[s.id])}`);
-      } catch (e) { problems.push(`${s.id}: ${e.code || e.message}`); }
-    }
-    for (const id of Object.keys(expected)) if (!decks.some((s) => s.id === id)) problems.push(`expectedParts ${id} has no scenario`);
     assert(decks.length > 0, 'no deck- scenarios');
+    const problems = deckPartsProblems(m, decks, real);
     assert(!problems.length, problems.join('; '));
   },
   'LH-10'() {
@@ -590,7 +602,8 @@ const CASES = {
     const intent = fs.readFileSync(path.join(ROOT, SKILL_REL, 'references/intent.md'), 'utf8').trimEnd();
     for (const id of DECKS) {
       const sp = fs.readFileSync(path.join(set, id, 'system-prompt.md'), 'utf8');
-      const wantPres = CONTRACT.expectedParts[id].includes('references/presentations.md');
+      const route = readJson(REAL_SCENARIOS).scenarios.find((s) => s.id === id).route;
+      const wantPres = (partsRows()[route] || []).includes('references/presentations.md');
       assert(sp.includes(pres) === wantPres, `${id}: presentations.md ${wantPres ? 'missing' : 'staged'}`);
       assert(!sp.includes(intent), `${id}: intent.md staged outside its route`);
     }
@@ -643,9 +656,14 @@ const CASES = {
   },
   'LH-46'() {
     const m = lib();
-    for (const field of ['followup', 'attachment', 'Route']) {
-      expectCode(`buildTask field ${field}`, () => m.buildTask({ ...S_CORE, [field]: 'x' }, { repo: repo(), routes: routes() }), 'LIVE_BAD_SCENARIO');
-      expectCode(`loadScenarios field ${field}`, () => m.loadScenarios(scenFile([S_PRES, { ...S_CORE, [field]: 'x' }])), 'LIVE_BAD_SCENARIO');
+    assert(typeof scenarioFieldErrors === 'function', 'scripts/golden-assertions.js does not export scenarioFieldErrors (#75: the owner of the scenario fields)');
+    for (const field of ['followup', 'attachment', 'Route', 'routee']) {
+      const bad = { ...S_CORE, [field]: 'x' };
+      const own = scenarioFieldErrors(bad);
+      assert(Array.isArray(own) && own.length, `fixture self-check: scenarioFieldErrors accepts the field ${field}`);
+      const e1 = expectCode(`buildTask field ${field}`, () => m.buildTask(bad, { repo: repo(), routes: routes() }), 'LIVE_BAD_SCENARIO');
+      const e2 = expectCode(`loadScenarios field ${field}`, () => m.loadScenarios(scenFile([S_PRES, bad])), 'LIVE_BAD_SCENARIO');
+      for (const [where, e] of [['buildTask', e1], ['loadScenarios', e2]]) for (const w of own) assert(e.message.includes(w), `${where} field ${field}: message lacks the owner's error «${w}»`);
     }
     const set = freshSet();
     cliFails('CLI scenario with followup (#63)', ['--prepare', '--set', set, '--model', 'x', '--scenarios', scenFile([{ id: 't1', route: 'core', request: 'hi', followup: 'second', ...ASSERTS }]), '--only', 't1'], 'LIVE_BAD_SCENARIO');
@@ -1232,6 +1250,46 @@ const CASES = {
   },
 
   // R8 — the port is described
+  'LH-81'() {
+    const problems = [];
+    assert(SCENARIO_SCHEMA && typeof SCENARIO_SCHEMA === 'object' && !Array.isArray(SCENARIO_SCHEMA), 'scripts/golden-assertions.js does not export SCENARIO_SCHEMA (#75)');
+    const names = new Set(Object.keys(SCENARIO_SCHEMA));
+    for (const field of Object.keys(CONTRACT.api.scenarioFields)) {
+      if (field !== '_comment' && !names.has(field)) problems.push(`api.scenarioFields ${field} is not a field of SCENARIO_SCHEMA (scripts/golden-assertions.js)`);
+    }
+    const files = liveSources();
+    for (const f of files) {
+      if (/\bSCENARIO_FIELDS\b/.test(f.code)) problems.push(`${f.name}: an own SCENARIO_FIELDS list`);
+      if (/unknown\s+field/i.test(f.code)) problems.push(`${f.name}: an own «unknown field» branch (the owner's scenarioFieldErrors reports it)`);
+      for (const arr of f.code.matchAll(/\[([^\[\]]*)\]/g)) {
+        const strings = [...arr[1].matchAll(/['"`]([A-Za-z_$][\w$]*)['"`]/g)].map((x) => x[1]).filter((x) => names.has(x));
+        if (new Set(strings).size >= 3) problems.push(`${f.name}: a literal list of scenario fields [${strings.join(', ')}] — an own copy of SCENARIO_SCHEMA`);
+      }
+    }
+    const libFile = files.find((f) => f.name === path.basename(LIB));
+    assert(libFile, `${CONTRACT.api.lib} is missing`);
+    if (!/\bconst\s*\{[^}]*\bscenarioFieldErrors\b[^}]*\}\s*=\s*require\(\s*['"]\.\.\/golden-assertions(?:\.js)?['"]\s*\)/.test(libFile.code)) problems.push(`${CONTRACT.api.lib} does not take scenarioFieldErrors from require('../golden-assertions')`);
+    for (const f of files) if (/\bfunction\s+scenarioFieldErrors\b|\bscenarioFieldErrors\s*(?::|=(?!=))/.test(f.code)) problems.push(`${f.name}: an own scenarioFieldErrors (copy) instead of the import`);
+    const check = fnRange(libFile.code, 'checkScenario');
+    if (!check || !/\bscenarioFieldErrors\(/.test(libFile.code.slice(check[0], check[1]))) problems.push('checkScenario does not call scenarioFieldErrors(');
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-82'() {
+    const m = lib();
+    const real = m.loadRoutes(ROUTES_FILE);
+    const base = readJson(REAL_SCENARIOS).scenarios;
+    const tmpl = base.find((s) => s.id === 'deck-no-target');
+    assert(tmpl, 'deck-no-target missing from tests/golden/scenarios.json');
+    const probe = { ...tmpl, id: 'deck-probe-k6', route: 'presentation', ac: ['AC-1'] };
+    const negProbe = { ...tmpl, id: 'deck-neg-probe-k6', route: 'core', ac: ['AC-1'] };
+    const file = scenFile([...base, probe, negProbe]);
+    const loaded = m.loadScenarios(file);
+    assert(loaded.length === base.length + 2, `loadScenarios returned ${loaded.length} of ${base.length + 2} scenarios`);
+    const problems = deckPartsProblems(m, loaded, real);
+    assert(!problems.length, `a new deck- scenario with a valid route needs a contract edit: ${problems.join('; ')}`);
+    const { route, ...noRoute } = probe;
+    expectCode('deck-probe-k6 without route', () => m.buildTask(noRoute, { repo: ROOT, routes: real }), 'LIVE_NO_ROUTE');
+  },
   'LH-36'() {
     const ids = CONTRACT.cases.map((c) => c.id);
     const problems = [];

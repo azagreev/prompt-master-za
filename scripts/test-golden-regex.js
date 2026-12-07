@@ -281,6 +281,117 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
   }
 }
 
+// Одна схема полей сценария (#75, docs/specs/0003 «Контракт охватывает и код»):
+// закрытый список полей держит владелец формата — SCENARIO_SCHEMA из
+// scripts/golden-assertions.js, validateScenarios отвергает поле вне схемы
+// (пробы unknown field — tests/golden/validator-probes.json). Другие куски
+// (обвязка K4 scripts/live/) схему импортируют и своих списков не держат.
+// Здесь: схема экспортируется и описана (имя -> { required, text }); сценарий
+// со всеми полями, которые знают куски (golden, K1 ac, K4 route/attachments/
+// followUp), валидатор принимает.
+{
+  const { SCENARIO_SCHEMA, scenarioFieldErrors } = require('./golden-assertions');
+  const schemaProblems = [];
+  if (!SCENARIO_SCHEMA || typeof SCENARIO_SCHEMA !== 'object' || Array.isArray(SCENARIO_SCHEMA) || !Object.keys(SCENARIO_SCHEMA).length) {
+    schemaProblems.push('scripts/golden-assertions.js must export SCENARIO_SCHEMA: { <field>: { required, text } }');
+  } else {
+    for (const [name, def] of Object.entries(SCENARIO_SCHEMA)) {
+      if (!def || typeof def.required !== 'boolean' || typeof def.text !== 'string' || !def.text.trim()) schemaProblems.push(`SCENARIO_SCHEMA.${name} must be { required: boolean, text: non-empty invariant of the value }`);
+    }
+    if (!SCENARIO_SCHEMA.id || SCENARIO_SCHEMA.id.required !== true) schemaProblems.push('SCENARIO_SCHEMA.id must be required');
+  }
+  if (typeof scenarioFieldErrors !== 'function') schemaProblems.push('scripts/golden-assertions.js must export scenarioFieldErrors(scenario): the field check of one scenario, used by validateScenarios and by other pieces');
+  const full = {
+    id: 'schema-probe-full', request: 'r', mustMatch: ['a'], mustNotMatch: ['b'], tier: { mustMatch: ['form'], mustNotMatch: ['meaning'] },
+    why: 'w', ac: ['AC-1'], route: 'core', attachments: ['sales-ru.csv'], followUp: 'f',
+  };
+  const fullErrors = validateScenarios([full]);
+  if (fullErrors.length) schemaProblems.push(`a scenario with every known field is refused: ${fullErrors.join('; ')}`);
+  for (const field of ['routee', 'followup', 'Route', 'attachment']) {
+    const errors = validateScenarios([{ ...full, [field]: 'x' }]);
+    if (!errors.some((e) => e.includes(`unknown field ${JSON.stringify(field)}`))) schemaProblems.push(`field ${field} outside the schema is accepted by validateScenarios`);
+    if (typeof scenarioFieldErrors === 'function') {
+      const own = scenarioFieldErrors({ ...full, [field]: 'x' });
+      if (!Array.isArray(own) || !own.some((e) => e.includes(`unknown field ${JSON.stringify(field)}`))) schemaProblems.push(`field ${field} outside the schema is accepted by scenarioFieldErrors`);
+    }
+  }
+  if (typeof scenarioFieldErrors === 'function') {
+    const clean = scenarioFieldErrors(full);
+    if (!Array.isArray(clean) || clean.length) schemaProblems.push(`scenarioFieldErrors refuses a scenario with every known field: ${JSON.stringify(clean)}`);
+  }
+  if (schemaProblems.length) {
+    for (const problem of schemaProblems) console.error(`FAIL scenario schema: ${problem}`);
+    process.exit(1);
+  }
+}
+
+// Маршрут живого прогона (#75): правило над deck-* живёт здесь, у владельца
+// правил префикса, а не в тесте обвязки K4. Маршруты — собственные ключи
+// scripts/live/routes.json (данные K4, их потребитель — scripts/live/lib.js):
+//   - у каждого deck-* есть route, и это собственный ключ routes;
+//   - deck-neg-* (не презентация) -> route core; остальные deck-* -> маршрут,
+//     чей список references содержит references/presentations.md (SKILL.md,
+//     «Reference Files»: presentations.md, когда артефакт — презентация,
+//     «whatever the route»);
+//   - любой сценарий, у которого route есть, называет собственный ключ routes.
+// Новый deck-* без route краснеет здесь — в офлайн-гейте автора сценария, до
+// слияния, а не только в обвязке K4.
+function deckRouteProblems(list, routes) {
+  const problems = [];
+  const has = (name) => typeof name === 'string' && Object.prototype.hasOwnProperty.call(routes, name);
+  for (const s of list) {
+    const deck = s.id.startsWith('deck-');
+    if (!('route' in s)) {
+      if (deck) problems.push(`${s.id}: deck-* scenarios name their live route in "route" (a key of scripts/live/routes.json)`);
+      continue;
+    }
+    if (!has(s.route)) { problems.push(`${s.id}: route ${JSON.stringify(s.route)} is not a key of scripts/live/routes.json`); continue; }
+    if (!deck) continue;
+    const refs = Array.isArray(routes[s.route].references) ? routes[s.route].references : [];
+    if (s.id.startsWith('deck-neg-')) {
+      if (s.route !== 'core') problems.push(`${s.id}: deck-neg-* is not a presentation, its route is core, got ${s.route}`);
+    } else if (!refs.includes('references/presentations.md')) {
+      problems.push(`${s.id}: a presentation scenario needs a route that stages references/presentations.md, got ${s.route}`);
+    }
+  }
+  return problems;
+}
+
+{
+  const liveRoutes = JSON.parse(fs.readFileSync(path.join(repoRoot, 'scripts/live/routes.json'), 'utf8')).routes;
+  // Самопроверки правила на синтетике (deck-probe-*), как у блока AC.
+  const probeRoutes = { core: { references: [] }, presentation: { references: ['references/presentations.md'] }, gammaish: { references: ['references/presentations.md', 'references/templates.md'] } };
+  const pres = { id: 'deck-probe-pres', route: 'presentation' };
+  const gam = { id: 'deck-probe-gamma', route: 'gammaish' };
+  const neg = { id: 'deck-neg-probe', route: 'core' };
+  for (const [name, list, want] of [
+    ['correct routes', [pres, gam, neg, { id: 'plain', route: 'core' }, { id: 'plain-no-route' }], ''],
+    ['deck-* without route', [{ id: 'deck-probe-x' }], 'name their live route'],
+    ['deck-* with a misspelt route', [{ ...pres, route: 'presentaton' }], 'is not a key of scripts/live/routes.json'],
+    ['deck-* with an inherited key as route', [{ ...pres, route: 'toString' }], 'is not a key of scripts/live/routes.json'],
+    ['deck-* with an empty route', [{ ...pres, route: '' }], 'is not a key of scripts/live/routes.json'],
+    ['deck-neg-* routed as a presentation', [{ ...neg, route: 'presentation' }], 'its route is core'],
+    ['presentation routed to core', [{ ...gam, route: 'core' }], 'stages references/presentations.md'],
+    ['non-deck scenario with an unknown route', [{ id: 'plain', route: 'ghost' }], 'is not a key of scripts/live/routes.json'],
+  ]) {
+    const got = deckRouteProblems(list, probeRoutes);
+    const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
+    if (!ok) {
+      console.error(`FAIL deck route probe ${name}: ${got.join('; ') || 'no problem reported'}`);
+      process.exit(1);
+    }
+  }
+  if (!liveRoutes || typeof liveRoutes !== 'object' || Array.isArray(liveRoutes)) {
+    console.error('FAIL deck route: scripts/live/routes.json has no "routes" object');
+    process.exit(1);
+  }
+  const routeProblems = deckRouteProblems(scenarioList, liveRoutes);
+  if (routeProblems.length) {
+    for (const problem of routeProblems) console.error(`FAIL deck route: ${problem}`);
+    process.exit(1);
+  }
+}
+
 // Presentation feature (docs/specs/0003, «Клиентские пути»): a deck-* scenario
 // is a client path in executable form. Each carries a tier for every assertion,
 // and at least one passing and one failing offline sample, each marked with

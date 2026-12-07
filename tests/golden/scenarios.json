@@ -1135,6 +1135,7 @@
     },
     {
       "id": "deck-gamma-api-pitch-target",
+      "route": "presentation-gamma",
       "request": "Питч-дек для инвесторов через Gamma API: 8 слайдов в фиксированном порядке, структура нужна точно такая — проблема, решение, рынок, продукт, бизнес-модель, трекшн, команда, раунд. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.",
       "ac": ["AC-6"],
       "mustMatch": [
@@ -1163,6 +1164,7 @@
     },
     {
       "id": "deck-gamma-api-pitch-soft",
+      "route": "presentation-gamma",
       "request": "Питч-дек для инвесторов, 8 слайдов, через Gamma API. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.",
       "ac": [
         "AC-6"
@@ -1189,6 +1191,7 @@
     },
     {
       "id": "deck-gamma-classic-breaks",
+      "route": "presentation-gamma",
       "request": "Промпт для Gamma API, классический /v1.0/generations, не агент. У меня питч из 8 разделов, разделил их ---, хочу cardSplit inputTextBreaks и чтобы вышло ровно 8 карточек. Seed, B2B SaaS для клиник",
       "ac": ["AC-6-classic"],
       "mustMatch": [

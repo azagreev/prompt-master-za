@@ -29,6 +29,14 @@
 //                 void (…)); at least one case whose contract code is that
 //                 code must turn red. A site with a code outside api.errors, or
 //                 a mutation that cannot be applied, is a FAILURE, never a skip.
+//   4. CONTROLS — (#75) edits that must leave the named cases GREEN: a new
+//                 deck- scenario of another piece with a valid route needs no
+//                 edit of the K4 contract or of scripts/live/.
+//   5. GOLDEN   — (#75) the scenario schema and the rules over deck-* (route
+//                 present, a key of routes.json, deck-neg-* -> core, other
+//                 deck-* -> a route staging presentations.md) belong to
+//                 scripts/test-golden-regex.js: it is green on the copy, and
+//                 each GOLDEN_MUTATIONS edit turns it red with its fragment.
 //
 // The mutations run in parallel, each worker on its own copy of the sandbox
 // (up to 4; #68: the serial proof did not fit 120 s on windows-2025). The
@@ -57,6 +65,8 @@ const LIB = `${LIVE}/lib.js`;
 const CLI = `${LIVE}/live-run.js`;
 const ROUTES = `${LIVE}/routes.json`;
 const SCENARIOS = 'tests/golden/scenarios.json';
+const GOLDEN = 'scripts/golden-assertions.js';
+const GOLDEN_TEST = 'scripts/test-golden-regex.js';
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
 const FORCE_SAMPLE = process.argv.includes('--sample');
@@ -73,13 +83,12 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { gitExecutable, headSha, isClean } = require('../lib/release-state');
-const { goldenVerdict, validateScenarios } = require('../golden-assertions');
+const { goldenVerdict, validateScenarios, scenarioFieldErrors } = require('../golden-assertions');
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
 const ATT_REL = 'tests/fixtures/attachments';
 const DIRTY_REL = ['plugins/prompt-master', 'scripts/live', 'tests/fixtures/attachments'];
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-const FIELDS = ['id', 'route', 'request', 'attachments', 'followUp', 'mustMatch', 'mustNotMatch', 'why', 'tier'];
 
 class LiveError extends Error {
   constructor(code, message, exitCode) { super(code + ': ' + message); this.name = 'LiveError'; this.code = code; this.exitCode = exitCode || 1; }
@@ -126,7 +135,9 @@ function loadRoutes(file) {
 function checkScenario(s) {
   if (!plain(s)) fail('LIVE_BAD_SCENARIO', 'scenario must be an object');
   if (typeof s.id !== 'string' || !SAFE_ID.test(s.id)) fail('LIVE_BAD_SCENARIO', 'scenario id ' + JSON.stringify(s.id) + ' must match ' + SAFE_ID);
-  for (const k of Object.keys(s)) if (!FIELDS.includes(k)) fail('LIVE_BAD_SCENARIO', 'scenario ' + s.id + ': unknown field ' + JSON.stringify(k));
+  // The fields belong to the golden format owner (#75): its check, not a list here.
+  const fieldErrors = scenarioFieldErrors(s);
+  if (fieldErrors.length) fail('LIVE_BAD_SCENARIO', fieldErrors.join('; '));
 }
 
 function loadScenarios(file) {
@@ -458,6 +469,16 @@ function appendTo(rel, text) {
 function contractEdit(fn) {
   return (dir) => { const j = JSON.parse(read(dir, CONTRACT_REL)); fn(j); write(dir, CONTRACT_REL, JSON.stringify(j, null, 2)); };
 }
+function scenariosEdit(fn) {
+  return (dir) => { const j = JSON.parse(read(dir, SCENARIOS)); fn(j.scenarios, (id) => { const s = j.scenarios.find((x) => x.id === id); if (!s) throw new Error(`${id} gone from ${SCENARIOS}`); return s; }); write(dir, SCENARIOS, JSON.stringify(j, null, 2)); };
+}
+// #75: the scenario schema of the golden owner loses a field (the export is the
+// object validateScenarios reads).
+const schemaWithout = (field) => (dir) => {
+  const { SCENARIO_SCHEMA } = require(path.join(dir, GOLDEN));
+  if (!SCENARIO_SCHEMA || !Object.prototype.hasOwnProperty.call(SCENARIO_SCHEMA, field)) throw new Error(`SCENARIO_SCHEMA has no ${field}`);
+  fs.appendFileSync(path.join(dir, GOLDEN), `\ndelete module.exports.SCENARIO_SCHEMA[${JSON.stringify(field)}];\n`);
+};
 function routesEdit(fn) {
   return (dir) => {
     const j = JSON.parse(read(dir, ROUTES));
@@ -556,10 +577,13 @@ const MUTATIONS = [
   { case: 'LH-09', name: 'real routes.json: presentations.md added to the route of deck-neg-speech', apply: routesEdit((r, routeOf) => {
     const x = routeOf('deck-neg-speech'); if (x.references.includes('references/presentations.md')) throw new Error('already there'); x.references.push('references/presentations.md');
   }) },
-  { case: 'LH-09', name: 'a deck- scenario without an expectedParts row', apply: (dir) => {
-    const j = JSON.parse(read(dir, SCENARIOS)); const neg = j.scenarios.find((s) => s.id === 'deck-neg-speech'); if (!neg) throw new Error('deck-neg-speech gone');
-    j.scenarios.push({ ...neg, id: 'deck-k4-probe' }); write(dir, SCENARIOS, JSON.stringify(j, null, 2));
-  } },
+  { case: 'LH-09', name: 'routes.json: a route without an expectedParts row', apply: routesEdit((r) => {
+    if (r['k4-probe']) throw new Error('k4-probe exists'); r['k4-probe'] = { references: ['references/presentations.md'] };
+  }) },
+  { case: 'LH-09', name: 'deck-gamma-api-pitch-soft loses its route (#75)', apply: scenariosEdit((list, get) => { const x = get('deck-gamma-api-pitch-soft'); if (!x.route) throw new Error('no route'); delete x.route; }) },
+  { case: 'LH-09', name: 'presentation-gamma loses the Gamma profile', apply: routesEdit((r) => {
+    const x = r['presentation-gamma']; if (!x) throw new Error('no presentation-gamma route'); const n = x.references.length; x.references = x.references.filter((f) => f !== 'references/profiles/builders-workflows.md'); if (x.references.length === n) throw new Error('profile not in the route');
+  }) },
   { case: 'LH-10', name: 'real routes.json: a route stages a file the plugin does not ship', apply: routesEdit((r, routeOf, dir) => {
     write(dir, `${SKILL}/references/k4-unshipped.md`, 'not shipped\n'); r['k4-probe'] = { references: ['references/k4-unshipped.md'] };
   }) },
@@ -631,7 +655,7 @@ const MUTATIONS = [
   { case: 'LH-45', name: 'duplicate ids collapsed silently', apply: libShim(catchPrepare('LIVE_BAD_SCENARIO',
     "const raw = JSON.parse(fs.readFileSync(o.scenariosFile, 'utf8')); if (!raw || !Array.isArray(raw.scenarios)) throw e; const seen = new Set(); const uniq = raw.scenarios.filter((s) => s && !seen.has(s.id) && seen.add(s.id)); if (uniq.length === raw.scenarios.length) throw e; const f = o.scenariosFile + '.k4.json'; fs.writeFileSync(f, JSON.stringify({ scenarios: uniq })); return p({ ...o, scenariosFile: f });")) },
   { case: 'LH-46', name: 'unknown scenario fields stripped silently', apply: libShim(
-    "const F = ['id', 'route', 'request', 'attachments', 'followUp', 'mustMatch', 'mustNotMatch', 'why', 'tier']; module.exports.buildTask = (s, o) => b(s && typeof s === 'object' && !Array.isArray(s) ? Object.fromEntries(Object.entries(s).filter(([k]) => F.includes(k))) : s, o);") },
+    "const F = Object.keys(require('../golden-assertions').SCENARIO_SCHEMA || {}); module.exports.buildTask = (s, o) => b(s && typeof s === 'object' && !Array.isArray(s) ? Object.fromEntries(Object.entries(s).filter(([k]) => F.includes(k))) : s, o);") },
   { case: 'LH-47', name: 'broken scenarios file read as no scenarios', apply: libShim(
     "module.exports.loadScenarios = (f) => { try { return ls(f); } catch (e) { if (e.code !== 'LIVE_BAD_SCENARIO') throw e; return []; } };") },
   { case: 'LH-48', name: 'invalid repeats replaced by 3', apply: libShim(
@@ -729,12 +753,55 @@ const MUTATIONS = [
   { case: 'LH-73', name: 'samePath compares by prefix', apply: SAME_PREFIX },
   { case: 'LH-74', name: 'M4 repoState back to fs.realpathSync(a) === fs.realpathSync(b), bypassing samePath', apply: editFns(['repoState'], (b) => b.replace(/\bsamePath\(/, '((a, b) => fs.realpathSync(a) === fs.realpathSync(b))(')) },
   { case: 'LH-74', name: 'path.relative outside the three path functions', apply: appendTo(LIB, '\nfunction k4ProbeRelative(a, b) { return path.relative(a, b); }\n') },
+  // R11 (#75)
+  { case: 'LH-81', name: 'lib.js: an own SCENARIO_FIELDS list returned', apply: appendTo(LIB, "\nconst SCENARIO_FIELDS = ['id', 'route', 'request', 'attachments', 'followUp', 'mustMatch', 'mustNotMatch', 'why', 'tier'];\n") },
+  { case: 'LH-81', name: 'lib.js: an own literal field list under another name', apply: appendTo(LIB, "\nconst k4Allowed = ['id', 'route', 'request', 'followUp'];\n") },
+  { case: 'LH-81', name: 'lib.js: an own unknown-field branch', apply: appendTo(LIB, "\nfunction k4OwnFields(s, names) { const u = Object.keys(s).filter((k) => !names.includes(k)); if (u.length) throw new Error('unknown field ' + u[0]); }\n") },
+  { case: 'LH-81', name: 'checkScenario does not ask the owner (scenarioFieldErrors call removed)', apply: editFns(['checkScenario'], (b) => b.replace(/\bscenarioFieldErrors\(/, '((k4) => [])(')) },
+  { case: 'LH-81', name: 'contract: api.scenarioFields lists a field outside the schema', apply: contractEdit((j) => { j.api.scenarioFields.routee = { text: 'probe', cases: ['LH-01'] }; }) },
+  { case: 'LH-79', name: 'a real scenario gets a field outside the schema (routee)', apply: scenariosEdit((list, get) => { get('deck-no-target').routee = 'core'; }) },
+  { case: 'LH-79', name: 'the golden schema loses ac (K1 field)', apply: schemaWithout('ac') },
+  { case: 'LH-46', name: 'checkScenario does not ask the owner (scenarioFieldErrors call removed)', apply: editFns(['checkScenario'], (b) => b.replace(/\bscenarioFieldErrors\(/, '((k4) => [])(')) },
   // R8
   { case: 'LH-36', name: 'portedFrom row without status', apply: contractEdit((j) => { j.portedFrom.rows[0].status = ''; }) },
   { case: 'LH-36', name: 'deferred row sent to «только живой гейт»', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'deferred'); if (!r) throw new Error('no deferred row'); r.piece = 'только живой гейт'; }) },
   { case: 'LH-36', name: 'ported row without a case', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'ported'); if (!r) throw new Error('no ported row'); r.cases = []; }) },
   { case: 'LH-36', name: 'notInThisPiece row without a piece (round 1 shape)', apply: contractEdit((j) => { j.notInThisPiece.push({ what: 'вердикт по живому ответу', piece: 'только живой гейт' }); }) },
 ];
+
+// Control edits (#75, контрольные случаи 3 и 5): the named cases must stay GREEN.
+// A new deck- scenario of another piece with a valid route needs no edit of the
+// K4 contract or of scripts/live/.
+const DECK_PROBE = (route, id) => scenariosEdit((list, get) => { const t = get('deck-no-target'); list.push({ ...t, id, route, ac: ['AC-1'] }); });
+const CONTROLS = [
+  { cases: 'LH-09,LH-27,LH-55,LH-79', name: 'deck-probe-new with route presentation, K4 contract untouched', apply: DECK_PROBE('presentation', 'deck-probe-new') },
+  { cases: 'LH-09,LH-27,LH-55,LH-79', name: 'deck-neg-probe-new with route core, K4 contract untouched', apply: DECK_PROBE('core', 'deck-neg-probe-new') },
+];
+
+// Mutations owned by the golden gate (#75): the rules over deck-* and the
+// scenario schema live in scripts/test-golden-regex.js; each mutation must turn
+// it red with the named fragment.
+const GOLDEN_MUTATIONS = [
+  { name: 'a real scenario gets a field outside the schema (routee)', want: 'unknown field "routee"', apply: scenariosEdit((list, get) => { get('deck-no-target').routee = 'core'; }) },
+  { name: 'the schema loses ac (8 deck- scenarios of K1)', want: 'unknown field "ac"', apply: schemaWithout('ac') },
+  { name: 'the schema loses route', want: 'unknown field "route"', apply: schemaWithout('route') },
+  { name: 'scenarioFieldErrors accepts everything', want: 'scenario schema', apply: (dir) => { fs.appendFileSync(path.join(dir, GOLDEN), '\nmodule.exports.scenarioFieldErrors = () => [];\n'); } },
+  { name: 'deck-gamma-api-pitch-soft loses its route', want: 'deck-gamma-api-pitch-soft: deck-* scenarios name their live route', apply: scenariosEdit((list, get) => { delete get('deck-gamma-api-pitch-soft').route; }) },
+  { name: 'deck-neg-speech routed as a presentation', want: 'deck-neg-speech: deck-neg-* is not a presentation', apply: scenariosEdit((list, get) => { get('deck-neg-speech').route = 'presentation'; }) },
+  { name: 'deck-gamma-classic-breaks routed to core', want: 'deck-gamma-classic-breaks: a presentation scenario needs a route', apply: scenariosEdit((list, get) => { get('deck-gamma-classic-breaks').route = 'core'; }) },
+  { name: 'deck-no-target with a misspelt route', want: 'deck-no-target: route "presentaton" is not a key', apply: scenariosEdit((list, get) => { get('deck-no-target').route = 'presentaton'; }) },
+  { name: 'routes.json: presentation-gamma renamed', want: 'route "presentation-gamma" is not a key', apply: routesEdit((r) => { if (!r['presentation-gamma']) throw new Error('no presentation-gamma'); r['presentation-gamma-x'] = r['presentation-gamma']; delete r['presentation-gamma']; }) },
+];
+function runGolden(dir) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [path.join(dir, GOLDEN_TEST)], { cwd: dir, env: process.env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    child.on('error', (e) => { out += String(e); });
+    child.on('close', (status) => resolve({ status, out }));
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Refusal sites of scripts/live/*.js: every one is disabled in turn.
@@ -871,7 +938,7 @@ async function main() {
   console.log('');
 
   // 3a. MUTATE: named mutations
-  const touched = [LIVE, SCENARIOS, CONTRACT_REL, 'scripts/run-golden.js', `${SKILL}/references/k4-unshipped.md`];
+  const touched = [LIVE, SCENARIOS, CONTRACT_REL, GOLDEN, 'scripts/run-golden.js', `${SKILL}/references/k4-unshipped.md`];
   const named = await pool(MUTATIONS.map((m) => async (dir) => {
     const snap = snapshot(dir, touched);
     try {
@@ -913,6 +980,41 @@ async function main() {
   for (const x of branches) { console.log(x.text); if (x.problem) problems++; }
   console.log('');
   console.log(`${branches.filter((x) => x.caught).length}/${sites.length} disabled refusal branches caught`);
+  console.log('');
+
+  // 4. CONTROLS: edits that must leave the named cases green (#75).
+  const controls = await pool(CONTROLS.map((c) => async (dir) => {
+    const snap = snapshot(dir, touched);
+    try {
+      try { c.apply(dir); } catch (error) { return { problem: true, text: `NOT APPLIED control ${c.name}: ${error.message}` }; }
+      const r = await runTestAsync(dir, c.cases);
+      if (r.status === 0) return { text: `GREEN   control ${c.name} (${c.cases})` };
+      return { problem: true, text: [`RED     control ${c.name}: a contract or scripts/live edit would be needed`, ...failLines(r.out).map((l) => `    ${l.slice(0, 200)}`)].join('\n') };
+    } finally {
+      restore(dir, touched, snap);
+    }
+  }), dirs);
+  for (const x of controls) { console.log(x.text); if (x.problem) problems++; }
+  console.log('');
+
+  // 5. GOLDEN: the rules over deck-* and the schema bite in their owner's gate.
+  const gbase = await runGolden(sandbox);
+  if (gbase.status === 0) console.log(`GREEN   ${GOLDEN_TEST} on the copy`);
+  else { problems++; console.log(`RED     ${GOLDEN_TEST} on the copy:`); gbase.out.split('\n').filter((l) => /^FAIL/.test(l)).slice(0, 6).forEach((l) => console.log(`    ${l.slice(0, 200)}`)); }
+  const golden = await pool(GOLDEN_MUTATIONS.map((m) => async (dir) => {
+    const snap = snapshot(dir, touched);
+    try {
+      try { m.apply(dir); } catch (error) { return { problem: true, text: `NOT APPLIED golden ${m.name}: ${error.message}` }; }
+      const r = await runGolden(dir);
+      if (r.status !== 0 && r.out.includes(m.want)) return { caught: true, text: `CAUGHT  golden ${m.name}` };
+      return { problem: true, text: `MISSED  golden ${m.name} (exit ${r.status}, wanted «${m.want}»): ${r.out.trim().split('\n')[0].slice(0, 200)}` };
+    } finally {
+      restore(dir, touched, snap);
+    }
+  }), dirs);
+  for (const x of golden) { console.log(x.text); if (x.problem) problems++; }
+  console.log('');
+  console.log(`${golden.filter((x) => x.caught).length}/${GOLDEN_MUTATIONS.length} golden-gate mutations caught`);
 }
 
 main().catch((error) => { problems++; console.log(`ERROR   ${error && error.stack ? error.stack : error}`); }).finally(() => {
