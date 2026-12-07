@@ -12,7 +12,7 @@ Filled in a later release; until then follow SKILL.md and Template O.
 
 The deck goes from the answer to the evidence, and each slide title is a full-sentence claim ("Q3 revenue grew 18% on the Pro plan", not "Q3 revenue") with visual evidence below it [research: Garner, Alley et al., ASEE 2011 — better delayed recall of complex concepts, no difference on basic facts]. The key message is one sentence with the author's position and the stake [practice: Knaflic].
 
-The structures below are options for the presentation type, not a mandatory order; the user's own order wins.
+The structures below are options for the presentation type, not a mandatory order; the user's own order wins [design].
 
 | Type | Structure | Status |
 |---|---|---|
@@ -32,13 +32,13 @@ Filled in a later release; until then follow SKILL.md and Template O.
 
 Density follows how the deck is shown, not taste. Live slides support speech: cut what is extra, signal the main point, do not put on screen what is said aloud; the redundancy effect weakens for short text, learner-paced viewing, a non-native audience, or no graphic, so short captions still help [research: Mayer 2023]. A deck read without a presenter is a slidedoc: denser, still scannable [practice: Duarte, Slidedocs]. Numeric limits are [heuristic].
 
-| Profile | Title | Slide body | Speaker notes | In words, for tools without a density setting |
-|---|---|---|---|---|
-| Live | claim, up to 2 lines | a visual or up to 3 short bullets | yes, the full talk track | "keep text per slide brief: one headline sentence and a visual, at most 3 short bullets; put the talk track in speaker notes" |
-| Both | claim | a visual and up to 5 bullets | yes, key points | "medium density: headline sentence, a visual and up to 5 bullets" |
-| Read | claim | short paragraphs, captioned charts | no | "written to be read without a presenter: full sentences, short paragraphs, captioned charts" |
+| Profile | Title | Slide body | Speaker notes | In words, for tools without a density setting | Status |
+|---|---|---|---|---|---|
+| Live | claim, up to 2 lines | a visual or up to 3 short bullets | yes, the full talk track | "keep text per slide brief: one headline sentence and a visual, at most 3 short bullets; put the talk track in speaker notes" | [heuristic] |
+| Both | claim | a visual and up to 5 bullets | yes, key points | "medium density: headline sentence, a visual and up to 5 bullets" | [heuristic] |
+| Read | claim | short paragraphs, captioned charts | no | "written to be read without a presenter: full sentences, short paragraphs, captioned charts" | [heuristic] |
 
-A tool's own density setting takes its values from the registry, not from this table.
+A tool's own density setting takes its values from the registry, not from this table [design].
 
 ## Data grounding
 
@@ -48,11 +48,11 @@ Filled in a later release; until then follow SKILL.md and Template O.
 
 Hard rules, not weakened without an explicit request:
 
-- No text overflow, overlap, or content outside the slide [OPF validator].
-- Text contrast at least 4.5:1 against its background; 3:1 for text from 18 pt, or 14 pt bold [WCAG 2.2 SC 1.4.3].
+- No text overflow, overlap, or content outside the slide [practice: OPF validator].
+- Text contrast at least 4.5:1 against its background; 3:1 for text from 18 pt, or 14 pt bold [practice: WCAG 2.2 SC 1.4.3].
 - Bar and column axes start at zero; a line chart may start elsewhere [research: Yang et al. 2021; Long, Kay 2024].
 - No 3D pie and no dual Y axes [research: Rho et al., CogSci 2024].
-- At least 0.5 in from the slide edge [OPF validator].
+- At least 0.5 in from the slide edge [practice: OPF validator].
 
 Guides the user may override:
 
@@ -61,14 +61,14 @@ Guides the user may override:
 - Words per slide: live about 20, warn above 40 [research: Garner, Alley 2013 — 21 against 41]; read decks warn above 180 [heuristic: presenton].
 - At most 2 typefaces; one palette of at most 3 main colours plus 1 accent; pie only for 2–3 shares; avoid 3D bars [heuristic; 3D bars: small effect, Rho et al. 2024].
 
-The skill does not render the deck; its post-generation checks go in the note under the prompt: slide count against the target (Gamma 5 may differ by a card or two [doc]), numbers against their sources, and each number in its place (metric, period, currency, sign; percent against percentage points).
+The skill does not render the deck; its post-generation checks go in the note under the prompt: slide count against the target (Gamma 5 may differ by a card or two [doc: https://developers.gamma.app/agent-gamma-5/create-agent-generation]), numbers against their sources, and each number in its place (metric, period, currency, sign; percent against percentage points).
 
 ## Adapters
 
-The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text. A field or value of one surface never moves to another; current fields and values come from the route's registry record.
+The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text. A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].
 
 | Tool | To settings | To prompt text | Source |
 |---|---|---|---|
-| Gamma 5 API | `numCards` as a soft target (the agent may deviate by a card or two; above the plan maximum the request fails with 400), `format`, `themeId` or `templateId` (never both: the pair fails with 400), `quality`, `sourceUrls`, `files`, `exportAs` | the brief in `prompt`; tone, audience, language, and style in `additionalInstructions`, which is guidance, not a validated constraint | [doc] developers.gamma.app: create agent generation |
+| Gamma 5 API | `numCards` as a soft target (the agent may deviate by a card or two; above the plan maximum the request fails with 400), `format`, `themeId` or `templateId` (never both: the pair fails with 400), `quality`, `sourceUrls`, `files`, `exportAs` | the brief in `prompt`; tone, audience, language, and style in `additionalInstructions`, which is guidance, not a validated constraint | [doc: https://developers.gamma.app/agent-gamma-5/create-agent-generation] |
 
-Other tools: adapters are added in later releases; until then use the generic brief.
+Other tools: adapters are added in later releases; until then use the generic brief [design].
