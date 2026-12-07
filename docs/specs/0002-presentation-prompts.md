@@ -40,7 +40,7 @@ Prompt Master уже умеет писать бриф для Gamma (Template O),
 - **Gamma 5 Agent API:** `numCards` — мягкая цель, а не точное ограничение. Агент может сделать на карточку-две больше или меньше, результат с запрошенным числом не сверяется. Если важна точная структура, документация советует шаблон и проверку результата ([POST /agent/generations](https://developers.gamma.app/agent-gamma-5/create-agent-generation), [Migrate from Classic to Gamma 5](https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5)).
 - **Classic:** при `cardSplit: "inputTextBreaks"` Gamma режет по `\n---\n` и **игнорирует** `numCards`; при `auto` — наоборот, делит по `numCards` и не смотрит на разделители ([Generate from text](https://developers.gamma.app/guides/generate-api-parameters-explained)).
 - **Gamma 5:** нет полей `textMode`, `cardSplit`, выбора источника изображений. Тон, аудитория, язык и плотность передаются естественным языком в `prompt` или `additionalInstructions`, и это указание, а не проверяемое ограничение.
-- **Приложение Gamma (UI):** документация разработчиков не описывает экраны Generate / Paste / Import, их настройки и шаг правки плана. Значит, для app-поверхности настройки остаются `[unverified]`, пока не появится официальный источник, как и требует блок «Surface setup» Template O.
+- **Приложение Gamma (UI):** документация разработчиков не описывает экраны приложения, но справочный центр Gamma описывает режимы Plan, Express и Research, настройки картинок и уровень усилия (см. раздел «Гайды Gamma для пользователей приложения»). В реестр эти настройки пока не занесены: у записи app пустые claims.
 
 Template O сейчас пишет «Card count: [exact N cards — do not leave to default]», а профиль — «State an exact requested card count». Для Gamma 5 это обещание, которое продукт не выполняет. Правка: «целевое число N», а при требовании точной структуры — шаблон (`templateId`) или Classic с явными границами и проверка после генерации.
 
@@ -64,6 +64,29 @@ Tome закрыл продукт AI-презентаций 30 апреля 2025 
 | **Обычная LLM** (Claude, ChatGPT, локальные; выход .pptx/HTML/Markdown) | Промпт целиком задаёт и смысл, и вёрстку. | Всё из брифа плюс формат выхода и способ проверки вида (рендер, скриншот). | Зависит от среды (навыки pptx, code interpreter). | Нет темы и сетки по умолчанию: их надо назвать. |
 
 Общий вывод по вендорам. Все советуют одно ядро: цель, аудитория, содержание и структура, тон, формат и длина числом, реальные данные. Различаются только контролы. Значит, смысловой бриф можно делать общим, а адаптер под инструмент — тонким: он решает, что уходит в настройки, а что в текст.
+
+### Гайды Gamma для пользователей приложения
+
+Кроме документации разработчиков у Gamma есть справочный центр, и в Gamma 5 он описывает создание презентации как диалог с агентом ([How do I create with Agent in Gamma?](https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma)). Что из него важно для фичи:
+
+1. **Режимы.** В приложении есть переключатель:
+   - Plan (по умолчанию) — агент сам задаёт несколько вопросов о цели, аудитории и главном, с готовыми вариантами и кнопкой «Decide for me», затем показывает план: историю, стиль и внешний вид. Строит только после одобрения. Gamma называет одобрение плана самым выгодным моментом всего процесса.
+   - Express — без вопросов и плана, сразу черновик.
+   - Research — глубокий поиск по вебу перед написанием, только с Plan и на тарифах Pro и выше.
+2. **Даже без Research агент может искать в вебе**, и выключить это нельзя. Чтобы он брал данные только из материалов пользователя, Gamma советует написать в промпте «only use the attached file».
+3. **Готовый текст.** Нужно попросить сохранить формулировки и сделать по слайду на раздел; границы слайдов можно отметить `---`. В классическом генераторе есть пункт «Preserve this exact text» ([How do I create a new presentation…](https://help.gamma.app/en/articles/7838093-how-do-i-create-a-new-presentation-document-or-webpage-in-gamma)).
+4. **Картинки.** Можно загрузить свои изображения, выбрать «Don't add images», «Image placeholders» или «Image slides» (каждый слайд — одна сгенерированная картинка с текстом внутри).
+5. **Уровень усилия.** Lite, Standard и Max, после начала разговора не меняется ([effort picker](https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it)).
+6. **Правки после генерации.** Правки пишутся обычной фразой с адресом: «Slide 4 is too text-heavy — make it more visual», «Tighten the exec summary». Если текст верный, а вид нет, нужен restyle, а не новая генерация: restyle сохраняет содержание ([How do I edit my content with AI?](https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai)).
+7. **Входной порог.** Gamma пишет, что идеальный промпт не нужен: хватит одной фразы вроде «a 10-slide pitch deck for my dog-walking business» ([What is Gamma](https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started)).
+
+Что это меняет в спеке:
+
+- **Вопросы скилла и вопросы Gamma не должны дублироваться.** Вопросы о смысле — те же, что задаёт режим Plan. Если скилл уже выяснил цель, аудиторию и ключевую мысль, бриф заранее отвечает на вопросы Gamma, и `Assumed settings:` рекомендует Express. Если пользователь ответил «не знаю» на ключевую мысль или аудиторию, скилл рекомендует Plan: Gamma переспросит на своей стороне, а скилл не тратит на это лишний раунд.
+- **Строка «только мои данные».** Когда пользователь дал свои цифры, адаптер Gamma всегда добавляет требование использовать только приложенные материалы. Это прямая защита от выдуманных и найденных в вебе чисел (A4).
+- **Настройки приложения перестают быть `[unverified]`.** Режим, картинки и уровень усилия теперь документированы. В П0 они заносятся в реестр (в схеме уже есть ключи `app_modes`, `ui_text_amount_values`, `quality_values`) с цитатами из справочного центра.
+- **Совет после генерации.** Заметка «что проверить» под промптом для Gamma дополняется правилом «текст верный, вид нет — restyle, а не новая генерация» и примерами адресных правок.
+- **Без перегруза.** Раз Gamma сама принимает короткий промпт, скилл не раздувает бриф: поля, которые пользователь не дал и которые нельзя вывести, остаются за режимом Plan, а не заполняются догадками.
 
 ## Ресёрч: методология
 
@@ -332,7 +355,7 @@ Sources: [материалы; при нескольких — одно пове�
 
 | Инструмент | В настройки | В текст промпта | Реестр |
 |---|---|---|---|
-| Gamma app | число карточек (цель), тема/шаблон, формат | весь бриф; плотность словами | `gamma.gamma-app.app`; UI-настройки `[unverified]` до источника |
+| Gamma app | число карточек (цель), режим (Express, если бриф полный; Plan, если ключевые ответы «не знаю»), картинки (свои, без картинок, заглушки, Image slides), уровень усилия, тема или шаблон | весь бриф; плотность словами; «use only the attached materials», если данные свои; для готового текста — «keep my wording, one slide per section» и `---` | `gamma.gamma-app.app` + claims приложения из П0 |
 | Gamma 5 API | `numCards`, `format`, `themeId` или `templateId`, `quality`, `sourceUrls`, `files`, `exportAs` | бриф в `prompt`; тон, аудитория, язык, плотность, стиль картинок — в `additionalInstructions` | `gamma.gamma-5-agent.generate-api` |
 | Gamma Classic API | `textMode`, `numCards`, `cardSplit`, `textOptions.*`, `imageOptions.*`, `themeId` | бриф в `inputText`; эстетика в `additionalInstructions` без конфликтов с параметрами | `gamma.generate-api.generate-api` |
 | Copilot в PowerPoint | шаблон организации, Brand Kit | бриф; ответы на уточнения Copilot; для Word — разметка стилями | `none (evergreen-only)` |
@@ -355,7 +378,7 @@ Sources: [материалы; при нескольких — одно пове�
 
 | # | Что | Тип | Приёмка |
 |---|---|---|---|
-| П0 | Честность по Gamma: Template O и профиль — «целевое число» для Gamma 5; оговорка про `inputTextBreaks`; факт о мягкой цели в реестре или `docs/sources.md`. | факты | `validate-registry.js`, `check-registry-sources.js` — 0 ошибок; новый контракт «нет exact N для Gamma 5»; `gamma-assumed-settings` зелёный. |
+| П0 | Честность по Gamma: Template O и профиль — «целевое число» для Gamma 5; оговорка про `inputTextBreaks`; факт о мягкой цели в реестре или `docs/sources.md`; claims приложения (режимы Plan/Express/Research, картинки, уровень усилия) с цитатами из справочного центра. | факты | `validate-registry.js`, `check-registry-sources.js` — 0 ошибок; новый контракт «нет exact N для Gamma 5»; `gamma-assumed-settings` зелёный. |
 | П1 | `references/presentations.md` (методика, таблица графиков с «когда не подходит», критерии A/B/C); условие загрузки в `SKILL.md:120`; правка контракта `test-contracts.js:382`, `runtime-manifest.json`, `test-reachability.js`; перенос или фиксация живой обвязки и базовая линия. Поведение вопросов не меняется. | справочник | lint, бюджет тела `SKILL.md`, `test-contracts.js`, `test-reachability.js`; контракт условия загрузки; базовая линия снята. |
 | П2 | Decisive fork для презентаций в `SKILL.md:51-56` (AC-2), строка способа показа (AC-4), правило в `rules/index.json` (AC-11). Новое поле таблицы решений «смысловая развилка» и строки для новых сценариев; судьба `gamma-assumed-settings`: в запрос добавляется `no questions` (ожидание `Assumed settings` сохраняется), а отдельный новый сценарий проверяет вопрос о способе показа. | поведение | `test-decision-table.js`, golden form/meaning, офлайн-образцы, мутация; живой прогон ≈18 вызовов. Микрорелиз. |
 | П3 | Template O: новые поля диффом, заголовки-утверждения, профиль плотности, заметка «что проверить» под блоком (AC-5); новый паттерн «заголовки-темы». | поведение | golden слоя A; живой прогон. Микрорелиз. |
@@ -386,7 +409,7 @@ Sources: [материалы; при нескольких — одно пове�
 - **Вопросы о смысле против «не тратить вопрос на knob».** Риск, что модель начнёт спрашивать про число слайдов. Ремонт: справочник перечисляет, что knob, а что смысл; слой A ловит вопрос про число слайдов.
 - **Лишние раунды.** Decisive fork может дать три вопроса на любую презентацию. Ремонт: вопрос задаётся, только если ответ меняет бриф и его нельзя вывести; живой прогон считает число вопросов.
 - **Бюджет `SKILL.md`.** Запас 444 байта; две правки ядра должны в него уложиться или сопровождаться сокращением.
-- **Настройки приложения Gamma не документированы.** До официального источника — `[unverified]`; сверить справочный центр Gamma при П0.
+- **Справочный центр Gamma меняется быстрее документации разработчиков.** Режимы и кнопки приложения переименовываются. Ремонт: держать их в реестре со сроком свежести, а в справочнике `presentations.md` описывать намерение («попроси сохранить формулировки»), а не названия кнопок.
 - **Gemini в Slides — только английский** на дату сверки. Адаптер предупреждает, факт живёт в реестре со сроком свежести.
 - **Эстетика в закрытых инструментах не проверяется** (слой C недостижим). Промпт отвечает за намерение, вид — тема и шаблон.
 - **Методические числа.** Лимиты пунктов, слов и кеглей — эвристики (Beautiful.ai, Kawasaki, presenton, lieflat-charts); справочник помечает их статус.
@@ -402,6 +425,7 @@ Sources: [материалы; при нескольких — одно пове�
 **Project sources**: `references/templates.md` (Template O), `references/profiles/builders-workflows.md`, `references/tool-profiles.md`, `references/patterns/media-generation.md` (PM-047), `references/facts/gamma.json`, `docs/registry-evidence/gamma.json`, `references/intent.md`, `SKILL.md` (строка 23), `tests/golden/scenarios.json` (`gamma-assumed-settings`), `docs/specs/0001-ci-checks-and-schedule.md`.
 
 **Vendors** (сверено 2026-12-07; Gamma — через Gamma Docs MCP):
+- Gamma, справочный центр: [Create with Agent](https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma), [Create a new presentation (classic)](https://help.gamma.app/en/articles/7838093-how-do-i-create-a-new-presentation-document-or-webpage-in-gamma), [Edit with AI](https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai), [Effort picker](https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it), [Get started](https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started).
 - Gamma: [Set up the MCP server — tips](https://developers.gamma.app/mcp/gamma-mcp-server), [Generate from text](https://developers.gamma.app/guides/generate-api-parameters-explained), [POST /agent/generations](https://developers.gamma.app/agent-gamma-5/create-agent-generation), [Migrate from Classic to Gamma 5](https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5), [Charts and structured content](https://developers.gamma.app/guides/charts-and-structured-content), [Import a presentation](https://developers.gamma.app/build-with-gamma/import-a-presentation), [Generate from template](https://developers.gamma.app/guides/create-from-template-api-parameters-explained), [Ultimate guide to AI presentation prompts](https://gamma.app/explore/content/guides/the-ultimate-guide-to-ai-presentation-prompts-how-to-get-better-slides-from-gamma).
 - Microsoft: [Create a new presentation with Copilot in PowerPoint](https://support.microsoft.com/office/create-a-new-presentation-with-copilot-in-powerpoint-3222ee03-f5a4-4d27-8642-9c387ab4854d).
 - Google: [Generate and edit slides with Gemini in Google Slides](https://support.google.com/docs/answer/16961475?hl=en).
@@ -422,4 +446,4 @@ Sources: [материалы; при нескольких — одно пове�
 
 **Open source**: [presenton](https://github.com/presenton/presenton), [lieflat-charts](https://github.com/larashero3-dotcom/lieflat-charts) (коммерческая лицензия: только принципы).
 
-**Limitations**: страница Canva Magic Presentations на дату сверки не открылась; справка Pitch не даёт советов по промпту; UI приложения Gamma не описан в документации разработчиков; полный текст DECKBench не разбирался (только аннотация).
+**Limitations**: страница Canva Magic Presentations на дату сверки не открылась; справка Pitch не даёт советов по промпту; полный текст DECKBench не разбирался (только аннотация).
