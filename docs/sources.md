@@ -1485,12 +1485,42 @@ quote failures and calendar findings and runs with `if: always()`. Tests:
 
 Sources behind the `[doc]`, `[research]`, and `[practice]` tags in the presentations reference.
 Collected for the presentation-prompts research (2026-12-07); maintainer documentation only.
+The reference is a frame in v1.57.0: Questions, Charts, and Data grounding are stubs, and Adapters
+covers only the Gamma 5 API; their rules and sources arrive with later releases.
 
-- **Gamma** — create with Agent (Plan/Express/Research, web search cannot be switched off, "only use the attached file"): https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma; ready text and `---` card breaks: https://help.gamma.app/en/articles/7838093-how-do-i-create-a-new-presentation-document-or-webpage-in-gamma; effort picker: https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it; edits and restyle: https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai; Gamma 5 `numCards` is a soft target: https://developers.gamma.app/agent-gamma-5/create-agent-generation, https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5; Classic parameters (`inputTextBreaks` ignores `numCards`): https://developers.gamma.app/guides/generate-api-parameters-explained; charts: https://developers.gamma.app/guides/charts-and-structured-content
-- **ChatGPT** — Space slides: https://learn.chatgpt.com/docs/space/getting-started#create-and-refine-slides; files in Work: https://learn.chatgpt.com/docs/artifacts-viewer; image generation: https://learn.chatgpt.com/docs/image-generation; use ChatGPT (say plainly what could not be opened): https://learn.chatgpt.com/docs/use-chatgpt
-- **Claude** — artifacts (Slides): https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them; create and edit files (.pptx): https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude
-- **DeepSeek** — https://api-docs.deepseek.com/guides/build_a_chatbot/, https://api-docs.deepseek.com/guides/vision/
-- **Narratives** — Knaflic, Big Idea: https://www.storytellingwithdata.com/blog/2014/02/whats-big-idea; Minto: https://www.monash.edu/student-academic-success/excel-at-writing/how-to-write/business-paper-using-the-minto-approach; Kawasaki 10/20/30: https://guykawasaki.com/the-only-10-slides-you-need-in-your-pitch/; assertion–evidence (Garner, Alley et al., ASEE 2011): https://peer.asee.org/assertion-evidence-slides-appear-to-lead-to-better-comprehension-and-recall-of-more-complex-concepts.pdf
-- **Charts** — FT Visual Vocabulary: https://github.com/Financial-Times/chart-doctor/blob/main/visual-vocabulary/README.md; UniPPTBench (2026): https://arxiv.org/html/2605.17356; lieflat-charts (principles only, commercial licence): https://github.com/larashero3-dotcom/lieflat-charts/blob/main/SKILL.md
-- **Density** — Mayer (2023): https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf; Duarte, Slidedocs: https://www.duarte.com/resources/guides-tools/how-to-improve-dense-slides-with-slidedocs/; presenton word limits: https://github.com/presenton/presenton/blob/main/servers/fastapi/utils/smart_slide_layout.py
-- **Layout defaults** — OPF validate (overflow, 0.5 in edge margin, WCAG contrast): https://www.openpresentation.org/docs/reference/validate; WCAG 2.2 SC 1.4.3; Yang et al. 2021 and Long, Kay 2024 (truncated bar axes); Rho et al., CogSci 2024 (3D pie, dual axes, 3D bars); Durso et al. 2011 and Gottlieb et al. 2024 (text size). The studies without a URL are cited by name as in spec 0002 («Layout defaults»).
+Check layers (spec 0002, AC-10): **A** — regex assertions over the prompt text (golden, form tier);
+**B** — binary judge rubric (meaning tier, live run); **Layout defaults** — values the prompt passes
+to the layout, not checked by rendering the deck.
+
+**Tool behaviour**
+
+- **Gamma 5 API** — `numCards` is a soft target (a card or two either way, above the plan maximum → 400),
+  `themeId` with `templateId` → 400, `additionalInstructions` is guidance, not a validated constraint:
+  https://developers.gamma.app/agent-gamma-5/create-agent-generation. Layer: A (A8, "target", not "exactly").
+
+**Method rules**
+
+| Rule (section) | Status | Layer | Source |
+|---|---|---|---|
+| Slide titles are full-sentence claims (Narratives) | research | B (B7) | Garner, Alley et al., ASEE 2011: https://peer.asee.org/assertion-evidence-slides-appear-to-lead-to-better-comprehension-and-recall-of-more-complex-concepts.pdf |
+| Key message: one sentence with position and stake (Narratives) | practice | A (A1), B (B1) | Knaflic, Big Idea: https://www.storytellingwithdata.com/blog/2014/02/whats-big-idea |
+| Decision deck: answer, arguments, risks, ask (Narratives) | practice | B (B2) | Minto: https://www.monash.edu/student-academic-success/excel-at-writing/how-to-write/business-paper-using-the-minto-approach |
+| Investor pitch, about 10 slides (Narratives) | practice | B (B2) | Kawasaki 10/20/30: https://guykawasaki.com/the-only-10-slides-you-need-in-your-pitch/ |
+| Sales deck: problem, solution, proof, offer, next step (Narratives) | practice | B (B2) | Beautiful.ai, Creating a presentation with AI: https://support.beautiful.ai/hc/en-us/articles/12885226948109-Creating-a-presentation-with-AI; AI presentation prompts guide: https://www.beautiful.ai/blog/the-ultimate-guide-to-ai-presentation-prompts-how-to-get-better-slides-from-an-ai-presentation-maker |
+| Training deck: one idea per block (Narratives) | research | B (B2) | Mayer (2023), segmenting: https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf |
+| Research results: one slide per claim with evidence (Narratives) | research | B (B2) | assertion–evidence, Garner, Alley et al. 2011 (above) |
+| Status report and strategy structures (Narratives) | heuristic | B (B2) | this skill's working default |
+| Density follows how the deck is shown; redundancy effect limits (Density) | research | A (A5), B (B5) | Mayer (2023), above |
+| Read-without-presenter deck is a slidedoc (Density) | practice | A (A5), B (B5) | Duarte, Slidedocs: https://www.duarte.com/resources/guides-tools/how-to-improve-dense-slides-with-slidedocs/ |
+| Numeric density limits per profile (Density) | heuristic | A (A5) | this skill's working default |
+| No overflow or overlap; 0.5 in edge margin (Layout defaults, hard) | practice | Layout defaults | OPF validate: https://www.openpresentation.org/docs/reference/validate |
+| Contrast 4.5:1, 3:1 for large text (Layout defaults, hard) | practice (W3C standard) | Layout defaults | WCAG 2.2 SC 1.4.3: https://www.w3.org/TR/WCAG22/#contrast-minimum |
+| Bar and column axes start at zero (Layout defaults, hard) | research | Layout defaults | Yang et al. 2021; Long, Kay 2024 |
+| No 3D pie, no dual Y axes; avoid 3D bars (Layout defaults) | research | Layout defaults | Rho et al., CogSci 2024 |
+| Text size (Layout defaults, guide) | research | Layout defaults | Durso et al. 2011: https://doi.org/10.1177/1064804611416583; Gottlieb et al. 2024: https://doi.org/10.1002/aet2.11022 |
+| Bullets: live ≤ 3, both ≤ 5 (Layout defaults, guide) | heuristic | Layout defaults | working memory (Durso et al. 2011, above) |
+| Words per slide: live about 20, warn above 40 (Layout defaults, guide) | research | Layout defaults | Garner, Alley 2013 (21 words against 41): https://writing.engr.psu.edu/ae_comprehension.pdf |
+| Read decks: warn above 180 words (Layout defaults, guide) | heuristic | Layout defaults | presenton: https://github.com/presenton/presenton/blob/main/servers/fastapi/utils/smart_slide_layout.py |
+| ≤ 2 typefaces, ≤ 3 colours plus 1 accent, pie only for 2–3 shares (Layout defaults, guide) | heuristic | Layout defaults | this skill's working default, after spec 0002 «Layout defaults» |
+
+Studies without a URL are cited by name as in spec 0002 («Layout defaults»).

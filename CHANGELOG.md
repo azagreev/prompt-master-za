@@ -11,13 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Presentations reference: a request whose artifact is a presentation (slides,
   deck, pitch deck, .pptx), whatever the route, now loads the new conditional
-  `references/presentations.md` ("Four files are conditional" in SKILL.md). Its
-  seven sections open one at a time through `pm-load.js`: Questions,
-  Narratives, Charts, Density, Data grounding, Layout defaults (hard rules: no
+  `references/presentations.md` ("Four files are conditional" in SKILL.md). It
+  is a frame: its seven sections open one at a time through `pm-load.js`, and
+  this release fills Narratives, Density, and Layout defaults (hard rules: no
   overflow, contrast 4.5:1, bar axes from zero, no 3D pie or dual Y axes,
-  0.5 in margin), and Adapters. SKILL.md wins on any conflict; tool rules cite
-  vendor docs (`docs/sources.md`, Presentations), method rules carry a
-  research, practice, or heuristic tag.
+  0.5 in margin). Questions, Charts, and Data grounding are one-line stubs
+  ("follow SKILL.md and Template O"), and Adapters holds only the Gamma 5 API
+  (`numCards` is a soft target; `themeId` with `templateId` fails with 400);
+  these sections and the adapters for other tools are filled in by later
+  releases. SKILL.md wins on any conflict; tool rules cite vendor docs
+  (`docs/sources.md`, Presentations), and each method rule there carries a
+  research, practice, or heuristic status and its check layer (A, B, or
+  Layout defaults).
 - Presentation tie-break in `tool-profiles.md`: generic deck words
   (presentation, deck, slides, «презентация», «преза», «слайды», «питч-дек»,
   «колода», «доклад со слайдами») mark the artifact type and no longer select
