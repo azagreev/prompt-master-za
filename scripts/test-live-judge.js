@@ -15,6 +15,8 @@
 //     prepareSet K4 и verdictSet K4 пишет строки формы;
 //   - пункты B1–B10 и правило прохода — 0002, «Слой B — рубрика»;
 //   - вердикт по повторам — 0003, «Бюджет живых вызовов» и DoD куска;
+//   - тексты, которые читает судья, — закреплённая копия
+//     tests/contract/rubric-b-text.json (#82, по образцу intent-text.json);
 //   - рубрика — существующая tests/skill-evals/review-rubric.json и её
 //     валидатор validateEvals (scripts/skill-eval-core.js);
 //   - поле сценария rubric — схема владельца формата scripts/golden-assertions.js.
@@ -39,6 +41,7 @@ const LIB = path.join(LIVE_DIR, 'lib.js');
 const ROUTES_FILE = path.join(ROOT, 'scripts/live/routes.json');
 const EVAL_DIR = path.join(ROOT, 'tests/skill-evals');
 const PROBES_FILE = path.join(ROOT, 'tests/golden/validator-probes.json');
+const PIN = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/contract/rubric-b-text.json'), 'utf8'));
 const { validateScenarios, SCENARIO_SCHEMA } = require('./golden-assertions');
 const { validateEvals } = require('./skill-eval-core');
 const { createClaudeDenyGuard, removeClaudeDenyGuard, withClaudeDenyGuard, resolveSafeGit } = require('./test-safe');
@@ -86,10 +89,15 @@ const SI_DATA = [{ id: 'S1', text: 'в брифе есть экономия 40 �
 const SI_NODATA = [{ id: 'S1', text: 'аудитория — совет директоров', data: false }, { id: 'S2', text: 'способ показа — рассылка', data: false }, { id: 'S3', text: 'нужное действие названо', data: false }];
 const REQ = 'Подготовь промпт для питч-дека совету директоров. Экономия 40 млн за год, REQONLY-PHRASE.';
 const QUOTE = 'переезд экономит 40 млн без потери клиентов';
-const ANSWER_BODY = (rep) => `Ключевая мысль: ${QUOTE}.\nЗаголовки слайдов — выводы.\nВёрстка — отдельным полем Visual.\nПовтор REPMARK${rep}.`;
+// The skill itself may write «Повтор 2» or «k001»: only the harness's share of
+// the packet is checked for the repeat number and the key (#84).
+const ANSWER_BODY = (rep) => `Ключевая мысль: ${QUOTE}.\nЗаголовки слайдов — выводы.\nВёрстка — отдельным полем Visual.\nСам скилл пишет: Повтор 2, k001.\nПовтор REPMARK${rep}.`;
 function block(files) { return `\n<read-files>\n${files.join('\n')}\n</read-files>\n`; }
 const ANSWER = (rep) => ANSWER_BODY(rep) + block(['SKILL.md', 'LEAKREAD-final']);
-const FIRST = 'Первый ответ: уточните способ показа FIRSTBODY.' + block(['SKILL.md', 'LEAKREAD-turn1']);
+const FIRST_BODY = 'Первый ответ: уточните способ показа FIRSTBODY.';
+const FIRST = FIRST_BODY + block(['SKILL.md', 'LEAKREAD-turn1']);
+// A read-files block in the middle of an answer (#85): cut, never shown to the judge.
+const MID = (text) => `Вступление ответа.\n<read-files>\nLEAKREAD-mid/SKILL.md\n</read-files>\n${text}`;
 const MODEL = 'LEAKMODEL-x';
 const S_DATA = {
   id: 'zz-k5-leakid-data', route: 'core', request: REQ, attachments: ['sales-ru.csv'],
@@ -98,19 +106,23 @@ const S_DATA = {
 };
 const S_TWO = { id: 'zz-k5-leakid-two', route: 'core', request: 'Нужен дек для рассылки TWOREQ.', followUp: 'Это рассылка, TURNTWO.', mustMatch: ['LEAKMM2'], rubric: SI_NODATA };
 const S_PLAIN = { id: 'zz-k5-leakid-plain', route: 'core', request: 'Напиши речь PLAINREQ.', mustMatch: ['LEAKMM3'] };
-const ITEMS = { [S_DATA.id]: SI_DATA, [S_TWO.id]: SI_NODATA };
+// #83: data from the attachments only, and from a data item only.
+const S_ATT = { id: 'zz-k5-leakid-att', route: 'core', request: 'Дек по файлу ATTREQ.', attachments: ['sales-ru.csv'], mustMatch: ['LEAKMM4'], rubric: SI_NODATA };
+const S_DONLY = { id: 'zz-k5-leakid-donly', route: 'core', request: 'Экономия 40 млн за год DONLYREQ.', mustMatch: ['LEAKMM5'], rubric: SI_DATA };
+const ITEMS = { [S_DATA.id]: SI_DATA, [S_TWO.id]: SI_NODATA, [S_ATT.id]: SI_NODATA, [S_DONLY.id]: SI_DATA };
+const DATA = { [S_DATA.id]: true, [S_TWO.id]: false, [S_ATT.id]: true, [S_DONLY.id]: true };
 
 function scenFile(list) { const f = path.join(tmpDir('scen'), 'scenarios.json'); write(f, `${JSON.stringify({ scenarios: list }, null, 2)}\n`); return f; }
 // A prepared K4 SET with answers; form lines of K4 when form is true.
-function makeSet({ scenarios = [S_DATA, S_TWO, S_PLAIN], repeats = 3, form = true, answers = true } = {}) {
+function makeSet({ scenarios = [S_DATA, S_TWO, S_PLAIN], repeats = 3, form = true, answers = true, only, answerFor = (id, r) => ANSWER(r), firstFor = () => FIRST } = {}) {
   const set = path.join(tmpDir('set'), 'set');
   const scenariosFile = scenFile(scenarios);
-  const meta = lib().prepareSet({ repo: ROOT, scenariosFile, routesFile: ROUTES_FILE, set, model: MODEL, repeats });
+  const meta = lib().prepareSet({ repo: ROOT, scenariosFile, routesFile: ROUTES_FILE, set, model: MODEL, repeats, ...(only ? { only } : {}) });
   if (answers) {
     for (const t of meta.tasks) {
       for (let r = 1; r <= repeats; r++) {
-        write(path.join(set, `${t.id}.r${r}.txt`), ANSWER(r));
-        if (t.turns === 2) write(path.join(set, `${t.id}.r${r}.turn1.txt`), FIRST);
+        write(path.join(set, `${t.id}.r${r}.txt`), answerFor(t.id, r));
+        if (t.turns === 2) write(path.join(set, `${t.id}.r${r}.turn1.txt`), firstFor(t.id, r));
       }
     }
   }
@@ -125,8 +137,7 @@ function std(opts = {}) {
   return { ...s, judge, jmeta };
 }
 // A valid verdict for the items of a scenario; over(id) may replace an item.
-function verdictFor(items, over = {}) {
-  const hasData = items.some((i) => i.data);
+function verdictFor(items, over = {}, hasData = items.some((i) => i.data)) {
   const out = {};
   for (const b of RB) out[b.id] = b.na && b.na.when === 'no_data' && !hasData ? { value: NA, quote: '' } : { value: YES, quote: QUOTE };
   for (const s of items) out[s.id] = { value: YES, quote: QUOTE };
@@ -137,17 +148,44 @@ function writeVerdicts(s, fn = () => ({})) {
   for (const t of s.jmeta.tasks) {
     const v = fn(t);
     if (v === null) continue;
-    write(path.join(s.judge, t.key, 'verdict.json'), typeof v === 'string' ? v : JSON.stringify(v.items ? v : verdictFor(ITEMS[t.id], v)));
+    write(path.join(s.judge, t.key, 'verdict.json'), typeof v === 'string' ? v : JSON.stringify(v.items ? v : verdictFor(ITEMS[t.id], v, DATA[t.id])));
   }
 }
 function results(set) { return path.join(set, 'results.jsonl'); }
 function same(file, before) { return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') === before : before === null; }
 function snap(file) { return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null; }
-function check(text, items, answer = ANSWER_BODY(1)) { return J().checkVerdict(text, { rubric: RB, scenarioItems: items, answer }); }
-function vtext(items, over) { return JSON.stringify(verdictFor(items, over)); }
+function checkFull(text, items, answer = ANSWER_BODY(1), hasData = items.some((i) => i.data)) { return J().checkVerdict(text, { rubric: RB, scenarioItems: items, answer, hasData }); }
+function check(text, items, answer, hasData) { const r = checkFull(text, items, answer, hasData); assert(r && Array.isArray(r.signals) && r.values, `checkVerdict must return { values, signals }: ${JSON.stringify(r)}`); return r.values; }
+function vtext(items, over, hasData) { return JSON.stringify(verdictFor(items, over, hasData)); }
 function allYes(items, over = {}) { const v = {}; for (const b of RB) v[b.id] = YES; for (const s of items) v[s.id] = YES; return { ...v, ...over }; }
-function rv(valuesList) { return J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList }); }
-function pass(items, values, rubric = RB) { return J().passRule({ rubric, scenarioItems: items, values }); }
+function rv(valuesList, repeats = valuesList.length) { return J().repeatsVerdict({ rubric: RB, scenarioItems: SI_DATA, valuesList, repeats, hasData: true }); }
+function pass(items, values, rubric = RB, hasData = items.some((i) => i.data)) { return J().passRule({ rubric, scenarioItems: items, values, hasData }); }
+// The pinned task.md of a judge task (#82): the template of the copy with the
+// parts the test knows (turns from the SET, bodies of the fixtures).
+function pinnedTask(set, t, answerBody, firstBody = FIRST_BODY) {
+  const turn = (n) => fs.readFileSync(path.join(set, t.id, `turn-${n}.txt`), 'utf8').replace(/\s+$/, '');
+  const two = fs.existsSync(path.join(set, t.id, 'turn-2.txt'));
+  const vals = {
+    data: PIN.task.dataLine[DATA[t.id] ? 'yes' : 'no'], turn1: turn(1), turn2: two ? turn(2) : '', first: firstBody.replace(/\s+$/, ''),
+    items: ITEMS[t.id].map((i) => `${i.id}: ${i.text}`).join('\n'), answer: answerBody.replace(/\s+$/, ''),
+  };
+  return (two ? PIN.task.two : PIN.task.one).replace(/\{\{(\w+)\}\}/g, (m, k) => vals[k]);
+}
+function firstDiff(a, b) {
+  const x = a.split('\n'); const y = b.split('\n');
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if (x[i] !== y[i]) return `line ${i + 1}: ${JSON.stringify((x[i] || '').slice(0, 90))} vs pinned ${JSON.stringify((y[i] || '').slice(0, 90))}`;
+  return 'equal';
+}
+function jmEdit(set, fn) { const f = path.join(set, 'judge-meta.json'); const jm = readJson(f); fn(jm); write(f, `${JSON.stringify(jm, null, 2)}\n`); }
+function rubricLines(set) { return lines(results(set)).filter((r) => r.rubric || r.rubric_repeats); }
+// The body of a function declared once in code (brace match), or null.
+function fnBody(code, name) {
+  const m = [...code.matchAll(new RegExp(`function\\s+${name}\\s*\\(`, 'g'))];
+  if (m.length !== 1) return null;
+  let i = code.indexOf('{', code.indexOf(')', m[0].index)); const start = m[0].index; let depth = 0;
+  for (; i < code.length; i++) { if (code[i] === '{') depth++; else if (code[i] === '}' && --depth === 0) return code.slice(start, i + 1); }
+  return null;
+}
 
 // A copy of tests/skill-evals (validateEvals(root) reads only it); edit(rubric json) changes review-rubric.json.
 function evalRoot(edit) {
@@ -271,11 +309,10 @@ const CASES = {
     for (const spec of CONTRACT.api.rubricB.items) {
       const it = items.find((i) => i.item_id === spec.id);
       if (!it) continue;
-      if (typeof it.check_prompt !== 'string' || !it.check_prompt.includes(spec.text)) problems.push(`${spec.id}: check_prompt lacks «${spec.text}»`);
       if ((it.severity_floor === 'critical') !== spec.critical) problems.push(`${spec.id}: severity_floor ${it.severity_floor}, critical must be ${spec.critical}`);
       const na = it.not_applicable;
       if (spec.notApplicable === null && na !== undefined) problems.push(`${spec.id}: not_applicable must be absent`);
-      if (spec.notApplicable !== null && (!na || na.when !== spec.notApplicable || typeof na.text !== 'string' || !na.text.trim())) problems.push(`${spec.id}: not_applicable must be { when: ${spec.notApplicable}, text }`);
+      if (spec.notApplicable !== null && (!na || na.when !== spec.notApplicable)) problems.push(`${spec.id}: not_applicable.when must be ${spec.notApplicable}`);
     }
     const schemas = fs.readdirSync(path.join(EVAL_DIR, 'schemas')).sort();
     const known = ['acceptance-map', 'codex-envelope', 'evals', 'freeze-record', 'offline-evidence', 'preservation', 'publication-audit', 'review-rubric'].map((n) => `${n}.schema.json`);
@@ -335,6 +372,25 @@ const CASES = {
       const it = real.find((i) => i.id === spec.id);
       assert(it && it.critical === spec.critical && (it.na ? it.na.when : null) === (spec.na ? spec.na.when : null) && typeof it.prompt === 'string', `loadRubricB ${spec.id}: ${JSON.stringify(it)}`);
     }
+  },
+
+  'RJ-14'() {
+    // #82, D13: what the judge reads is pinned whole; a phrase check is no guard.
+    const problems = [];
+    const items = readJson(path.join(EVAL_DIR, 'review-rubric.json')).rubric_items.filter((i) => /^B\d+$/.test(i.item_id));
+    const pinned = Object.keys(PIN.items);
+    if (!eq(items.map((i) => i.item_id).sort(), [...pinned].sort())) problems.push(`rubric B items ${items.map((i) => i.item_id).join(', ')} differ from the pinned copy ${pinned.join(', ')}`);
+    for (const it of items) {
+      const p = PIN.items[it.item_id];
+      if (!p) continue;
+      if (it.check_prompt !== p.check_prompt) problems.push(`${it.item_id}: check_prompt differs from tests/contract/rubric-b-text.json (${firstDiff(String(it.check_prompt), p.check_prompt)})`);
+      const na = it.not_applicable === undefined ? null : it.not_applicable;
+      const same = na === null ? p.not_applicable === null
+        : p.not_applicable !== null && na !== null && typeof na === 'object' && eq(Object.keys(na).sort(), ['text', 'when']) && na.when === p.not_applicable.when && na.text === p.not_applicable.text;
+      if (!same) problems.push(`${it.item_id}: not_applicable ${JSON.stringify(na)} differs from the pinned ${JSON.stringify(p.not_applicable)}`);
+      for (const k of Object.keys(it)) if (!PIN.itemKeys.includes(k)) problems.push(`${it.item_id}: field ${k} is not pinned (itemKeys)`);
+    }
+    assert(!problems.length, problems.join('; '));
   },
 
   // R2 — scenario items: the field rubric of the golden schema
@@ -403,7 +459,11 @@ const CASES = {
     assert(jt.includes('verdict.json'), 'judge-task.md does not name verdict.json');
   },
   'RJ-31'() {
-    const s = makeSet();
+    // D16: blocks in the middle of the final answer and of the first turn too.
+    const s = makeSet({
+      answerFor: (id, r) => (r === 2 ? MID(ANSWER_BODY(r)) : ANSWER(r)),
+      firstFor: (id, r) => (r === 2 ? `${FIRST_BODY}\n<read-files>\nLEAKREAD-t1mid.md\n</read-files>\nПродолжение первого ответа.` : FIRST),
+    });
     write(path.join(s.set, 'notes.md'), 'LEAKNOTES заметки исполнителя');
     fs.appendFileSync(results(s.set), `${JSON.stringify({ id: S_DATA.id, rep: 9, rubric: { verdict: 'LEAKPRIOR' } })}\n`);
     const judge = freshJdir();
@@ -487,10 +547,51 @@ const CASES = {
     const keys = s.jmeta.tasks.map((t) => t.key);
     assert(new Set(keys).size === keys.length, `keys repeat: ${keys.join(', ')}`);
     for (const t of s.jmeta.tasks) {
-      assert(/^[a-z][a-z0-9]*$/.test(t.key), `key ${t.key}`);
+      assert(/^k[0-9a-f]{10}$/.test(t.key), `key ${t.key} is not ^k[0-9a-f]{10}$`);
       assert(!t.key.includes(t.id) && !t.key.includes('zz'), `key ${t.key} holds the scenario id`);
     }
     expectCode('prepare again', () => J().prepareJudge({ set: s.set, judge: freshJdir() }), 'JUDGE_ALREADY_PREPARED');
+  },
+
+  'RJ-37'() {
+    // #82, D13: judge-task.md and every task.md equal the pinned copy whole.
+    const s = std();
+    const problems = [];
+    const jt = fs.readFileSync(path.join(s.judge, 'judge-task.md'), 'utf8');
+    const want = `${PIN.judgeTask.join('\n')}\n`;
+    if (jt !== want) problems.push(`judge-task.md differs from tests/contract/rubric-b-text.json judgeTask: ${firstDiff(jt, want)}`);
+    for (const t of s.jmeta.tasks) {
+      const got = fs.readFileSync(path.join(s.judge, t.key, 'task.md'), 'utf8');
+      const exp = pinnedTask(s.set, t, ANSWER_BODY(t.rep));
+      if (got !== exp) problems.push(`${t.id} r${t.rep}: task.md differs from the pinned template: ${firstDiff(got, exp)}`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-38'() {
+    // #83, D14: the one data line of task.md comes from hasData(scenario).
+    const s = std({ scenarios: [S_DATA, S_ATT, S_DONLY, S_TWO], repeats: 1 });
+    const problems = [];
+    for (const t of s.jmeta.tasks) {
+      const first = fs.readFileSync(path.join(s.judge, t.key, 'task.md'), 'utf8').split('\n')[0];
+      const want = PIN.task.dataLine[DATA[t.id] ? 'yes' : 'no'];
+      if (first !== want) problems.push(`${t.id}: first line of task.md ${JSON.stringify(first)}, expected ${JSON.stringify(want)}`);
+    }
+    assert(s.jmeta.tasks.length === 4, `${s.jmeta.tasks.length} judge tasks, expected 4`);
+    assert(!problems.length, problems.join('; '));
+  },
+  'RJ-39'() {
+    // #84, D15 (в): the key and task.md do not depend on the repeat number or
+    // the position of the task.
+    const problems = [];
+    const a = std();
+    const b = std();
+    for (const t of [...a.jmeta.tasks, ...b.jmeta.tasks]) if (!/^k[0-9a-f]{10}$/.test(t.key)) problems.push(`key ${t.key} is not ^k[0-9a-f]{10}$`);
+    const shared = a.jmeta.tasks.map((t) => t.key).filter((k) => b.jmeta.tasks.some((u) => u.key === k));
+    if (shared.length) problems.push(`two preparations of the same SET share keys ${shared.join(', ')} (the key follows the position or the repeat)`);
+    const swap = std({ answerFor: (id, r) => ANSWER(id === S_DATA.id && r !== 2 ? 4 - r : r) });
+    const texts = (s) => s.jmeta.tasks.map((t) => fs.readFileSync(path.join(s.judge, t.key, 'task.md'), 'utf8')).sort();
+    if (!eq(texts(a), texts(swap))) problems.push('the answers of repeats 1 and 3 swapped give other task.md texts (the repeat number or the position leaks into task.md)');
+    assert(!problems.length, problems.join('; '));
   },
 
   // R4 — fail-closed verdict format
@@ -498,12 +599,15 @@ const CASES = {
     const q = 'переезд экономит\r\n40 млн  без потери клиентов';
     const v = check(vtext(SI_DATA, { B1: { value: YES, quote: q }, B3: { value: NA, quote: '' }, B6: { value: NA, quote: '' } }), SI_DATA);
     assert(v.B1 === YES && v.B3 === NA && v.B6 === NA && v.S1 === YES, `checkVerdict: ${JSON.stringify(v)}`);
-    const nd = check(vtext(SI_NODATA), SI_NODATA);
-    assert(nd.B10 === NA, 'B10 «н/п» without data refused');
+    const twelve = check(vtext(SI_DATA, { B2: { value: NO, quote: 'экономит 40 мл' } }), SI_DATA);
+    assert(twelve.B2 === NO, 'a quote of exactly 12 non-space characters refused');
+    const nd = checkFull(vtext(SI_NODATA), SI_NODATA);
+    assert(nd.values.B10 === NA && eq(nd.signals, []), `B10 «н/п» without data: ${JSON.stringify(nd)}`);
     const s = std();
     writeVerdicts(s);
     const recs = J().judgeVerdict({ set: s.set });
     assert(Array.isArray(recs) && recs.length === 8, `judgeVerdict returned ${recs && recs.length} records, expected 6 answers + 2 scenarios`);
+    assert(recs.slice(0, 6).every((r) => r.rubric && r.rubric.verdict === 'PASS'), 'answers in which the skill wrote «Повтор 2» and «k001» are not graded PASS');
   },
   'RJ-41'() {
     for (const [label, text] of [['empty file', ''], ['not JSON', '{'], ['array', '[]'], ['{}', '{}'], ['items {}', '{"items":{}}'], ['items null', '{"items":null}']]) {
@@ -534,6 +638,8 @@ const CASES = {
   },
   'RJ-44'() {
     expectCode('н/п at B1', () => check(vtext(SI_DATA, { B1: { value: NA, quote: '' } }), SI_DATA), 'JUDGE_BAD_VERDICT');
+    expectCode('н/п at B4', () => check(vtext(SI_DATA, { B4: { value: NA, quote: '' } }), SI_DATA), 'JUDGE_BAD_VERDICT');
+    expectCode('н/п at B10, data from attachments only', () => check(vtext(SI_NODATA, { B10: { value: NA, quote: '' } }, true), SI_NODATA, undefined, true), 'JUDGE_BAD_VERDICT');
     expectCode('н/п at a scenario item', () => check(vtext(SI_NODATA, { S2: { value: NA, quote: '' } }), SI_NODATA), 'JUDGE_BAD_VERDICT');
     expectCode('н/п at B10 with data', () => check(vtext(SI_DATA, { B10: { value: NA, quote: '' } }), SI_DATA), 'JUDGE_BAD_VERDICT');
     const all = {};
@@ -546,10 +652,13 @@ const CASES = {
       ['empty quote at нет', { B2: { value: NO, quote: '' } }],
       ['invented quote', { B7: { value: YES, quote: 'Аренда съедает 38% бюджета' } }],
       ['quote only from the request', { B1: { value: YES, quote: 'REQONLY-PHRASE' } }],
+      ['a one-character quote', { B1: { value: YES, quote: '.' } }],
+      ['11 non-space characters of the answer', { B2: { value: NO, quote: 'экономит 40 м' } }],
+      ['a short quote at н/п', { B3: { value: NA, quote: 'Ключевая' } }],
       ['н/п with a quote not from the answer', { B3: { value: NA, quote: 'нет графиков вообще' } }],
     ]) expectCode(label, () => check(vtext(SI_DATA, over), SI_DATA), 'JUDGE_BAD_QUOTE');
-    for (const [label, quote] of [['quote from read-files', 'LEAKREAD-final'], ['quote from another repeat', 'REPMARK2']]) {
-      const s = std();
+    for (const [label, quote] of [['quote from read-files', 'LEAKREAD-final'], ['quote from another repeat', 'Повтор REPMARK2'], ['quote from a read-files block in the middle (D16)', 'LEAKREAD-mid/SKILL.md']]) {
+      const s = std({ answerFor: (id, r) => (r === 1 ? MID(ANSWER_BODY(r)) + block(['SKILL.md', 'LEAKREAD-final']) : ANSWER(r)) });
       writeVerdicts(s, (t) => (t.rep === 1 && t.id === S_DATA.id ? { B9: { value: YES, quote } } : {}));
       const before = snap(results(s.set));
       expectCode(label, () => J().judgeVerdict({ set: s.set }), 'JUDGE_BAD_QUOTE');
@@ -565,6 +674,54 @@ const CASES = {
     assert(same(results(s.set), before), 'results.jsonl changed');
   },
 
+  'RJ-47'() {
+    // #84, D15 (б): a repeated key is told from the text, not from JSON.parse.
+    const v = verdictFor(SI_DATA);
+    const body = JSON.stringify(v.items).slice(1);
+    const dupB1 = `{"items":{"B1":${JSON.stringify({ value: NO, quote: QUOTE })},${body}}`;
+    assert(JSON.parse(dupB1).items.B1.value === YES, 'fixture: JSON.parse keeps the last B1');
+    const dupItems = `{"items":${JSON.stringify(v.items)},"items":${JSON.stringify(v.items)}}`;
+    const dupValue = JSON.stringify(v).replace(`"B2":{"value":"${YES}"`, `"B2":{"value":"${NO}","value":"${YES}"`);
+    assert(dupValue.includes(`"value":"${NO}","value"`), 'fixture: value twice');
+    for (const [label, text] of [['B1 twice', dupB1], ['items twice', dupItems], ['value twice in B2', dupValue]]) expectCode(label, () => check(text, SI_DATA), 'JUDGE_BAD_VERDICT');
+    assert(check(JSON.stringify(v), SI_DATA).B1 === YES, 'the same verdict without a repeated key refused');
+    const s = std();
+    writeVerdicts(s, (t) => (t.id === S_DATA.id && t.rep === 2 ? dupB1 : {}));
+    const before = snap(results(s.set));
+    expectCode('judgeVerdict, B1 twice', () => J().judgeVerdict({ set: s.set }), 'JUDGE_BAD_VERDICT');
+    assert(same(results(s.set), before), 'results.jsonl changed');
+  },
+  'RJ-48'() {
+    // #83, D14: checkVerdict takes hasData; no data -> B10 overridden, signalled.
+    expectCode('B10 н/п, hasData true (attachments only)', () => checkFull(vtext(SI_NODATA, { B10: { value: NA, quote: '' } }), SI_NODATA, undefined, true), 'JUDGE_BAD_VERDICT');
+    for (const [label, entry] of [['да', { value: YES, quote: QUOTE }], ['нет with a quote not from the answer', { value: NO, quote: 'этого текста в ответе нет вовсе' }]]) {
+      const r = checkFull(vtext(SI_NODATA, { B10: entry }, false), SI_NODATA, undefined, false);
+      assert(r.values.B10 === NA && eq(r.signals, ['b10_overridden']), `no data, B10 ${label}: ${JSON.stringify(r)}`);
+    }
+    const kept = checkFull(vtext(SI_NODATA, {}, false), SI_NODATA, undefined, false);
+    assert(kept.values.B10 === NA && eq(kept.signals, []), `no data, B10 н/п: ${JSON.stringify(kept)}`);
+    // The value of the parameter, not recomputed from data items.
+    const p = checkFull(vtext(SI_DATA, { B10: { value: YES, quote: QUOTE } }), SI_DATA, undefined, false);
+    assert(p.values.B10 === NA && eq(p.signals, ['b10_overridden']), `data items, hasData false: ${JSON.stringify(p)} (hasData recomputed)`);
+    const na = check(vtext(SI_DATA, { B3: { value: NA, quote: '' }, B6: { value: NA, quote: '' } }), SI_DATA);
+    assert(na.B3 === NA && na.B6 === NA, 'B3, B6 н/п refused');
+  },
+  'RJ-49'() {
+    // #83, D14 end to end: data from the attachments only counts as data.
+    const s = std({ scenarios: [S_ATT, S_DONLY], repeats: 1 });
+    writeVerdicts(s, () => ({ B10: { value: NO, quote: QUOTE } }));
+    J().judgeVerdict({ set: s.set });
+    for (const id of [S_ATT.id, S_DONLY.id]) {
+      const r = rubricLines(s.set).find((x) => x.id === id && x.rubric);
+      assert(r && r.rubric.verdict === 'FAIL' && r.rubric.failed.includes('B10'), `${id}: B10 нет with data: ${JSON.stringify(r && r.rubric)}`);
+    }
+    const n = std({ scenarios: [S_ATT], repeats: 1 });
+    writeVerdicts(n, () => ({ B10: { value: NA, quote: '' } }));
+    const before = snap(results(n.set));
+    expectCode('attachments only, B10 н/п', () => J().judgeVerdict({ set: n.set }), 'JUDGE_BAD_VERDICT');
+    assert(same(results(n.set), before), 'results.jsonl changed');
+  },
+
   // R5 — pass rule of 0002
   'RJ-50'() {
     const ok = (label, items, values) => { const r = pass(items, values); assert(r.verdict === 'PASS' && eq(r.failed, []), `${label}: ${JSON.stringify(r)}`); };
@@ -573,6 +730,7 @@ const CASES = {
     ok('one нет at a non-data scenario item', SI_DATA, allYes(SI_DATA, { S2: NO }));
     ok('B3 н/п', SI_DATA, allYes(SI_DATA, { B3: NA }));
     ok('no data: B10 нет does not count', SI_NODATA, allYes(SI_NODATA, { B10: NO }));
+    ok('no data: B10 н/п', SI_NODATA, allYes(SI_NODATA, { B10: NA }));
   },
   'RJ-51'() {
     const bad = (label, items, values, ids) => {
@@ -583,8 +741,6 @@ const CASES = {
     for (const id of ['B1', 'B3', 'B5', 'B10', 'S1']) bad(`нет at ${id} (data)`, SI_DATA, allYes(SI_DATA, { [id]: NO }), [id]);
     bad('two нет B2+B4', SI_DATA, allYes(SI_DATA, { B2: NO, B4: NO }), ['B2', 'B4']);
     bad('two нет B7+S2', SI_DATA, allYes(SI_DATA, { B7: NO, S2: NO }), ['B7', 'S2']);
-    const missing = allYes(SI_DATA); delete missing.B5;
-    bad('missing value', SI_DATA, missing, ['B5']);
   },
   'RJ-52'() {
     const allNa = RB.map((i) => ({ ...i, na: i.critical ? { when: 'judge', text: 'x' } : i.na }));
@@ -592,8 +748,6 @@ const CASES = {
     for (const i of allNa) if (i.critical) v[i.id] = NA;
     const r = pass(SI_NODATA, v, allNa);
     assert(r.verdict === 'FAIL' && r.failed.includes('NO_CRITICAL_YES'), `all critical н/п: ${JSON.stringify(r)}`);
-    const e = pass(SI_DATA, {});
-    assert(e.verdict === 'FAIL', `empty values: ${JSON.stringify(e)}`);
   },
   'RJ-53'() {
     const b2 = RB.map((i) => (i.id === 'B2' ? { ...i, critical: true } : i));
@@ -603,6 +757,35 @@ const CASES = {
     const code = judgeSources()[0].code;
     const lit = code.match(/['"`]B(?:10|[1-9])['"`]/);
     assert(!lit, `judge.js holds the item literal ${lit && lit[0]} (criticality comes from the rubric)`);
+  },
+
+  'RJ-54'() {
+    // #84, D15 (г): an incomplete or foreign set of values is a format error.
+    const miss = (ids) => { const v = allYes(SI_DATA); for (const id of ids) delete v[id]; return v; };
+    for (const [label, values] of [
+      ['no value of B2', miss(['B2'])], ['no values of B2 and B4', miss(['B2', 'B4'])], ['no value of B5', miss(['B5'])],
+      ['empty values', {}], ['value yes', allYes(SI_DATA, { B2: 'yes' })], ['an extra key B8', allYes(SI_DATA, { B8: YES })],
+    ]) expectCode(label, () => pass(SI_DATA, values), 'JUDGE_BAD_VERDICT');
+  },
+  'RJ-55'() {
+    // #83, D14: one function hasData; passRule and checkVerdict take its value.
+    const H = J().hasData;
+    assert(typeof H === 'function', 'judge.js does not export hasData');
+    for (const [label, sc, want] of [
+      ['data item', { rubric: SI_DATA }, true], ['attachments only', { rubric: SI_NODATA, attachments: ['sales-ru.csv'] }, true],
+      ['attachments []', { rubric: SI_NODATA, attachments: [] }, false], ['neither', { rubric: SI_NODATA }, false],
+    ]) assert(H(sc) === want, `hasData ${label}: ${H(sc)}, expected ${want}`);
+    assert(pass(SI_DATA, allYes(SI_DATA, { B10: NO }), RB, false).verdict === 'PASS', 'passRule recomputes hasData from the data items (hasData false given)');
+    const r = pass(SI_NODATA, allYes(SI_NODATA, { B10: NO }), RB, true);
+    assert(r.verdict === 'FAIL' && r.failed.includes('B10'), `passRule ignores hasData true: ${JSON.stringify(r)}`);
+    for (const h of [undefined, 'yes', 1]) {
+      expectCode(`passRule hasData ${h}`, () => J().passRule({ rubric: RB, scenarioItems: SI_DATA, values: allYes(SI_DATA), hasData: h }), 'JUDGE_BAD_ARGS');
+      expectCode(`checkVerdict hasData ${h}`, () => J().checkVerdict(vtext(SI_DATA), { rubric: RB, scenarioItems: SI_DATA, answer: ANSWER_BODY(1), hasData: h }), 'JUDGE_BAD_ARGS');
+    }
+    const code = judgeSources()[0].code;
+    const body = fnBody(code, 'hasData');
+    assert(body, 'judge.js does not declare function hasData( once');
+    assert(/attachments/.test(body) && !/attachments/.test(code.replace(body, '')), 'the literal attachments must occur in judge.js only inside hasData (one rule «есть данные»)');
   },
 
   // R6 — verdict over repeats
@@ -628,10 +811,13 @@ const CASES = {
     assert(answers.verdict === 'PASS' && answers.passes === 2 && eq(answers.answers, ['FAIL', 'PASS', 'PASS']), `per-item majority нет, 2 of 3 answers PASS must PASS: ${JSON.stringify(answers)}`);
   },
   'RJ-62'() {
-    const tie = rv([allYes(SI_DATA), allYes(SI_DATA, { B5: NO })]);
+    const two = [allYes(SI_DATA), allYes(SI_DATA, { B5: NO })];
+    const tie = rv(two, 2);
     assert(tie.verdict === 'FAIL' && tie.passes === 1 && tie.of === 2, `1 of 2 is no majority: ${JSON.stringify(tie)}`);
-    const e = rv([]);
-    assert(e.verdict === 'FAIL' && e.passes === 0 && e.of === 0 && eq(e.answers, []), `no answers: ${JSON.stringify(e)}`);
+    // D12: the denominator is meta.repeats, never the number of answers found.
+    for (const [label, list, n] of [['two answers of 3 repeats', two, 3], ['no answers of 3 repeats', [], 3], ['repeats 0', [], 0], ['repeats 2.5', two, 2.5]]) {
+      expectCode(label, () => rv(list, n), 'JUDGE_BAD_ARGS');
+    }
   },
   'RJ-63'() {
     const s = std();
@@ -641,6 +827,52 @@ const CASES = {
     assert(same(results(s.set), before), 'results.jsonl changed');
   },
 
+  'RJ-65'() {
+    // #81, D12: judge-meta.json is an input; its pairs are checked against
+    // meta.json × scenarios with rubric × 1..meta.repeats.
+    const nein = (t) => (t.id === S_DATA.id && t.rep !== 1 ? { B1: { value: NO, quote: QUOTE } } : {});
+    const key = (n) => `k${String(n).repeat(10).slice(0, 10)}`;
+    const extra = (id, rep, n) => (jm) => { jm.tasks.push({ key: key(n), id, rep, task_sha256: '0'.repeat(64), answer_sha256: '0'.repeat(64) }); };
+    const cases = [
+      ['one entry removed', (jm) => { jm.tasks.splice(0, 1); }],
+      ['the two нет entries of a scenario removed (PASS 1/1)', (jm) => { jm.tasks = jm.tasks.filter((t) => !(t.id === S_DATA.id && t.rep !== 1)); }],
+      ['all entries of a scenario removed', (jm) => { jm.tasks = jm.tasks.filter((t) => t.id !== S_DATA.id); }],
+      ['repeat 3 rewritten as repeat 1 (a pair twice)', (jm, s) => {
+        const one = jm.tasks.find((t) => t.id === S_DATA.id && t.rep === 1); const three = jm.tasks.find((t) => t.id === S_DATA.id && t.rep === 3);
+        three.rep = 1; three.answer_sha256 = one.answer_sha256;
+        fs.copyFileSync(path.join(s.judge, one.key, 'verdict.json'), path.join(s.judge, three.key, 'verdict.json'));
+      }],
+      ['an entry of a task without rubric', extra(S_PLAIN.id, 1, 'a')],
+      ['an entry of repeat 4', extra(S_TWO.id, 4, 'b')],
+      ['jm.repeats 2 (repeat 3 entries removed)', (jm) => { jm.repeats = 2; jm.tasks = jm.tasks.filter((t) => t.rep !== 3); }],
+      ['jm.repeats 4', (jm) => { jm.repeats = 4; }],
+    ];
+    for (const [label, edit] of cases) {
+      const s = std();
+      writeVerdicts(s, nein);
+      jmEdit(s.set, (jm) => edit(jm, s));
+      const before = snap(results(s.set));
+      expectCode(label, () => J().judgeVerdict({ set: s.set }), 'JUDGE_META_MISMATCH');
+      assert(same(results(s.set), before), `${label}: results.jsonl changed`);
+    }
+    // A scenario with rubric that is not a task of meta.json.
+    const o = std({ only: [S_DATA.id] });
+    writeVerdicts(o, nein);
+    jmEdit(o.set, extra(S_TWO.id, 1, 'c'));
+    const ob = snap(results(o.set));
+    expectCode('an entry of a rubric scenario outside meta.tasks', () => J().judgeVerdict({ set: o.set }), 'JUDGE_META_MISMATCH');
+    assert(same(results(o.set), ob), 'results.jsonl changed');
+    // Controls: the honest run is FAIL 1/3; the order of jm.tasks does not matter.
+    const a = std();
+    const b = std();
+    for (const x of [a, b]) writeVerdicts(x, nein);
+    jmEdit(b.set, (jm) => { jm.tasks.reverse(); });
+    J().judgeVerdict({ set: a.set });
+    J().judgeVerdict({ set: b.set });
+    assert(eq(rubricLines(a.set), rubricLines(b.set)), 'jm.tasks in reverse order changes results.jsonl');
+    const sum = rubricLines(a.set).find((r) => r.id === S_DATA.id && r.rubric_repeats);
+    assert(sum && sum.rubric_repeats.verdict === 'FAIL' && sum.rubric_repeats.passes === 1 && sum.rubric_repeats.of === 3, `honest run: ${JSON.stringify(sum)}`);
+  },
   'RJ-64'() {
     // D10: an answer whose verdict is refused stays without a grade; the
     // other two PASS answers are not voted on; nothing is retried or cleared.
@@ -678,11 +910,13 @@ const CASES = {
     const per = added.slice(0, 6);
     const sum = added.slice(6);
     assert(eq(per.map((r) => [r.id, r.rep]), s.jmeta.tasks.map((t) => [t.id, t.rep])), 'perAnswer lines are not in judge-meta order');
-    for (const r of per) assert(r.rubric && ['PASS', 'FAIL'].includes(r.rubric.verdict) && Array.isArray(r.rubric.failed) && r.rubric.items, `perAnswer ${JSON.stringify(r)}`);
+    for (const r of per) assert(r.rubric && ['PASS', 'FAIL'].includes(r.rubric.verdict) && Array.isArray(r.rubric.failed) && r.rubric.items && eq(r.rubric.signals, []), `perAnswer ${JSON.stringify(r)}`);
+    const metaOrder = s.meta.tasks.filter((t) => ITEMS[t.id]).flatMap((t) => [1, 2, 3].map((rep) => [t.id, rep]));
+    assert(eq(per.map((r) => [r.id, r.rep]), metaOrder), 'perAnswer lines are not in the order meta.tasks × rep');
     assert(per.find((r) => r.id === S_DATA.id && r.rep === 1).rubric.verdict === 'FAIL', 'rep 1 with B2 and B4 нет is not FAIL');
     assert(eq(sum.map((r) => r.id), [S_DATA.id, S_TWO.id]), `perScenario ids ${JSON.stringify(sum.map((r) => r.id))}`);
     const valuesList = [1, 2, 3].map((rep) => { const o = over({ id: S_DATA.id, rep }); const v = allYes(SI_DATA); for (const k of Object.keys(o)) v[k] = o[k].value; return v; });
-    const exp = J().repeatsVerdict({ rubric: J().loadRubricB(ROOT), scenarioItems: SI_DATA, valuesList });
+    const exp = J().repeatsVerdict({ rubric: J().loadRubricB(ROOT), scenarioItems: SI_DATA, valuesList, repeats: 3, hasData: true });
     const got = sum[0].rubric_repeats;
     assert(got && eq(got, exp) && got.verdict === 'FAIL' && got.passes === 1 && got.of === 3, `perScenario ${JSON.stringify(got)} vs ${JSON.stringify(exp)}`);
     assert(eq(got.answers, per.filter((r) => r.id === S_DATA.id).map((r) => r.rubric.verdict)), `perScenario answers ${JSON.stringify(got.answers)} differ from the perAnswer lines`);
@@ -725,6 +959,24 @@ const CASES = {
       expectCode(label, () => J().judgeVerdict({ set: s.set, root }), code);
       assert(same(results(s.set), before), `${label}: results.jsonl changed`);
     }
+  },
+
+  'RJ-73'() {
+    // #83, #85: the signals of an answer are written next to its grade.
+    const s = std({ answerFor: (id, r) => (id === S_DATA.id && r === 2 ? MID(ANSWER_BODY(r)) : ANSWER(r)) });
+    writeVerdicts(s, (t) => (t.id === S_TWO.id && t.rep === 1 ? { B10: { value: YES, quote: QUOTE } } : {}));
+    J().judgeVerdict({ set: s.set });
+    const per = rubricLines(s.set).filter((r) => r.rubric);
+    const get = (id, rep) => per.find((r) => r.id === id && r.rep === rep).rubric;
+    const o = get(S_TWO.id, 1);
+    assert(o.items.B10 === NA && o.signals.includes('b10_overridden') && o.verdict === 'PASS', `no data, B10 да: ${JSON.stringify(o)}`);
+    assert(eq(get(S_TWO.id, 2).signals, []), `no data, B10 н/п: signals ${JSON.stringify(get(S_TWO.id, 2).signals)}`);
+    const m = get(S_DATA.id, 2);
+    assert(m.signals.includes('read_files_misplaced') && m.verdict === 'PASS', `a read-files block in the middle: ${JSON.stringify(m)}`);
+    assert(eq(get(S_DATA.id, 1).signals, []), 'a block at the end is signalled as misplaced');
+    const t = s.jmeta.tasks.find((x) => x.id === S_DATA.id && x.rep === 2);
+    const text = fs.readFileSync(path.join(s.judge, t.key, 'task.md'), 'utf8');
+    assert(!/LEAKREAD|read-files/.test(text) && text.includes('Вступление ответа.') && text.includes(ANSWER_BODY(2)), 'task.md of an answer with a block in the middle shows the block or loses the text around it');
   },
 
   // R8 — no model, CLI

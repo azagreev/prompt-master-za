@@ -99,8 +99,10 @@ const DEFAULT_CHECKS = [
   // existing review-rubric.json checked by validateEvals on every entry path of
   // the judge, the blind judge packet (no expected answers, form verdict,
   // commit, read-files), the fail-closed verdict format, the pass rule and the
-  // per-item majority over repeats, results.jsonl next to the form; the judge
-  // is the orchestrator's subagent, the harness never calls a model.
+  // majority of answers over repeats (0003, «Бюджет живых вызовов»), results.jsonl
+  // next to the form; the texts the judge reads pinned whole
+  // (tests/contract/rubric-b-text.json); the judge is the orchestrator's
+  // subagent, the harness never calls a model.
   { command: process.execPath, args: ['scripts/test-live-judge.js'] },
   // The proof copies the tree, runs one named mutation per contract case and
   // disables every fail('JUDGE_…') site in turn; on a red tree it proves the

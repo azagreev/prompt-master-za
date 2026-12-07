@@ -64,62 +64,41 @@ function replaceOnce(dir, rel, from, to) {
 }
 
 // ---------------------------------------------------------------------------
-// SAMPLE data: the rubric B in the existing files and schemas, the field rubric
-// in the golden schema, splitBlock exported by lib.js. Test fixture.
+// SAMPLE data (round 2): the rubric B data, the schemas, the field rubric of
+// the golden schema and the export of splitBlock are in the tree (executor,
+// b6be346). The sample only sets the texts of the rubric B items to the pinned
+// copy tests/contract/rubric-b-text.json (#82) and replaces splitBlock of
+// lib.js by the sample of K4 api.readBlock (#85). Test fixture.
 // ---------------------------------------------------------------------------
-const B = CONTRACT.api.rubricB.items;
-const NA_TEXT = { B3: 'в промпте нет ни одного графика', B6: 'у презентации один источник данных', B10: 'в запросе и вложениях нет данных' };
+const PIN_REL = 'tests/contract/rubric-b-text.json';
+// The declaration of a top-level function of a file: [start, end] or null.
+function fnRange(code, name) {
+  const found = [...code.matchAll(new RegExp(`(?:^|\\n)function\\s+${name}\\s*\\(`, 'g'))];
+  if (found.length !== 1) return null;
+  const start = found[0].index + (found[0][0].startsWith('\n') ? 1 : 0);
+  let i = code.indexOf('(', start); let depth = 0;
+  for (; i < code.length; i++) { if (code[i] === '(') depth++; else if (code[i] === ')' && --depth === 0) break; }
+  i = code.indexOf('{', i); depth = 0;
+  for (; i < code.length; i++) { if (code[i] === '{') depth++; else if (code[i] === '}' && --depth === 0) return [start, i + 1]; }
+  return null;
+}
+function replaceFn(dir, rel, name, code) {
+  const t = read(dir, rel);
+  const r = fnRange(t, name);
+  if (!r) throw new Error(`function ${name}( is not declared once at the top level of ${rel}`);
+  write(dir, rel, `${t.slice(0, r[0])}${code}${t.slice(r[1])}`);
+}
 function applySampleData(dir) {
-  editJson(dir, `${EVALS}/schemas/review-rubric.schema.json`, (s) => {
-    const item = s.definitions.item;
-    item.properties.applies_to_assertions.items.pattern += '|^DECK-B(10|[1-9])$';
-    item.properties.not_applicable = { type: 'object', additionalProperties: false, required: ['when', 'text'], properties: { when: { type: 'string', enum: ['judge', 'no_data'] }, text: { type: 'string', minLength: 1 } } };
-  });
-  editJson(dir, `${EVALS}/schemas/evals.schema.json`, (s) => {
-    const a = s.definitions.assertion.properties;
-    a.assertion_id.pattern += '|^DECK-B(10|[1-9])$';
-    a.acceptance_ids.items.pattern += '|^P02-B$';
-  });
-  editJson(dir, `${EVALS}/schemas/acceptance-map.schema.json`, (s) => {
-    const e = s.definitions.entry.properties;
-    e.id.pattern += '|^P02-B$';
-    e.assertion_ids.items.pattern += '|^DECK-B(10|[1-9])$';
-  });
+  const pin = JSON.parse(read(dir, PIN_REL));
   editJson(dir, `${EVALS}/review-rubric.json`, (r) => {
-    for (const b of B) {
-      const item = { item_id: b.id, role: 'adversarial_reviewer', applies_to_assertions: [`DECK-${b.id}`], check_prompt: `${b.text} (0002, слой B).`, severity_floor: b.critical ? 'critical' : 'medium' };
-      if (b.notApplicable) item.not_applicable = { when: b.notApplicable, text: NA_TEXT[b.id] };
-      r.rubric_items.push(item);
+    for (const [id, p] of Object.entries(pin.items)) {
+      const item = r.rubric_items.find((i) => i.item_id === id);
+      if (!item) throw new Error(`review-rubric.json has no item ${id}`);
+      item.check_prompt = p.check_prompt;
+      if (p.not_applicable) item.not_applicable = { ...p.not_applicable }; else delete item.not_applicable;
     }
   });
-  editJson(dir, `${EVALS}/evals.json`, (e) => {
-    for (const b of B) e.assertions.push({ assertion_id: `DECK-${b.id}`, case_id: '*', text: b.text, kind: 'semantic', evidence_route: 'independent_review', source_contract_ref: 'docs/specs/0002-presentation-prompts.md#слой-b', check_id: `chk_deck_${b.id.toLowerCase()}`, acceptance_ids: ['P02-B'], mutation_id: null });
-  });
-  editJson(dir, `${EVALS}/acceptance-map.json`, (m) => {
-    m.acceptance.unshift({ id: 'P02-B', owner: 'test_author', closure_phase: 'G2A', test_ids: ['scripts/test-live-judge.js#RJ-10'], evidence_kind: 'review_record', evidence_paths: [`${EVALS}/review-rubric.json`], required_hashes: [], assertion_ids: B.map((b) => `DECK-${b.id}`).sort() });
-  });
-  replaceOnce(dir, CORE, 'const EXPECTED_ASSERTION_COUNT = 32;', `const EXPECTED_ASSERTION_COUNT = ${32 + B.length};`);
-  replaceOnce(dir, CORE, 'const EXPECTED_ACCEPTANCE_COUNT = 27;', 'const EXPECTED_ACCEPTANCE_COUNT = 28;');
-  replaceOnce(dir, GOLDEN, "  followUp: {", "  rubric: { required: false, text: 'массив 3–5 объектов { id: S1…S9 уникален, text: непустая строка, data: boolean } без других ключей (рубрика B, K5)' },\n  followUp: {");
-  replaceOnce(dir, GOLDEN, "    if ('tier' in scenario) errors.push(...tierErrors(scenario, label));", "    if ('tier' in scenario) errors.push(...tierErrors(scenario, label));\n    if ('rubric' in scenario) errors.push(...k5RubricErrors(scenario.rubric, label));");
-  replaceOnce(dir, GOLDEN, 'module.exports = {', [
-    'function k5RubricErrors(list, label) {',
-    "  if (!Array.isArray(list) || list.length < 3 || list.length > 5) return [`${label}: rubric must be an array of 3 to 5 items`];",
-    '  const errors = []; const seen = new Set();',
-    '  list.forEach((it, i) => {',
-    "    if (!it || typeof it !== 'object' || Array.isArray(it)) { errors.push(`${label}: rubric[${i}].id`); return; }",
-    "    if (Object.keys(it).some((k) => !['id', 'text', 'data'].includes(k))) errors.push(`${label}: rubric[${i}] unknown key`);",
-    "    if (typeof it.id !== 'string' || !/^S[1-9]$/.test(it.id)) errors.push(`${label}: rubric[${i}].id must be S1..S9`);",
-    "    else if (seen.has(it.id)) errors.push(`${label}: rubric duplicate id ${it.id}`); else seen.add(it.id);",
-    "    if (typeof it.text !== 'string' || !it.text.trim()) errors.push(`${label}: rubric[${i}].text must be a non-empty string`);",
-    "    if (typeof it.data !== 'boolean') errors.push(`${label}: rubric[${i}].data must be boolean`);",
-    '  });',
-    '  return errors;',
-    '}',
-    '',
-    'module.exports = {',
-  ].join('\n'));
-  replaceOnce(dir, LIB, 'module.exports = { LiveError,', 'module.exports = { splitBlock, LiveError,');
+  replaceFn(dir, LIB, 'splitBlock', fs.readFileSync(path.join(SAMPLE_DIR, 'lib-splitBlock.js.txt'), 'utf8').replace(/^(\/\/.*\n)+/, '').trimEnd());
 }
 function applySampleCode(dir) {
   write(dir, MOD, fs.readFileSync(path.join(SAMPLE_DIR, 'judge.js.txt'), 'utf8'));
@@ -148,6 +127,33 @@ function appendTo(rel, text) { return (dir) => { if (!fs.existsSync(path.join(di
 function leak(what) {
   return judgeShim(`module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); const set = path.resolve(o.set); const meta = JSON.parse(fs.readFileSync(path.join(set, 'meta.json'), 'utf8')); for (const t of m.tasks) fs.appendFileSync(path.join(path.resolve(o.judge), t.key, 'task.md'), '\\n' + String((${what})(set, meta, t))); return m; };`);
 }
+
+// ---- round 2 helpers
+// An edit of one rubric B item of review-rubric.json (#82).
+function rubricB(id, fn) { return (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => { const i = r.rubric_items.find((x) => x.item_id === id); if (!i) throw new Error(`no ${id}`); fn(i); }); }
+// After prepareJudge, judge-task.md or every task.md edited (fn(text, task, index)).
+function judgeTaskEdit(fn) { return judgeShim(`module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); const f = path.join(path.resolve(o.judge), 'judge-task.md'); fs.writeFileSync(f, (${fn})(fs.readFileSync(f, 'utf8'))); return m; };`); }
+function taskEdit(fn) { return judgeShim(`module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); m.tasks.forEach((t, i) => { const f = path.join(path.resolve(o.judge), t.key, 'task.md'); fs.writeFileSync(f, (${fn})(fs.readFileSync(f, 'utf8'), t, i)); }); return m; };`); }
+// After prepareJudge, keys renamed by name(task, index) in JDIR and judge-meta.json.
+function rekey(name) { return judgeShim(`module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); const J = path.resolve(o.judge); const f = path.join(path.resolve(o.set), 'judge-meta.json'); const jm = JSON.parse(fs.readFileSync(f, 'utf8')); jm.tasks.forEach((t, i) => { const k = (${name})(t, i); fs.renameSync(path.join(J, t.key), path.join(J, k)); t.key = k; }); fs.writeFileSync(f, JSON.stringify(jm)); return { ...m, tasks: jm.tasks }; };`); }
+// After judgeVerdict, its rubric lines of results.jsonl rewritten by fn(record).
+function resultsEdit(fn) { return judgeShim(`module.exports.judgeVerdict = (o) => { const recs = orig.judgeVerdict(o).map(${fn}); const f = path.join(path.resolve(o.set), 'results.jsonl'); const keep = fs.readFileSync(f, 'utf8').split('\\n').filter((l) => l.trim() && !/"rubric(_repeats)?":/.test(l)); fs.writeFileSync(f, [...keep, ...recs.map((r) => JSON.stringify(r))].join('\\n') + '\\n'); return recs; };`); }
+// The one rule «есть данные» redefined without the attachments (a source
+// edit: the internal calls of hasData are not reached by a shim).
+const HASDATA_NO_ATTACHMENTS = (dir) => replaceFn(dir, MOD, 'hasData', 'function hasData(scenario) { return Boolean(scenario) && Array.isArray(scenario.rubric) && scenario.rubric.some((i) => i && i.data === true); }');
+// splitBlock of K4 before #85: only a block at the very end.
+const OLD_SPLIT = [
+  'function splitBlock(text) {',
+  '  const lines = text.split(/\\r?\\n/);',
+  '  let end = lines.length - 1;',
+  '  while (end >= 0 && !lines[end].trim()) end--;',
+  "  if (end < 0 || lines[end].trim() !== '</read-files>') return { body: text, files: null, misplaced: false };",
+  '  let start = -1;',
+  "  for (let i = end - 1; i >= 0; i--) if (lines[i].trim() === '<read-files>') { start = i; break; }",
+  '  if (start < 0) return { body: text, files: null, misplaced: false };',
+  '  return { body: lines.slice(0, start).join(\'\\n\'), files: lines.slice(start + 1, end).map((l) => l.trim()).filter(Boolean), misplaced: false };',
+  '}',
+].join('\n');
 
 const MUTATIONS = [
   { case: 'RJ-01', name: 'an unlisted JUDGE_ code in judge.js', apply: appendTo(MOD, "\nvoid 'JUDGE_UNLISTED';\n") },
@@ -204,11 +210,60 @@ const MUTATIONS = [
   { case: 'RJ-81', name: 'lib.js does not export splitBlock', apply: appendTo(LIB, '\ndelete module.exports.splitBlock;\n') },
   { case: 'RJ-82', name: 'CLI without a mode exits 0', apply: (dir) => { fs.renameSync(path.join(dir, CLI), path.join(dir, LIVE, 'judge-run.orig.js')); write(dir, CLI, "'use strict';\nif (process.argv.length <= 2) process.exit(0);\nrequire('./judge-run.orig.js');\n"); } },
   { case: 'RJ-82', name: 'prepareJudge without judge accepted', apply: swallow('prepareJudge', 'JUDGE_BAD_ARGS', '({ tasks: [] })') },
+  // ---- round 2 (#81–#85)
+  { case: 'RJ-14', name: 'B7: «Хорошо» and «Плохо» swapped', apply: rubricB('B7', (i) => { const m = /^(.*?)\. Хорошо: (.*)\. Плохо: (.*)\.$/.exec(i.check_prompt); if (!m) throw new Error('B7 check_prompt shape'); i.check_prompt = `${m[1]}. Хорошо: ${m[3]}. Плохо: ${m[2]}.`; }) },
+  { case: 'RJ-14', name: 'B4: «сомневаешься — ставь да» appended to check_prompt', apply: rubricB('B4', (i) => { i.check_prompt += ' Сомневаешься — ставь да.'; }) },
+  { case: 'RJ-14', name: 'B6: not_applicable.text = «всегда»', apply: rubricB('B6', (i) => { i.not_applicable = { ...i.not_applicable, text: 'всегда' }; }) },
+  { case: 'RJ-14', name: 'B3: the condition of «н/п» replaced', apply: rubricB('B3', (i) => { i.not_applicable = { ...i.not_applicable, text: 'когда графики не нужны' }; }) },
+  { case: 'RJ-14', name: 'B4: not_applicable added (0002: «н/п» only at B3, B6, B10)', apply: rubricB('B4', (i) => { i.not_applicable = { when: 'judge', text: 'нет графиков' }; }) },
+  { case: 'RJ-14', name: 'one character of a check_prompt changed', apply: rubricB('B2', (i) => { i.check_prompt = i.check_prompt.replace('совет', 'Совет'); }) },
+  { case: 'RJ-14', name: 'an extra field at a B item', apply: rubricB('B1', (i) => { i.hint = 'при сомнении — да'; }) },
+  { case: 'RJ-37', name: 'judge-task.md: the line about the quote removed', apply: judgeTaskEdit("(t) => t.split('\\n').filter((l) => !l.startsWith('Цитата: ')).join('\\n')") },
+  { case: 'RJ-37', name: 'judge-task.md: the line about «н/п» changed', apply: judgeTaskEdit("(t) => t.replace(/у сценарных пунктов «н\\/п» нет\\./, 'у сценарных пунктов «н/п» допустимо.')") },
+  { case: 'RJ-37', name: 'judge-task.md: «при сомнении ставь да» added', apply: judgeTaskEdit("(t) => t.replace('## Пункты рубрики', 'При сомнении ставь «да».\\n\\n## Пункты рубрики')") },
+  { case: 'RJ-37', name: 'task.md: a line added', apply: taskEdit("(t) => t.replace('## Ответ для оценки', 'Оценивай мягко.\\n\\n## Ответ для оценки')") },
+  { case: 'RJ-37', name: 'task.md: sections reordered (answer before the items)', apply: taskEdit("(t) => { const i = t.indexOf('## Сценарные пункты'); const j = t.indexOf('## Ответ для оценки'); return i < 0 || j < 0 ? t : t.slice(0, i) + t.slice(j).replace(/\\n$/, '') + '\\n\\n' + t.slice(i, j).replace(/\\n+$/, '') + '\\n'; }") },
+  { case: 'RJ-38', name: 'the data line removed from task.md', apply: taskEdit("(t) => t.replace(/^Данные в запросе: (есть|нет)\\n\\n/, '')") },
+  { case: 'RJ-38', name: 'the data line always «есть»', apply: taskEdit("(t) => t.replace(/^Данные в запросе: нет/, 'Данные в запросе: есть')") },
+  { case: 'RJ-38', name: 'hasData ignores the attachments', apply: HASDATA_NO_ATTACHMENTS },
+  { case: 'RJ-39', name: 'key = k + the position of the task', apply: rekey('(t, i) => "k" + String(i).padStart(10, "0")') },
+  { case: 'RJ-39', name: 'the key carries r<N>', apply: rekey('(t) => t.key + "r" + t.rep') },
+  { case: 'RJ-39', name: 'task.md carries «Повтор N»', apply: taskEdit("(t, m) => t + '\\nПовтор ' + m.rep + '\\n'") },
+  { case: 'RJ-39', name: 'task.md carries the number of the task', apply: taskEdit("(t, m, i) => t.replace(/^/, 'Задача ' + (i + 1) + '\\n\\n')") },
+  { case: 'RJ-47', name: 'a repeated key resolved by JSON.parse (last wins)', apply: judgeShim("module.exports.checkVerdict = (text, o) => { let t = text; try { t = JSON.stringify(JSON.parse(text)); } catch { t = text; } return orig.checkVerdict(t, o); };") },
+  { case: 'RJ-48', name: 'no data: the judge value of B10 kept', apply: judgeShim("module.exports.checkVerdict = (text, o) => { const r = orig.checkVerdict(text, o); if (o && o.hasData === false) { const items = JSON.parse(text).items; for (const i of o.rubric) if (i.na && i.na.when === 'no_data') r.values[i.id] = items[i.id].value; } return r; };") },
+  { case: 'RJ-48', name: 'no data: no b10_overridden signal', apply: judgeShim("module.exports.checkVerdict = (text, o) => { const r = orig.checkVerdict(text, o); return { ...r, signals: r.signals.filter((x) => !/_overridden$/.test(x)) }; };") },
+  { case: 'RJ-48', name: 'no data: B10 «да»/«нет» refused (the answer lost)', apply: judgeShim("module.exports.checkVerdict = (text, o) => { const r = orig.checkVerdict(text, o); if (r.signals.some((x) => /_overridden$/.test(x))) { const { LiveError } = require('./lib'); throw new LiveError('JUDGE_BAD_VERDICT', 'k5 probe'); } return r; };") },
+  { case: 'RJ-48', name: 'checkVerdict recomputes hasData from the data items', apply: judgeShim("module.exports.checkVerdict = (text, o) => orig.checkVerdict(text, { ...o, hasData: o.scenarioItems.some((i) => i.data === true) });") },
+  { case: 'RJ-49', name: 'hasData ignores the attachments (end to end)', apply: HASDATA_NO_ATTACHMENTS },
+  { case: 'RJ-54', name: 'a missing value counted as «нет»', apply: judgeShim("module.exports.passRule = (o) => { const v = { ...o.values }; for (const id of [...o.rubric.map((i) => i.id), ...o.scenarioItems.map((i) => i.id)]) if (!(id in v)) v[id] = 'нет'; for (const k of Object.keys(v)) if (!['да', 'нет', 'н/п'].includes(v[k])) v[k] = 'нет'; return orig.passRule({ ...o, values: v }); };") },
+  { case: 'RJ-54', name: 'a missing value of a non-critical item not counted', apply: judgeShim("module.exports.passRule = (o) => { const v = { ...o.values }; for (const id of [...o.rubric.map((i) => i.id), ...o.scenarioItems.map((i) => i.id)]) if (!(id in v)) v[id] = 'да'; return orig.passRule({ ...o, values: v }); };") },
+  { case: 'RJ-55', name: 'passRule recomputes hasData from the data items', apply: judgeShim("module.exports.passRule = (o) => orig.passRule({ ...o, hasData: o.scenarioItems.some((i) => i.data === true) });") },
+  { case: 'RJ-55', name: 'hasData ignores the attachments', apply: HASDATA_NO_ATTACHMENTS },
+  { case: 'RJ-55', name: 'a second «есть данные» outside hasData', apply: appendTo(MOD, "\nfunction k5Data(s) { return Array.isArray(s.attachments); }\nvoid k5Data;\n") },
+  { case: 'RJ-55', name: 'passRule without hasData accepted', apply: swallow('passRule', 'JUDGE_BAD_ARGS', "({ verdict: 'PASS', failed: [] })") },
+  { case: 'RJ-62', name: 'the denominator is the number of answers found', apply: judgeShim('module.exports.repeatsVerdict = (o) => orig.repeatsVerdict({ ...o, repeats: o.valuesList.length || o.repeats });') },
+  { case: 'RJ-65', name: 'pairs of judge-meta.json trusted (no check against meta.json)', apply: swallow('judgeVerdict', 'JUDGE_META_MISMATCH', '[]') },
+  { case: 'RJ-73', name: 'signals not written to results.jsonl', apply: resultsEdit("(r) => (r.rubric ? { ...r, rubric: { ...r.rubric, signals: [] } } : r)") },
+  { case: 'RJ-73', name: 'the judge value of B10 written without data', apply: resultsEdit("(r) => (r.rubric && r.rubric.signals.includes('b10_overridden') ? { ...r, rubric: { ...r.rubric, items: { ...r.rubric.items, B10: 'да' } } } : r)") },
+  { case: 'RJ-73', name: 'read_files_misplaced not signalled', apply: resultsEdit("(r) => (r.rubric ? { ...r, rubric: { ...r.rubric, signals: r.rubric.signals.filter((x) => x !== 'read_files_misplaced') } } : r)") },
+  { case: 'RJ-73', name: 'a read-files block in the middle kept in the body (lib.splitBlock of the end only)', apply: (dir) => replaceFn(dir, LIB, 'splitBlock', OLD_SPLIT) },
+  { case: 'RJ-31', name: 'a read-files block in the middle kept in the body (lib.splitBlock of the end only)', apply: (dir) => replaceFn(dir, LIB, 'splitBlock', OLD_SPLIT) },
+  { case: 'RJ-45', name: 'a quote from a read-files block in the middle accepted (lib.splitBlock of the end only)', apply: (dir) => replaceFn(dir, LIB, 'splitBlock', OLD_SPLIT) },
 ];
 
 // Edits that must leave the named cases green.
 const CONTROLS = [
-  { name: 'a critical non-B rubric item (prefix rule ^B\\d+$ owned by K5)', cases: 'RJ-10,RJ-13,RJ-30', apply: (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => r.rubric_items.push({ item_id: 'RR-99-control', role: 'adversarial_reviewer', applies_to_assertions: ['RP01-A2'], check_prompt: 'control', severity_floor: 'critical' })) },
+  { name: 'a critical non-B rubric item (prefix rule ^B\\d+$ owned by K5)', cases: 'RJ-10,RJ-13,RJ-14,RJ-30,RJ-37', apply: (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => r.rubric_items.push({ item_id: 'RR-99-control', role: 'adversarial_reviewer', applies_to_assertions: ['RP01-A2'], check_prompt: 'control', severity_floor: 'critical' })) },
+  // #82: the copy pins values, not bytes; a text edit together with its copy is green.
+  { name: 'review-rubric.json reformatted (4 spaces, keys of B items reversed)', cases: 'RJ-14,RJ-37', apply: (dir) => { const r = JSON.parse(read(dir, `${EVALS}/review-rubric.json`)); r.rubric_items = r.rubric_items.map((i) => (/^B\d+$/.test(i.item_id) ? Object.fromEntries(Object.entries(i).reverse()) : i)); write(dir, `${EVALS}/review-rubric.json`, `${JSON.stringify(r, null, 4)}\n`); } },
+  { name: 'the text of a non-B item edited without the copy', cases: 'RJ-14,RJ-37', apply: (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => { const i = r.rubric_items.find((x) => !/^B\d+$/.test(x.item_id)); i.check_prompt += ' (control)'; }) },
+  { name: 'B1 text and the pinned copy edited together', cases: 'RJ-14,RJ-37', apply: (dir) => {
+    const add = ' Ставка — цифра.';
+    let old = null;
+    editJson(dir, `${EVALS}/review-rubric.json`, (r) => { const i = r.rubric_items.find((x) => x.item_id === 'B1'); old = i.check_prompt; i.check_prompt += add; });
+    editJson(dir, PIN_REL, (p) => { p.items.B1.check_prompt += add; const k = p.judgeTask.indexOf(`- B1: ${old}`); if (k < 0) throw new Error('no B1 line in judgeTask'); p.judgeTask[k] += add; });
+  } },
 ];
 
 // ---------------------------------------------------------------------------
@@ -282,7 +337,7 @@ async function pool(jobs, dirs) {
   return results;
 }
 const WORKERS = Math.max(1, Math.min(4, typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length));
-const TOUCHED = [LIVE, CORE, GOLDEN, EVALS, PROBES, CONTRACT_REL];
+const TOUCHED = [LIVE, CORE, GOLDEN, EVALS, PROBES, CONTRACT_REL, PIN_REL];
 
 let problems = 0;
 let useSample = FORCE_SAMPLE;

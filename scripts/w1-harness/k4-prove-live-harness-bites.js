@@ -367,16 +367,32 @@ function prepareSet(o) {
   return meta;
 }
 
-// The read-files block at the end of an answer (api.readBlock).
+// The read-files blocks of an answer (api.readBlock, #85). A tag line is a line whose trim is exactly <read-files> or
+// </read-files>. One block closing the last non-blank line and no other tag
+// line: body = the text before it, files = its paths. No tag line: the text
+// as is. Anything else: every block is cut (an unclosed one to the end of the
+// text), stray closing lines are dropped, files = null, misplaced = true.
 function splitBlock(text) {
   const lines = text.split(/\r?\n/);
+  const tags = lines.map((l) => (l.trim() === '<read-files>' ? 1 : l.trim() === '</read-files>' ? -1 : 0));
+  if (!tags.some(Boolean)) return { body: text, files: null, misplaced: false };
   let end = lines.length - 1;
   while (end >= 0 && !lines[end].trim()) end--;
-  if (end < 0 || lines[end].trim() !== '</read-files>') return { body: text, files: null };
-  let start = -1;
-  for (let i = end - 1; i >= 0; i--) if (lines[i].trim() === '<read-files>') { start = i; break; }
-  if (start < 0) return { body: text, files: null };
-  return { body: lines.slice(0, start).join('\n'), files: lines.slice(start + 1, end).map((l) => l.trim()).filter(Boolean) };
+  if (tags[end] === -1) {
+    let start = end - 1;
+    while (start >= 0 && tags[start] === 0) start--;
+    if (start >= 0 && tags[start] === 1 && !tags.slice(0, start).some(Boolean)) {
+      return { body: lines.slice(0, start).join('\n'), files: lines.slice(start + 1, end).map((l) => l.trim()).filter(Boolean), misplaced: false };
+    }
+  }
+  const body = [];
+  let inside = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (inside) { if (tags[i] === -1) inside = false; continue; }
+    if (tags[i] === 1) { inside = true; continue; }
+    if (tags[i] === 0) body.push(lines[i]);
+  }
+  return { body: body.join('\n'), files: null, misplaced: true };
 }
 // The loads signal of one repeat (api.loadsCheck).
 function loadsSignal(abs, meta, t, rep, blocks) {
@@ -432,17 +448,18 @@ function verdictSet(o) {
       const final = splitBlock(fs.readFileSync(answer, 'utf8'));
       if (!final.body.trim()) fail('LIVE_EMPTY_ANSWER', 'answer ' + answer + ' is empty or blank');
       const blocks = [];
-      if (t.turns === 2) { const f1 = path.join(abs, t.id + '.r' + r + '.turn1.txt'); blocks.push(fs.existsSync(f1) ? splitBlock(fs.readFileSync(f1, 'utf8')).files : null); }
+      let misplaced = final.misplaced;
+      if (t.turns === 2) { const f1 = path.join(abs, t.id + '.r' + r + '.turn1.txt'); const first = fs.existsSync(f1) ? splitBlock(fs.readFileSync(f1, 'utf8')) : null; blocks.push(first ? first.files : null); if (first && first.misplaced) misplaced = true; }
       blocks.push(final.files);
-      jobs.push({ s, t, r, body: final.body, blocks });
+      jobs.push({ s, t, r, body: final.body, blocks, misplaced });
     }
   }
-  const records = jobs.map(({ s, t, r, body, blocks }) => { const v = goldenVerdict(s, body); return { id: s.id, rep: r, verdict: v.verdict, form: v.form, meaning: v.meaning, loads: loadsSignal(abs, meta, t, r, blocks) }; });
+  const records = jobs.map(({ s, t, r, body, blocks, misplaced }) => { const v = goldenVerdict(s, body); const rec = { id: s.id, rep: r, verdict: v.verdict, form: v.form, meaning: v.meaning, loads: loadsSignal(abs, meta, t, r, blocks) }; if (misplaced) rec.signals = ['read_files_misplaced']; return rec; });
   fs.writeFileSync(resFile, records.map((x) => JSON.stringify(x)).join('\n') + '\n');
   return records;
 }
 
-module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, canonPath, samePath, insideDir };
+module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, splitBlock, canonPath, samePath, insideDir };
 `;
 
 const SAMPLE_WRAPPER = String.raw`#!/usr/bin/env node
@@ -981,6 +998,11 @@ const MUTATIONS = [
   { case: 'LH-94', name: 'forbid not checked', apply: verdictPost('(x) => (x.loads && typeof x.loads === "object" ? { ...x, loads: { ...x.loads, extra: [] } } : x)') },
   { case: 'LH-94', name: 'forbid checked on the journal only (the block ignored)', apply: verdictPre("each(/\\.txt$/, (t) => t.replace(/<read-files>[\\s\\S]*<\\/read-files>\\s*$/, (b) => b.split('\\n').filter((l) => !/presentations\\.md/.test(l)).join('\\n')))") },
   { case: 'LH-95', name: 'paths outside the snapshot not signalled', apply: verdictPost('(x) => (x.loads && typeof x.loads === "object" ? { ...x, loads: { ...x.loads, outside: [] } } : x)') },
+  // #85 (LH-96): blocks of <read-files> cut everywhere, a misplaced block signalled.
+  { case: 'LH-96', name: 'splitBlock knows only a block at the very end (before #85)', apply: replaceFn('splitBlock', "function splitBlock(text) { const lines = text.split(/\\r?\\n/); let end = lines.length - 1; while (end >= 0 && !lines[end].trim()) end--; if (end < 0 || lines[end].trim() !== '</read-files>') return { body: text, files: null, misplaced: false }; let start = -1; for (let i = end - 1; i >= 0; i--) if (lines[i].trim() === '<read-files>') { start = i; break; } if (start < 0) return { body: text, files: null, misplaced: false }; return { body: lines.slice(0, start).join('\\n'), files: lines.slice(start + 1, end).map((l) => l.trim()).filter(Boolean), misplaced: false }; }") },
+  { case: 'LH-96', name: 'a misplaced block cut, but its paths kept as files', apply: wrapFn('splitBlock', "function splitBlock(text) { const r = k4Orig_splitBlock(text); if (!r.misplaced) return r; const files = []; let inside = false; for (const l of text.split(/\\r?\\n/)) { if (l.trim() === '<read-files>') inside = true; else if (l.trim() === '</read-files>') inside = false; else if (inside && l.trim()) files.push(l.trim()); } return { ...r, files }; }") },
+  { case: 'LH-96', name: 'an unclosed block cut by its tag line only', apply: wrapFn('splitBlock', "function splitBlock(text) { const r = k4Orig_splitBlock(text); const lines = text.split(/\\r?\\n/); const open = lines.filter((l) => l.trim() === '<read-files>').length; const close = lines.filter((l) => l.trim() === '</read-files>').length; return open > close ? { ...r, body: lines.filter((l) => l.trim() !== '<read-files>').join('\\n') } : r; }") },
+  { case: 'LH-96', name: 'read_files_misplaced not written', apply: verdictPost('(x) => { const y = { ...x }; delete y.signals; return y; }') },
   { case: 'LH-95', name: "'..' not resolved (a lexical prefix of the snapshot taken for inside)", apply: verdictPost("(x, o) => { if (!x.loads || typeof x.loads !== 'object') return x; const root = path.join(o.set, 'snapshot', 'skills', 'prompt-master'); return { ...x, loads: { ...x.loads, outside: x.loads.outside.filter((q) => !q.startsWith(root)) } }; }") },
   // R8
   { case: 'LH-36', name: 'portedFrom row without status', apply: contractEdit((j) => { j.portedFrom.rows[0].status = ''; }) },

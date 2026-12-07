@@ -1,0 +1,28 @@
+// The read-files blocks of an answer (K4 api.readBlock, #85; sample, test
+// fixture). A tag line is a line whose trim is exactly <read-files> or
+// </read-files>. One block closing the last non-blank line and no other tag
+// line: body = the text before it, files = its paths. No tag line: the text
+// as is. Anything else: every block is cut (an unclosed one to the end of the
+// text), stray closing lines are dropped, files = null, misplaced = true.
+function splitBlock(text) {
+  const lines = text.split(/\r?\n/);
+  const tags = lines.map((l) => (l.trim() === '<read-files>' ? 1 : l.trim() === '</read-files>' ? -1 : 0));
+  if (!tags.some(Boolean)) return { body: text, files: null, misplaced: false };
+  let end = lines.length - 1;
+  while (end >= 0 && !lines[end].trim()) end--;
+  if (tags[end] === -1) {
+    let start = end - 1;
+    while (start >= 0 && tags[start] === 0) start--;
+    if (start >= 0 && tags[start] === 1 && !tags.slice(0, start).some(Boolean)) {
+      return { body: lines.slice(0, start).join('\n'), files: lines.slice(start + 1, end).map((l) => l.trim()).filter(Boolean), misplaced: false };
+    }
+  }
+  const body = [];
+  let inside = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (inside) { if (tags[i] === -1) inside = false; continue; }
+    if (tags[i] === 1) { inside = true; continue; }
+    if (tags[i] === 0) body.push(lines[i]);
+  }
+  return { body: body.join('\n'), files: null, misplaced: true };
+}

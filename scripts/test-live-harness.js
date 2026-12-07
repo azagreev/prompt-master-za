@@ -1721,6 +1721,48 @@ const CASES = {
     assert(recs.vp && eq(recs.vp.loads, want), `loads ${JSON.stringify(recs.vp && recs.vp.loads)}, expected ${JSON.stringify(want)}`);
     assert(recs.vp.verdict === 'PASS', `verdict ${recs.vp.verdict}: a path outside the snapshot is a signal, not a FAIL`);
   },
+  'LH-96'() {
+    // #85, api.readBlock: «в самом конце» is a request to the model, not a
+    // guarantee; a block anywhere else is cut, never left in the body.
+    const problems = [];
+    const split = lib().splitBlock;
+    if (typeof split !== 'function') { assert(false, `${CONTRACT.api.lib} does not export splitBlock`); return; }
+    const OPEN = '<read-files>'; const CLOSE = '</read-files>';
+    const misplaced = [
+      ['a block in the middle, text after it', `Тело.\n${OPEN}\nSECRET/path.md\n${CLOSE}\nЕщё строка после блока.`, 'Тело.\nЕщё строка после блока.'],
+      ['two blocks', `Тело.\n${OPEN}\nA.md\n${CLOSE}\nтекст\n${OPEN}\nB.md\n${CLOSE}\n`, 'Тело.\nтекст\n'],
+      ['an opening line without a closing one', `Тело.\n${OPEN}\nSECRET.md\nхвост`, 'Тело.'],
+      ['a closing line without an opening one', `Тело.\n${CLOSE}\nконец`, 'Тело.\nконец'],
+    ];
+    for (const [what, text, body] of misplaced) {
+      const r = split(text);
+      if (!r || r.body !== body || r.files !== null || r.misplaced !== true) problems.push(`${what}: ${JSON.stringify(r)}, expected body ${JSON.stringify(body)}, files null, misplaced true`);
+    }
+    const kept = [
+      ['one block at the end, blank lines after', `Тело.\n${OPEN}\nSKILL.md\n\n${CLOSE}\n\n  \n`, { body: 'Тело.', files: ['SKILL.md'], misplaced: false }],
+      ['CRLF block at the end', `Тело.\r\n${OPEN}\r\nSKILL.md\r\n${CLOSE}\r\n`, { body: 'Тело.', files: ['SKILL.md'], misplaced: false }],
+      ['no tag lines', 'Тело без блока.\n', { body: 'Тело без блока.\n', files: null, misplaced: false }],
+      ['a tag inside a line of text', `Скилл пишет ${OPEN} в тексте и ${CLOSE} тоже.`, { body: `Скилл пишет ${OPEN} в тексте и ${CLOSE} тоже.`, files: null, misplaced: false }],
+    ];
+    for (const [what, text, want] of kept) {
+      const r = split(text);
+      if (!r || r.body !== want.body || !eq(r.files, want.files) || r.misplaced !== want.misplaced) problems.push(`${what}: ${JSON.stringify(r)}, expected ${JSON.stringify(want)}`);
+    }
+    // verdictSet: the body without the block is judged, the block is signalled.
+    {
+      const { set } = loadsSet();
+      baseAnswers(set);
+      write(path.join(set, 'vc.r1.txt'), `DECK-ANSWER here\n${OPEN}\nSKILL.md\nreferences/presentations.md\n${CLOSE}\nконец ответа`);
+      write(path.join(set, 'vp.r1.turn1.txt'), `first DECK-ANSWER\n${OPEN}\nSKILL.md\n${CLOSE}\nпродолжение${block(['SKILL.md'])}`);
+      const recs = verdictById(set);
+      const vc = recs.vc; const vp = recs.vp; const vg = recs.vg;
+      if (!vc || vc.verdict !== 'PASS') problems.push(`a block in the middle (vc, mustNotMatch on the words of the block): verdict ${vc && vc.verdict}, expected PASS on the body without the block`);
+      if (!vc || !eq(vc.signals, ['read_files_misplaced']) || vc.loads !== 'unknown') problems.push(`vc: signals ${JSON.stringify(vc && vc.signals)}, loads ${JSON.stringify(vc && vc.loads)}, expected [read_files_misplaced] and unknown`);
+      if (!vp || !eq(vp.signals, ['read_files_misplaced'])) problems.push(`a block in the middle of turn 1 (vp): signals ${JSON.stringify(vp && vp.signals)}`);
+      if (!vg || 'signals' in vg) problems.push(`a block at the end (vg): signals ${JSON.stringify(vg && vg.signals)}, expected no field`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
   // R12 — the route context is the output of the skill's loader (#75)
   'LH-36'() {
     const ids = CONTRACT.cases.map((c) => c.id);
