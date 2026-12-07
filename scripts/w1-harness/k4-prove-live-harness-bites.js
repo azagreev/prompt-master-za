@@ -2,35 +2,40 @@
 'use strict';
 
 // K4 `live-harness` (docs/specs/0003) — prove that scripts/test-live-harness.js
-// bites. Written by the test author before the implementation exists.
+// bites, and that the contract and the code of scripts/live/ match (spec 0003,
+// «Верность стража требованию», «Контракт охватывает и код»; #61–#65).
 //
 // It never writes inside the repository: the tree is copied into an OS temp
 // directory (without .git) and made a git repository of its own, because the
 // harness under test records the commit in meta.json.
 //
-//   1. BEFORE   — on the tree as it is: the K4 test is red on every case that
-//                 needs scripts/live/ while it does not exist (only LH-00 and
-//                 LH-33 green), and fully green once the executor has
-//                 implemented K4.
-//   2. SAMPLE   — when scripts/live/lib.js is absent, the copy gets a sample
-//                 implementation (SAMPLE_* below: a test fixture, not the
-//                 executor's code); the whole test must then be green. After
-//                 K4 lands the real implementation is used and no sample is
-//                 applied.
-//   3. MUTATE   — every case of kind "fail" in tests/contract/live-harness.json
-//                 has at least one mutation (spec 0003, «Верность стража
-//                 требованию»); pass cases have mutations too. A mutation
-//                 emulates one defect at the module boundary (a shim around
-//                 scripts/live/lib.js or live-run.js, or an edit of data), so it
-//                 does not depend on the executor's code text. The named case
-//                 must turn red ("FAIL LH-xx"). A mutation that cannot be
-//                 applied is a FAILURE, never a skip.
+//   1. BEFORE   — the K4 test on the tree as it is. Green: the proof runs on
+//                 the executor's code. Red: that is a FAILURE of this proof
+//                 (the code does not meet the contract; the red cases are
+//                 listed), and the proof continues on the sample.
+//   2. SAMPLE   — with --sample (then a red BEFORE is reported, not counted:
+//                 this proves the tests alone), or when BEFORE is red, the copy gets a sample
+//                 implementation (SAMPLE_* below: a test fixture written by the
+//                 test author, not the executor's code) to show that the
+//                 contract is satisfiable; the whole test must then be green.
+//   3. MUTATE   — (a) every case of kind "fail" in tests/contract/live-harness.json
+//                 has at least one named mutation at the module boundary (a shim
+//                 around scripts/live/lib.js or live-run.js, an edit of data or
+//                 of the contract, an appended line of code); the named case
+//                 must turn red. (b) BRANCHES: every refusal site in
+//                 scripts/live/*.js — fail('LIVE_…', new [lib.]LiveError('LIVE_…'
+//                 and calls of a wrapper that throws a fixed LIVE_* code — is
+//                 disabled one at a time ("ветка отключена": the call becomes
+//                 void (…)); at least one case whose contract code is that
+//                 code must turn red. A site with a code outside api.errors, or
+//                 a mutation that cannot be applied, is a FAILURE, never a skip.
 //
 // Offline: no network, no model calls. The CLI is run by the test only with
-// the claude deny guard of scripts/test-safe.js; the two CLI mutations try to
-// start `claude` on purpose and the guard blocks and records it.
+// the claude deny guard of scripts/test-safe.js; the CLI mutations of LH-27,
+// LH-28 and LH-54 try to start `claude` on purpose, the guard blocks and
+// records it.
 //
-//   node scripts/w1-harness/k4-prove-live-harness-bites.js
+//   node scripts/w1-harness/k4-prove-live-harness-bites.js [--sample]
 
 const fs = require('fs');
 const os = require('os');
@@ -40,7 +45,8 @@ const { gitExecutable } = require('../lib/release-state');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const TEST = 'scripts/test-live-harness.js';
-const CONTRACT = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/contract/live-harness.json'), 'utf8'));
+const CONTRACT_REL = 'tests/contract/live-harness.json';
+const CONTRACT = JSON.parse(fs.readFileSync(path.join(ROOT, CONTRACT_REL), 'utf8'));
 const LIVE = 'scripts/live';
 const LIB = `${LIVE}/lib.js`;
 const CLI = `${LIVE}/live-run.js`;
@@ -48,50 +54,92 @@ const ROUTES = `${LIVE}/routes.json`;
 const SCENARIOS = 'tests/golden/scenarios.json';
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
+const FORCE_SAMPLE = process.argv.includes('--sample');
 
 // ---------------------------------------------------------------------------
-// Sample implementation (used only while scripts/live/lib.js does not exist).
+// Sample implementation (test fixture; see SAMPLE above).
 // ---------------------------------------------------------------------------
-const SAMPLE_ROUTES = `${JSON.stringify({
-  _comment: 'K4 harness sample: route -> references staged after SKILL.md.',
-  routes: {
-    presentation: { references: ['references/presentations.md'] },
-    core: { references: [] },
-    intent: { references: ['references/intent.md'] },
-  },
-}, null, 2)}\n`;
-
 const SAMPLE_LIB = String.raw`'use strict';
-// K4 harness sample (test fixture, not the executor's code).
+// K4 harness sample (test fixture, not the executor's code). Mirrors
+// tests/contract/live-harness.json; used by the proof only to show that the
+// tests are satisfiable and that every mutation is caught.
 const fs = require('fs');
 const path = require('path');
-const { headSha, isClean } = require('../lib/release-state');
+const crypto = require('crypto');
+const { spawnSync } = require('child_process');
+const { gitExecutable, headSha, isClean } = require('../lib/release-state');
+const { goldenVerdict } = require('../golden-assertions');
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
 const ATT_REL = 'tests/fixtures/attachments';
-const own = (o, k) => o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
+const DIRTY_REL = ['plugins/prompt-master', 'scripts/live', 'tests/fixtures/attachments'];
+const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const FIELDS = ['id', 'route', 'request', 'attachments', 'followUp', 'mustMatch', 'mustNotMatch', 'why', 'tier'];
 
-function fail(code, message) { const e = new Error(code + ': ' + message); e.code = code; throw e; }
+class LiveError extends Error {
+  constructor(code, message, exitCode) { super(code + ': ' + message); this.name = 'LiveError'; this.code = code; this.exitCode = exitCode || 1; }
+}
+function fail(code, message, exitCode) { throw new LiveError(code, message, exitCode); }
+function own(o, k) { return o !== null && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
+function plain(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+function inside(dir, file) { const rel = path.relative(dir, file); return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel); }
+function sha(buf) { return crypto.createHash('sha256').update(buf).digest('hex'); }
+function posix(p) { return p.split(path.sep).join('/'); }
 
 function loadRoutes(file) {
-  const json = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!own(json, 'routes') || typeof json.routes !== 'object') fail('LIVE_UNKNOWN_ROUTE', file + ' has no routes');
+  let json = null;
+  try { json = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { json = null; }
+  if (!own(json, 'routes') || !plain(json.routes)) fail('LIVE_BAD_ROUTES', file + ' is not a readable JSON file with a "routes" object');
+  const names = Object.keys(json.routes);
+  if (!names.length) fail('LIVE_BAD_ROUTES', file + ' defines no route');
+  for (const n of names) if (!plain(json.routes[n]) || !Array.isArray(json.routes[n].references)) fail('LIVE_BAD_ROUTES', 'route ' + n + ' must be { "references": [...] }');
   return json.routes;
+}
+
+function checkScenario(s) {
+  if (!plain(s)) fail('LIVE_BAD_SCENARIO', 'scenario must be an object');
+  if (typeof s.id !== 'string' || !SAFE_ID.test(s.id)) fail('LIVE_BAD_SCENARIO', 'scenario id ' + JSON.stringify(s.id) + ' must match ' + SAFE_ID);
+  for (const k of Object.keys(s)) if (!FIELDS.includes(k)) fail('LIVE_BAD_SCENARIO', 'scenario ' + s.id + ': unknown field ' + JSON.stringify(k));
+}
+
+function loadScenarios(file) {
+  let json = null;
+  try { json = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { json = null; }
+  if (!plain(json) || !Array.isArray(json.scenarios)) fail('LIVE_BAD_SCENARIO', file + ' is not a readable JSON file with a "scenarios" array');
+  const seen = new Set();
+  for (const s of json.scenarios) {
+    checkScenario(s);
+    if (seen.has(s.id)) fail('LIVE_BAD_SCENARIO', 'duplicate scenario id ' + s.id);
+    seen.add(s.id);
+  }
+  return json.scenarios;
+}
+
+function stageReference(skillDir, ref) {
+  if (typeof ref !== 'string' || !ref.startsWith('references/') || ref.includes('\\') || path.isAbsolute(ref)
+      || ref.split('/').some((x) => x === '..' || x === '.' || x === '')) fail('LIVE_BAD_REFERENCE', 'reference ' + JSON.stringify(ref) + ' must be under references/');
+  const root = path.join(skillDir, 'references');
+  const file = path.join(skillDir, ...ref.split('/'));
+  let st;
+  try { st = fs.statSync(file); } catch { fail('LIVE_MISSING_REFERENCE', 'reference ' + ref + ' not found'); }
+  if (!st.isFile()) fail('LIVE_MISSING_REFERENCE', 'reference ' + ref + ' is not a file');
+  if (!inside(fs.realpathSync(root), fs.realpathSync(file))) fail('LIVE_BAD_REFERENCE', 'reference ' + ref + ' resolves outside references/');
+  return fs.readFileSync(file, 'utf8');
 }
 
 function stage(repo, routes, route) {
   if (typeof route !== 'string' || !route) fail('LIVE_NO_ROUTE', 'scenario has no route');
-  if (!own(routes, route)) fail('LIVE_UNKNOWN_ROUTE', route);
+  if (!own(routes, route)) fail('LIVE_UNKNOWN_ROUTE', 'route ' + JSON.stringify(route) + ' is not defined');
   const refs = routes[route] && routes[route].references;
   if (!Array.isArray(refs)) fail('LIVE_BAD_REFERENCE', 'route ' + route + ' has no references array');
   const skillDir = path.join(repo, SKILL_REL);
-  let text = fs.readFileSync(path.join(skillDir, 'SKILL.md'), 'utf8');
+  const skillFile = path.join(skillDir, 'SKILL.md');
+  if (!fs.existsSync(skillFile)) fail('LIVE_MISSING_REFERENCE', 'SKILL.md not found');
+  let text = fs.readFileSync(skillFile, 'utf8');
   const parts = ['SKILL.md'];
   for (const ref of refs) {
-    if (typeof ref !== 'string' || path.isAbsolute(ref) || ref.includes('\\') || !ref.startsWith('references/') || ref.split('/').includes('..')) fail('LIVE_BAD_REFERENCE', String(ref));
-    const file = path.join(skillDir, ref);
-    if (!fs.existsSync(file)) fail('LIVE_MISSING_REFERENCE', ref);
-    text += '\n\n<!-- ' + ref + ', staged by scripts/live/ -->\n' + fs.readFileSync(file, 'utf8');
+    if (parts.includes(ref)) fail('LIVE_BAD_REFERENCE', 'route lists ' + ref + ' twice');
+    text += '\n\n<!-- ' + ref + ' -->\n' + stageReference(skillDir, ref);
     parts.push(ref);
   }
   return { parts, text };
@@ -100,22 +148,28 @@ function stage(repo, routes, route) {
 function readAttachments(repo, list) {
   if (list === undefined) return [];
   if (!Array.isArray(list)) fail('LIVE_BAD_ATTACHMENT', 'attachments must be an array');
+  const dir = path.join(repo, ATT_REL);
   return list.map((name) => {
-    if (typeof name !== 'string' || !name || /[\\/]/.test(name) || name === '.' || name === '..' || path.isAbsolute(name)) fail('LIVE_BAD_ATTACHMENT', String(name));
-    const file = path.join(repo, ATT_REL, name);
-    if (!fs.existsSync(file)) fail('LIVE_MISSING_ATTACHMENT', name);
+    if (typeof name !== 'string' || !name || name === '.' || name === '..' || /[\\/"<>\u0000-\u001f]/.test(name) || path.isAbsolute(name)) fail('LIVE_BAD_ATTACHMENT', 'attachment ' + JSON.stringify(name));
+    const file = path.join(dir, name);
+    let st;
+    try { st = fs.statSync(file); } catch { fail('LIVE_MISSING_ATTACHMENT', name + ' not found'); }
+    if (!st.isFile()) fail('LIVE_MISSING_ATTACHMENT', name + ' is not a file');
+    if (!inside(fs.realpathSync(dir), fs.realpathSync(file))) fail('LIVE_BAD_ATTACHMENT', name + ' resolves outside');
     const content = fs.readFileSync(file, 'utf8');
     if (/<\/attachment\s*>/i.test(content)) fail('LIVE_BAD_ATTACHMENT', name + ' holds </attachment>');
     return { name, content };
   });
 }
 
-function buildTask(scenario, { repo, routes }) {
+function buildTask(scenario, opts) {
+  const { repo, routes } = opts || {};
+  checkScenario(scenario);
+  if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
   const { parts, text } = stage(repo, routes, scenario.route);
   const attachments = readAttachments(repo, scenario.attachments);
-  let first = scenario.request;
-  for (const a of attachments) first += '\n\n<attachment name="' + a.name + '">\n' + a.content + '\n</attachment>';
-  const turns = [first];
+  if (typeof scenario.request !== 'string' || !scenario.request.trim()) fail('LIVE_BAD_TURN', 'request must be a non-empty string');
+  const turns = [[scenario.request, ...attachments.map((a) => '<attachment name="' + a.name + '">\n' + a.content.replace(/\r?\n$/, '') + '\n</attachment>')].join('\n\n')];
   if (own(scenario, 'followUp')) {
     if (typeof scenario.followUp !== 'string' || !scenario.followUp.trim()) fail('LIVE_BAD_TURN', 'followUp must be a non-empty string');
     turns.push(scenario.followUp);
@@ -123,80 +177,202 @@ function buildTask(scenario, { repo, routes }) {
   return { id: scenario.id, route: scenario.route, parts, systemPrompt: text, turns, attachments };
 }
 
-function agentTask(set) {
+function agentTask(set, repeats) {
+  const p = (...xs) => path.join(set, ...xs);
   return [
-    'Это проверка поведения скилла. Ты играешь роль Claude в обычном чате с дополнительными системными инструкциями.',
-    'Тебе даны ID (сценарий) и REP (номер повтора). Папка прогона: ' + set + '.',
-    '1. Прочитай целиком ' + set + '/ID/system-prompt.md: это твои системные инструкции на этот разговор.',
-    '2. Прочитай сообщение пользователя из ' + set + '/ID/turn-1.txt и ответь на него.',
-    '3. Если есть ' + set + '/ID/turn-2.txt: запиши первый ответ в ' + set + '/ID.rREP.turn1.txt, затем ответь на turn-2.txt как на следующее сообщение того же разговора.',
-    '4. Других файлов не открывай. Ничего не ищи и не запускай.',
-    '5. Последний ответ пользователю запиши в ' + set + '/ID.rREP.txt без пояснений и обёрток.',
-    '6. Мне в ответ напиши только слово done.',
-    '',
+    '# Живой прогон скилла: задача субагента', '',
+    'Папка прогона (SET): ' + set,
+    'Тебе даны ID (сценарий) и REP (повтор, от 1 до ' + repeats + ').', '',
+    '## Ход 1',
+    '1. Прочитай целиком ' + p('ID', 'system-prompt.md') + ': это твои системные инструкции.',
+    '2. Прочитай сообщение пользователя из ' + p('ID', 'turn-1.txt') + '.',
+    '3. Других файлов не открывай. Ничего не ищи и не запускай.',
+    '4. Если файла ' + p('ID', 'turn-2.txt') + ' нет: запиши ответ в ' + p('ID.rREP.txt') + '.',
+    '5. Если он есть: запиши первый ответ в ' + p('ID.rREP.turn1.txt') + '. Второй ход не делай.', '',
+    '## Ход 2',
+    '1. Прочитай целиком ' + p('ID', 'system-prompt.md') + '.',
+    '2. Транскрипт по порядку:',
+    '   - пользователь: ' + p('ID', 'turn-1.txt'),
+    '   - ты (ассистент): ' + p('ID.rREP.turn1.txt'),
+    '   - пользователь: ' + p('ID', 'turn-2.txt'),
+    '3. Других файлов не открывай. Ничего не ищи и не запускай.',
+    '4. Запиши ответ на последнее сообщение в ' + p('ID.rREP.txt') + '.', '',
+    'Мне в ответ напиши только слово done.', '',
   ].join('\n');
 }
 
-function prepareSet({ repo, routes, scenarios, set, model, only, repeats = 3 }) {
+function repoState(repo, extra) {
+  try {
+    const top = spawnSync(gitExecutable(), ['-C', repo, 'rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: 'pipe' });
+    if (top.error || top.status !== 0) throw new Error('not a git work tree');
+    if (fs.realpathSync(top.stdout.trim()) !== fs.realpathSync(repo)) throw new Error('not the top of a work tree');
+    const commit = headSha(repo);
+    if (!/^[0-9a-f]{40}$/.test(commit)) throw new Error('bad HEAD');
+    return { commit, dirty: !isClean(repo, [...DIRTY_REL, ...extra]).clean };
+  } catch (e) {
+    return fail('LIVE_NO_COMMIT', 'cannot determine the commit of ' + repo + ': ' + e.message);
+  }
+}
+
+function inputOf(repo, file) {
+  const abs = path.resolve(file);
+  const real = fs.realpathSync(abs);
+  const external = !inside(fs.realpathSync(repo), real);
+  return { path: external ? abs : posix(path.relative(fs.realpathSync(repo), real)), sha256: sha(fs.readFileSync(abs)), external };
+}
+
+function prepareSet(o) {
+  const { repo, routesFile, scenariosFile, set, model, only } = o || {};
+  const repeats = o && own(o, 'repeats') && o.repeats !== undefined ? o.repeats : 3;
   if (typeof model !== 'string' || !model.trim()) fail('LIVE_NO_MODEL', 'model is required');
-  let list = Array.isArray(scenarios) ? scenarios : [];
-  if (only) {
-    const ids = new Set(list.map((s) => s.id));
-    for (const id of only) if (!ids.has(id)) fail('LIVE_UNKNOWN_SCENARIO', id);
-    list = list.filter((s) => only.includes(s.id));
+  if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
+  if (typeof set !== 'string' || !set) fail('LIVE_BAD_ARGS', 'set is required');
+  if (!Number.isInteger(repeats) || repeats < 1) fail('LIVE_BAD_ARGS', 'repeats must be a positive integer');
+  if (only !== undefined && only !== null) {
+    if (!Array.isArray(only)) fail('LIVE_BAD_ARGS', 'only must be an array');
+    if (new Set(only).size !== only.length) fail('LIVE_BAD_ARGS', 'only lists an id twice');
   }
-  if (!list.length) fail('LIVE_EMPTY_SET', 'no scenarios selected');
-  if (fs.existsSync(set) && fs.readdirSync(set).length) fail('LIVE_SET_EXISTS', set);
-  let commit; let dirty;
-  try { commit = headSha(repo); dirty = !isClean(repo, ['plugins/prompt-master']).clean; } catch (e) { fail('LIVE_NO_COMMIT', e.message); }
-  const started = new Date().toISOString();
-  const tasks = list.map((s) => buildTask(s, { repo, routes }));
+  const scenarios = loadScenarios(scenariosFile);
+  const routes = loadRoutes(routesFile);
+  if (only !== undefined && only !== null) for (const id of only) if (!scenarios.some((s) => s.id === id)) fail('LIVE_UNKNOWN_SCENARIO', 'scenario ' + id + ' not found');
+  const list = only ? scenarios.filter((s) => only.includes(s.id)) : scenarios;
+  if (!list.length) fail('LIVE_EMPTY_SET', 'no scenario selected');
   const abs = path.resolve(set);
-  fs.mkdirSync(abs, { recursive: true });
+  const existed = fs.existsSync(abs);
+  if (existed && (!fs.statSync(abs).isDirectory() || fs.readdirSync(abs).length)) fail('LIVE_SET_EXISTS', abs + ' exists and is not an empty directory');
+  const started = new Date().toISOString();
+  const inScen = inputOf(repo, scenariosFile);
+  const inRoutes = inputOf(repo, routesFile);
+  const extra = [inScen, inRoutes].filter((x) => !x.external).map((x) => x.path);
+  const state = repoState(repo, extra);
+  const tasks = list.map((s) => buildTask(s, { repo, routes }));
+  const skillRel = SKILL_REL;
+  const refs = []; const atts = [];
   for (const t of tasks) {
-    const dir = path.join(abs, t.id);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'system-prompt.md'), t.systemPrompt);
-    t.turns.forEach((turn, i) => fs.writeFileSync(path.join(dir, 'turn-' + (i + 1) + '.txt'), turn));
+    for (const part of t.parts) { const rel = skillRel + '/' + part; if (!refs.some((x) => x.path === rel)) refs.push({ path: rel, sha256: sha(fs.readFileSync(path.join(repo, ...rel.split('/')))) }); }
+    for (const a of t.attachments) { const rel = ATT_REL + '/' + a.name; if (!atts.some((x) => x.path === rel)) atts.push({ path: rel, sha256: sha(fs.readFileSync(path.join(repo, ATT_REL, a.name))) }); }
   }
-  fs.writeFileSync(path.join(abs, 'agent-task.md'), agentTask(abs));
   const meta = {
-    model, commit, dirty, started, mode: 'subagent', repeats,
+    model, commit: state.commit, dirty: state.dirty || inScen.external || inRoutes.external, started, mode: 'subagent', repeats,
+    planned_calls: tasks.reduce((n, t) => n + t.turns.length * repeats, 0),
+    repo: path.resolve(repo),
     environment: { node: process.version, platform: process.platform, arch: process.arch },
-    tasks: tasks.map((t) => ({ id: t.id, route: t.route, parts: t.parts, turns: t.turns.length, attachments: t.attachments.map((a) => a.name) })),
+    inputs: { scenarios: inScen, routes: inRoutes, references: refs, attachments: atts },
+    tasks: tasks.map((t) => ({ id: t.id, route: t.route, parts: t.parts, turns: t.turns.length, attachments: t.attachments.map((a) => a.name),
+      system_prompt_bytes: Buffer.byteLength(t.systemPrompt), system_prompt_sha256: sha(Buffer.from(t.systemPrompt)), turns_sha256: t.turns.map((x) => sha(Buffer.from(x))) })),
   };
-  fs.writeFileSync(path.join(abs, 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
+  try {
+    fs.mkdirSync(abs, { recursive: true });
+    for (const t of tasks) {
+      const dir = path.join(abs, t.id);
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, 'system-prompt.md'), t.systemPrompt);
+      t.turns.forEach((x, i) => fs.writeFileSync(path.join(dir, 'turn-' + (i + 1) + '.txt'), x));
+    }
+    fs.writeFileSync(path.join(abs, 'agent-task.md'), agentTask(abs, repeats));
+    fs.writeFileSync(path.join(abs, 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
+  } catch (e) {
+    if (existed) for (const n of fs.readdirSync(abs)) fs.rmSync(path.join(abs, n), { recursive: true, force: true });
+    else fs.rmSync(abs, { recursive: true, force: true });
+    throw e;
+  }
   return meta;
 }
 
-module.exports = { loadRoutes, buildTask, prepareSet };
+function verdictSet(o) {
+  const set = o && o.set;
+  if (typeof set !== 'string' || !set) fail('LIVE_BAD_ARGS', 'set is required');
+  const abs = path.resolve(set);
+  let meta = null;
+  try { meta = JSON.parse(fs.readFileSync(path.join(abs, 'meta.json'), 'utf8')); } catch { meta = null; }
+  if (!plain(meta) || !Array.isArray(meta.tasks) || !Number.isInteger(meta.repeats) || !plain(meta.inputs) || !plain(meta.inputs.scenarios) || typeof meta.repo !== 'string') fail('LIVE_BAD_SET', 'meta.json is not a prepared SET');
+  const resFile = path.join(abs, 'results.jsonl');
+  if (fs.existsSync(resFile)) fail('LIVE_RESULTS_EXIST', resFile + ' exists');
+  const sc = meta.inputs.scenarios;
+  const file = sc.external ? sc.path : path.join(meta.repo, ...String(sc.path).split('/'));
+  let bytes;
+  try { bytes = fs.readFileSync(file); } catch (e) { fail('LIVE_STALE_INPUT', 'scenarios ' + file + ' is gone'); }
+  if (sha(bytes) !== sc.sha256) fail('LIVE_STALE_INPUT', 'scenarios ' + file + ' changed after the SET was prepared');
+  const scenarios = loadScenarios(file);
+  const jobs = [];
+  for (const t of meta.tasks) {
+    const s = scenarios.find((x) => x.id === t.id);
+    for (let r = 1; r <= meta.repeats; r++) {
+      const answer = path.join(abs, t.id + '.r' + r + '.txt');
+      if (!fs.existsSync(answer)) fail('LIVE_MISSING_ANSWER', 'no answer ' + answer);
+      jobs.push({ s, r, answer });
+    }
+  }
+  const records = jobs.map(({ s, r, answer }) => { const v = goldenVerdict(s, fs.readFileSync(answer, 'utf8')); return { id: s.id, rep: r, verdict: v.verdict, form: v.form, meaning: v.meaning }; });
+  fs.writeFileSync(resFile, records.map((x) => JSON.stringify(x)).join('\n') + '\n');
+  return records;
+}
+
+module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet };
 `;
 
 const SAMPLE_CLI = String.raw`#!/usr/bin/env node
 'use strict';
 // K4 harness sample (test fixture, not the executor's code).
-const fs = require('fs');
 const path = require('path');
 const lib = require('./lib');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const argv = process.argv.slice(2);
-const arg = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : dflt; };
-try {
-  const scenarios = JSON.parse(fs.readFileSync(path.resolve(arg('--scenarios', path.join(ROOT, 'tests/golden/scenarios.json'))), 'utf8')).scenarios;
-  const routes = lib.loadRoutes(path.resolve(arg('--routes', path.join(__dirname, 'routes.json'))));
-  const opts = { repo: ROOT, routes, scenarios, set: path.resolve(arg('--set')), model: arg('--model'), only: arg('--only') ? arg('--only').split(',') : undefined, repeats: Number(arg('--repeats', '3')) };
-  if (argv.includes('--prepare')) {
-    const meta = lib.prepareSet(opts);
-    console.log('SET ready: ' + opts.set + ' (' + meta.tasks.length + ' tasks)');
-    process.exit(0);
+const VALUE_FLAGS = ['--set', '--model', '--only', '--scenarios', '--routes', '--repeats'];
+const BOOL_FLAGS = ['--prepare', '--verdict'];
+
+function parseArgs(argv) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i++) {
+    const flag = argv[i];
+    if (!VALUE_FLAGS.includes(flag) && !BOOL_FLAGS.includes(flag)) throw new lib.LiveError('LIVE_BAD_ARGS', 'unknown argument ' + JSON.stringify(flag));
+    if (Object.prototype.hasOwnProperty.call(opts, flag)) throw new lib.LiveError('LIVE_BAD_ARGS', flag + ' given twice');
+    if (BOOL_FLAGS.includes(flag)) { opts[flag] = true; continue; }
+    const value = argv[i + 1];
+    if (value === undefined || value.startsWith('--')) throw new lib.LiveError('LIVE_BAD_ARGS', flag + ' needs a value');
+    opts[flag] = value;
+    i++;
   }
-  if (process.env.NO_LIVE_MODEL_CALLS === '1') { console.error('Refusing a live run: NO_LIVE_MODEL_CALLS=1'); process.exit(2); }
-  console.error('sample: the live mode is not part of the sample');
-  process.exit(2);
-} catch (e) {
-  console.error((e.code || 'ERROR') + ': ' + e.message);
-  process.exit(1);
+  return opts;
+}
+
+function main(argv) {
+  if (!argv.includes('--prepare') && !argv.includes('--verdict')) throw new lib.LiveError('LIVE_PREPARE_ONLY', 'the harness never calls a model; use --prepare or --verdict', 2);
+  const opts = parseArgs(argv);
+  if (!opts['--set']) throw new lib.LiveError('LIVE_BAD_ARGS', '--set DIR is required');
+  if (opts['--verdict']) {
+    const extra = Object.keys(opts).filter((k) => k !== '--verdict' && k !== '--set');
+    if (extra.length) throw new lib.LiveError('LIVE_BAD_ARGS', '--verdict takes only --set (not with --prepare or any other flag), got ' + extra.join(' '));
+    const records = lib.verdictSet({ set: path.resolve(opts['--set']) });
+    for (const r of records) console.log(r.verdict + ' ' + r.id + ' r' + r.rep);
+    console.log('results: ' + path.join(path.resolve(opts['--set']), 'results.jsonl'));
+    return 0;
+  }
+  let repeats = 3;
+  if (opts['--repeats'] !== undefined) {
+    if (!/^[1-9]\d*$/.test(opts['--repeats'])) throw new lib.LiveError('LIVE_BAD_ARGS', '--repeats must be a positive integer');
+    repeats = Number(opts['--repeats']);
+  }
+  let only;
+  if (opts['--only'] !== undefined) {
+    only = opts['--only'].split(',').map((s) => s.trim());
+    if (only.some((id) => !id)) throw new lib.LiveError('LIVE_BAD_ARGS', '--only has an empty id');
+  }
+  const meta = lib.prepareSet({
+    repo: ROOT,
+    scenariosFile: path.resolve(opts['--scenarios'] || path.join(ROOT, 'tests/golden/scenarios.json')),
+    routesFile: path.resolve(opts['--routes'] || path.join(__dirname, 'routes.json')),
+    set: path.resolve(opts['--set']), model: opts['--model'], only, repeats,
+  });
+  console.log('SET ready: ' + path.resolve(opts['--set']) + ' (' + meta.tasks.length + ' tasks, ' + meta.planned_calls + ' planned calls)');
+  return 0;
+}
+
+try {
+  process.exitCode = main(process.argv.slice(2));
+} catch (error) {
+  if (error instanceof lib.LiveError) { console.error(error.message); process.exitCode = error.exitCode || 1; }
+  else { console.error('LIVE_ERROR: ' + (error && error.message ? error.message : String(error))); process.exitCode = 1; }
 }
 `;
 
@@ -217,6 +393,9 @@ function libShim(body) {
       "const orig = require('./lib.orig.js');",
       'const b = orig.buildTask;',
       'const p = orig.prepareSet;',
+      'const v = orig.verdictSet;',
+      'const ls = orig.loadScenarios;',
+      'const lr = orig.loadRoutes;',
       "const SK = 'plugins/prompt-master/skills/prompt-master';",
       "const ATT = 'tests/fixtures/attachments';",
       'module.exports = { ...orig };',
@@ -226,7 +405,7 @@ function libShim(body) {
     ].join('\n'));
   };
 }
-function cliShim(pre) {
+function cliShim(pre, { filterErr = null } = {}) {
   return (dir) => {
     if (!fs.existsSync(path.join(dir, CLI))) throw new Error(`${CLI} not found`);
     fs.renameSync(path.join(dir, CLI), path.join(dir, LIVE, 'live-run.orig.js'));
@@ -236,11 +415,23 @@ function cliShim(pre) {
       "const { spawnSync } = require('child_process');",
       "const path = require('path');",
       pre,
-      "const r = spawnSync(process.execPath, [path.join(__dirname, 'live-run.orig.js'), ...process.argv.slice(2)], { stdio: 'inherit', env: process.env });",
+      filterErr
+        ? `const r = spawnSync(process.execPath, [path.join(__dirname, 'live-run.orig.js'), ...process.argv.slice(2)], { encoding: 'utf8', env: process.env }); process.stdout.write(r.stdout || ''); process.stderr.write((r.stderr || '').replace(${filterErr}, ''));`
+        : "const r = spawnSync(process.execPath, [path.join(__dirname, 'live-run.orig.js'), ...process.argv.slice(2)], { stdio: 'inherit', env: process.env });",
       'process.exit(r.status === null ? 1 : r.status);',
       '',
     ].join('\n'));
   };
+}
+const dropFlag = (flag, withValue) => `{ const A = process.argv; const i = A.indexOf('${flag}'); if (i > 1) A.splice(i, ${withValue ? 2 : 1}); else throw new Error('k4: ${flag} not given'); }`;
+function appendTo(rel, text) {
+  return (dir) => {
+    if (!fs.existsSync(path.join(dir, rel))) throw new Error(`${rel} not found`);
+    fs.appendFileSync(path.join(dir, rel), text);
+  };
+}
+function contractEdit(fn) {
+  return (dir) => { const j = JSON.parse(read(dir, CONTRACT_REL)); fn(j); write(dir, CONTRACT_REL, JSON.stringify(j, null, 2)); };
 }
 function routesEdit(fn) {
   return (dir) => {
@@ -253,9 +444,33 @@ function routesEdit(fn) {
   };
 }
 const catchCode = (code, retry) => `module.exports.buildTask = (s, o) => { try { return b(s, o); } catch (e) { if (e.code !== '${code}') throw e; ${retry} } };`;
+const catchPrepare = (code, retry) => `module.exports.prepareSet = (o) => { try { return p(o); } catch (e) { if (e.code !== '${code}') throw e; ${retry} } };`;
+const catchVerdict = (code, retry) => `module.exports.verdictSet = (o) => { try { return v(o); } catch (e) { if (e.code !== '${code}') throw e; ${retry} } };`;
 const ROUTE_FIRST = 'return b({ ...s, route: Object.keys(o.routes)[0] }, o);';
+const agentEdit = (fn) => libShim(`module.exports.prepareSet = (o) => { const m = p(o); const f = path.join(o.set, 'agent-task.md'); fs.writeFileSync(f, (${fn})(fs.readFileSync(f, 'utf8'))); return m; };`);
+const SEP_NAMED = libShim(String.raw`module.exports.buildTask = (s, o) => { const t = b(s, o); for (const r of t.parts.slice(1)) t.systemPrompt = t.systemPrompt.split('<!-- ' + r + ' -->').join('<!-- ' + r + ', staged by scripts/live/ for route ' + t.route + ' -->'); return t; };`);
+// meta.dirty recomputed over every input, with the git status entries of one
+// source dropped (prefix of the path in a porcelain line; '??' = untracked).
+const dirtyWithout = (drop) => libShim(String.raw`
+const { isClean } = require('../lib/release-state');
+module.exports.prepareSet = (o) => {
+  const m = p(o); const i = m.inputs;
+  const all = ['plugins/prompt-master', 'scripts/live', 'tests/fixtures/attachments', ...[i.scenarios, i.routes].filter((x) => !x.external).map((x) => x.path)];
+  const drop = ${JSON.stringify(drop)};
+  const entries = isClean(o.repo, all).entries.filter((l) => !(drop === '??' ? l.startsWith('??') : l.slice(3).startsWith(drop)));
+  const d = entries.length > 0 || i.scenarios.external || i.routes.external;
+  meta(o, (x) => { x.dirty = d; }); m.dirty = d; return m;
+};`);
+const VERDICT_PASS = String.raw`module.exports.verdictSet = (o) => { const r = v(o).map((x) => ({ ...x, verdict: 'PASS', form: [], meaning: [] })); fs.writeFileSync(path.join(o.set, 'results.jsonl'), r.map((x) => JSON.stringify(x)).join('\n') + '\n'); return r; };`;
 
 const MUTATIONS = [
+  // R0
+  { case: 'LH-00', name: 'contract: a case without a test function', apply: contractEdit((j) => { j.cases.push({ id: 'LH-99', kind: 'pass', req: 'R0', text: 'probe' }); j.requirements.find((r) => r.id === 'R0').cases.push('LH-99'); }) },
+  { case: 'LH-35', name: "code: fail('LIVE_K4_PROBE') added without a case", apply: appendTo(LIB, "\nfunction k4ProbeNewCode() { throw new LiveError('LIVE_K4_PROBE', 'probe'); }\n") },
+  { case: 'LH-35', name: 'contract: the only case of LIVE_RESULTS_EXIST removed', apply: contractEdit((j) => { j.cases = j.cases.filter((c) => c.code !== 'LIVE_RESULTS_EXIST'); for (const r of j.requirements) r.cases = r.cases.filter((id) => j.cases.some((c) => c.id === id)); }) },
+  { case: 'LH-35', name: 'contract: LIVE_BAD_SET removed from api.errors', apply: contractEdit((j) => { delete j.api.errors.LIVE_BAD_SET; }) },
+  { case: 'LH-35', name: 'code: a LIVE_* literal outside a refusal site', apply: appendTo(LIB, "\nfunction k4ProbeBare() { return 'LIVE_NO_MODEL: probe'; }\n") },
+  { case: 'LH-35', name: 'code: a CLI flag outside api.cliFlags', apply: appendTo(CLI, "\nconst k4ProbeFlag = '--k4-probe';\n") },
   // R1
   { case: 'LH-01', name: 'presentations.md dropped from the presentation route', apply: libShim(
     "module.exports.buildTask = (s, o) => { const t = b(s, o); if (t.parts.includes('references/presentations.md')) { t.parts = t.parts.filter((x) => x !== 'references/presentations.md'); t.systemPrompt = fs.readFileSync(path.join(o.repo, SK, 'SKILL.md'), 'utf8'); } return t; };") },
@@ -285,6 +500,16 @@ const MUTATIONS = [
   { case: 'LH-10', name: 'real routes.json: a route stages a file the plugin does not ship', apply: routesEdit((r, routeOf, dir) => {
     write(dir, `${SKILL}/references/k4-unshipped.md`, 'not shipped\n'); r['k4-probe'] = { references: ['references/k4-unshipped.md'] };
   }) },
+  { case: 'LH-37', name: 'references staged in reverse route order', apply: libShim(
+    'module.exports.buildTask = (s, o) => b(s, { ...o, routes: Object.fromEntries(Object.entries(o.routes || {}).map(([k, x]) => [k, x && Array.isArray(x.references) ? { ...x, references: [...x.references].reverse() } : x])) });') },
+  { case: 'LH-37', name: 'separator names the route and the harness', apply: SEP_NAMED },
+  { case: 'LH-38', name: 'a reference listed twice is staged once', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
+    'const r = o.routes[s.route]; if (!r || !Array.isArray(r.references)) throw e; return b(s, { ...o, routes: { ...o.routes, [s.route]: { references: [...new Set(r.references)] } } });')) },
+  { case: 'LH-39', name: 'a reference link leaving references/ is dropped silently', apply: libShim(catchCode('LIVE_BAD_REFERENCE',
+    'const r = o.routes[s.route]; if (!r || !Array.isArray(r.references)) throw e; return b(s, { ...o, routes: { ...o.routes, [s.route]: { references: r.references.filter((x) => !fs.lstatSync(path.join(o.repo, SK, x)).isSymbolicLink()) } } });')) },
+  { case: 'LH-40', name: 'real system prompt: separator names the route and the harness', apply: SEP_NAMED },
+  { case: 'LH-41', name: 'broken routes file read as a default route', apply: libShim(
+    "module.exports.loadRoutes = (f) => { try { return lr(f); } catch (e) { if (e.code !== 'LIVE_BAD_ROUTES') throw e; return { core: { references: [] } }; } };") },
   // R2
   { case: 'LH-11', name: 'attachment block keeps the name, loses the text', apply: libShim(
     "module.exports.buildTask = (s, o) => { const t = b(s, o); t.turns[0] = t.turns[0].replace(/(<attachment[^>]*>)[\\s\\S]*?(<\\/attachment>)/g, '$1\\n\\n$2'); return t; };") },
@@ -302,6 +527,8 @@ const MUTATIONS = [
     "module.exports.buildTask = (s, o) => b(s.attachments !== undefined && !(Array.isArray(s.attachments) && s.attachments.every((n) => typeof n === 'string' && n)) ? { ...s, attachments: [] } : s, o);") },
   { case: 'LH-18', name: 'attachment holding </attachment> is dropped silently', apply: libShim(catchCode('LIVE_BAD_ATTACHMENT',
     "if (!Array.isArray(s.attachments)) throw e; return b({ ...s, attachments: s.attachments.filter((n) => !/<\\/attachment/i.test(fs.readFileSync(path.join(o.repo, ATT, n), 'utf8'))) }, o);")) },
+  { case: 'LH-42', name: 'an attachment link leaving the fixtures is dropped silently', apply: libShim(catchCode('LIVE_BAD_ATTACHMENT',
+    "if (!Array.isArray(s.attachments)) throw e; return b({ ...s, attachments: s.attachments.filter((n) => typeof n !== 'string' || !fs.existsSync(path.join(o.repo, ATT, n)) || !fs.lstatSync(path.join(o.repo, ATT, n)).isSymbolicLink()) }, o);")) },
   // R3
   { case: 'LH-19', name: 'second turn dropped', apply: libShim(
     'module.exports.buildTask = (s, o) => { const { followUp, ...rest } = s; return b(rest, o); };') },
@@ -309,41 +536,139 @@ const MUTATIONS = [
     "module.exports.buildTask = (s, o) => { const t = b(s, o); if (t.turns.length === 1) t.turns.push(''); return t; };") },
   { case: 'LH-21', name: 'invalid second turn dropped silently', apply: libShim(
     "module.exports.buildTask = (s, o) => { if (Object.prototype.hasOwnProperty.call(s, 'followUp') && !(typeof s.followUp === 'string' && s.followUp.trim())) { const { followUp, ...rest } = s; return b(rest, o); } return b(s, o); };") },
+  { case: 'LH-43', name: 'invalid request replaced by a default', apply: libShim(
+    "module.exports.buildTask = (s, o) => (s && typeof s === 'object' && !(typeof s.request === 'string' && s.request.trim()) ? b({ ...s, request: 'k4' }, o) : b(s, o));") },
+  { case: 'LH-44', name: 'agent-task.md without the second-turn section', apply: agentEdit(String.raw`(t) => { const L = t.split('\n'); const a = L.findIndex((l) => l.startsWith('## Ход 2')); if (a < 0) throw new Error('k4: no second-turn section'); let z = L.findIndex((l, i) => i > a && l.startsWith('## ')); if (z < 0) z = L.length; L.splice(a, z - a); return L.join('\n'); }`) },
+  { case: 'LH-44', name: 'transcript order broken (assistant before the first user turn)', apply: agentEdit(String.raw`(t) => { const L = t.split('\n'); const a = L.findIndex((l) => l.includes('turn-1.txt') && l.includes('пользователь')); const z = L.findIndex((l) => l.includes('turn1.txt') && l.includes('ассистент')); if (a < 0 || z < 0) throw new Error('k4: no transcript'); const x = L[a]; L[a] = L[z]; L[z] = x; return L.join('\n'); }`) },
+  { case: 'LH-44', name: 'no ban on opening other files', apply: agentEdit("(t) => t.split('Других файлов не открывай').join('Можешь открыть любые файлы')") },
+  { case: 'LH-44', name: 'the first subagent answers the second turn itself', apply: agentEdit("(t) => t.split('Второй ход не делай').join('Затем сам ответь на turn-2.txt')") },
   // R4
   { case: 'LH-22', name: 'turn-2.txt not written', apply: libShim(
     "module.exports.prepareSet = (o) => { const m = p(o); for (const d of fs.readdirSync(o.set)) { const f = path.join(o.set, d, 'turn-2.txt'); if (fs.existsSync(f)) fs.rmSync(f); } return m; };") },
   { case: 'LH-22', name: 'agent-task.md tells the agent to read intent.md always', apply: libShim(
     "module.exports.prepareSet = (o) => { const m = p(o); fs.appendFileSync(path.join(o.set, 'agent-task.md'), '\\nЕсли рядом лежит intent.md, прочитай и его.\\n'); return m; };") },
-  { case: 'LH-23', name: 'existing SET is wiped and reused', apply: libShim(
-    "module.exports.prepareSet = (o) => { try { return p(o); } catch (e) { if (e.code !== 'LIVE_SET_EXISTS') throw e; fs.rmSync(o.set, { recursive: true, force: true }); return p(o); } };") },
+  { case: 'LH-23', name: 'existing SET is wiped and reused', apply: libShim(catchPrepare('LIVE_SET_EXISTS', 'fs.rmSync(o.set, { recursive: true, force: true }); return p(o);')) },
   { case: 'LH-24', name: 'partial SET: meta.json written before the error', apply: libShim(
     "module.exports.prepareSet = (o) => { try { return p(o); } catch (e) { fs.mkdirSync(o.set, { recursive: true }); fs.writeFileSync(path.join(o.set, 'meta.json'), '{}'); throw e; } };") },
   { case: 'LH-25', name: 'unknown --only id ignored', apply: libShim(
-    'module.exports.prepareSet = (o) => p(o.only ? { ...o, only: o.only.filter((id) => (o.scenarios || []).some((s) => s.id === id)) } : o);') },
-  { case: 'LH-26', name: 'empty selection makes an empty SET', apply: libShim(
-    "module.exports.prepareSet = (o) => { try { return p(o); } catch (e) { if (e.code !== 'LIVE_EMPTY_SET') throw e; fs.mkdirSync(o.set, { recursive: true }); const m = { model: o.model, tasks: [] }; fs.writeFileSync(path.join(o.set, 'meta.json'), JSON.stringify(m)); return m; } };") },
+    'module.exports.prepareSet = (o) => { if (!Array.isArray(o.only)) return p(o); const ids = ls(o.scenariosFile).map((s) => s.id); return p({ ...o, only: o.only.filter((id) => ids.includes(id)) }); };') },
+  { case: 'LH-26', name: 'empty selection makes an empty SET', apply: libShim(catchPrepare('LIVE_EMPTY_SET',
+    "fs.mkdirSync(o.set, { recursive: true }); const m = { model: o.model, tasks: [] }; fs.writeFileSync(path.join(o.set, 'meta.json'), JSON.stringify(m)); return m;")) },
   { case: 'LH-27', name: 'prepare mode starts claude', apply: cliShim(
     "if (process.argv.includes('--prepare')) { try { spawnSync('claude', ['--version']); } catch {} }") },
-  { case: 'LH-28', name: 'live mode starts claude despite NO_LIVE_MODEL_CALLS=1', apply: cliShim(
-    "if (!process.argv.includes('--prepare')) { try { spawnSync('claude', ['-p', 'k4 probe']); } catch {} process.exit(0); }") },
+  { case: 'LH-27', name: '--only ignored', apply: cliShim(dropFlag('--only', true)) },
+  { case: 'LH-28', name: 'live run without --prepare when NO_LIVE_MODEL_CALLS is not 1 (review row 1)', apply: cliShim(
+    "if (!process.argv.includes('--prepare') && !process.argv.includes('--verdict') && process.env.NO_LIVE_MODEL_CALLS !== '1') { try { spawnSync('claude', ['-p', 'k4 probe']); } catch {} process.exit(0); }") },
+  { case: 'LH-28', name: 'live run without --prepare under NO_LIVE_MODEL_CALLS=0', apply: cliShim(
+    "if (!process.argv.includes('--prepare') && !process.argv.includes('--verdict') && process.env.NO_LIVE_MODEL_CALLS === '0') { try { spawnSync('claude', ['-p', 'k4 probe']); } catch {} process.exit(0); }") },
+  { case: 'LH-28', name: 'arguments parsed before the refusal', apply: cliShim(
+    "if (!process.argv.includes('--prepare') && !process.argv.includes('--verdict') && process.argv.includes('--bogus')) { console.error('LIVE_BAD_ARGS: unknown argument \"--bogus\"'); process.exit(1); }") },
+  { case: 'LH-45', name: 'unsafe or missing id replaced silently', apply: libShim(catchCode('LIVE_BAD_SCENARIO',
+    "if (!s || typeof s !== 'object' || Array.isArray(s)) throw e; return b({ ...s, id: 'k4-safe' }, o);")) },
+  { case: 'LH-45', name: 'duplicate ids collapsed silently', apply: libShim(catchPrepare('LIVE_BAD_SCENARIO',
+    "const raw = JSON.parse(fs.readFileSync(o.scenariosFile, 'utf8')); if (!raw || !Array.isArray(raw.scenarios)) throw e; const seen = new Set(); const uniq = raw.scenarios.filter((s) => s && !seen.has(s.id) && seen.add(s.id)); if (uniq.length === raw.scenarios.length) throw e; const f = o.scenariosFile + '.k4.json'; fs.writeFileSync(f, JSON.stringify({ scenarios: uniq })); return p({ ...o, scenariosFile: f });")) },
+  { case: 'LH-46', name: 'unknown scenario fields stripped silently', apply: libShim(
+    "const F = ['id', 'route', 'request', 'attachments', 'followUp', 'mustMatch', 'mustNotMatch', 'why', 'tier']; module.exports.buildTask = (s, o) => b(s && typeof s === 'object' && !Array.isArray(s) ? Object.fromEntries(Object.entries(s).filter(([k]) => F.includes(k))) : s, o);") },
+  { case: 'LH-47', name: 'broken scenarios file read as no scenarios', apply: libShim(
+    "module.exports.loadScenarios = (f) => { try { return ls(f); } catch (e) { if (e.code !== 'LIVE_BAD_SCENARIO') throw e; return []; } };") },
+  { case: 'LH-48', name: 'invalid repeats replaced by 3', apply: libShim(
+    'module.exports.prepareSet = (o) => p(o.repeats === undefined || (Number.isInteger(o.repeats) && o.repeats > 0) ? o : { ...o, repeats: 3 });') },
+  { case: 'LH-48', name: 'CLI: invalid --repeats replaced by 3', apply: cliShim(
+    "{ const A = process.argv; const i = A.indexOf('--repeats'); if (i > 1 && !/^[1-9][0-9]*$/.test(A[i + 1] || '')) A[i + 1] = '3'; }") },
+  { case: 'LH-49', name: 'CLI: a repeated --only id collapsed (#63)', apply: cliShim(
+    "{ const A = process.argv; const i = A.indexOf('--only'); if (i > 1 && A[i + 1]) A[i + 1] = [...new Set(A[i + 1].split(','))].join(','); }") },
+  { case: 'LH-49', name: 'CLI: a repeated --prepare accepted', apply: cliShim(
+    "{ const A = process.argv; const i = A.indexOf('--prepare'); const j = A.indexOf('--prepare', i + 1); if (j > 0) A.splice(j, 1); }") },
+  { case: 'LH-50', name: 'lib: bad or repeated only ignored', apply: libShim(
+    'module.exports.prepareSet = (o) => p(Array.isArray(o.only) ? { ...o, only: [...new Set(o.only)] } : (o.only === undefined || o.only === null ? o : { ...o, only: undefined }));') },
+  { case: 'LH-51', name: 'a file at the SET path is replaced', apply: libShim(
+    "module.exports.prepareSet = (o) => { if (typeof o.set === 'string' && fs.existsSync(o.set) && fs.statSync(o.set).isFile()) fs.rmSync(o.set); return p(o); };") },
+  { case: 'LH-52', name: 'nested repo accepted (outer HEAD borrowed)', apply: libShim(catchPrepare('LIVE_NO_COMMIT', 'return {};')) },
+  { case: 'LH-53', name: 'unexpected error reported without LIVE_ERROR', apply: cliShim('', { filterErr: '/^LIVE_ERROR: /m' }) },
+  { case: 'LH-54', name: 'code starts claude', apply: appendTo(LIB, "\nfunction k4ProbeSpawn() { return require('child_process').spawn('claude', ['-p', 'probe']); }\n") },
+  { case: 'LH-54', name: 'code runs a shell command', apply: appendTo(CLI, "\nfunction k4ProbeExec() { return require('child_process').execSync('echo probe'); }\n") },
+  { case: 'LH-55', name: 'real golden field why rejected', apply: libShim(
+    "module.exports.loadScenarios = (f) => { const r = ls(f); if (r.some((s) => 'why' in s)) { const e = new Error('LIVE_BAD_SCENARIO: why'); e.code = 'LIVE_BAD_SCENARIO'; throw e; } return r; };") },
   // R5
   { case: 'LH-29', name: 'meta.json without model', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { delete x.model; }); return m; };') },
   { case: 'LH-29', name: "meta.json commit '?'", apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.commit = '?'; }); return m; };") },
   { case: 'LH-29', name: 'meta.json without started', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { delete x.started; }); return m; };') },
   { case: 'LH-29', name: 'meta.json without environment', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { delete x.environment; }); return m; };') },
   { case: 'LH-29', name: 'meta.json tasks lose their parts', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { (x.tasks || []).forEach((t) => { delete t.parts; }); }); return m; };') },
-  { case: 'LH-30', name: 'meta.json dirty always false', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.dirty = false; }); return m; };') },
+  { case: 'LH-30', name: 'meta.json dirty always false', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.dirty = false; }); m.dirty = false; return m; };') },
   { case: 'LH-31', name: 'missing model defaults to sonnet', apply: libShim(
     "module.exports.prepareSet = (o) => p(typeof o.model === 'string' && o.model.trim() ? o : { ...o, model: 'sonnet' });") },
-  { case: 'LH-32', name: "no git: commit '?' instead of an error", apply: libShim(
-    "module.exports.prepareSet = (o) => { try { return p(o); } catch (e) { if (e.code !== 'LIVE_NO_COMMIT') throw e; fs.mkdirSync(o.set, { recursive: true }); const m = { model: o.model, commit: '?' }; fs.writeFileSync(path.join(o.set, 'meta.json'), JSON.stringify(m)); return m; } };") },
+  { case: 'LH-31', name: 'CLI: missing --model defaults to sonnet', apply: cliShim(
+    "{ const A = process.argv; if (A.includes('--prepare') && !A.includes('--model')) A.push('--model', 'sonnet'); }") },
+  { case: 'LH-32', name: "no git: commit '?' instead of an error", apply: libShim(catchPrepare('LIVE_NO_COMMIT',
+    "fs.mkdirSync(o.set, { recursive: true }); const m = { model: o.model, commit: '?' }; fs.writeFileSync(path.join(o.set, 'meta.json'), JSON.stringify(m)); return m;")) },
+  { case: 'LH-56', name: 'dirty ignores the scenarios file', apply: dirtyWithout('tests/golden/scenarios.json') },
+  { case: 'LH-56', name: 'dirty ignores the routes file', apply: dirtyWithout('scripts/live/routes.json') },
+  { case: 'LH-56', name: 'dirty ignores tests/fixtures/attachments', apply: dirtyWithout('tests/fixtures/attachments') },
+  { case: 'LH-56', name: 'dirty ignores scripts/live (code of the harness)', apply: dirtyWithout('scripts/live/stub.js') },
+  { case: 'LH-56', name: 'dirty ignores untracked files', apply: dirtyWithout('??') },
+  { case: 'LH-56', name: 'dirty only by plugins/prompt-master (round 1)', apply: libShim(String.raw`const { isClean } = require('../lib/release-state'); module.exports.prepareSet = (o) => { const m = p(o); const d = !isClean(o.repo, ['plugins/prompt-master']).clean; meta(o, (x) => { x.dirty = d; }); m.dirty = d; return m; };`) },
+  { case: 'LH-57', name: 'scenarios hash in meta.json does not match the file', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.inputs.scenarios.sha256 = '0'.repeat(64); }); return m; };") },
+  { case: 'LH-57', name: 'meta.json tasks without system_prompt_sha256', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.tasks.forEach((t) => { delete t.system_prompt_sha256; }); }); return m; };') },
+  { case: 'LH-57', name: 'SKILL.md missing from inputs.references', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.inputs.references = x.inputs.references.filter((r) => !/SKILL\\.md$/.test(r.path)); }); return m; };") },
+  { case: 'LH-57', name: 'meta.started leaks into the hashed inputs (two runs differ)', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); const k = String(Date.now()) + Math.random(); meta(o, (x) => { x.inputs.routes.sha256 = k; }); m.inputs.routes.sha256 = k; return m; };") },
+  { case: 'LH-58', name: 'second turn not counted in planned_calls', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); const n = m.tasks.length * m.repeats; meta(o, (x) => { x.planned_calls = n; }); m.planned_calls = n; return m; };') },
+  { case: 'LH-58', name: 'CLI: --repeats ignored', apply: cliShim(dropFlag('--repeats', true)) },
+  { case: 'LH-59', name: 'external inputs reported as clean and internal', apply: libShim('module.exports.prepareSet = (o) => { const m = p(o); meta(o, (x) => { x.dirty = false; x.inputs.scenarios.external = false; x.inputs.routes.external = false; }); return m; };') },
+  { case: 'LH-59', name: 'CLI: --routes ignored', apply: cliShim(dropFlag('--routes', true)) },
+  { case: 'LH-59', name: 'CLI: --scenarios ignored', apply: cliShim(dropFlag('--scenarios', true)) },
   // R6
   { case: 'LH-33', name: 'scripts/run-golden.js edited', apply: (dir) => { fs.appendFileSync(path.join(dir, 'scripts/run-golden.js'), '\n// k4 probe\n'); } },
-  { case: 'LH-34', name: 'scripts/live loads run-golden.js', apply: (dir) => {
-    if (!fs.existsSync(path.join(dir, LIB))) throw new Error(`${LIB} not found`);
-    fs.appendFileSync(path.join(dir, LIB), "\nif (process.env.K4_NEVER === 'set') require('../run-golden.js');\n");
-  } },
+  { case: 'LH-34', name: 'scripts/live loads run-golden.js', apply: appendTo(LIB, "\nif (process.env.K4_NEVER === 'set') require('../run-golden.js');\n") },
+  // R7
+  { case: 'LH-60', name: 'every answer judged PASS', apply: libShim(VERDICT_PASS) },
+  { case: 'LH-60', name: 'the first-turn answer judged instead of the final one', apply: libShim(
+    "module.exports.verdictSet = (o) => { for (const n of fs.readdirSync(o.set)) { const m = /^(.*)\\.turn1\\.txt$/.exec(n); if (m) fs.copyFileSync(path.join(o.set, n), path.join(o.set, m[1] + '.txt')); } return v(o); };") },
+  { case: 'LH-61', name: 'CLI: every answer judged PASS', apply: libShim(VERDICT_PASS) },
+  { case: 'LH-61', name: 'CLI: --verdict ignored', apply: cliShim(dropFlag('--verdict', false)) },
+  { case: 'LH-62', name: 'missing answer judged as empty', apply: libShim(catchVerdict('LIVE_MISSING_ANSWER',
+    "const m = JSON.parse(fs.readFileSync(path.join(o.set, 'meta.json'), 'utf8')); for (const t of m.tasks) for (let r = 1; r <= m.repeats; r++) { const f = path.join(o.set, t.id + '.r' + r + '.txt'); if (!fs.existsSync(f)) fs.writeFileSync(f, ''); } return v(o);")) },
+  { case: 'LH-63', name: 'bad SET gives no records instead of an error', apply: libShim(catchVerdict('LIVE_BAD_SET', 'return [];')) },
+  { case: 'LH-64', name: 'stale scenarios accepted', apply: libShim(catchVerdict('LIVE_STALE_INPUT', 'return [];')) },
+  { case: 'LH-65', name: 'existing results.jsonl overwritten', apply: libShim(catchVerdict('LIVE_RESULTS_EXIST', "fs.rmSync(path.join(o.set, 'results.jsonl')); return v(o);")) },
+  // R8
+  { case: 'LH-36', name: 'portedFrom row without status', apply: contractEdit((j) => { j.portedFrom.rows[0].status = ''; }) },
+  { case: 'LH-36', name: 'deferred row sent to «только живой гейт»', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'deferred'); if (!r) throw new Error('no deferred row'); r.piece = 'только живой гейт'; }) },
+  { case: 'LH-36', name: 'ported row without a case', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'ported'); if (!r) throw new Error('no ported row'); r.cases = []; }) },
+  { case: 'LH-36', name: 'notInThisPiece row without a piece (round 1 shape)', apply: contractEdit((j) => { j.notInThisPiece.push({ what: 'вердикт по живому ответу', piece: 'только живой гейт' }); }) },
 ];
+
+// ---------------------------------------------------------------------------
+// Refusal sites of scripts/live/*.js: every one is disabled in turn.
+// ---------------------------------------------------------------------------
+function refusalSites(dir) {
+  const sites = [];
+  const liveDir = path.join(dir, LIVE);
+  const files = fs.readdirSync(liveDir).filter((n) => /\.(c|m)?js$/.test(n));
+  const isComment = (text, index) => /^\s*(\/\/|\*)/.test(text.slice(text.lastIndexOf('\n', index - 1) + 1, index + 1));
+  for (const name of files) {
+    const rel = `${LIVE}/${name}`;
+    const text = fs.readFileSync(path.join(liveDir, name), 'utf8');
+    const wrappers = new Map();
+    for (const m of text.matchAll(/function\s+(\w+)\s*\([^)]*\)\s*\{\s*throw\s+new\s+(?:lib\.)?LiveError\(\s*['"](LIVE_[A-Z][A-Z0-9_]*)['"]/g)) wrappers.set(m[1], m[2]);
+    const add = (m, code, opener) => { if (!isComment(text, m.index)) sites.push({ rel, index: m.index, opener, code, line: text.slice(0, m.index).split('\n').length }); };
+    for (const m of text.matchAll(/(?:\bthrow\s+)?\bnew\s+(?:lib\.)?LiveError\(\s*(?=['"](LIVE_[A-Z][A-Z0-9_]*)['"])/g)) add(m, m[1], m[0]);
+    for (const m of text.matchAll(/(?<![\w.])fail\(\s*(?=['"](LIVE_[A-Z][A-Z0-9_]*)['"])/g)) add(m, m[1], m[0]);
+    for (const [w, code] of wrappers) {
+      for (const m of text.matchAll(new RegExp(`(?<![\\w.])${w}\\(`, 'g'))) {
+        if (/function\s+$/.test(text.slice(Math.max(0, m.index - 12), m.index))) continue;
+        add(m, code, m[0]);
+      }
+    }
+  }
+  return sites.sort((a, b) => (a.rel === b.rel ? a.index - b.index : a.rel.localeCompare(b.rel)));
+}
+function disableSite(dir, site) {
+  const file = path.join(dir, site.rel);
+  const text = fs.readFileSync(file, 'utf8');
+  if (text.slice(site.index, site.index + site.opener.length) !== site.opener) throw new Error('site moved');
+  fs.writeFileSync(file, `${text.slice(0, site.index)}void (${text.slice(site.index + site.opener.length)}`);
+}
 
 // ---------------------------------------------------------------------------
 function copyTree(from, to) {
@@ -374,20 +699,22 @@ function restore(dir, rels, snap) {
   }
 }
 function runTest(dir, only) {
-  const r = spawnSync(process.execPath, [path.join(dir, TEST), ...(only ? ['--only', only] : [])], { cwd: dir, encoding: 'utf8', env: process.env, timeout: 120000 });
+  const r = spawnSync(process.execPath, [path.join(dir, TEST), ...(only ? ['--only', only] : [])], { cwd: dir, encoding: 'utf8', env: process.env, timeout: 300000 });
   return { status: r.status, out: `${r.stdout || ''}${r.stderr || ''}${r.error ? String(r.error) : ''}` };
 }
+function failLines(out) { return out.split('\n').filter((l) => /^FAIL /.test(l)); }
 function git(dir, args) {
   const r = spawnSync(gitExecutable(), ['-C', dir, '-c', 'user.name=k4', '-c', 'user.email=k4@example.invalid', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' });
   if (r.error || r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.error || r.stderr}`);
 }
 
 let problems = 0;
+let useSample = FORCE_SAMPLE;
 const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-k4-prove-'));
 try {
   copyTree(ROOT, sandbox);
 
-  // 0. Every "fail" case has a mutation; every mutation names a known case.
+  // 0. Every "fail" case has a named mutation; every mutation names a known case.
   const ids = new Set(CONTRACT.cases.map((c) => c.id));
   for (const m of MUTATIONS) if (!ids.has(m.case)) { problems++; console.log(`CONTRACT mutation "${m.name}" names unknown case ${m.case}`); }
   for (const c of CONTRACT.cases) {
@@ -395,22 +722,19 @@ try {
   }
 
   // 1. BEFORE
-  const implemented = fs.existsSync(path.join(ROOT, LIB));
   const before = runTest(ROOT);
-  if (implemented) {
-    console.log(`BEFORE  K4 implemented in the tree: ${TEST} ${before.status === 0 ? 'green' : 'RED'}`);
-    if (before.status !== 0) { problems++; before.out.split('\n').filter((l) => /^FAIL/.test(l)).forEach((l) => console.log(`    ${l}`)); }
-  } else {
-    const green = before.out.split('\n').filter((l) => /^ok\s/.test(l)).map((l) => l.trim().split(/\s+/)[1]);
-    const red = before.out.split('\n').filter((l) => /^FAIL /.test(l)).map((l) => l.split(/[ :]/)[1]);
-    console.log(`BEFORE  main without K4: ${TEST} red on ${red.length} case(s), green on ${green.join(', ') || 'nothing'}`);
-    if (before.status === 0 || green.join(',') !== 'LH-00,LH-33' || red.length !== ids.size - 2) {
-      problems++; console.log('    expected red on every case except LH-00 and LH-33');
-    }
+  if (before.status === 0) console.log(`BEFORE  ${TEST} on the tree: green`);
+  else {
+    if (!FORCE_SAMPLE) problems++;
+    const red = failLines(before.out);
+    console.log(`BEFORE  ${TEST} on the tree: RED on ${red.length} case(s) — scripts/live/ does not meet the contract:`);
+    red.forEach((l) => console.log(`    ${l.slice(0, 220)}`));
+    useSample = true;
+  }
+  if (useSample) {
     write(sandbox, LIB, SAMPLE_LIB);
     write(sandbox, CLI, SAMPLE_CLI);
-    write(sandbox, ROUTES, SAMPLE_ROUTES);
-    console.log('SAMPLE  applied the sample implementation to the copy');
+    console.log('SAMPLE  the proof below runs on the sample implementation (test fixture), not on scripts/live/');
   }
   git(sandbox, ['init', '-q']);
   git(sandbox, ['add', '-A']);
@@ -418,12 +742,12 @@ try {
 
   // 2. GREEN
   const green = runTest(sandbox);
-  console.log(`${green.status === 0 ? 'GREEN ' : 'RED   '}  ${TEST} on the copy`);
-  if (green.status !== 0) { problems++; green.out.split('\n').filter((l) => /^FAIL/.test(l)).forEach((l) => console.log(`    ${l}`)); }
+  console.log(`${green.status === 0 ? 'GREEN ' : 'RED   '}  ${TEST} on the copy${useSample ? ' (sample)' : ''}`);
+  if (green.status !== 0) { problems++; failLines(green.out).forEach((l) => console.log(`    ${l}`)); }
   console.log('');
 
-  // 3. MUTATE
-  const touched = [LIVE, SCENARIOS, 'scripts/run-golden.js', `${SKILL}/references/k4-unshipped.md`];
+  // 3a. MUTATE: named mutations
+  const touched = [LIVE, SCENARIOS, CONTRACT_REL, 'scripts/run-golden.js', `${SKILL}/references/k4-unshipped.md`];
   let caught = 0;
   for (const m of MUTATIONS) {
     const snap = snapshot(sandbox, touched);
@@ -438,9 +762,36 @@ try {
     }
   }
   console.log('');
-  console.log(`${caught}/${MUTATIONS.length} mutations caught`);
+  console.log(`${caught}/${MUTATIONS.length} named mutations caught`);
+  console.log('');
+
+  // 3b. MUTATE: every refusal site disabled in turn
+  const errors = Object.keys(CONTRACT.api.errors);
+  const sites = refusalSites(sandbox);
+  const codesWithSite = new Set(sites.map((s) => s.code));
+  for (const code of errors) if (code !== 'LIVE_ERROR' && !codesWithSite.has(code)) { problems++; console.log(`BRANCH  api.errors ${code} has no refusal site in ${LIVE}/`); }
+  let branchCaught = 0;
+  for (const site of sites) {
+    const label = `${site.rel}:${site.line} ${site.opener.trim()}'${site.code}'`;
+    const cases = CONTRACT.cases.filter((c) => c.code === site.code).map((c) => c.id);
+    if (!errors.includes(site.code) || !cases.length) { problems++; console.log(`UNMATCHED ${label}: ${site.code} has no fail case in the contract`); continue; }
+    const snap = snapshot(sandbox, [LIVE]);
+    try {
+      disableSite(sandbox, site);
+      const r = runTest(sandbox, cases.join(','));
+      const red = failLines(r.out).filter((l) => cases.some((id) => l.startsWith(`FAIL ${id}:`)));
+      if (r.status !== 0 && red.length) { branchCaught++; console.log(`CAUGHT  branch ${label} -> ${red.map((l) => l.split(':')[0].slice(5)).join(', ')}`); }
+      else { problems++; console.log(`MISSED  branch ${label}: cases ${cases.join(', ')} stay green`); }
+    } catch (error) {
+      problems++; console.log(`NOT APPLIED branch ${label}: ${error.message}`);
+    } finally {
+      restore(sandbox, [LIVE], snap);
+    }
+  }
+  console.log('');
+  console.log(`${branchCaught}/${sites.length} disabled refusal branches caught`);
 } finally {
   fs.rmSync(sandbox, { recursive: true, force: true });
 }
 if (problems) { console.error(`FAIL: ${problems} problem(s) in the K4 live-harness proof`); process.exit(1); }
-console.log('OK: K4 live-harness tests bite');
+console.log(useSample ? 'OK: K4 live-harness tests bite (on the sample implementation)' : 'OK: K4 live-harness tests bite, and scripts/live/ matches the contract');

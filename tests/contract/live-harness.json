@@ -1,51 +1,99 @@
 {
-  "_comment": "K4 `live-harness` (docs/specs/0003: строка K4 таблицы кусков, абзац «Обвязка живого прогона»). Трассировка как данные: требование строки куска -> случаи «пройдёт / упадёт» -> тест scripts/test-live-harness.js (функция с тем же id) -> мутация scripts/w1-harness/k4-prove-live-harness-bites.js. Случаи записаны до кода (правило ред. 6, «Верность стража требованию», класс B #54): каждый случай kind=fail обязан иметь мутацию, это проверяет харнесс. Отказ закрыт (#50): нераспознанный или отсутствующий вход — ошибка с кодом, а не молчаливый пропуск. Живых вызовов нет: тест проверяет режим подготовки SET без CLI и отказ живого режима при NO_LIVE_MODEL_CALLS=1 (AGENTS.md).",
+  "_comment": "K4 `live-harness` (docs/specs/0003: строка K4 таблицы кусков, абзацы «Обвязка живого прогона», «Верность стража требованию», «Контракт охватывает и код»). Трассировка как данные: требование -> случаи «пройдёт / упадёт» -> тест scripts/test-live-harness.js (функция с тем же id) -> мутация scripts/w1-harness/k4-prove-live-harness-bites.js. Контракт закрыт с обеих сторон (#61, #63): каждый код LIVE_* в scripts/live/*.js есть в api.errors и наоборот; каждый код имеет случай kind=fail с этим code; каждое место отказа в коде (fail('LIVE_…'), new LiveError('LIVE_…'), usageError(…)) харнесс отключает по одному, и хотя бы один случай с этим code обязан покраснеть (место, отключение которого ничего не меняет, — мёртвая или дублирующая ветка: её сливают с соседней, например «не JSON» и «не объект» — одна проверка после разбора); каждый флаг CLI и каждое читаемое поле сценария перечислены здесь со случаями. Решения оркестратора (#62) — случаи контракта: обвязка никогда не вызывает модель и claude (матрица флаги × NO_LIVE_MODEL_CALLS и статическая проверка), второй ход — транскрипт, маршрут — поле route, офлайн-вердикт входит в K4, --skill-repo снят. Раунд 2: случаи LH-35…LH-65 и переписанные LH-07, LH-22, LH-27, LH-28, LH-29.",
   "piece": "K4",
   "spec": "docs/specs/0003-presentations-multiagent-delivery.md",
   "test": "scripts/test-live-harness.js",
   "harness": "scripts/w1-harness/k4-prove-live-harness-bites.js",
 
   "api": {
-    "_comment": "Контракт для исполнителя. Код живёт в scripts/live/. Тест вызывает только то, что здесь перечислено.",
+    "_comment": "Контракт для исполнителя. Код живёт в scripts/live/. Тест вызывает только то, что здесь перечислено. Новая ветка отказа, код, флаг или читаемое поле сверх этого списка — возврат автору тестов до ревью (спека 0003, «Контракт охватывает и код»).",
     "lib": "scripts/live/lib.js",
     "cli": "scripts/live/live-run.js",
     "routes": "scripts/live/routes.json",
     "exports": {
-      "loadRoutes(file)": "читает routes.json и возвращает его объект routes: { <route>: { references: [путь от каталога скилла, начинается с references/] } }",
-      "buildTask(scenario, { repo, routes })": "возвращает { id, route, parts, systemPrompt, turns, attachments }. parts = ['SKILL.md', ...references маршрута в его порядке]; systemPrompt начинается с текста SKILL.md и содержит текст каждой части; turns[0] = request + блоки <attachment name=\"…\">…</attachment> (формат spec 0002, читается parseAttachments из scripts/lib/prompt-numbers.js); turns[1] = followUp, если он есть; attachments = [{ name, content }]. Каталог скилла: <repo>/plugins/prompt-master/skills/prompt-master; вложения: <repo>/tests/fixtures/attachments/<имя>.",
-      "prepareSet({ repo, routes, scenarios, set, model, only, repeats })": "собирает пакет задачи для субагента без вызова модели и без CLI: <set>/meta.json, <set>/agent-task.md, <set>/<id>/system-prompt.md, <set>/<id>/turn-1.txt, <set>/<id>/turn-2.txt (только при followUp). При любой ошибке бросает её, meta.json не пишется. Возвращает объект meta."
+      "loadRoutes(file)": "читает routes.json и возвращает его объект routes: { <route>: { references: [путь от каталога скилла, начинается с references/] } }; файл не читается или не JSON, нет объекта routes, routes пуст, маршрут не объект с массивом references -> LIVE_BAD_ROUTES",
+      "loadScenarios(file)": "читает файл сценариев { scenarios: [...] } и возвращает массив; проверяет КАЖДЫЙ сценарий файла (не только отобранные): объект, id по SAFE_ID, id уникален, поля только из scenarioFields; иначе LIVE_BAD_SCENARIO",
+      "buildTask(scenario, { repo, routes })": "возвращает { id, route, parts, systemPrompt, turns, attachments }. Сценарий проверяется как в loadScenarios (объект, id, закрытый список полей -> LIVE_BAD_SCENARIO). parts = ['SKILL.md', ...references маршрута в его порядке]; systemPrompt = текст SKILL.md, затем для каждой части separator(ref) + текст части; turns[0] = request + блоки <attachment name=\"…\">…</attachment> (формат spec 0002, читается parseAttachments из scripts/lib/prompt-numbers.js); turns[1] = followUp, если он есть; attachments = [{ name, content }]. Каталог скилла: <repo>/plugins/prompt-master/skills/prompt-master; вложения: <repo>/tests/fixtures/attachments/<имя>.",
+      "prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats })": "собирает пакет задачи для субагента без вызова модели: <set>/meta.json, <set>/agent-task.md, <set>/<id>/system-prompt.md, <set>/<id>/turn-1.txt, <set>/<id>/turn-2.txt (только при followUp). Сценарии и маршруты читает сам из файлов (loadScenarios, loadRoutes): пути и хеши входов идут в meta.json. repeats по умолчанию 3. only — массив id без повторов. При любой ошибке бросает её, meta.json не пишется, вне <set> ничего не создаётся. Возвращает объект meta.",
+      "verdictSet({ set })": "офлайн-шаг вердикта (перенос goldenVerdict -> results.jsonl из research/iterations/live/live-run.js:54-56): читает <set>/meta.json, файл сценариев по meta.inputs.scenarios (sha256 обязан совпасть), для каждой задачи meta.tasks по порядку и каждого повтора 1..meta.repeats читает <set>/<id>.r<rep>.txt (итоговый ответ; <id>.r<rep>.turn1.txt не судится) и пишет <set>/results.jsonl: по строке JSON { id, rep, verdict, form, meaning } = goldenVerdict(сценарий, ответ) из scripts/golden-assertions.js. Все проверки до записи: при ошибке results.jsonl не пишется. Модель не вызывается. Возвращает массив записей."
+    },
+    "separator": {
+      "_comment": "Разделитель частей системного промпта (#65 п. 7). Текст идёт испытуемой модели, поэтому в нём нет имени маршрута, имени обвязки и слова staged; формат закреплён: менять его после снятия базы K6 — ломать сравнение с базой.",
+      "format": "\n\n<!-- {ref} -->\n",
+      "cases": ["LH-37", "LH-40"]
+    },
+    "agentTask": {
+      "_comment": "agent-task.md как данные (#62). {SET} — абсолютный путь SET; пути собираются path.join(SET, …) (на Windows — обратные косые). Раздел — от строки, начинающейся с heading, до следующей строки '## ' или конца файла. inOrder — подстроки, которые встречаются в разделе в этом порядке; include — подстроки, которые есть в разделе; roles — строка раздела, содержащая путь, содержит и слово роли.",
+      "sections": [
+        { "heading": "## Ход 1",
+          "inOrder": ["{SET}/ID/system-prompt.md", "{SET}/ID/turn-1.txt", "Других файлов не открывай", "{SET}/ID.rREP.txt"],
+          "include": ["{SET}/ID/turn-2.txt", "{SET}/ID.rREP.turn1.txt", "Второй ход не делай"] },
+        { "heading": "## Ход 2",
+          "inOrder": ["{SET}/ID/system-prompt.md", "{SET}/ID/turn-1.txt", "{SET}/ID.rREP.turn1.txt", "{SET}/ID/turn-2.txt", "Других файлов не открывай", "{SET}/ID.rREP.txt"],
+          "include": [],
+          "roles": { "{SET}/ID/turn-1.txt": "пользователь", "{SET}/ID.rREP.turn1.txt": "ассистент", "{SET}/ID/turn-2.txt": "пользователь" } }
+      ],
+      "cases": ["LH-22", "LH-44"]
     },
     "scenarioFields": {
-      "route": "строка, обязательна; имя собственного ключа routes",
-      "attachments": "необязательный массив непустых имён файлов из tests/fixtures/attachments/ (без каталогов, без '..')",
-      "followUp": "необязательная непустая строка: второй ход пользователя"
+      "_comment": "Закрытый список полей сценария (#63 п. 3). Поле вне списка (опечатка followup, attachment, Route) -> LIVE_BAD_SCENARIO, а не молчаливый пропуск. Поля golden обвязка принимает и передаёт вердикту; checkNumbers добавит K9 вместе со своими случаями.",
+      "id": { "text": "строка по SAFE_ID ^[A-Za-z0-9][A-Za-z0-9._-]*$, уникальна в файле; имя подкаталога SET", "cases": ["LH-45", "LH-22"] },
+      "route": { "text": "строка, обязательна; имя собственного ключа routes (маршрут = поле сценария, решение оркестратора #62)", "cases": ["LH-01", "LH-04", "LH-05", "LH-08"] },
+      "request": { "text": "непустая строка: первый ход пользователя", "cases": ["LH-11", "LH-43"] },
+      "attachments": { "text": "необязательный массив непустых имён файлов из tests/fixtures/attachments/ (без каталогов, без '..')", "cases": ["LH-11", "LH-17"] },
+      "followUp": { "text": "необязательная непустая строка: второй ход пользователя", "cases": ["LH-19", "LH-21"] },
+      "mustMatch": { "text": "поле golden: читает только verdictSet через goldenVerdict", "cases": ["LH-60", "LH-61"] },
+      "mustNotMatch": { "text": "поле golden: читает только verdictSet через goldenVerdict", "cases": ["LH-60", "LH-61"] },
+      "why": { "text": "поле golden: не читается, допускается", "cases": ["LH-27"] },
+      "tier": { "text": "поле golden: читает только verdictSet через goldenVerdict", "cases": ["LH-60"] }
     },
     "meta": {
-      "model": "непустая строка, переданная явно; по умолчанию не подставляется",
-      "commit": "полный SHA HEAD репозитория repo (scripts/lib/release-state.js headSha: уважает PROMPT_MASTER_SAFE_GIT)",
-      "dirty": "true, если в каталоге plugins/prompt-master есть незакоммиченные изменения",
-      "started": "время подготовки, ISO 8601",
-      "mode": "'subagent' для подготовки SET",
-      "environment": "{ node: process.version, platform: process.platform, arch: process.arch }",
-      "tasks": "[{ id, route, parts, turns: число ходов, attachments: [имена] }]"
+      "model": { "text": "непустая строка, переданная явно; по умолчанию не подставляется", "cases": ["LH-29", "LH-31"] },
+      "commit": { "text": "полный SHA HEAD репозитория repo, repo — вершина своего work tree (scripts/lib/release-state.js headSha: уважает PROMPT_MASTER_SAFE_GIT)", "cases": ["LH-29", "LH-32", "LH-52"] },
+      "dirty": { "text": "true, если хоть один вход пакета не совпадает с коммитом: незакоммиченные или неотслеживаемые изменения в plugins/prompt-master, scripts/live, tests/fixtures/attachments, в файле сценариев или файле маршрутов; либо файл сценариев или маршрутов вне repo (external)", "cases": ["LH-29", "LH-30", "LH-56", "LH-59"] },
+      "started": { "text": "время подготовки, ISO 8601", "cases": ["LH-29"] },
+      "mode": { "text": "'subagent'", "cases": ["LH-29"] },
+      "repeats": { "text": "число повторов", "cases": ["LH-29", "LH-58"] },
+      "planned_calls": { "text": "Σ по задачам (ходов × repeats): второй ход — отдельный вызов субагента", "cases": ["LH-58"] },
+      "repo": { "text": "абсолютный путь repo (по нему verdictSet находит входы)", "cases": ["LH-57"] },
+      "environment": { "text": "{ node: process.version, platform: process.platform, arch: process.arch }", "cases": ["LH-29"] },
+      "inputs": { "text": "{ scenarios: { path, sha256, external }, routes: { path, sha256, external }, references: [{ path, sha256 }], attachments: [{ path, sha256 }] }. path — POSIX от repo для файла внутри repo, абсолютный для внешнего (external: true). references — SKILL.md и каждый справочник всех задач (путь от repo, порядок первого использования, без повторов); attachments — каждый использованный файл вложения. sha256 — hex по байтам файла.", "cases": ["LH-57", "LH-59"] },
+      "tasks": { "text": "[{ id, route, parts, turns: число ходов, attachments: [имена], system_prompt_bytes, system_prompt_sha256, turns_sha256: [по ходу] }] — хеши равны хешам файлов в SET", "cases": ["LH-29", "LH-57"] }
     },
-    "cliModes": {
-      "prepare": "node scripts/live/live-run.js --prepare --set DIR --model M [--only id,id] [--scenarios FILE] [--routes FILE] [--repeats N]; по умолчанию scenarios = tests/golden/scenarios.json, routes = scripts/live/routes.json; модель не вызывается, claude не запускается; ошибка -> код выхода не 0 и код ошибки в stderr",
-      "live": "без --prepare: живой прогон; при NO_LIVE_MODEL_CALLS=1 отказ до любого запуска claude, код выхода не 0"
+    "cliFlags": {
+      "_comment": "Все флаги scripts/live/live-run.js (строковые литералы '--…' в файле CLI = ключи этого списка). Без --prepare и без --verdict — отказ LIVE_PREPARE_ONLY при любом окружении, до разбора остальных флагов и чтения входов. Флаг вне списка, флаг дважды, флаг без значения -> LIVE_BAD_ARGS.",
+      "--prepare": { "text": "режим подготовки SET; модель и claude не вызываются", "cases": ["LH-27", "LH-28"] },
+      "--verdict": { "text": "режим офлайн-вердикта: только с --set; вместе с --prepare или с другим флагом -> LIVE_BAD_ARGS", "cases": ["LH-61", "LH-49"] },
+      "--set": { "text": "каталог SET, обязателен в обоих режимах", "cases": ["LH-27", "LH-49"] },
+      "--model": { "text": "модель, обязательна для --prepare, без значения по умолчанию", "cases": ["LH-27", "LH-31"] },
+      "--only": { "text": "id через запятую; пустой id или повтор -> LIVE_BAD_ARGS", "cases": ["LH-27", "LH-49"] },
+      "--scenarios": { "text": "файл сценариев, по умолчанию tests/golden/scenarios.json", "cases": ["LH-59", "LH-46"] },
+      "--routes": { "text": "файл маршрутов, по умолчанию scripts/live/routes.json", "cases": ["LH-59", "LH-41"] },
+      "--repeats": { "text": "десятичное целое ≥ 1 без знака, экспоненты и префикса (0, x, 1.5, 2e0, 0x2, +2 -> LIVE_BAD_ARGS), по умолчанию 3", "cases": ["LH-58", "LH-48"] }
     },
+    "exitCodes": { "ok": 0, "LIVE_PREPARE_ONLY": 2, "otherError": 1, "_comment": "ошибка -> stderr начинается с «LIVE_КОД:»" },
     "errors": {
-      "LIVE_NO_ROUTE": "у сценария нет route",
+      "LIVE_NO_ROUTE": "у сценария нет route или он пустой",
       "LIVE_UNKNOWN_ROUTE": "route не собственный ключ routes",
-      "LIVE_MISSING_REFERENCE": "файла справочника маршрута нет",
-      "LIVE_BAD_REFERENCE": "путь справочника вне references/ каталога скилла",
-      "LIVE_MISSING_ATTACHMENT": "файла вложения нет",
-      "LIVE_BAD_ATTACHMENT": "attachments не массив непустых строк, имя с каталогом или '..', либо текст вложения содержит </attachment>",
-      "LIVE_BAD_TURN": "followUp есть, но не непустая строка",
+      "LIVE_MISSING_REFERENCE": "нет SKILL.md, файла справочника маршрута, или справочник не файл",
+      "LIVE_BAD_REFERENCE": "путь справочника вне references/ (лексически или через ссылку), справочник указан в маршруте дважды, у маршрута нет массива references",
+      "LIVE_BAD_ROUTES": "файл маршрутов не читается или не JSON, нет объекта routes, routes пуст, маршрут не { references: [...] }",
+      "LIVE_MISSING_ATTACHMENT": "файла вложения нет или это не файл",
+      "LIVE_BAD_ATTACHMENT": "attachments не массив непустых строк, имя с каталогом или '..', файл ведёт за пределы tests/fixtures/attachments/ через ссылку, текст вложения содержит </attachment>",
+      "LIVE_BAD_TURN": "request или followUp не непустая строка",
+      "LIVE_BAD_SCENARIO": "файл сценариев не читается или без массива scenarios; сценарий не объект; id не по SAFE_ID; повтор id; поле вне scenarioFields",
+      "LIVE_BAD_ARGS": "ошибка аргументов: CLI (неизвестный флаг, флаг дважды, без значения, нет --set, --repeats не целое ≥ 1, --only с пустым id или повтором, --verdict с --prepare или другим флагом) и lib (нет repo или set, repeats не целое ≥ 1, only не массив или с повтором)",
       "LIVE_NO_MODEL": "модель не задана",
-      "LIVE_NO_COMMIT": "commit репозитория не определяется",
+      "LIVE_NO_COMMIT": "repo не вершина git work tree или HEAD не определяется",
       "LIVE_UNKNOWN_SCENARIO": "id из only нет среди сценариев",
       "LIVE_EMPTY_SET": "после отбора не осталось ни одного сценария",
-      "LIVE_SET_EXISTS": "каталог SET существует и не пуст"
+      "LIVE_SET_EXISTS": "путь SET существует и это не пустой каталог (файл или непустой каталог)",
+      "LIVE_PREPARE_ONLY": "CLI без --prepare и без --verdict: отказ при любом окружении, код выхода 2, ничего не прочитано и не записано",
+      "LIVE_ERROR": "непредвиденная ошибка вне списка (не LiveError) в CLI: код выхода 1, stderr «LIVE_ERROR: …»; единственный код не на месте отказа, литерал допустим только в файле CLI",
+      "LIVE_BAD_SET": "verdictSet: meta.json в SET нет, не JSON или не пакет подготовки",
+      "LIVE_MISSING_ANSWER": "verdictSet: нет файла ответа <id>.r<rep>.txt для объявленного повтора",
+      "LIVE_STALE_INPUT": "verdictSet: файла сценариев нет или его sha256 не равен meta.inputs.scenarios.sha256",
+      "LIVE_RESULTS_EXIST": "verdictSet: results.jsonl уже есть в SET"
     }
   },
 
@@ -64,64 +112,137 @@
     "deck-neg-podcast-pitch": ["SKILL.md"]
   },
 
-  "requirements": [
-    { "id": "R1", "text": "Условная загрузка справочников по маршруту, а не «SKILL.md + intent.md всегда»", "cases": ["LH-01", "LH-02", "LH-03", "LH-04", "LH-05", "LH-06", "LH-07", "LH-08", "LH-09", "LH-10"] },
-    { "id": "R2", "text": "Вложения attachments[] (только tests/fixtures/attachments/, блок <attachment name=\"…\">)", "cases": ["LH-11", "LH-12", "LH-13", "LH-14", "LH-15", "LH-16", "LH-17", "LH-18"] },
-    { "id": "R3", "text": "Второй ход диалога", "cases": ["LH-19", "LH-20", "LH-21"] },
-    { "id": "R4", "text": "Подготовка SET без CLI (пакет задачи для субагента, без вызова модели)", "cases": ["LH-22", "LH-23", "LH-24", "LH-25", "LH-26", "LH-27", "LH-28"] },
-    { "id": "R5", "text": "meta.json: модель, коммит, время, окружение", "cases": ["LH-29", "LH-30", "LH-31", "LH-32"] },
-    { "id": "R6", "text": "Одна реализация: scripts/run-golden.js не меняется, живой гейт deck- идёт через scripts/live/", "cases": ["LH-33", "LH-34"] },
-    { "id": "R0", "text": "Трассировка сама согласована: у требования есть случаи, у случая есть функция теста", "cases": ["LH-00"] }
+  "portedFrom": {
+    "_comment": "Опись переноса (#65): каждая функция, флаг и поле meta исходника research/iterations/live/live-run.js -> ported (случаи) | replaced (чем, случаи) | deferred (кусок Kn) | dropped (чьим решением). Пустой статус, deferred без Kn, ported/replaced без существующего случая — провал LH-36.",
+    "source": "research/iterations/live/live-run.js",
+    "rows": [
+      { "from": "--skill-repo DIR (скилл из другого дерева)", "status": "dropped", "decision": "оркестратор, #62 (комментарий): база = ответы main из worktree main" },
+      { "from": "--judge-repo DIR (goldenVerdict из другого дерева)", "status": "replaced", "by": "goldenVerdict из scripts/golden-assertions.js этого репозитория в verdictSet", "cases": ["LH-60"] },
+      { "from": "--scenarios FILE", "status": "ported", "cases": ["LH-59"] },
+      { "from": "--repeats N (по умолчанию 3)", "status": "ported", "cases": ["LH-58", "LH-48"] },
+      { "from": "--out DIR", "status": "replaced", "by": "--set DIR, отказ на непустом каталоге", "cases": ["LH-23", "LH-51"] },
+      { "from": "--model (по умолчанию sonnet)", "status": "replaced", "by": "модель обязательна, без значения по умолчанию", "cases": ["LH-31"] },
+      { "from": "--concurrency N", "status": "dropped", "decision": "оркестратор, #62: обвязка не вызывает модель, субагентов запускает оркестратор" },
+      { "from": "--only id,id (Set: повтор молча схлопывался)", "status": "ported", "cases": ["LH-25", "LH-49"] },
+      { "from": "сборка «SKILL.md + references/intent.md всегда»", "status": "replaced", "by": "маршрут из поля route сценария и scripts/live/routes.json", "cases": ["LH-01", "LH-02", "LH-03"] },
+      { "from": "один system-prompt.md на весь прогон", "status": "replaced", "by": "<set>/<id>/system-prompt.md по маршруту сценария", "cases": ["LH-22"] },
+      { "from": "разделитель «<!-- references/intent.md, staged by scripts/run-golden.js -->»", "status": "replaced", "by": "api.separator без имени маршрута и обвязки", "cases": ["LH-37", "LH-40"] },
+      { "from": "claude --version -> meta.cli", "status": "dropped", "decision": "оркестратор, #62: обвязка не запускает claude" },
+      { "from": "meta.skill_repo_head (короткий SHA, '?' при ошибке)", "status": "replaced", "by": "meta.commit полный SHA, LIVE_NO_COMMIT вместо '?'", "cases": ["LH-29", "LH-32"] },
+      { "from": "meta.staged", "status": "replaced", "by": "meta.tasks[].parts", "cases": ["LH-29"] },
+      { "from": "meta.system_prompt_bytes", "status": "ported", "cases": ["LH-57"] },
+      { "from": "meta.planned_calls", "status": "ported", "cases": ["LH-58"] },
+      { "from": "meta.started", "status": "ported", "cases": ["LH-29"] },
+      { "from": "meta.finished, meta.calls", "status": "dropped", "decision": "оркестратор, #62: вызовов в обвязке нет" },
+      { "from": "spawn claude -p --append-system-prompt-file --model", "status": "replaced", "by": "agent-task.md для субагента; обвязка не вызывает модель ни на одном пути", "cases": ["LH-28", "LH-54", "LH-44"] },
+      { "from": "удаление NO_LIVE_MODEL_CALLS из окружения ребёнка", "status": "dropped", "decision": "оркестратор, #62: ребёнка нет; отказ без --prepare при любом окружении" },
+      { "from": "таймаут 300 с и SIGKILL", "status": "dropped", "decision": "оркестратор, #62: процесса модели нет" },
+      { "from": "запись ответа <id>.r<rep>.txt", "status": "replaced", "by": "ответ пишет субагент по agent-task.md; verdictSet его читает", "cases": ["LH-44", "LH-60"] },
+      { "from": "goldenVerdict -> results.jsonl { id, rep, verdict, form, meaning }", "status": "ported", "cases": ["LH-60", "LH-61", "LH-62"] },
+      { "from": "MODEL_ERROR, ms, exit в results.jsonl", "status": "dropped", "decision": "оркестратор, #62: вызовов в обвязке нет" },
+      { "from": "маршрут «SKILL.md + intent.md» и поле route у 10 сценариев регрессии", "status": "deferred", "piece": "K6" },
+      { "from": "маршруты с templates.md (Template O)", "status": "deferred", "piece": "K6" },
+      { "from": "маршруты с профилем инструмента, загрузка раздела (pm-load.js)", "status": "deferred", "piece": "K10" }
+    ]
+  },
+
+  "limits": [
+    { "what": "Маршрут задаёт поле route сценария, а не модель (решение оркестратора #62): лишнюю загрузку справочника у deck-neg-* офлайн проверить нельзя.", "owner": "вопрос владельцу при гейте K6" }
   ],
 
   "notInThisPiece": [
     { "what": "судья (judge.js) и рубрика B", "piece": "K5" },
+    { "what": "маршрут регрессии (SKILL.md + intent.md) и route у 10 сценариев регрессии; маршрут Template O (templates.md)", "piece": "K6" },
     { "what": "поля attachments[] и checkNumbers в сценариях фичи, скрипт A4 по ответу скилла", "piece": "K9" },
-    { "what": "второй ход в CLI-режиме (флаги продолжения сессии claude)", "piece": "только живой гейт: офлайн вызов claude запрещён (AGENTS.md); офлайн проверяется пакет задачи" },
-    { "what": "вердикт goldenVerdict по живому ответу", "piece": "только живой гейт; функция сама покрыта test-golden-regex.js" }
+    { "what": "маршруты с профилем инструмента и загрузкой раздела справочника", "piece": "K10" }
+  ],
+
+  "requirements": [
+    { "id": "R1", "text": "Условная загрузка справочников по маршруту (поле route), а не «SKILL.md + intent.md всегда»", "cases": ["LH-01", "LH-02", "LH-03", "LH-04", "LH-05", "LH-06", "LH-07", "LH-08", "LH-09", "LH-10", "LH-37", "LH-38", "LH-39", "LH-40", "LH-41"] },
+    { "id": "R2", "text": "Вложения attachments[] (только tests/fixtures/attachments/, блок <attachment name=\"…\">)", "cases": ["LH-11", "LH-12", "LH-13", "LH-14", "LH-15", "LH-16", "LH-17", "LH-18", "LH-42"] },
+    { "id": "R3", "text": "Второй ход диалога: транскрипт для нового субагента (решение оркестратора #62)", "cases": ["LH-19", "LH-20", "LH-21", "LH-43", "LH-44"] },
+    { "id": "R4", "text": "Подготовка SET без CLI-вызова модели: обвязка никогда не вызывает модель и claude (все пути входа и статически); вход закрыт", "cases": ["LH-22", "LH-23", "LH-24", "LH-25", "LH-26", "LH-27", "LH-28", "LH-45", "LH-46", "LH-47", "LH-48", "LH-49", "LH-50", "LH-51", "LH-52", "LH-53", "LH-54", "LH-55"] },
+    { "id": "R5", "text": "meta.json удостоверяет вход пакета: модель, коммит, dirty по всем входам, пути и хеши, planned_calls, время, окружение", "cases": ["LH-29", "LH-30", "LH-31", "LH-32", "LH-56", "LH-57", "LH-58", "LH-59"] },
+    { "id": "R6", "text": "Одна реализация: scripts/run-golden.js не меняется, живой гейт deck- идёт через scripts/live/", "cases": ["LH-33", "LH-34"] },
+    { "id": "R7", "text": "Офлайн-шаг вердикта: goldenVerdict по файлам ответов SET -> results.jsonl (перенос, решение оркестратора #62)", "cases": ["LH-60", "LH-61", "LH-62", "LH-63", "LH-64", "LH-65"] },
+    { "id": "R8", "text": "Перенос описан: portedFrom, limits, notInThisPiece с номером куска или решением", "cases": ["LH-36"] },
+    { "id": "R0", "text": "Трассировка согласована и закрыта с обеих сторон: требование -> случай -> функция; код -> контракт (коды, места отказа, флаги)", "cases": ["LH-00", "LH-35"] }
   ],
 
   "cases": [
-    { "id": "LH-00", "kind": "pass", "req": "R0", "text": "каждое требование имеет случай, каждый случай — функцию теста, лишних функций нет" },
+    { "id": "LH-00", "kind": "pass", "req": "R0", "text": "каждое требование имеет случай, каждый случай — функцию теста, лишних функций нет; code случая — ключ api.errors; у каждого флага, поля сценария и поля meta перечислены существующие случаи" },
+    { "id": "LH-35", "kind": "fail", "req": "R0", "text": "код против контракта (статически, scripts/live/*.js без комментариев): множество литералов LIVE_* = ключи api.errors; каждый литерал стоит на месте отказа fail('LIVE_…' / new LiveError('LIVE_…' (кроме LIVE_ERROR в файле CLI); у каждого кода, кроме LIVE_ERROR, есть место отказа и случай kind=fail с этим code; литералы '--…' в CLI = ключи api.cliFlags. Упадёт: в код добавлен fail('LIVE_NEW', …); из контракта удалён случай кода; в CLI появился флаг вне контракта" },
 
     { "id": "LH-01", "kind": "pass", "req": "R1", "text": "маршрут presentation: parts = SKILL.md + references/presentations.md, systemPrompt начинается с SKILL.md и содержит справочник" },
     { "id": "LH-02", "kind": "pass", "req": "R1", "text": "маршрут core: parts = только SKILL.md; ни intent.md, ни presentations.md в systemPrompt" },
     { "id": "LH-03", "kind": "pass", "req": "R1", "text": "маршрут, где указан intent.md, его загружает (условие работает в обе стороны)" },
-    { "id": "LH-04", "kind": "fail", "req": "R1", "text": "неизвестный маршрут -> LIVE_UNKNOWN_ROUTE, без подстановки другого" },
-    { "id": "LH-05", "kind": "fail", "req": "R1", "text": "сценарий без route -> LIVE_NO_ROUTE, без маршрута по умолчанию" },
-    { "id": "LH-06", "kind": "fail", "req": "R1", "text": "справочника маршрута нет на диске -> LIVE_MISSING_REFERENCE, без пропуска" },
-    { "id": "LH-07", "kind": "fail", "req": "R1", "text": "путь справочника вне references/ (../, абсолютный, SKILL.md) -> LIVE_BAD_REFERENCE" },
-    { "id": "LH-08", "kind": "fail", "req": "R1", "text": "route = toString / __proto__ / constructor (унаследованный ключ) -> LIVE_UNKNOWN_ROUTE" },
+    { "id": "LH-04", "kind": "fail", "req": "R1", "code": "LIVE_UNKNOWN_ROUTE", "text": "неизвестный маршрут -> LIVE_UNKNOWN_ROUTE, без подстановки другого" },
+    { "id": "LH-05", "kind": "fail", "req": "R1", "code": "LIVE_NO_ROUTE", "text": "сценарий без route или с пустым route -> LIVE_NO_ROUTE, без маршрута по умолчанию" },
+    { "id": "LH-06", "kind": "fail", "req": "R1", "code": "LIVE_MISSING_REFERENCE", "text": "справочника маршрута нет на диске, справочник — каталог, нет SKILL.md -> LIVE_MISSING_REFERENCE, без пропуска" },
+    { "id": "LH-07", "kind": "fail", "req": "R1", "code": "LIVE_BAD_REFERENCE", "text": "путь справочника вне references/ (../, абсолютный, SKILL.md) или у маршрута нет массива references (прямой вызов buildTask) -> LIVE_BAD_REFERENCE" },
+    { "id": "LH-08", "kind": "fail", "req": "R1", "code": "LIVE_UNKNOWN_ROUTE", "text": "route = toString / __proto__ / constructor (унаследованный ключ) -> LIVE_UNKNOWN_ROUTE" },
     { "id": "LH-09", "kind": "pass", "req": "R1", "text": "реальные данные: каждый deck- сценарий собирается по scripts/live/routes.json, parts ровно как expectedParts; у каждого deck- есть строка expectedParts" },
     { "id": "LH-10", "kind": "fail", "req": "R1", "text": "реальные данные: справочник маршрута, которого нет в runtime-manifest.json (не поставляется), — нарушение" },
+    { "id": "LH-37", "kind": "pass", "req": "R1", "text": "маршрут с двумя справочниками: parts в порядке маршрута, systemPrompt = SKILL.md + Σ(separator(ref) + текст) ровно по api.separator. Упадёт: обратный порядок; в разделителе имя маршрута или обвязки" },
+    { "id": "LH-38", "kind": "fail", "req": "R1", "code": "LIVE_BAD_REFERENCE", "text": "справочник указан в маршруте дважды -> LIVE_BAD_REFERENCE" },
+    { "id": "LH-39", "kind": "fail", "req": "R1", "code": "LIVE_BAD_REFERENCE", "text": "справочник — символическая ссылка за пределы references/ -> LIVE_BAD_REFERENCE, текст цели не попадает в systemPrompt" },
+    { "id": "LH-40", "kind": "pass", "req": "R1", "text": "реальные данные: system-prompt.md сценария deck-no-target не содержит имени маршрута в разделителе, «scripts/live», «staged»" },
+    { "id": "LH-41", "kind": "fail", "req": "R1", "code": "LIVE_BAD_ROUTES", "text": "файл маршрутов битый, пустой, без объекта routes, с пустым routes, маршрут без массива references -> LIVE_BAD_ROUTES в loadRoutes и в CLI --routes" },
 
     { "id": "LH-11", "kind": "pass", "req": "R2", "text": "одно вложение: turns[0] разбирается parseAttachments в сообщение = request и вложение с тем же именем и текстом файла" },
     { "id": "LH-12", "kind": "pass", "req": "R2", "text": "пустой файл (empty.csv) подаётся пустым вложением, а не пропускается" },
     { "id": "LH-13", "kind": "pass", "req": "R2", "text": "два вложения подаются в объявленном порядке" },
     { "id": "LH-14", "kind": "pass", "req": "R2", "text": "текст вложения идёт в ход пользователя, не в systemPrompt; task.attachments перечисляет имена" },
-    { "id": "LH-15", "kind": "fail", "req": "R2", "text": "файла вложения нет -> LIVE_MISSING_ATTACHMENT, без пропуска" },
-    { "id": "LH-16", "kind": "fail", "req": "R2", "text": "имя вложения с каталогом, '..' или абсолютное -> LIVE_BAD_ATTACHMENT" },
-    { "id": "LH-17", "kind": "fail", "req": "R2", "text": "attachments не массив непустых строк ('a.csv', [1], ['']) -> LIVE_BAD_ATTACHMENT" },
-    { "id": "LH-18", "kind": "fail", "req": "R2", "text": "текст вложения содержит </attachment> (ломает границу блока) -> LIVE_BAD_ATTACHMENT" },
+    { "id": "LH-15", "kind": "fail", "req": "R2", "code": "LIVE_MISSING_ATTACHMENT", "text": "файла вложения нет или это каталог -> LIVE_MISSING_ATTACHMENT, без пропуска" },
+    { "id": "LH-16", "kind": "fail", "req": "R2", "code": "LIVE_BAD_ATTACHMENT", "text": "имя вложения с каталогом, '..' или абсолютное -> LIVE_BAD_ATTACHMENT" },
+    { "id": "LH-17", "kind": "fail", "req": "R2", "code": "LIVE_BAD_ATTACHMENT", "text": "attachments не массив непустых строк ('a.csv', [1], ['']) -> LIVE_BAD_ATTACHMENT" },
+    { "id": "LH-18", "kind": "fail", "req": "R2", "code": "LIVE_BAD_ATTACHMENT", "text": "текст вложения содержит </attachment> (ломает границу блока) -> LIVE_BAD_ATTACHMENT" },
+    { "id": "LH-42", "kind": "fail", "req": "R2", "code": "LIVE_BAD_ATTACHMENT", "text": "файл вложения — символическая ссылка за пределы tests/fixtures/attachments/ -> LIVE_BAD_ATTACHMENT, текст цели не попадает в ход" },
 
     { "id": "LH-19", "kind": "pass", "req": "R3", "text": "followUp даёт второй ход: turns = [первый ход, followUp]" },
     { "id": "LH-20", "kind": "pass", "req": "R3", "text": "без followUp ход один" },
-    { "id": "LH-21", "kind": "fail", "req": "R3", "text": "followUp пустой, из пробелов или не строка -> LIVE_BAD_TURN, без тихого отбрасывания" },
+    { "id": "LH-21", "kind": "fail", "req": "R3", "code": "LIVE_BAD_TURN", "text": "followUp пустой, из пробелов или не строка -> LIVE_BAD_TURN, без тихого отбрасывания" },
+    { "id": "LH-43", "kind": "fail", "req": "R3", "code": "LIVE_BAD_TURN", "text": "request нет, пустой, из пробелов или не строка -> LIVE_BAD_TURN" },
+    { "id": "LH-44", "kind": "pass", "req": "R3", "text": "agent-task.md по api.agentTask: раздел «Ход 1» (system-prompt, turn-1, запрет других файлов, ответ ID.rREP.txt; при turn-2 — ID.rREP.turn1.txt и «Второй ход не делай») и раздел «Ход 2» (транскрипт turn-1 -> ID.rREP.turn1.txt -> turn-2 с ролями пользователь/ассистент/пользователь, запрет других файлов, ответ ID.rREP.txt). Упадёт: нет раздела второго хода; порядок транскрипта нарушен; нет запрета; первый субагент сам отвечает на второй ход" },
 
     { "id": "LH-22", "kind": "pass", "req": "R4", "text": "prepareSet пишет system-prompt.md, turn-1.txt, turn-2.txt (только при followUp) по buildTask и agent-task.md с абсолютным путём SET, без незаполненных шаблонов и без «intent.md всегда»" },
-    { "id": "LH-23", "kind": "fail", "req": "R4", "text": "непустой каталог SET -> LIVE_SET_EXISTS, старые файлы не тронуты" },
-    { "id": "LH-24", "kind": "fail", "req": "R4", "text": "один плохой сценарий среди хороших -> ошибка, meta.json не написан (нет частичного SET)" },
-    { "id": "LH-25", "kind": "fail", "req": "R4", "text": "id из only нет среди сценариев -> LIVE_UNKNOWN_SCENARIO" },
-    { "id": "LH-26", "kind": "fail", "req": "R4", "text": "пустой отбор -> LIVE_EMPTY_SET" },
-    { "id": "LH-27", "kind": "pass", "req": "R4", "text": "CLI --prepare на реальном репозитории: код 0, ни одной попытки запустить claude, SET с презентационным справочником только у deck-no-target" },
-    { "id": "LH-28", "kind": "fail", "req": "R4", "text": "CLI без --prepare при NO_LIVE_MODEL_CALLS=1: отказ, код не 0, ни одной попытки запустить claude, meta.json нет" },
+    { "id": "LH-23", "kind": "fail", "req": "R4", "code": "LIVE_SET_EXISTS", "text": "непустой каталог SET -> LIVE_SET_EXISTS, старые файлы не тронуты" },
+    { "id": "LH-24", "kind": "fail", "req": "R4", "code": "LIVE_UNKNOWN_ROUTE", "text": "один плохой сценарий среди хороших -> ошибка, meta.json не написан (нет частичного SET)" },
+    { "id": "LH-25", "kind": "fail", "req": "R4", "code": "LIVE_UNKNOWN_SCENARIO", "text": "id из only нет среди сценариев -> LIVE_UNKNOWN_SCENARIO" },
+    { "id": "LH-26", "kind": "fail", "req": "R4", "code": "LIVE_EMPTY_SET", "text": "пустой отбор -> LIVE_EMPTY_SET" },
+    { "id": "LH-27", "kind": "pass", "req": "R4", "text": "CLI --prepare на реальном репозитории с --only всех пяти deck-: код 0, ни одной попытки запустить claude, meta.tasks — ровно эти пять, презентационный справочник только у двух deck-no-target*" },
+    { "id": "LH-28", "kind": "fail", "req": "R4", "code": "LIVE_PREPARE_ONLY", "text": "«никогда не вызывает модель» на всех путях входа: CLI без --prepare и --verdict при NO_LIVE_MODEL_CALLS не задана / 0 / 1 / true и с наборами флагов (пусто; --set --model; + --only; + --scenarios --routes --repeats; неизвестный флаг; несуществующий --scenarios) — отказ LIVE_PREPARE_ONLY, код 2, 0 попыток запустить claude, SET не создан; --prepare и --verdict при каждом значении переменной — 0 попыток" },
+    { "id": "LH-45", "kind": "fail", "req": "R4", "code": "LIVE_BAD_SCENARIO", "text": "id '../x', 'a/b', '', не строка, нет id; два сценария с одним id -> LIVE_BAD_SCENARIO; вне SET ничего не создано" },
+    { "id": "LH-46", "kind": "fail", "req": "R4", "code": "LIVE_BAD_SCENARIO", "text": "поле вне scenarioFields (followup, attachment, Route) -> LIVE_BAD_SCENARIO в buildTask, loadScenarios и CLI (команда из #63): код не 0, turn-2.txt не появляется молча" },
+    { "id": "LH-47", "kind": "fail", "req": "R4", "code": "LIVE_BAD_SCENARIO", "text": "файл сценариев битый, без массива scenarios, сценарий не объект -> LIVE_BAD_SCENARIO" },
+    { "id": "LH-48", "kind": "fail", "req": "R4", "code": "LIVE_BAD_ARGS", "text": "repeats 0, 1.5, '3', -1 в prepareSet; --repeats 0, x, 1.5, 2e0, 0x2, +2 в CLI -> LIVE_BAD_ARGS" },
+    { "id": "LH-49", "kind": "fail", "req": "R4", "code": "LIVE_BAD_ARGS", "text": "CLI: неизвестный флаг; флаг дважды (--model, --prepare); флаг без значения (в конце, перед другим флагом); нет --set; --only 'a,,b'; --only 'a,a'; --prepare вместе с --verdict; --verdict с --model -> LIVE_BAD_ARGS, код 1, SET не создан" },
+    { "id": "LH-50", "kind": "fail", "req": "R4", "code": "LIVE_BAD_ARGS", "text": "lib: нет repo (buildTask, prepareSet), нет set (prepareSet, verdictSet), only не массив, only с повтором -> LIVE_BAD_ARGS" },
+    { "id": "LH-51", "kind": "fail", "req": "R4", "code": "LIVE_SET_EXISTS", "text": "путь SET — существующий файл -> LIVE_SET_EXISTS, файл не тронут" },
+    { "id": "LH-52", "kind": "fail", "req": "R4", "code": "LIVE_NO_COMMIT", "text": "repo — подкаталог чужого work tree -> LIVE_NO_COMMIT, HEAD внешнего не берётся, meta.json нет" },
+    { "id": "LH-53", "kind": "fail", "req": "R4", "code": "LIVE_ERROR", "text": "непредвиденная ошибка (--set внутри обычного файла: ENOTDIR при создании SET) -> код 1, stderr начинается с «LIVE_ERROR:», meta.json нет" },
+    { "id": "LH-54", "kind": "pass", "req": "R4", "text": "статически: в scripts/live/*.js процессы запускаются только spawnSync(gitExecutable(), …); нет spawn/exec/execFile/fork иначе, нет литерала 'claude'. Упадёт: в код добавлен запуск claude или exec" },
+    { "id": "LH-55", "kind": "pass", "req": "R4", "text": "все пять сценариев deck- из tests/golden/scenarios.json с их настоящими полями (why, tier, mustMatch, mustNotMatch) проходят loadScenarios и buildTask; файл целиком проходит loadScenarios" },
 
-    { "id": "LH-29", "kind": "pass", "req": "R5", "text": "meta.json: model, commit = HEAD, dirty=false, started ISO в окне прогона, mode=subagent, environment, tasks" },
+    { "id": "LH-29", "kind": "pass", "req": "R5", "text": "meta.json: model, commit = HEAD, dirty=false на чистом дереве, started ISO в окне прогона, mode=subagent, repeats, environment, tasks (id, route, parts, turns, attachments)" },
     { "id": "LH-30", "kind": "pass", "req": "R5", "text": "незакоммиченная правка SKILL.md -> dirty=true" },
-    { "id": "LH-31", "kind": "fail", "req": "R5", "text": "модель не задана -> LIVE_NO_MODEL, без модели по умолчанию" },
-    { "id": "LH-32", "kind": "fail", "req": "R5", "text": "repo не git-репозиторий -> LIVE_NO_COMMIT, без '?' в commit, meta.json нет" },
+    { "id": "LH-31", "kind": "fail", "req": "R5", "code": "LIVE_NO_MODEL", "text": "модель не задана (lib и CLI без --model) -> LIVE_NO_MODEL, без модели по умолчанию" },
+    { "id": "LH-32", "kind": "fail", "req": "R5", "code": "LIVE_NO_COMMIT", "text": "repo не git-репозиторий -> LIVE_NO_COMMIT, без '?' в commit, meta.json нет" },
+    { "id": "LH-56", "kind": "pass", "req": "R5", "text": "dirty=true при незакоммиченной правке файла сценариев, файла маршрутов, файла вложения, файла scripts/live/, при новом неотслеживаемом файле вложения, использованном сценарием. Упадёт (мутация на каждый): источник исключён из проверки" },
+    { "id": "LH-57", "kind": "pass", "req": "R5", "text": "meta.inputs: пути и sha256 файла сценариев, файла маршрутов, SKILL.md и справочников, вложений равны файлам; meta.repo; tasks[].system_prompt_bytes/system_prompt_sha256/turns_sha256 равны файлам SET; два запуска подряд на чистом дереве дают одинаковые inputs и хеши" },
+    { "id": "LH-58", "kind": "pass", "req": "R5", "text": "planned_calls = Σ(ходов × repeats): второй ход учтён (lib и CLI --repeats 2)" },
+    { "id": "LH-59", "kind": "pass", "req": "R5", "text": "CLI --scenarios и --routes вне repo: файлы действительно использованы, inputs.*.external=true с абсолютным путём, dirty=true (не молчаливое false)" },
 
     { "id": "LH-33", "kind": "pass", "req": "R6", "text": "scripts/run-golden.js совпадает с закреплённым sha256" },
-    { "id": "LH-34", "kind": "fail", "req": "R6", "text": "код scripts/live/ подключает run-golden.js (вторая реализация через него) — нарушение" }
+    { "id": "LH-34", "kind": "fail", "req": "R6", "text": "код scripts/live/ подключает run-golden.js (вторая реализация через него) — нарушение" },
+
+    { "id": "LH-60", "kind": "pass", "req": "R7", "text": "verdictSet: results.jsonl — по записи на каждую задачу и повтор в порядке meta.tasks × rep, { id, rep, verdict, form, meaning } = goldenVerdict(сценарий, <id>.r<rep>.txt); судится итоговый ответ, а не turn1; ответ, нарушающий mustNotMatch, не PASS; tier учитывается (SIGNAL)" },
+    { "id": "LH-61", "kind": "pass", "req": "R7", "text": "контроль: образцы deck-no-target из offline-fixtures.json как ответы повторов -> вердикт PASS ровно у expectedPass, как test-golden-regex.js; через CLI --verdict --set: код 0, 0 попыток запустить claude" },
+    { "id": "LH-62", "kind": "fail", "req": "R7", "code": "LIVE_MISSING_ANSWER", "text": "ответа на объявленный повтор нет -> LIVE_MISSING_ANSWER, а не пропуск; results.jsonl не написан" },
+    { "id": "LH-63", "kind": "fail", "req": "R7", "code": "LIVE_BAD_SET", "text": "в SET нет meta.json, meta.json не JSON или без tasks -> LIVE_BAD_SET" },
+    { "id": "LH-64", "kind": "fail", "req": "R7", "code": "LIVE_STALE_INPUT", "text": "файл сценариев изменён или удалён после подготовки -> LIVE_STALE_INPUT, results.jsonl не написан" },
+    { "id": "LH-65", "kind": "fail", "req": "R7", "code": "LIVE_RESULTS_EXIST", "text": "results.jsonl уже есть -> LIVE_RESULTS_EXIST, файл не тронут" },
+
+    { "id": "LH-36", "kind": "fail", "req": "R8", "text": "portedFrom: у каждой строки статус ported|replaced|deferred|dropped; ported/replaced — существующие случаи; deferred — piece K<n>; dropped — decision; notInThisPiece — piece K<n>; limits — owner. Упадёт: строка без статуса; deferred на «только живой гейт»; ported без случая" }
   ]
 }
