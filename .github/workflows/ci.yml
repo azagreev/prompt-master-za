@@ -59,8 +59,8 @@ jobs:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/test-safe.js --strict --group fast --deadline 9
 
-  # provers: test-live-harness and the K4 prover took 244.5s on windows-2025
-  # (a136802), 271.4s (f3ceab5) -> 20 min.
+  # provers: the whole group took 299s and 362s on windows-2025 (PR 90 runs);
+  # the K4 prover alone up to 264.3s -> 20 min, --deadline 19.
   strict-safe-provers:
     if: github.event_name != 'schedule'
     strategy:
@@ -87,7 +87,8 @@ jobs:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/test-safe.js --strict --group provers --deadline 19
 
-  # release: took 217s on windows-2025 (39a2bc6), 187s (a136802) -> 15 min.
+  # release: the whole group took 244s and 316s on windows-2025 (PR 90 runs);
+  # v151 alone up to 242.6s -> 15 min, --deadline 14.
   strict-safe-release:
     if: github.event_name != 'schedule'
     strategy:

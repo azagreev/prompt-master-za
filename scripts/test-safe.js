@@ -123,8 +123,8 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/test-live-harness.js'], timeoutMs: 185000, group: 'provers' },
   // Budget (#88, replacing the #68 estimate of ~70s, which was a calculation and
   // was off by 2.5-3.3x): the proof runs ~260 test processes; the largest of >= 15
-  // windows-2025 runs x3 (PR 90 review) -> 700s. ubuntu-24.04 took 24.1s.
-  { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'], timeoutMs: 700000, group: 'provers' },
+  // windows-2025 runs x3 (PR 90 review; then 264.3s seen) -> 795s. ubuntu-24.04 took 24.1s.
+  { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'], timeoutMs: 795000, group: 'provers' },
   { command: process.execPath, args: ['scripts/test-patterns.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'], group: 'fast' },
@@ -170,8 +170,8 @@ const DEFAULT_CHECKS = [
   // it was written for, in a throwaway copy of the tree, and must fail there
   // with its own tag. F08 and F10 were both green gates over real defects; a
   // suite that has never been shown to bite says nothing when it is green.
-  // Budget (#88, PR 90 review): the largest of >= 15 windows-2025 runs x3 -> 580s.
-  { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 580000, toolchain: true, group: 'release' },
+  // Budget (#88, PR 90 review): the largest of >= 15 windows-2025 runs x3 (then 242.6s seen) -> 730s.
+  { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 730000, toolchain: true, group: 'release' },
   // Added for #88 (strict-safe cancelled at its job limit, no step named). The
   // contract: every check is in exactly one group, every group is one CI job with a
   // measured timeout-minutes and --deadline one minute short of it, the deadline
