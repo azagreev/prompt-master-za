@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.61.0] - 2026-12-07
+
+- Taste branch: the three prototype-first directions now sit inside the one
+  fenced prompt, each with its own literal `Fit:`, `Risk / tradeoff:`, and
+  `When to use:` lines (SKILL.md). The PM-056 prototype template in
+  `references/templates.md` is the only place that shapes this branch: one mock
+  prompt with three Direction blocks; the variant fragment no longer applies to
+  it. Contracts INT-44 and INT-45 (iteration 8b, #70).
+
 ## [1.60.0] - 2026-12-07
 
 - Taste vocabulary: a request with taste words ("clean", "modern",
@@ -2458,6 +2467,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.61.0]: https://github.com/azagreev/prompt-master-za/compare/v1.60.0...v1.61.0
 [1.60.0]: https://github.com/azagreev/prompt-master-za/compare/v1.59.0...v1.60.0
 [1.59.0]: https://github.com/azagreev/prompt-master-za/compare/v1.58.0...v1.59.0
 [1.58.0]: https://github.com/azagreev/prompt-master-za/compare/v1.55.0...v1.58.0
