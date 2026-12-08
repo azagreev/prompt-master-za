@@ -267,6 +267,7 @@ module.exports = {
   isLocallyNegated,
   normalizeOutput,
   isReasoningLeakPattern,
+  tierOf,
   scenarioFieldErrors,
   validateScenarios,
 };
