@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   missing key message, topic titles instead of claims, a chart without a
   message, density not matched to delivery, and an audience without an action
   (K6, spec 0003, #94).
+- README and README.ru rewritten for the current state: a Presentations
+  section, ten intent dimensions, defaults taken from the fact registry (the
+  Midjourney example no longer pins a version), contributor notes; outdated
+  v1.54.0 and GPT-6.1 Sol blocks removed.
+- Live judge: every rubric item has an owner piece; the gate is judged only by
+  the items of pieces listed in `tests/contract/gate-pieces.json`, the rest
+  are reported as observations (#107, #114, #115). Process and CI: intent
+  checks by key phrases, `docs/PROCESS.md`, slow Windows provers nightly
+  (#112, #113).
 
 ## [1.62.0] - 2026-12-07
 

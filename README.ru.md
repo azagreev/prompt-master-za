@@ -120,12 +120,12 @@ Perplexity, Midjourney и другие текстовые, кодовые, по�
 lone samurai standing in heavy rain at night, traditional armor,
 neon reflections on wet cobblestone street, cinematic lighting,
 dramatic shadows, fog, ultra detailed, photorealistic,
-shallow depth of field --ar 16:9 --v 8.1 --raw
+shallow depth of field --ar 16:9
 --no blurry, low quality, watermark, cartoon, anime, extra limbs
 ```
 
-🎯 **Target:** Midjourney · 💡 описания через запятую вместо связного текста, свет и настроение закреплены в начале, соотношение сторон и версия зафиксированы, запреты вынесены во флаг `--no`, который модель действительно читает, а не в прозаический блок negative.
-**Assumed settings:** соотношение сторон 16:9 и версия 8.1 — меняются в хвосте промпта.
+🎯 **Target:** Midjourney · 💡 описания через запятую вместо связного текста, свет и настроение закреплены в начале, соотношение сторон зафиксировано, запреты вынесены во флаг `--no`, который модель действительно читает, а не в прозаический блок negative.
+**Assumed settings:** соотношение сторон 16:9 — меняется в хвосте промпта. Флага `--v` нет: в реестре фактов нет текущей версии Midjourney по умолчанию, и скилл её не выбирает.
 
 Сам промпт английский намеренно: модели изображений учились в основном на английских подписях, и на русском результат заметно хуже.
 
@@ -459,6 +459,6 @@ OpenAI API получают каждый свой промпт и свою мо�
 ### Для участников
 
 - Скилл — это [`SKILL.md`](plugins/prompt-master/skills/prompt-master/SKILL.md) и [`references/`](plugins/prompt-master/skills/prompt-master/references/) (профили, шаблоны, типовые ошибки, реестр фактов); все способы установки ведут к этим файлам. Проверки лежат в `scripts/`, их данные — в `tests/`.
-- Офлайн-проверки: `node scripts/test-safe.js --strict` запускает все; CI делит их на группы `fast`, `provers` и `release` на Ubuntu и Windows ([ci.yml](.github/workflows/ci.yml)). Ни одна проверка не вызывает живую модель.
+- Офлайн-проверки: `node scripts/test-safe.js --strict` запускает все; CI делит их на группы `fast`, `provers` и `release` на Ubuntu и Windows, два самых долгих прувера на Windows идут ночью ([ci.yml](.github/workflows/ci.yml)). Ни одна проверка не вызывает живую модель.
 - PR с фичей сам поднимает версию. После зелёного CI на `main` [release.yml](.github/workflows/release.yml) ставит тег и публикует релиз, если у этой версии ещё нет тега.
 - Уровни риска, ревью и остальной процесс: [docs/PROCESS.md](docs/PROCESS.md).
