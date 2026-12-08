@@ -169,8 +169,14 @@ function ciJobs(text = read('.github/workflows/ci.yml')) {
     });
 }
 
+// Group jobs: every job that runs test-safe.js per group. The nightly job runs
+// --nightly instead (nightlyJobs) and is not a group job: release.yml must not wait
+// for it, and it runs on schedule only.
 function groupJobs(text) {
-  return ciJobs(text).filter((job) => job.safeRuns.length > 0);
+  return ciJobs(text).filter((job) => job.safeRuns.length > 0 && !job.safeRuns.some((run) => /--nightly\b/.test(run)));
+}
+function nightlyJobs(text) {
+  return ciJobs(text).filter((job) => job.safeRuns.some((run) => /--nightly\b/.test(run)));
 }
 
 // The #88 static rule as one verdict, used on the real ci.yml and on its control:
@@ -543,9 +549,9 @@ const CASES = [
     for (const job of jobs) {
       const group = job.groups[0];
       assert(group && safe.CHECK_GROUPS.includes(group), `${job.id}: no known --group`);
-      sameChecks(listed(cliArgs(job.safeRuns[0])), safe.checksForGroup(group), `ci.yml job ${job.id} ("${job.safeRuns[0]}")`);
+      sameChecks(listed(cliArgs(job.safeRuns[0])), safe.checksToRun({ group }), `ci.yml job ${job.id} ("${job.safeRuns[0]}")`);
     }
-    sameChecks(listed(['--strict']), safe.DEFAULT_CHECKS, 'a local run without --group');
+    sameChecks(listed(['--strict']), safe.checksToRun({}), 'a run without --group');
     const names = safe.CHECK_GROUPS;
     const twice = runCli(['--strict', '--group', names[0], '--group', names[names.length - 1], '--list']);
     assert(twice.status === 2, `two --group flags must exit 2 before running anything, got ${twice.status}:\n${twice.stdout}${twice.stderr}`);
@@ -666,6 +672,37 @@ const CASES = [
     assert(/throw "\$required has no successful run/.test(body) && /throw "\$required failed/.test(body), 'release.yml gate loop must throw for a required check without a success and for one that failed');
   }],
 
+  // Plan step 2 (owner decision 2026-12-08): K4 and v151 leave the per-PR run on
+  // windows-2025 and run nightly there; every other platform and every local run
+  // keep them. One nightly job, windows only, schedule or manual dispatch only.
+  ['nightly-windows', () => {
+    const nightly = safe.DEFAULT_CHECKS.filter((c) => c.nightlyOn).map(scriptOf).sort();
+    assert(JSON.stringify(nightly) === JSON.stringify(['scripts/w1-harness/k4-prove-live-harness-bites.js', 'scripts/w1-harness/v151-prove-review-tests-bite.js']),
+      `nightly-only checks must be exactly K4 and v151, got ${nightly}`);
+    assert(safe.DEFAULT_CHECKS.filter((c) => c.nightlyOn).every((c) => c.nightlyOn === 'win32'), 'nightly-only is a windows decision');
+    const run = (opts) => safe.checksToRun(opts).map(scriptOf);
+    assert(sameSet(run({ nightly: true, platform: 'win32' }), nightly), 'windows --nightly must run exactly K4 and v151');
+    assert(run({ nightly: true, platform: 'linux' }).length === 0, 'linux --nightly runs nothing');
+    for (const c of safe.DEFAULT_CHECKS.filter((x) => x.nightlyOn)) {
+      const script = scriptOf(c);
+      assert(!run({ group: c.group, platform: 'win32', ci: true }).includes(script), `${script} must leave the windows CI ${c.group} job`);
+      assert(run({ group: c.group, platform: 'linux', ci: true }).includes(script), `${script} must stay in the ubuntu CI ${c.group} job`);
+      assert(run({ group: c.group, platform: 'win32', ci: false }).includes(script), `${script} must stay in a local windows run`);
+    }
+    const refuses = (argv) => { try { safe.parseArgs(argv); } catch { return true; } return false; };
+    assert(refuses(['--nightly', '--group', 'provers']), '--nightly with --group must be refused');
+    const jobs = nightlyJobs();
+    assert(jobs.length === 1, `ci.yml must have exactly one --nightly job, found ${jobs.length}`);
+    const [job] = jobs;
+    assert(/^    runs-on: windows-2025\s*$/m.test(job.body) && job.oses.length === 0, `${job.id}: runs on windows-2025 only`);
+    assert(/^    if: github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch'\s*$/m.test(job.body), `${job.id}: schedule or manual dispatch only`);
+    assert(job.safeRuns.length === 1 && /^node scripts\/test-safe\.js --strict --nightly --deadline \d+$/.test(job.safeRuns[0]), `${job.id}: must run "node scripts/test-safe.js --strict --nightly --deadline <minutes>"`);
+    assert(deadlineVerdict(job) === null, deadlineVerdict(job) || '');
+    assert(!/continue-on-error/.test(job.body) && !/\|\|/.test(job.safeRuns.join('\n')) && !/^ {6,}(- )?if:/m.test(job.body), `${job.id}: nothing may swallow the exit code`);
+    assert(/NO_LIVE_MODEL_CALLS:\s*'1'/.test(job.body) && /fetch-depth:\s*0/.test(job.body), `${job.id}: offline, full history`);
+    assert(!releaseGateNames().some((n) => n.startsWith(`${job.id} `)), 'release.yml must not wait for the nightly job');
+  }],
+
   ['time-sequential', () => timeCase(false)],
   ['time-parallel', () => timeCase(true)],
 
@@ -715,4 +752,4 @@ async function main(argv = process.argv.slice(2)) {
 
 if (require.main === module) main().then((code) => { process.exitCode = code; });
 
-module.exports = { CASES, ciJobs, releaseGateNames };
+module.exports = { CASES, ciJobs, groupJobs, nightlyJobs, releaseGateNames };

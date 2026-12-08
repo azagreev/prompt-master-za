@@ -92,9 +92,10 @@ function replaceOnce(pattern, replacement) {
 
 // Group jobs as the test itself reads them, from the copy being mutated.
 function groupJobIds(dir) {
-  const { ciJobs } = require(path.join(ROOT, 'scripts/test-ci-groups.js'));
-  const ids = ciJobs(fs.readFileSync(path.join(dir, '.github/workflows/ci.yml'), 'utf8').replace(/\r\n/g, '\n'))
-    .filter((job) => job.safeRuns.length > 0).map((job) => job.id);
+  // The group jobs (release.yml waits for them), not the nightly one: one owner of the split.
+  const { groupJobs } = require(path.join(ROOT, 'scripts/test-ci-groups.js'));
+  const ids = groupJobs(fs.readFileSync(path.join(dir, '.github/workflows/ci.yml'), 'utf8').replace(/\r\n/g, '\n'))
+    .map((job) => job.id);
   if (!ids.length) throw new Error('anchor not found: no ci.yml job runs test-safe.js');
   return ids;
 }

@@ -127,6 +127,35 @@ jobs:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/test-safe.js --strict --group release --deadline 14
 
+  # K4 and v151 mutation provers took 77% of the step time on windows-2025 (dev-process
+  # report, 2026-12-08). On windows they run here, nightly and on manual dispatch; on
+  # ubuntu-24.04 they stay in strict-safe-provers / strict-safe-release on every PR.
+  # Budget: K4 up to 264.3s, v151 up to 242.6s on windows-2025 -> 20 min, --deadline 19.
+  nightly-windows-provers:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.17.0
+
+      - name: Temporary files on the workspace drive (faster than the system drive on windows)
+        run: node scripts/ci-temp-dir.js
+
+      - name: Nightly windows provers, K4 and v151 (strict, offline)
+        env:
+          NO_LIVE_MODEL_CALLS: '1'
+        run: node scripts/test-safe.js --strict --nightly --deadline 19
+
   codex-layout-portable:
     if: github.event_name != 'schedule'
     runs-on: macos-15

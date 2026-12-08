@@ -13,8 +13,12 @@
 //     by the pass rule of 0002 and the scenario by the majority of its answers
 //     (0003, «Бюджет живых вызовов»), and appends both to SET/results.jsonl
 //     next to the form lines of K4.
-// Contract: tests/contract/rubric-judge.json (decisions D1-D16). Every refusal
-// is fail('JUDGE_...') and every check runs before anything is written.
+//   - judges the gate by the items whose owner is in the registry of gate
+//     pieces tests/contract/gate-pieces.json (#107, #115), the only source of
+//     the gate set: no flag, parameter or environment variable sets it.
+// Contract: tests/contract/rubric-judge.json (decisions D1-D19; #107: owner and gate, D17-D19;
+// #115: the gate set is a repository file, D18). Every refusal is
+// fail('JUDGE_...') and every check runs before anything is written.
 
 const fs = require('fs');
 const path = require('path');
@@ -25,6 +29,8 @@ const { normalizeOutput } = require('../golden-assertions');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const RUBRIC_REL = ['tests', 'skill-evals', 'review-rubric.json'];
+// The registry of gate pieces (D18, #115): this piece and the merged ones.
+const GATE_REL = ['tests', 'contract', 'gate-pieces.json'];
 // Rubric B items are picked by this prefix rule; its only owner is K5 (D9).
 const RUBRIC_B_ID = /^B\d+$/;
 const VALUES = ['да', 'нет', 'н/п'];
@@ -38,6 +44,10 @@ const NO_CRITICAL_YES = 'NO_CRITICAL_YES';
 const QUOTE_MIN = 12;
 // The data line of task.md (D14): its first line, from hasData.
 const DATA_LINE = { yes: 'Данные в запросе: есть', no: 'Данные в запросе: нет' };
+// The name of a piece of the table of pieces of 0003 (#107, D17). The table
+// itself lives outside the repository, so only the form is checked here.
+const PIECE = /^K[1-9][0-9]*$/;
+function pieceNumber(name) { return Number(name.slice(1)); }
 
 function fail(code, message) { throw new LiveError(code, message); }
 function sha256(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
@@ -58,11 +68,16 @@ function loadRubricB(root = ROOT) {
   const doc = readJson(path.join(root, ...RUBRIC_REL));
   const items = doc.rubric_items.filter((i) => RUBRIC_B_ID.test(i.item_id));
   if (!items.length) fail('JUDGE_BAD_RUBRIC', `${RUBRIC_REL.join('/')} has no rubric B item (item_id ${RUBRIC_B_ID})`);
+  // Every rubric B item has an owner, the piece that added it (D17); the
+  // schema keeps the form, the prefix rule keeps it required.
+  const unowned = items.filter((i) => typeof i.owner !== 'string').map((i) => i.item_id);
+  if (unowned.length) fail('JUDGE_BAD_RUBRIC', `${RUBRIC_REL.join('/')}: rubric B items without owner: ${unowned.join(', ')}`);
   return items.map((i) => ({
     id: i.item_id,
     critical: i.severity_floor === 'critical',
     na: i.not_applicable ? { when: i.not_applicable.when, text: i.not_applicable.text } : null,
     prompt: i.check_prompt,
+    owner: i.owner,
   }));
 }
 
@@ -80,24 +95,98 @@ function hasData(scenario) {
 
 // ------------------------------------------------------------- pass rule
 
-// Pass rule of 0002 on one answer. Critical: rubric items with critical and
-// scenario items with data; they must be «да». Others: at most one «нет».
-// «н/п» does not count; an item applicable only with data (na.when = no_data)
-// does not count without data. values must hold exactly the items, each one of
-// VALUES (D15 d). At least one counted critical «да» is required (D6).
-function passRule({ rubric, scenarioItems, values, hasData: data } = {}) {
+// The gate set of the pure functions (D18): a non-empty list of distinct
+// piece names. Its order does not change a verdict.
+function checkPieces(pieces) {
+  if (!Array.isArray(pieces) || !pieces.length || pieces.some((p) => typeof p !== 'string' || !PIECE.test(p)) || new Set(pieces).size !== pieces.length) {
+    fail('JUDGE_BAD_ARGS', `pieces must be a non-empty list of distinct piece names ${PIECE}, got ${JSON.stringify(pieces)}`);
+  }
+}
+
+// The registry of gate pieces (D18, #115): the one place that reads
+// tests/contract/gate-pieces.json. A JSON object with the one key pieces (no
+// key twice in the text); pieces is a non-empty list of piece names, distinct
+// and ascending by the number of the piece (K2, K6, K10). Returned in the
+// order of the file. That a name is a piece of the table of 0003, that no
+// merged piece is missing and the match with main are kept by the test, the
+// orchestrator and the review (limits), not here.
+function loadGatePieces(root = ROOT) {
+  const rel = GATE_REL.join('/');
+  const bytes = readBytes(path.join(root, ...GATE_REL));
+  if (bytes === null) fail('JUDGE_BAD_GATE', `${rel} is missing`);
+  const text = bytes.toString('utf8');
+  let doc = null;
+  try { doc = JSON.parse(text); } catch { doc = null; }
+  if (doc === null || repeatedKey(text) !== null || !isPlainObject(doc) || !sameKeys(doc, ['pieces'])) {
+    fail('JUDGE_BAD_GATE', `${rel} must be a JSON object with exactly the key pieces, no key twice`);
+  }
+  const { pieces } = doc;
+  if (!Array.isArray(pieces) || !pieces.length || pieces.some((p) => typeof p !== 'string' || !PIECE.test(p))) {
+    fail('JUDGE_BAD_GATE', `${rel}: pieces must be a non-empty list of piece names ${PIECE}, got ${JSON.stringify(pieces)}`);
+  }
+  for (let i = 1; i < pieces.length; i++) {
+    if (pieceNumber(pieces[i - 1]) >= pieceNumber(pieces[i])) {
+      fail('JUDGE_BAD_GATE', `${rel}: pieces must be distinct and ascending by the number of the piece, got ${pieces[i - 1]} before ${pieces[i]}`);
+    }
+  }
+  return [...pieces];
+}
+
+// The gate line (D18, #115): the first line of --verdict, copied into the PR
+// summary word for word. «гейт: <pieces as given>; вне гейта: <piece> (<items>),
+// …» — the owners of items outside pieces by the number of the piece, each with
+// its rubric items (by rubric) and then its scenario items as
+// <scenario id>/<item id> (by scenarios); «—» when there is none.
+function gateLine({ pieces, rubric, scenarios } = {}) {
+  checkPieces(pieces);
+  if (!Array.isArray(rubric) || !Array.isArray(scenarios) || scenarios.some((s) => !isPlainObject(s) || !Array.isArray(s.rubric))) {
+    fail('JUDGE_BAD_ARGS', 'gateLine needs pieces, rubric (loadRubricB) and scenarios [{ id, rubric }]');
+  }
+  const labelled = [
+    ...rubric.map((item) => ({ item, label: isPlainObject(item) ? item.id : JSON.stringify(item) })),
+    ...scenarios.flatMap((s) => s.rubric.map((item) => ({ item, label: `${s.id}/${isPlainObject(item) ? item.id : JSON.stringify(item)}` }))),
+  ];
+  const unowned = labelled.filter(({ item }) => !isPlainObject(item) || typeof item.owner !== 'string' || !PIECE.test(item.owner));
+  if (unowned.length) fail('JUDGE_BAD_ARGS', `items without an owner ${PIECE}: ${unowned.map((u) => u.label).join(', ')}`);
+  const outside = new Map();
+  for (const { item, label } of labelled) {
+    if (pieces.includes(item.owner)) continue;
+    if (!outside.has(item.owner)) outside.set(item.owner, []);
+    outside.get(item.owner).push(label);
+  }
+  const rest = [...outside.keys()].sort((a, b) => pieceNumber(a) - pieceNumber(b)).map((owner) => `${owner} (${outside.get(owner).join(', ')})`);
+  return `гейт: ${pieces.join(', ')}; вне гейта: ${rest.length ? rest.join(', ') : '—'}`;
+}
+
+// Pass rule of 0002 on one answer, over the items of the gate only (D19): an
+// item whose owner is in pieces (exact names). Critical: rubric items with
+// critical and scenario items with data; they must be «да». Others: at most one
+// «нет». «н/п» does not count; an item applicable only with data (na.when =
+// no_data) does not count without data. An item outside the gate never enters
+// the verdict; its «нет» is an observation { id, owner }. values must hold
+// exactly the items, each one of VALUES (D15 d). At least one counted critical
+// «да» of the gate is required (D6).
+function passRule({ rubric, scenarioItems, values, hasData: data, pieces } = {}) {
   if (typeof data !== 'boolean' || !Array.isArray(rubric) || !Array.isArray(scenarioItems)) {
     fail('JUDGE_BAD_ARGS', 'passRule needs rubric, scenarioItems and hasData (a boolean from hasData(scenario))');
   }
+  checkPieces(pieces);
+  const unowned = [...rubric, ...scenarioItems].filter((i) => !isPlainObject(i) || typeof i.owner !== 'string' || !PIECE.test(i.owner));
+  if (unowned.length) fail('JUDGE_BAD_ARGS', `items without an owner ${PIECE}: ${unowned.map((i) => (isPlainObject(i) ? i.id : JSON.stringify(i))).join(', ')}`);
   const ids = [...rubric.map((i) => i.id), ...scenarioItems.map((i) => i.id)];
   if (!isPlainObject(values) || !sameKeys(values, ids) || ids.some((id) => !VALUES.includes(values[id]))) {
     fail('JUDGE_BAD_VERDICT', `values must hold exactly the items ${ids.join(', ')}, each one of ${VALUES.join(', ')}`);
   }
   const failed = [];
   const others = [];
+  const observations = [];
   let criticalYes = 0;
-  const count = (id, critical) => {
+  const count = (id, critical, owner) => {
     const v = values[id];
+    if (!pieces.includes(owner)) {
+      if (v === NO) observations.push({ id, owner });
+      return;
+    }
     if (v === NA) return;
     if (critical) {
       if (v === YES) criticalYes++;
@@ -106,21 +195,22 @@ function passRule({ rubric, scenarioItems, values, hasData: data } = {}) {
   };
   for (const item of rubric) {
     if (item.na && item.na.when === 'no_data' && !data) continue;
-    count(item.id, item.critical);
+    count(item.id, item.critical, item.owner);
   }
-  for (const item of scenarioItems) count(item.id, item.data === true);
+  for (const item of scenarioItems) count(item.id, item.data === true, item.owner);
   if (others.length > 1) failed.push(...others);
   if (!criticalYes) failed.push(NO_CRITICAL_YES);
-  return { verdict: failed.length ? 'FAIL' : 'PASS', failed };
+  return { verdict: failed.length ? 'FAIL' : 'PASS', failed, observations };
 }
 
 // Verdict over repeats (D7, D12): every answer by passRule, PASS by a strict
 // majority of meta.repeats; one values map per repeat, no smaller denominator.
-function repeatsVerdict({ rubric, scenarioItems, valuesList, repeats, hasData: data } = {}) {
+function repeatsVerdict({ rubric, scenarioItems, valuesList, repeats, hasData: data, pieces } = {}) {
+  checkPieces(pieces);
   if (!Number.isInteger(repeats) || repeats < 1 || !Array.isArray(valuesList) || valuesList.length !== repeats) {
     fail('JUDGE_BAD_ARGS', `repeatsVerdict needs one values map per repeat (repeats ${JSON.stringify(repeats)})`);
   }
-  const answers = valuesList.map((values) => passRule({ rubric, scenarioItems, values, hasData: data }).verdict);
+  const answers = valuesList.map((values) => passRule({ rubric, scenarioItems, values, hasData: data, pieces }).verdict);
   const passes = answers.filter((v) => v === 'PASS').length;
   return { verdict: passes * 2 > repeats ? 'PASS' : 'FAIL', passes, of: repeats, answers };
 }
@@ -447,8 +537,12 @@ function formLines(file) {
   return out;
 }
 
-function judgeVerdict({ set, root = ROOT } = {}) {
+function judgeVerdict(args = {}) {
+  // No pieces parameter (D18, #115): a caller who thinks it sets the gate learns it does not.
+  if (isPlainObject(args) && Object.prototype.hasOwnProperty.call(args, 'pieces')) fail('JUDGE_BAD_ARGS', `judgeVerdict takes no pieces: the gate set is ${GATE_REL.join('/')}`);
+  const { set, root = ROOT } = isPlainObject(args) ? args : {};
   if (typeof set !== 'string' || !set || typeof root !== 'string' || !root) fail('JUDGE_BAD_ARGS', 'judgeVerdict needs the set directory (a string)');
+  const gate = loadGatePieces(root);
   const S = path.resolve(set);
   const meta = setMeta(S);
   const rubric = loadRubricB(root);
@@ -488,18 +582,21 @@ function judgeVerdict({ set, root = ROOT } = {}) {
       throw error;
     }
     const signals = [...checked.signals, ...(split.misplaced ? ['read_files_misplaced'] : [])];
-    const graded = passRule({ rubric, scenarioItems: scenario.rubric, values: checked.values, hasData: data });
-    perAnswer.push({ id: task.id, rep, rubric: { verdict: graded.verdict, failed: graded.failed, items: checked.values, signals } });
+    const graded = passRule({ rubric, scenarioItems: scenario.rubric, values: checked.values, hasData: data, pieces: gate });
+    perAnswer.push({ id: task.id, rep, rubric: { verdict: graded.verdict, failed: graded.failed, items: checked.values, signals, observations: graded.observations, pieces: gate } });
     if (!byScenario.has(task.id)) byScenario.set(task.id, { scenario, data, valuesList: [] });
     byScenario.get(task.id).valuesList.push(checked.values);
   }
   const perScenario = [...byScenario].map(([id, { scenario, data, valuesList }]) => ({
     id,
-    rubric_repeats: repeatsVerdict({ rubric, scenarioItems: scenario.rubric, valuesList, repeats: meta.repeats, hasData: data }),
+    rubric_repeats: repeatsVerdict({ rubric, scenarioItems: scenario.rubric, valuesList, repeats: meta.repeats, hasData: data, pieces: gate }),
   }));
   const records = [...perAnswer, ...perScenario];
+  const line = gateLine({ pieces: gate, rubric, scenarios: [...byScenario].map(([id, { scenario }]) => ({ id, rubric: scenario.rubric })) });
   fs.appendFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
+  // The gate line goes to stdout and the PR summary, not to results.jsonl.
+  Object.defineProperty(records, 'gate', { value: line, enumerable: false });
   return records;
 }
 
-module.exports = { loadRubricB, hasData, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };
+module.exports = { loadRubricB, loadGatePieces, gateLine, hasData, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };

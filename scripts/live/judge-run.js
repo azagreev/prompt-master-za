@@ -8,7 +8,12 @@
 //   node scripts/live/judge-run.js --prepare --set SET --judge JDIR
 //        prepares the blind packet JDIR (outside SET) and SET/judge-meta.json
 //   node scripts/live/judge-run.js --verdict --set SET
-//        checks the verdicts and appends the rubric lines to SET/results.jsonl
+//        checks the verdicts and appends the rubric lines to SET/results.jsonl;
+//        the gate is the items owned by the pieces of the registry
+//        tests/contract/gate-pieces.json (this piece and the merged ones,
+//        #107, #115, D18-D19), a «нет» of any other item is an observation.
+//        The first line of stdout is the gate line «гейт: …; вне гейта: …»,
+//        copied into the PR summary word for word.
 //
 // Errors: exit code 1, "JUDGE_*: message" on stderr ("LIVE_*: ..." for an
 // error of the K4 lib, such as a bad scenario file).
@@ -50,11 +55,14 @@ function main(argv) {
     console.log(`  key map: ${path.join(set, 'judge-meta.json')} (not for the judge)`);
     return 0;
   }
-  if (opts['--judge'] !== undefined) fail('JUDGE_BAD_ARGS', '--verdict takes only --set (JDIR is in judge-meta.json)');
+  if (opts['--judge'] !== undefined) fail('JUDGE_BAD_ARGS', '--verdict takes only --set (JDIR is in judge-meta.json, the gate set in tests/contract/gate-pieces.json)');
   const records = judge.judgeVerdict({ set });
+  console.log(records.gate);
   for (const r of records) {
-    if (r.rubric) console.log(`${r.rubric.verdict.padEnd(5)} ${r.id} r${r.rep}${r.rubric.failed.length ? ` failed: ${r.rubric.failed.join(', ')}` : ''}`);
-    else console.log(`${r.rubric_repeats.verdict.padEnd(5)} ${r.id} (${r.rubric_repeats.passes}/${r.rubric_repeats.of} answers)`);
+    if (r.rubric) {
+      console.log(`${r.rubric.verdict.padEnd(5)} ${r.id} r${r.rep}${r.rubric.failed.length ? ` failed: ${r.rubric.failed.join(', ')}` : ''}`);
+      for (const o of r.rubric.observations) console.log(`  наблюдение: ${o.id}, ${o.owner}`);
+    } else console.log(`${r.rubric_repeats.verdict.padEnd(5)} ${r.id} (${r.rubric_repeats.passes}/${r.rubric_repeats.of} answers)`);
   }
   console.log(`results: ${path.join(set, 'results.jsonl')}`);
   return 0;
