@@ -18,6 +18,15 @@
 // name prefix, so --compare can give the golden verdict (PASS / SIGNAL /
 // ASSERT_FAIL) of every run next to the eval score.
 //
+// A case reproduces both sides golden assumes (#113 review):
+//   - the evaluator: golden matches the reply after normalizeOutput (CRLF and
+//     lone CR -> LF, U+00A0/U+2007/U+202F -> space); an eval regex sees the raw
+//     reply, so every pattern is rewritten by evalPattern() to match the raw
+//     reply exactly when the original matches the normalized one;
+//   - the skill: it loads references through `node references/scripts/pm-load.js`
+//     (SKILL.md, Routing), so the run grants node under the eval sandbox
+//     (RUN_ALLOW_TOOLS); without it the skill takes its degraded manual path.
+//
 // Not expressible as an eval regex, so refused rather than approximated:
 //   - a reasoning-leak mustNotMatch: golden allows it under a local negation
 //     ("do not think step by step"), a not_contains regex cannot;
@@ -32,7 +41,67 @@ const PLUGIN_DIR = path.join(ROOT, 'plugins', 'prompt-master');
 const DEFAULT_OUT = path.join(PLUGIN_DIR, 'evals');
 const SKILL_INPUT_MATCH = '"skill"\\s*:\\s*"(?:[\\w-]+:)?prompt-master"';
 
+// Shell grant for the skill's loader. A shell grant runs every command in
+// Claude Code's sandbox: Linux needs bubblewrap and socat, native Windows has
+// no backend (use WSL2) — https://code.claude.com/docs/en/plugin-evals.md#grant-tools
+const RUN_ALLOW_TOOLS = ['Bash(node *)'];
+
 class CaseError extends Error {}
+
+const SPACE_CHARS = ' \\u00A0\\u2007\\u202F';
+
+// Golden pattern -> eval pattern over the raw reply (see the header). Only the
+// two things normalizeOutput changes are rewritten: a space (literal, outside
+// or inside a class) also takes the three no-break spaces, and \n also takes
+// CRLF and a lone CR. A pattern that names those characters itself cannot be
+// carried over (golden never sees them) and is refused.
+function evalPattern(pattern) {
+  if (/\\r|\\u00a0|\\u2007|\\u202f|\\x20|\\u0020|\\x0d|\\u000d|[\u00A0\u2007\u202F\r]/i.test(pattern)) {
+    throw new CaseError(`pattern /${pattern}/ names a character golden normalizes away`);
+  }
+  let out = '';
+  let inClass = false;
+  let classStart = -1; // where the extra spaces go: right after [ or [^, so no range is cut
+  let classHasSpace = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const c = pattern[i];
+    if (c === '\\') {
+      const next = pattern[i + 1];
+      if (next === undefined) throw new CaseError(`pattern /${pattern}/ ends with a backslash`);
+      i++;
+      if (next === 'n') out += inClass ? '\\n\\r' : '(?:\\r\\n?|\\n)';
+      else out += `\\${next}`;
+      continue;
+    }
+    if (!inClass && c === '[') {
+      inClass = true;
+      classHasSpace = false;
+      out += c;
+      if (pattern[i + 1] === '^') { out += '^'; i++; }
+      classStart = out.length;
+      if (pattern[i + 1] === ']') { out += '\\]'; i++; }
+      continue;
+    }
+    if (inClass && c === ']') {
+      if (classHasSpace) {
+        // A leading - is a literal; the extras go after it so they never become a range end.
+        const at = out[classStart] === '-' ? classStart + 1 : classStart;
+        out = out.slice(0, at) + SPACE_CHARS.slice(1) + out.slice(at);
+      }
+      inClass = false;
+      out += c;
+      continue;
+    }
+    if (c === ' ') {
+      if (inClass) { classHasSpace = true; out += ' '; } else out += `[${SPACE_CHARS}]`;
+      continue;
+    }
+    out += c;
+  }
+  if (inClass) throw new CaseError(`pattern /${pattern}/ has an unclosed class`);
+  new RegExp(out, 'i');
+  return out;
+}
 
 function parseArgs(argv) {
   const opts = { ids: null, prefix: null, limit: null, out: DEFAULT_OUT, compare: null };
@@ -57,6 +126,9 @@ function unsupported(scenario) {
   const leak = (scenario.mustNotMatch || []).find(isReasoningLeakPattern);
   if (leak) return `mustNotMatch /${leak}/ is allowed by golden under a local negation, which a not_contains regex cannot express`;
   for (const key of Object.keys(scenario)) if (!(key in SCENARIO_SCHEMA)) return `unknown field ${key}`;
+  for (const p of [...(scenario.mustMatch || []), ...(scenario.mustNotMatch || [])]) {
+    try { evalPattern(p); } catch (error) { if (error instanceof CaseError) return error.message; throw error; }
+  }
   return null;
 }
 
@@ -92,10 +164,10 @@ function graderFiles(scenario) {
   };
   const pad = (i) => String(i + 1).padStart(2, '0');
   (scenario.mustMatch || []).forEach((pattern, i) => {
-    files[`${tierOf(scenario, 'mustMatch', i)}-match-${pad(i)}.md`] = ['---', 'type: regex', `pattern: ${q(pattern)}`, 'flags: i', 'target: last_message', '---', ''].join('\n');
+    files[`${tierOf(scenario, 'mustMatch', i)}-match-${pad(i)}.md`] = ['---', 'type: regex', `pattern: ${q(evalPattern(pattern))}`, 'flags: i', 'target: last_message', '---', ''].join('\n');
   });
   (scenario.mustNotMatch || []).forEach((pattern, i) => {
-    files[`${tierOf(scenario, 'mustNotMatch', i)}-absent-${pad(i)}.md`] = ['---', 'type: regex', `pattern: ${q(pattern)}`, 'flags: i', 'match: not_contains', 'target: last_message', '---', ''].join('\n');
+    files[`${tierOf(scenario, 'mustNotMatch', i)}-absent-${pad(i)}.md`] = ['---', 'type: regex', `pattern: ${q(evalPattern(pattern))}`, 'flags: i', 'match: not_contains', 'target: last_message', '---', ''].join('\n');
   });
   return files;
 }
@@ -179,7 +251,8 @@ function main() {
   const evalDir = path.relative(PLUGIN_DIR, opts.out).split(path.sep).join('/');
   // --eval-dir takes plain directory names inside the plugin (no .., not absolute).
   if (!evalDir || evalDir.startsWith('..') || path.isAbsolute(evalDir)) { console.log('Not inside plugins/prompt-master: claude plugin eval cannot read this directory as --eval-dir.'); return; }
-  console.log(`Live run (approval with a number first): claude plugin eval plugins/prompt-master --eval-dir ${evalDir} --tag golden --runs 3 --ablation with-without --trust-plugin --no-publish --max-cost-usd 5 --json pilot.json`);
+  console.log(`Live run (approval with a number first): claude plugin eval plugins/prompt-master --eval-dir ${evalDir} --tag golden --runs 3 --ablation with-without --trust-plugin --no-publish --max-cost-usd 5 --json pilot.json --allow-tools ${RUN_ALLOW_TOOLS.map((t) => `"${t}"`).join(' ')}`);
+  console.log('The node grant needs the eval sandbox: Linux with bubblewrap and socat, or WSL2 on Windows.');
 }
 
 if (require.main === module) {
@@ -189,4 +262,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { parseArgs, unsupported, select, graderFiles, promptFile, writeCases, compare, goldenVerdictOfRun, CaseError, SKILL_INPUT_MATCH };
+module.exports = { evalPattern, RUN_ALLOW_TOOLS, parseArgs, unsupported, select, graderFiles, promptFile, writeCases, compare, goldenVerdictOfRun, CaseError, SKILL_INPUT_MATCH };

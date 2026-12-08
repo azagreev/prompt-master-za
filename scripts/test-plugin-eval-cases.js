@@ -24,7 +24,59 @@ function frontmatter(text) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-eval-cases-'));
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
 
+const { fixtures } = require('../tests/golden/offline-fixtures.json');
+const { normalizeOutput, isReasoningLeakPattern } = require('./golden-assertions');
+
+// Raw replies that normalize to the same text as `text`: what a model may send
+// where golden sees `text` (no-break spaces, CRLF, lone CR).
+function rawVariants(text) {
+  const kinds = ['\u00A0', '\u2007', '\u202F'];
+  let k = 0;
+  return [
+    text,
+    text.replace(/ /g, '\u00A0'),
+    text.replace(/ /g, () => kinds[k++ % 3]),
+    text.replace(/\n/g, '\r\n'),
+    text.replace(/\n/g, '\r'),
+    text.replace(/ /g, '\u202F').replace(/\n/g, '\r\n'),
+  ];
+}
+
 const CASES = {
+  'evalPattern on the raw reply = golden pattern on the normalized reply (every scenario pattern x 311 fixtures x 6 variants)'() {
+    const patterns = [...new Set(scenarios.flatMap((s) => [...(s.mustMatch || []), ...(s.mustNotMatch || [])]))]
+      .filter((p) => !isReasoningLeakPattern(p));
+    const texts = fixtures.map((f) => normalizeOutput(f.output));
+    // Probes that put a space or a line break exactly where patterns look.
+    texts.push('Web Search citation retrieved', 'reasoning_effort: medium\nnext', 'a\n\nb', 'step by step', 'one\ntwo three');
+    let checked = 0;
+    const bad = [];
+    for (const p of patterns) {
+      const golden = new RegExp(p, 'i');
+      const evalRe = new RegExp(G.evalPattern(p), 'i');
+      for (const t of texts) for (const raw of rawVariants(t)) {
+        checked++;
+        if (golden.test(normalizeOutput(raw)) !== evalRe.test(raw)) bad.push(`/${p}/ on ${JSON.stringify(raw.slice(0, 60))}`);
+      }
+    }
+    assert(checked > 100000, `only ${checked} checks`);
+    assert(!bad.length, `${bad.length} disagreement(s): ${bad.slice(0, 5).join('; ')}`);
+  },
+  'evalPattern: a no-break space in the reply still matches a spaced pattern (#113 review)'() {
+    const s = scenarios.find((x) => x.id === 'glm-web-search-citations');
+    const p = s.mustMatch.find((m) => /Web Search/.test(m));
+    assert(p, 'glm-web-search-citations has no Web Search pattern');
+    assert(new RegExp(G.evalPattern(p), 'i').test('Web\u00A0Search citation retrieved'));
+    assert(!new RegExp(p, 'i').test('Web\u00A0Search citation retrieved'), 'the raw golden pattern was expected to miss');
+  },
+  'evalPattern: ranges keep their ends, patterns naming normalized characters are refused'() {
+    assert.strictEqual(new RegExp(G.evalPattern('[ -z]')).test('m'), true);
+    assert.strictEqual(new RegExp(G.evalPattern('[^ ]x')).test('\u00A0x'), false);
+    for (const p of ['a\\u00A0b', 'a\\rb', 'a\u00A0b', 'a\\x20b']) assert.throws(() => G.evalPattern(p), G.CaseError, p);
+  },
+  'the run grants node for pm-load.js, the skill loader'() {
+    assert.deepStrictEqual(G.RUN_ALLOW_TOOLS, ['Bash(node *)']);
+  },
   'pilot set: 15 glm cases, refused ones named'() {
     const { picked, skipped } = G.select(scenarios, { prefix: 'glm', limit: 15 });
     assert.strictEqual(picked.length, 15);
@@ -47,14 +99,14 @@ const CASES = {
       (s.mustMatch || []).forEach((p, i) => {
         const name = match.find((n) => n.endsWith(`-match-${String(i + 1).padStart(2, '0')}.md`));
         const { fields } = frontmatter(files[name]);
-        assert.strictEqual(fields.pattern, p);
+        assert.strictEqual(fields.pattern, G.evalPattern(p));
         assert.strictEqual(fields.flags, 'i');
         assert(!('match' in fields), `${s.id} ${name}: mustMatch must not be not_contains`);
       });
       (s.mustNotMatch || []).forEach((p, i) => {
         const name = absent.find((n) => n.endsWith(`-absent-${String(i + 1).padStart(2, '0')}.md`));
         const { fields } = frontmatter(files[name]);
-        assert.strictEqual(fields.pattern, p);
+        assert.strictEqual(fields.pattern, G.evalPattern(p));
         assert.strictEqual(fields.match, 'not_contains');
       });
       assert(files['skill-fired.md'], `${s.id}: no skill-fired grader`);
