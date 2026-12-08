@@ -38,7 +38,7 @@
         "dreamina-seedance-2-0-260128",
         "Dreamina Seedance 2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
         "Seedance 2.0: Default 720p; Options 480p, 720p, 1080p, 4k",
-        "The role field for each reference image must be set to reference_image",
+        "Set role to reference_image for every reference image.",
         "Position or purpose of the video. Fixed to reference_video.",
         "Position or purpose of the audio. Fixed to reference_audio.",
         "Controls whether the generated video includes sound synchronized with the footage.",
