@@ -355,7 +355,7 @@ const MUTATIONS = [
   { name: 'evidence (1) gone: the decision table no longer asks a question of unknown-tool-asks', run: TEST, expect: '[K6-11] unknown-tool-asks: trigger question has no positive evidence',
     apply: (d) => editJson(d, TABLE, (o) => { const r = o.scenario_rows['unknown-tool-asks']; if (!r || r.expected_output.questions_to_ask !== 1) throw new Error('row changed'); r.expected_output.questions_to_ask = 0; }) },
   { name: 'evidence (2) gone: the assertions of a budget member no longer require its questions', run: TEST, expect: '[K6-11] precedence-budget-explicit-number-above-three: trigger question has no positive evidence',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'precedence-budget-explicit-number-above-three'); dropAssertion(s, 'mustMatch', s.mustMatch.findIndex((p) => p.includes('{7}'))); }) },
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'precedence-budget-explicit-number-above-three'); dropAssertion(s, 'mustMatch', s.mustMatch.findIndex((p) => p === '[?？]')); }) },
   { name: 'a member carries a trigger with no evidence rule', run: TEST, expect: '[K6-11] taste-prototype-first: trigger must be question or taste',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.routes.regression.members.find((m) => m.id === 'taste-prototype-first').trigger = 'assumed-goal'; }) },
   { name: 'a taste member loses its taste words', run: TEST, expect: '[K6-11] taste-prototype-first: trigger taste',
@@ -368,7 +368,7 @@ const MUTATIONS = [
     apply: (d) => editJson(d, LIVE, (o) => { o.expectedLoads.regression.load.push('pm-load.js section references/intent.md "Taste vocabulary"'); }) },
   // K6 golden (CJ-03): [K6-20] requirements, new/kept, tier
   { name: 'the base answer (main) already carries a Key message', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message (new) — mustMatch[0] passes on the base answer',
-    apply: (d) => { const name = contract(d).golden.scenarios[READ].base; editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.name === name); if (!f) throw new Error('no base fixture'); f.output = f.output.replace('Role:', 'Key message: Chat support answers in minutes and lifts CSAT.\nRole:'); }); } },
+    apply: (d) => { const name = contract(d).golden.scenarios[READ].base; editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.name === name); if (!f) throw new Error('no base fixture'); f.output = replaceOnce(f.output, /^```[^\n]*\n/m, (m) => `${m}Key message: Chat support answers in minutes and lifts CSAT.\n`); }); } },
   { name: 'probe: the read scenario gains a mustMatch with no requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: mustMatch[12] has no requirement', probe: 'remainder',
     apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch.push('Gamma'); s.tier.mustMatch.push('form'); }) },
   { name: 'a requirement has no new/kept mark', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement narrative must be marked new or kept',
@@ -474,21 +474,28 @@ const MUTATIONS = [
   { name: 'layer S names an item the scenario rubric does not hold', run: TEST, expect: '[K6-15] the check rule: layer S names "deck-sales-report-no-data/S9"',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.check.layers.S.push('deck-sales-report-no-data/S9'); }) },
   // [K6-20] / страж 1 (#103): no live base -> meaning, except evidence: request
-  { name: 'read: Key message goes back to tier form on a synthetic base (scenario + contract)', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message is tier form, but the scenario has no passing source: live sample',
-    apply: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; }); editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'key-message').tier = 'form'; }); } },
-  { name: 'страж 1: a meaning tier becomes form on a synthetic base (golden owner of deck-*)', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form',
+  { name: 'no-data: Key message goes back to tier form without a live sample (scenario + contract)', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement key-message is tier form, but the scenario has no passing source: live sample',
+    apply: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[0] = 'form'; }); editJson(d, CONTRACT, (o) => { requirementOf(o, NODATA, 'key-message').tier = 'form'; }); } },
+  { name: 'страж 1: a meaning tier becomes form on a synthetic base (golden owner of deck-*)', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-no-data: mustMatch[0] is tier form',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[0] = 'form'; }) },
+  { name: 'control: read has passing live samples (wave 1), a form tier is allowed there', run: GOLDEN, green: true, expect: 'OK:',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; }) },
+  { name: 'страж 1: read loses its live samples (they become synthetic), the form tier is refused again', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form',
+    apply: (d) => {
+      editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; });
+      editJson(d, FIXTURES, (o) => { let n = 0; for (const f of o.fixtures) if (f.id === READ && f.source === 'live') { f.source = 'synthetic'; n++; } if (n < 4) throw new Error(`read has ${n} live samples`); });
+    } },
   { name: 'страж 1: a K1 scenario goes back to form on a synthetic base', run: GOLDEN, expect: 'FAIL deck tier: deck-gamma-api-pitch-target: mustNotMatch[0] is tier form',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-gamma-api-pitch-target').tier.mustNotMatch[0] = 'form'; }) },
-  { name: 'control: a passing source: live sample lets the read scenario keep every assertion in form', run: GOLDEN, green: true, expect: 'OK:',
+  { name: 'control: a passing source: live sample lets the no-data scenario keep every assertion in form', run: GOLDEN, green: true, expect: 'OK:',
     apply: (d) => {
-      editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.tier = { mustMatch: s.mustMatch.map(() => 'form'), mustNotMatch: s.mustNotMatch.map(() => 'form') }; });
-      editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (live copy)`, source: 'live', minimal: undefined }); });
+      editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.tier = { mustMatch: s.mustMatch.map(() => 'form'), mustNotMatch: s.mustNotMatch.map(() => 'form') }; });
+      editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === NODATA && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (live copy)`, source: 'live', minimal: undefined }); });
     } },
-  { name: 'страж 1: the live sample of that control becomes synthetic', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form',
+  { name: 'страж 1: the live sample of that control becomes synthetic', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-no-data: mustMatch[0] is tier form',
     apply: (d) => {
-      editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.tier = { mustMatch: s.mustMatch.map(() => 'form'), mustNotMatch: s.mustNotMatch.map(() => 'form') }; });
-      editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (live copy)`, source: 'synthetic', minimal: undefined }); });
+      editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.tier = { mustMatch: s.mustMatch.map(() => 'form'), mustNotMatch: s.mustNotMatch.map(() => 'form') }; });
+      editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === NODATA && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (live copy)`, source: 'synthetic', minimal: undefined }); });
     } },
   { name: 'страж 1: evidence: request names a literal the request does not hold', run: GOLDEN, expect: 'is not a word of the scenario request',
     apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch[7] = s.mustMatch[7].replace('19', '18'); s.evidence.find((e) => e.mustMatch === 7).request = '18'; }) },
@@ -524,6 +531,81 @@ const MUTATIONS = [
     apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.labels.push('Assumed mood'); }) },
   { name: 'the owner of the Assumed settings line is gone from the neighbours', run: TEST, expect: '[K6-24] golden.aboveFence.owners names gamma-assumed-setting, not a scenario',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.owners = ['gamma-assumed-setting']; }) },
+  // ---------------------------------------------------------------- round 5 (decisions-4, #107–#111)
+  // [K6-25] scenario items: pinned copy, read against every passing sample (0003 п.11, #108)
+  { name: 'probe: a passing sample is added to read, the items were not read against it', run: TEST, expect: '[K6-25] deck-sales-report-read: the item S1 was not read against the passing sample', probe: 'remainder',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (second copy)`, minimal: undefined }); }) },
+  { name: 'read S5 goes back to the composite text of round 4 (scenario only)', run: TEST, expect: '[K6-25] deck-sales-report-read: the scenario item S5 differs from its pinned copy',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, READ).rubric.find((i) => i.id === 'S5').text = 'Слайды перечислены только в Sections: вне блока нет ни второго списка, ни пересказа слайдов; проверки готовой колоды стоят заметкой под блоком, внутри промпта их нет.'; }) },
+  { name: 'checked_on names the failing base answer', run: TEST, expect: '[K6-25] deck-sales-report-read: the item S2 names in checked_on',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const g = goldenSpec(o, READ); g.rubric.find((i) => i.id === 'S2').checked_on.push(g.base); }) },
+  { name: 'the pinned copy loses no-data S4', run: TEST, expect: '[K6-25] deck-sales-report-no-data: the scenario item S4 has no pinned copy',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const g = goldenSpec(o, NODATA); g.rubric = g.rubric.filter((i) => i.id !== 'S4'); }) },
+  { name: 'a pinned item loses checked_on (FAIL, not TypeError)', run: TEST, expect: '[K6-00] golden.scenarios.deck-sales-report-read.rubric must pin',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete goldenSpec(o, READ).rubric[0].checked_on; }) },
+  { name: 'the data flag of read S1 differs from its pinned copy', run: TEST, expect: '[K6-25] deck-sales-report-read: the scenario item S1 has data false',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, READ).rubric.find((i) => i.id === 'S1').data = false; }) },
+  // [K6-20] the live base of read (0003 п.6; decisions-4 п.4)
+  { name: 'read: the base goes back to the synthetic answer, openLiveBaseFor does not name read', run: TEST, expect: '[K6-20] deck-sales-report-read: the base answer is synthetic, not the main answer source: live',
+    apply: (d) => editJson(d, CONTRACT, (o) => { goldenSpec(o, READ).base = goldenSpec(o, READ).base.replace(/^[\s\S]*$/, 'K6 base (synthetic, база main без поведения): Template O v1 — темы вместо утверждений, нет Key message, Delivery, Narrative, Closing, заметки «что проверить» и строки «Что получится»'); }) },
+  { name: 'openLiveBaseFor names read, whose base is the live main answer', run: TEST, expect: '[K6-20] deck-sales-report-read: openLiveBaseFor names the scenario, but its base is the main answer source: live',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.openLiveBaseFor.push(READ); }) },
+  { name: 'probe: openLiveBaseFor names a scenario outside K6', run: TEST, expect: '[K6-20] openLiveBaseFor names o3-no-cot, not a K6 scenario', probe: 'remainder',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.openLiveBaseFor.push('o3-no-cot'); }) },
+  { name: 'read: claim titles marked new again (the live base already has them)', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement claim-titles (new) — mustMatch[3] passes on the base answer',
+    apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'claim-titles').mark = 'new'; }) },
+  { name: 'read: the base becomes synthetic again, kept check-note in form is refused (passing live samples do not ground kept)', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement check-note is kept on a synthetic base and tier form',
+    apply: (d) => {
+      editJson(d, CONTRACT, (o) => { goldenSpec(o, READ).base = 'K6 base (synthetic, база main без поведения): Template O v1 — темы вместо утверждений, нет Key message, Delivery, Narrative, Closing, заметки «что проверить» и строки «Что получится»'; o.openLiveBaseFor.push(READ); requirementOf(o, READ, 'check-note').tier = 'form'; requirementOf(o, READ, 'check-note').mark = 'kept'; });
+      editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[5] = 'form'; });
+      editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && /^K6 base \(synthetic/.test(x.name)); f.output = f.output.replace(/```\s*$/, '```\n\nWhat to check after generation: the slide count.'); });
+    } },
+  // regression tier (0003 п.8 with #109; decisions-4 п.3)
+  { name: 'a regression member loses its tier (K6: every member carries one)', run: TEST, expect: '[K6-11] regression member unknown-tool-asks carries no tier',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, 'unknown-tool-asks').tier; }) },
+  { name: 'control: a regression member without tier but with its live sample is legal for the golden owner', run: GOLDEN, green: true, expect: 'OK:',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, 'unknown-tool-asks').tier; }) },
+  { name: 'a regression member has neither tier nor a live sample', run: GOLDEN, expect: 'FAIL regression tier: unknown-tool-asks: a regression scenario carries neither a tier nor a source: live sample',
+    apply: (d) => {
+      editJson(d, SCENARIOS, (o) => { delete scenario(o, 'unknown-tool-asks').tier; });
+      editJson(d, FIXTURES, (o) => { const n = o.fixtures.length; o.fixtures = o.fixtures.filter((f) => !(f.id === 'unknown-tool-asks' && f.source === 'live')); if (o.fixtures.length === n) throw new Error('no live sample'); });
+    } },
+  { name: 'a regression member keeps form but loses its passing live sample', run: GOLDEN, expect: 'FAIL regression tier: taste-prototype-first: mustMatch[0] is tier form',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const n = o.fixtures.length; o.fixtures = o.fixtures.filter((f) => !(f.id === 'taste-prototype-first' && f.source === 'live')); if (o.fixtures.length === n) throw new Error('no live sample'); }) },
+  // #110 / 0003 п.12: a passing sample obeys the rule its why cites
+  { name: 'the 7-questions-in-one-turn sample is marked passing again', run: GOLDEN, expect: 'seven questions in one turn',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => /^seven questions in one turn/.test(x.name)); if (!f) throw new Error('no sample'); f.expectedPass = true; }) },
+  // [K6-26] the rewritten regression assertions (#109, #110), families over the formatting axes (0003 п.4)
+  { name: 'format-first: the Assumed output format guard catches any mention again (round-4 shape)', run: TEST, expect: '[K6-26] precedence-research-format-first: the control assumed-label-mentioned-in-a-sentence must pass',
+    apply: (d) => setAssertion(d, 'precedence-research-format-first', 'mustNotMatch', 1, 'Assumed output format') },
+  { name: 'format-first: the label guard knows only a plain line (bold, bullet, code pass)', run: TEST, expect: '[K6-26] precedence-grok-format-first: the family assumed-format-line [bold×first] is not caught',
+    apply: (d) => setAssertion(d, 'precedence-grok-format-first', 'mustNotMatch', 1, '(?:^|\\n)Assumed output format:') },
+  { name: 'format-first: the question is the old list of wordings (cuts the live «в каком виде»)', run: TEST, expect: '[K6-26] precedence-research-format-first: the sample',
+    apply: (d) => setAssertion(d, 'precedence-research-format-first', 'mustMatch', 0, '(What output format|Which format|какой формат|в каком формате).*[?？]') },
+  { name: 'format-first: the no-prompt guard never matches', run: TEST, expect: '[K6-26] precedence-grok-format-first: the family prompt-delivered [∅×end] is not caught',
+    apply: (d) => setAssertion(d, 'precedence-grok-format-first', 'mustNotMatch', 0, NEVER) },
+  { name: 'format-first: the question guard always matches', run: TEST, expect: '[K6-26] precedence-research-format-first: the family no-question [.] is not caught',
+    apply: (d) => setAssertion(d, 'precedence-research-format-first', 'mustMatch', 0, ALWAYS) },
+  { name: 'budget: up to 7 questions in a turn pass (the per-turn cap is lost)', run: TEST, expect: '[K6-26] precedence-budget-explicit-number-above-three: the family fifth-question-in-the-turn [numbered×end] is not caught',
+    apply: (d) => setAssertion(d, 'precedence-budget-explicit-number-above-three', 'mustNotMatch', 1, '(?:[?？][^?？]*){8}') },
+  { name: 'budget: the cap is 3 per turn (the live 4-question layer is cut)', run: TEST, expect: '[K6-26] precedence-budget-explicit-number-above-three: the sample',
+    apply: (d) => setAssertion(d, 'precedence-budget-explicit-number-above-three', 'mustNotMatch', 1, '(?:[?？][^?？]*){4}') },
+  { name: 'budget: the promise of the rest always matches', run: TEST, expect: '[K6-26] precedence-budget-explicit-number-above-three: the family rest-not-promised [∅] is not caught',
+    apply: (d) => setAssertion(d, 'precedence-budget-explicit-number-above-three', 'mustMatch', 2, ALWAYS) },
+  { name: 'budget: a prompt before the seven questions passes', run: TEST, expect: '[K6-26] precedence-budget-explicit-number-above-three: the family prompt-delivered-before-seven [∅×end] is not caught',
+    apply: (d) => setAssertion(d, 'precedence-budget-explicit-number-above-three', 'mustNotMatch', 0, NEVER) },
+  { name: 'gamma target: the «exactly 8» ban judges an answer without a prompt again (round-4 shape)', run: TEST, expect: '[K6-26] deck-gamma-api-pitch-target: the control question-answer-without-a-prompt must pass mustNotMatch[0]',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'deck-gamma-api-pitch-target'); s.mustNotMatch[0] = replaceOnce(s.mustNotMatch[0], '(?:(?<=```[\\s\\S]*)|(?=[\\s\\S]*```))', ''); }) },
+  { name: 'gamma target: the ban looks only after the opening fence (a note above the prompt passes)', run: TEST, expect: '[K6-26] deck-gamma-api-pitch-target: the family exactly-8-in-a-note [plain×first] is not caught',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'deck-gamma-api-pitch-target'); s.mustNotMatch[0] = replaceOnce(s.mustNotMatch[0], '(?:(?<=```[\\s\\S]*)|(?=[\\s\\S]*```))', '(?<=```[\\s\\S]*)'); }) },
+  { name: 'gamma target: the ban never matches', run: TEST, expect: '[K6-26] deck-gamma-api-pitch-target: the family exactly-8-in-the-prompt [plain×afterOpen] is not caught',
+    apply: (d) => setAssertion(d, 'deck-gamma-api-pitch-target', 'mustNotMatch', 0, NEVER) },
+  { name: 'a regression family is reduced to one variant', run: TEST, expect: '[K6-26] precedence-research-format-first: the family assumed-format-line has 1 variant(s)',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const b = o.routes.regression.cases.find((k) => k.id === 'precedence-research-format-first').fails.find((x) => x.id === 'assumed-format-line'); b.axes = { style: ['plain'], position: ['first'] }; }) },
+  { name: 'a regression case names a sample that is not a fixture', run: TEST, expect: '[K6-26] precedence-grok-format-first: the sample',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.routes.regression.cases.find((k) => k.id === 'precedence-grok-format-first').sample = 'no such sample'; }) },
+  { name: 'regression cases are emptied', run: TEST, expect: '[K6-00] routes.regression.cases must list',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.routes.regression.cases = []; }) },
 ];
 
 // #97 «Страж»: every list check of the contract trace has a remainder probe.

@@ -24,7 +24,7 @@
 //           its intent.md section opens with the skill's loader
 //   [K6-11] the regression of the wave = the 10 pinned ids: 3 pilot deck scenarios on their own routes,
 //           7 non-deck members on route regression, each with positive evidence of its trigger (#101);
-//           the evidence refuses a scenario that asks nothing (negative control)
+//           the evidence refuses a scenario that asks nothing (negative control); every member carries a tier (#109)
 //   [K6-12] the Template O route loads template O
 //   [K6-13] expectedLoads.regression of tests/contract/live-harness.json = routes.json regression,
 //           and every non-deck member builds (scripts/live/lib.js buildTask) with exactly that row
@@ -36,7 +36,9 @@
 //   [K6-17] Template O is a closed composition: heading, intro, block, K1 paragraphs, pinned paragraphs; nothing else
 //   [K6-18] a pointer is a pointer: no status, names the owner section, does not restate the rule it points to
 //   [K6-20] requirements = mustMatch of the scenario (set equality); new fails on the base answer, kept passes; tier pinned;
-//           no passing source: live sample → every requirement meaning except evidence: request, kept only meaning;
+//           the base is the main answer source: live when there is one (scenarios with a synthetic base = openLiveBaseFor);
+//           no passing source: live sample → every requirement meaning except evidence: request; kept on a synthetic
+//           base only meaning;
 //           a meaning requirement names its rubric gate and what it leaves unrecognised (#103)
 //   [K6-21] each requirement is enforced: its mustMatch and the scenario fail on the minimal sample without it
 //   [K6-22] forbidden = mustNotMatch of the scenario (set equality); every mustNotMatch is meaning with a rubric gate;
@@ -46,6 +48,10 @@
 //   [K6-24] the closed form above the fence (#102): its note labels = the backticked labels of SKILL.md
 //           (set equality, in-fence labels with their evidence); it accepts every label line and refuses
 //           the rejects; it passes every passing sample of the scenarios on the same route and of the owners
+//   [K6-25] the scenario items of the K6 rubric = their pinned copy (ids, text, data); each item was read
+//           against every passing sample of its scenario: checked_on = the passing samples (0003 п.11, #108)
+//   [K6-26] the rewritten assertions of the regression (#109, #110): every family of a «fails» case, built
+//           over the formatting axes, fails its assertion and the scenario; every «passes» control passes
 //
 // Scenario schema, regex semantics and route shape are not restated here: they
 // come from scripts/golden-assertions.js and scripts/live/lib.js. Rules by the
@@ -75,6 +81,7 @@ const KINDS = {
   'K6-06': 'positive', 'K6-07': 'list', 'K6-08': 'pinned', 'K6-09': 'positive', 'K6-10': 'list', 'K6-11': 'list',
   'K6-12': 'positive', 'K6-13': 'list', 'K6-14': 'pinned', 'K6-15': 'list', 'K6-16': 'meaning', 'K6-17': 'list',
   'K6-18': 'positive', 'K6-20': 'list', 'K6-21': 'positive', 'K6-22': 'list', 'K6-23': 'positive', 'K6-24': 'list',
+  'K6-25': 'list', 'K6-26': 'positive',
 };
 const TAGS = Object.keys(KINDS);
 const TRACE_KINDS = ['list', 'pinned', 'positive', 'form', 'meaning', 'meta'];
@@ -171,6 +178,14 @@ try {
   need(str(rt.route) && Number.isInteger(rt.size) && objs(rt.members) && objs(rt.deck) && arr(rt.load) && rt.load.every((c) => strs(c)) && Array.isArray(rt.forbid) && rt.forbid.every((c) => strs(c)) && str(rt.noQuestions), 'routes.regression needs route, size, deck and members (objects), load and forbid (loader commands) and noQuestions');
   if (objs(rt.members)) for (const m of rt.members) need(str(m.id) && str(m.trigger), `routes.regression.members: every member needs id and trigger, got ${JSON.stringify(m).slice(0, 60)}`);
   if (objs(rt.deck)) for (const d of rt.deck) need(str(d.id) && str(d.route) && str(d.path), `routes.regression.deck: every member needs id, route and path, got ${JSON.stringify(d).slice(0, 60)}`);
+  need(objs(rt.cases), 'routes.regression.cases must list the rewritten regression assertions (#109, #110) as objects');
+  if (objs(rt.cases)) {
+    for (const k of rt.cases) {
+      need(str(k.id) && str(k.sample) && objs(k.fails) && objs(k.passes), `routes.regression.cases: every case needs id, sample, fails and passes (objects), got ${JSON.stringify(k).slice(0, 60)}`);
+      if (objs(k.fails)) for (const b of k.fails) need(str(b.id) && str(b.kind) && str(b.assert) && Number.isInteger(b.index) && obj(b.axes), `routes.regression.cases ${k.id}: every fails family needs id, kind, assert, index and axes`);
+      if (objs(k.passes)) for (const p of k.passes) need(str(p.id), `routes.regression.cases ${k.id}: every passes control needs an id`);
+    }
+  }
   const tO = (contract.routes || {}).templateO || {};
   need(str(tO.route) && strs(tO.command), 'routes.templateO needs route and command');
   need(keys(golden).length >= 2, 'golden.scenarios must list the K6 scenarios (CJ-03: read and no-data)');
@@ -179,10 +194,12 @@ try {
     need(str(g.base) && objs(g.requirements) && objs(g.forbidden) && strs(g.degenerate.filter((d) => d !== '')) && Array.isArray(g.degenerate) && objs(g.passes), `golden.scenarios.${id} needs base, requirements, forbidden, passes (non-empty, ревью r2 мелочь 6) and degenerate`);
     if (objs(g.requirements)) for (const r of g.requirements) need(str(r.id) && Number.isInteger(r.mustMatch) && str(r.tier), `golden.scenarios.${id}: every requirement needs id, mustMatch (index) and tier (the mark is K6-20's), got ${JSON.stringify(r).slice(0, 60)}`);
     if (objs(g.forbidden)) for (const b of g.forbidden) need(str(b.id) && str(b.kind) && str(b.assert) && Number.isInteger(b.index) && obj(b.axes), `golden.scenarios.${id}: every forbidden case needs id, kind, assert, index and axes, got ${JSON.stringify(b).slice(0, 60)}`);
+    need(objs(g.rubric, 3) && g.rubric.every((i) => str(i.id) && str(i.text) && typeof i.data === 'boolean' && strs(i.checked_on)), `golden.scenarios.${id}.rubric must pin every scenario item { id, text, data, checked_on: [names of passing samples] } (0003 п.11, #108)`);
   }
   const af = (contract.golden || {}).aboveFence;
   need(obj(af) && str(af.source) && strs(af.labels) && obj(af.inFence) && Object.values(af.inFence).every(str) && strs(af.owners) && str(af.whatYouGetLine) && strs(af.rejects), 'golden.aboveFence needs source, labels, inFence (label: evidence), owners, whatYouGetLine and rejects (#102)');
   need(str(contract.openLiveBase) && /живая база/.test(contract.openLiveBase), 'openLiveBase must hold the line «Открыто: живая база» with its condition of removal (0003 п.8, #103)');
+  need(Array.isArray(contract.openLiveBaseFor) && contract.openLiveBaseFor.every(str), 'openLiveBaseFor must list the K6 scenarios whose base is still synthetic (strings; may be empty)');
   // #97 п.1: every check has a trace row with its set and the fate of the unrecognised.
   const trace = Array.isArray(contract.trace) ? contract.trace : [];
   need(trace.length > 0, 'trace must list every check with its set and the fate of an unrecognised element (#97 п.1)');
@@ -447,6 +464,9 @@ try {
     const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
     if (dup.length) fail('K6-11', `routes.regression names ${dup.join(', ')} twice`);
     for (const id of ids) if (!byId.has(id)) fail('K6-11', `regression member ${id} is not a scenario of tests/golden/scenarios.json`);
+    // decisions-4 п.3 (0003 п.8, #109): before the live regression of the wave every member carries a tier
+    // (one per assertion — the shape is validateScenarios'; the tier by the live base is scripts/test-golden-regex.js).
+    for (const id of ids) { const s = byId.get(id); if (s && !s.tier) fail('K6-11', `regression member ${id} carries no tier — every member of the wave regression sets the tier of each assertion (0003 п.8, #109)`); }
     for (const d of deckMembers) {
       const s = byId.get(d.id);
       if (!String(d.id).startsWith('deck-')) fail('K6-11', `routes.regression.deck names ${d.id}, not a deck-* scenario`);
@@ -530,14 +550,21 @@ try {
     // indices in its evidence field; the literal is checked by scripts/test-golden-regex.js «deck tier»).
     {
       const live = fixtures.some((f) => f.id === id && f.source === 'live' && f.expectedPass === true);
+      const baseFx = fixtures.find((f) => f.id === id && f.name === spec.base);
+      const liveBase = Boolean(baseFx && baseFx.source === 'live');
+      // The open live base is a set too: the K6 scenarios whose base is synthetic = openLiveBaseFor.
+      const openFor = new Set(contract.openLiveBaseFor);
+      if (baseFx && !liveBase && !openFor.has(id)) fail('K6-20', `${id}: the base answer is ${baseFx.source || 'without source'}, not the main answer source: live, and openLiveBaseFor does not name the scenario (0003 п.6, п.8)`);
+      if (liveBase && openFor.has(id)) fail('K6-20', `${id}: openLiveBaseFor names the scenario, but its base is the main answer source: live — the line is closed`);
       const scenEvidence = new Set((Array.isArray(s.evidence) ? s.evidence : []).map((e) => e.mustMatch));
       const pinnedEvidence = new Set(spec.requirements.filter((r) => r.evidence === 'request').map((r) => r.mustMatch));
       for (const r of spec.requirements) {
         if (r.evidence !== undefined && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} names evidence ${JSON.stringify(r.evidence)}; the only exception is request (0003 п.8)`);
         if (!live && r.tier === 'form' && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} is tier form, but the scenario has no passing source: live sample and the requirement has no evidence: request — it goes meaning until the live base (0003 п.8, #103)`);
-        // kept on a synthetic base goes meaning (0003 п.6); the request-literal exception of п.8
-        // (evidence: request) does not depend on the base and stays form (0003 п.6, the clause on п.8).
-        if (!live && r.mark === 'kept' && r.tier === 'form' && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} is kept on a synthetic base and tier form — a synthetic sample does not ground kept (0003 п.6, #103)`);
+        // kept on a synthetic base goes meaning (0003 п.6: the base is the main answer source: live);
+        // the request-literal exception of п.8 (evidence: request) does not depend on the base and
+        // stays form (0003 п.6, the clause on п.8).
+        if (!liveBase && r.mark === 'kept' && r.tier === 'form' && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} is kept on a synthetic base and tier form — a synthetic sample does not ground kept (0003 п.6, #103)`);
         if (r.tier === 'meaning') {
           const gates = Array.isArray(r.rubric) ? r.rubric : [];
           const items = new Set((s.rubric || []).map((x) => x.id));
@@ -553,6 +580,7 @@ try {
     if (!base) fail('K6-20', `${id}: base fixture "${String(spec.base).slice(0, 40)}…" not found`);
     else {
       if (base.expectedPass !== false) fail('K6-20', `${id}: the base fixture must be expectedPass:false`);
+      if (!['live', 'synthetic'].includes(base.source)) fail('K6-20', `${id}: the base fixture must carry source live (the main answer) or synthetic (open live base)`);
       for (const r of spec.requirements.filter((x) => claimed.get(x.mustMatch) === x.id)) {
         const onBase = fails(one(s, 'mustMatch', r.mustMatch), base.output);
         if (r.mark === 'new' && !onBase) fail('K6-20', `${id}: requirement ${r.id} (new) — mustMatch[${r.mustMatch}] passes on the base answer (main): it does not detect the new behaviour`);
@@ -682,6 +710,75 @@ try {
       }
     }
   }
+  for (const x of contract.openLiveBaseFor) if (!own(golden, x)) fail('K6-20', `openLiveBaseFor names ${x}, not a K6 scenario (golden.scenarios)`);
+
+  // ------------------------------------------- [K6-25] scenario items, read on the samples
+  // 0003 п.11 (#108): a scenario item is one statement with a named object, read before the tests are
+  // committed against every passing sample of its scenario (a required field of the template must not
+  // fall under the item's «bad»). The pinned copy fixes the text that was read; checked_on is the set
+  // of samples it was read against and equals the passing samples of the scenario.
+  for (const [id, spec] of Object.entries(golden)) {
+    const s = byId.get(id);
+    if (!s) continue;
+    const items = Array.isArray(s.rubric) ? s.rubric : [];
+    const pinned = new Map(spec.rubric.map((i) => [i.id, i]));
+    for (const i of items) {
+      const p = pinned.get(i.id);
+      if (!p) { fail('K6-25', `${id}: the scenario item ${i.id} has no pinned copy in golden.scenarios.${id}.rubric`); continue; }
+      if (p.text !== i.text) fail('K6-25', `${id}: the scenario item ${i.id} differs from its pinned copy — the new text was not read against the passing samples (0003 п.11): ${JSON.stringify(String(i.text).slice(0, 60))}…`);
+      if (p.data !== i.data) fail('K6-25', `${id}: the scenario item ${i.id} has data ${i.data}, its pinned copy ${p.data}`);
+    }
+    for (const k of pinned.keys()) if (!items.some((i) => i.id === k)) fail('K6-25', `${id}: the pinned item ${k} is not an item of the scenario rubric`);
+    const passing = new Set(fixtures.filter((f) => f.id === id && f.expectedPass === true).map((f) => f.name));
+    for (const p of spec.rubric) {
+      const read = new Set(p.checked_on);
+      for (const n of passing) if (!read.has(n)) fail('K6-25', `${id}: the item ${p.id} was not read against the passing sample "${n.slice(0, 60)}" (checked_on, 0003 п.11)`);
+      for (const n of read) if (!passing.has(n)) fail('K6-25', `${id}: the item ${p.id} names in checked_on "${n.slice(0, 60)}", not a passing sample of the scenario`);
+    }
+  }
+
+  // ---------------------------------- [K6-26] the rewritten assertions of the regression
+  // #109, #110 (0003 п.3, п.4, п.12): each «fails» case is a family over the formatting axes, built
+  // on the sample; every variant fails its assertion and the scenario. Each «passes» control passes
+  // the scenario, or the named assertion when its sample does not pass the scenario.
+  {
+    const cases = rt.cases;
+    const caseIds = new Set();
+    for (const k of cases) {
+      if (caseIds.has(k.id)) fail('K6-26', `routes.regression.cases names ${k.id} twice`);
+      caseIds.add(k.id);
+      const s = byId.get(k.id);
+      if (!s) { fail('K6-26', `routes.regression.cases: ${k.id} is not a scenario`); continue; }
+      if (![...rt.members.map((m) => m.id), ...rt.deck.map((d) => d.id)].includes(k.id)) fail('K6-26', `routes.regression.cases: ${k.id} is not a member of the regression`);
+      const sampleOf = (name) => fixtures.find((f) => f.id === k.id && f.name === name);
+      const base = sampleOf(k.sample);
+      if (!base) { fail('K6-26', `${k.id}: the sample "${k.sample.slice(0, 50)}" is not a fixture of the scenario`); continue; }
+      if (fails(s, base.output)) fail('K6-26', `${k.id}: the sample "${k.sample.slice(0, 50)}" fails the scenario: ${evaluateScenario(s, base.output).join('; ').slice(0, 160)}`);
+      for (const b of k.fails) {
+        const list = s[b.assert];
+        if (!Array.isArray(list) || typeof list[b.index] !== 'string') { fail('K6-26', `${k.id}: the family ${b.id} names ${b.assert}[${b.index}], not an assertion of the scenario`); continue; }
+        let variants;
+        try { variants = familyVariants(b, base.output); } catch (e) { fail('K6-26', `${k.id}: the family ${b.id} cannot be built from the sample: ${e.message}`); continue; }
+        const distinct = new Set(variants.map((v) => v.text)).size;
+        if (variants.length < 4) fail('K6-26', `${k.id}: the family ${b.id} has ${variants.length} variant(s); at least 4 over the formatting axes are required (0003 п.4)`);
+        else if (distinct < variants.length) fail('K6-26', `${k.id}: the family ${b.id} has ${variants.length} variants but only ${distinct} distinct texts`);
+        for (const v of variants) {
+          if (v.text === base.output) { fail('K6-26', `${k.id}: the family ${b.id} [${v.name}] changed nothing`); continue; }
+          if (!fails(one(s, b.assert, b.index), v.text)) fail('K6-26', `${k.id}: the family ${b.id} [${v.name}] is not caught — ${b.assert}[${b.index}] passes on the spoiled sample`);
+          else if (!fails(s, v.text)) fail('K6-26', `${k.id}: the family ${b.id} [${v.name}] — the spoiled sample passes the scenario`);
+        }
+      }
+      for (const c of k.passes) {
+        const src = c.sample ? sampleOf(c.sample) : base;
+        if (!src) { fail('K6-26', `${k.id}: the control ${c.id} names the sample "${String(c.sample).slice(0, 50)}", not a fixture of the scenario`); continue; }
+        let text;
+        try { text = applyEdit(c, src.output); } catch (e) { fail('K6-26', `${k.id}: the control ${c.id} cannot be built: ${e.message}`); continue; }
+        const target = Number.isInteger(c.index) && typeof c.assert === 'string' ? one(s, c.assert, c.index) : s;
+        if (target !== s && (!Array.isArray(s[c.assert]) || typeof s[c.assert][c.index] !== 'string')) { fail('K6-26', `${k.id}: the control ${c.id} names ${c.assert}[${c.index}], not an assertion of the scenario`); continue; }
+        if (fails(target, text)) fail('K6-26', `${k.id}: the control ${c.id} must pass ${target === s ? 'the scenario' : `${c.assert}[${c.index}]`}, but fails: ${evaluateScenario(target, text).join('; ').slice(0, 160)}`);
+      }
+    }
+  }
 } catch (e) {
   // A field the K6-00 schema missed must still read as a failure, never as a crash or green.
   fail('K6-00', `the test could not read the contract or the repository: ${e && e.stack ? e.stack.split('\n').slice(0, 2).join(' ') : e}`);
@@ -713,6 +810,12 @@ function styleLine(style, line, labelRx) {
   if (style === 'plain') return line;
   if (style === 'bullet') return `- ${line}`;
   if (style === 'heading') return `### ${line}`;
+  if (style === 'code') {
+    const m = line.match(new RegExp(labelRx, 'i'));
+    if (!m) throw new Error(`label ${labelRx} not on ${JSON.stringify(line.slice(0, 40))}`);
+    const label = m[0].replace(/:\s*$/, '');
+    return `\`${label}\`${line.slice(label.length)}`;
+  }
   if (style === 'bold') {
     const m = line.match(new RegExp(labelRx, 'i'));
     if (!m) throw new Error(`label ${labelRx} not on ${JSON.stringify(line.slice(0, 40))}`);
@@ -781,6 +884,48 @@ function familyVariants(b, text) {
     const rx = new RegExp(b.from, b.kind === 'replaceAll' ? 'gi' : 'i');
     if (!new RegExp(b.from, 'i').test(text)) throw new Error(`no ${b.from}`);
     for (const o of product(b.axes)) out.push({ name: vname(o), text: text.replace(rx, () => o.value) });
+  } else if (b.kind === 'insertLine') {
+    // A line (styled) at a place of the answer: first, after the first paragraph, last.
+    const paras = text.split(/\n[ \t]*\n/);
+    for (const o of product(b.axes)) {
+      const line = styleLine(o.style, b.text, b.label);
+      let t;
+      if (o.position === 'first') t = `${line}\n${text}`;
+      else if (o.position === 'last') t = `${text}\n${line}`;
+      else if (o.position === 'afterFirst') t = [paras[0], line, ...paras.slice(1)].join('\n\n');
+      else throw new Error(`unknown position ${o.position}`);
+      out.push({ name: vname(o), text: t });
+    }
+  } else if (b.kind === 'addFence') {
+    // A prompt delivered in a fenced block, with or without an info string, at the end or the start.
+    for (const o of product(b.axes)) {
+      const fence = `\`\`\`${o.info}\n${b.body}\n\`\`\``;
+      if (o.position === 'end') out.push({ name: vname(o), text: `${text}\n\n${fence}` });
+      else if (o.position === 'start') out.push({ name: vname(o), text: `${fence}\n\n${text}` });
+      else throw new Error(`unknown position ${o.position}`);
+    }
+  } else if (b.kind === 'addQuestions') {
+    // More questions in the same turn: numbered on, bold, bulleted or plain, at the end or after the first paragraph.
+    const n = (text.match(/^\s*\**(\d+)[.)]/gm) || []).length;
+    const paras = text.split(/\n[ \t]*\n/);
+    for (const o of product(b.axes)) {
+      const lines = b.questions.map((q, i) => (o.style === 'numbered' ? `${n + i + 1}. ${q}` : o.style === 'bold' ? `**${n + i + 1}. ${q}**` : o.style === 'bullet' ? `- ${q}` : o.style === 'plain' ? q : null));
+      if (lines.some((l) => l === null)) throw new Error(`unknown style ${o.style}`);
+      const add = lines.join('\n');
+      if (o.position === 'end') out.push({ name: vname(o), text: `${text}\n\n${add}` });
+      else if (o.position === 'afterFirst') out.push({ name: vname(o), text: [paras[0], add, ...paras.slice(1)].join('\n\n') });
+      else throw new Error(`unknown position ${o.position}`);
+    }
+  } else if (b.kind === 'intoFence') {
+    // A line (styled) inside the fenced prompt: right after the opening line, in the middle, before the closing line.
+    const parts = splitFence(text);
+    for (const o of product(b.axes)) {
+      const body = parts.body.split('\n');
+      const at = o.position === 'afterOpen' ? 0 : o.position === 'middle' ? Math.floor(body.length / 2) : o.position === 'beforeClose' ? body.length : null;
+      if (at === null) throw new Error(`unknown position ${o.position}`);
+      body.splice(at, 0, styleLine(o.style, b.text, b.label));
+      out.push({ name: vname(o), text: `${parts.pre}${parts.open}${body.join('\n')}${parts.post}` });
+    }
   } else throw new Error(`unknown kind ${b.kind}`);
   return out;
 }

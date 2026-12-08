@@ -440,19 +440,26 @@ function deckRouteProblems(list, routes) {
 // стоит рядом с ним). Правило префикса deck-* — одно, здесь, для всех кусков;
 // идёт после проверок полноты яруса, AC и маршрута, чтобы их сообщения не
 // заслонялись.
+//
+// Регрессия волны (0003 п.8, дополнение #109): то же правило действует для
+// сценариев маршрута regression — без проходящего образца source: live каждое
+// утверждение идёт ярусом meaning (кроме evidence: request); сценарий
+// регрессии без поля tier и без единого образца source: live — провал.
+const isRegression = (s) => s.route === 'regression';
 function deckLiveBaseProblems(list, allFixtures) {
   const { literalInText, literalRegex } = require('./golden-assertions');
   const problems = [];
-  for (const s of list.filter((x) => x.id.startsWith('deck-'))) {
+  for (const s of list.filter((x) => x.id.startsWith('deck-') || isRegression(x))) {
     const own = allFixtures.filter((f) => f.id === s.id);
     const live = own.some((f) => f.source === 'live' && f.expectedPass === true);
+    if (isRegression(s) && !s.tier && !own.some((f) => f.source === 'live')) problems.push(`${s.id}: a regression scenario carries neither a tier nor a source: live sample — set the tier of every assertion before the live regression of the wave (0003 п.8, #109)`);
     const evidence = new Map((Array.isArray(s.evidence) ? s.evidence : []).map((e) => [e.mustMatch, e.request]));
     for (const field of ['mustMatch', 'mustNotMatch']) {
       (s[field] || []).forEach((pattern, i) => {
         const tier = ((s.tier || {})[field] || [])[i] || 'form';
         if (tier !== 'form' || live) return;
         if (field === 'mustMatch' && evidence.has(i)) return;
-        problems.push(`${s.id}: ${field}[${i}] is tier form, but the scenario has no passing source: live sample (no live base) and ${field === 'mustMatch' ? 'no evidence: request for it' : 'a mustNotMatch has no request evidence'} — it goes meaning until the live base (0003 п.8, #103)`);
+        problems.push(`${s.id}: ${field}[${i}] is tier form, but the scenario has no passing source: live sample (no live base) and ${field === 'mustMatch' ? 'no evidence: request for it' : 'a mustNotMatch has no request evidence'} — it goes meaning until the live base (0003 п.8, ${isRegression(s) ? '#109' : '#103'})`);
       });
     }
     for (const [i, literal] of evidence) {
@@ -482,6 +489,11 @@ function deckLiveBaseProblems(list, allFixtures) {
     ['scenario without tier (all form), synthetic only', [{ ...base, tier: undefined }], [good], 'mustMatch[1] is tier form'],
     ['evidence that does not hold the assertion', [{ ...base, request: 'notes: rate 19 or 20', mustMatch: ['19|20', 'Key message'], evidence: [{ mustMatch: 0, request: '19' }] }], [{ ...good, output: 'Key message: rate 19 (was 20)' }], 'does not hold the assertion'],
     ['evidence the passing sample does not carry', [base], [{ ...good, output: 'Key message: rate 19%' }, { ...good, name: 'good2', output: 'Key message: rate' }], 'does not carry the literal'],
+    ['regression: no tier and no live sample', [{ ...base, id: 'probe-regr', route: 'regression', tier: undefined, evidence: undefined }], [{ ...good, id: 'probe-regr' }], 'carries neither a tier nor a source: live sample'],
+    ['regression: no tier, a passing live sample', [{ ...base, id: 'probe-regr', route: 'regression', tier: undefined, evidence: undefined }], [{ ...live, id: 'probe-regr' }], ''],
+    ['regression: tier form, synthetic only', [{ ...base, id: 'probe-regr', route: 'regression', evidence: undefined }], [{ ...good, id: 'probe-regr' }], 'mustMatch[0] is tier form'],
+    ['regression: tier meaning, synthetic only', [{ ...base, id: 'probe-regr', route: 'regression', evidence: undefined, tier: { mustMatch: ['meaning', 'meaning'], mustNotMatch: ['meaning'] } }], [{ ...good, id: 'probe-regr' }], ''],
+    ['not regression, not deck: the rule does not apply', [{ ...base, id: 'probe-other', route: undefined, tier: undefined, evidence: undefined }], [{ ...good, id: 'probe-other' }], ''],
   ]) {
     const got = deckLiveBaseProblems(list, fxs);
     const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
@@ -492,7 +504,8 @@ function deckLiveBaseProblems(list, allFixtures) {
   }
   const tierProblems = deckLiveBaseProblems(scenarioList, fixtures);
   if (tierProblems.length) {
-    for (const problem of tierProblems) console.error(`FAIL deck tier: ${problem}`);
+    const regressionIds = new Set(scenarioList.filter(isRegression).map((x) => x.id));
+    for (const problem of tierProblems) console.error(`FAIL ${regressionIds.has(problem.split(':')[0]) ? 'regression' : 'deck'} tier: ${problem}`);
     process.exit(1);
   }
 }
