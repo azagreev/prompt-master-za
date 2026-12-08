@@ -25,10 +25,11 @@ const cases = [
     const jobs = [...sources.ci.matchAll(/^  ([a-z][a-z0-9-]*):\r?\n([\s\S]*?)(?=^  [a-z][a-z0-9-]*:|$(?![\s\S]))/gm)]
       .filter((match) => /^    runs-on:|^    strategy:/m.test(match[2]));
     // #88: strict-safe is split into one job per test-safe.js group; the other four
-    // jobs stay as they were. scripts/test-ci-groups.js owns the group <-> job contract.
-    const fixed = ['codex-layout-portable', 'package-dry', 'registry-freshness', 'registry-sources'];
+    // jobs stay as they were. scripts/test-ci-groups.js owns the group <-> job contract,
+    // and the nightly Windows job (K4 and v151 off the push/PR path) with it.
+    const fixed = ['codex-layout-portable', 'package-dry', 'registry-freshness', 'registry-sources', 'nightly-windows-provers'];
     const groupJobs = jobs.filter(([, name]) => !fixed.includes(name));
-    assert(fixed.every((name) => jobs.some(([, jobName]) => jobName === name)), 'CI must retain codex-layout-portable, package-dry, registry-freshness and registry-sources');
+    assert(fixed.every((name) => jobs.some(([, jobName]) => jobName === name)), 'CI must retain codex-layout-portable, package-dry, registry-freshness, registry-sources and nightly-windows-provers');
     assert(groupJobs.length === require('./test-safe.js').CHECK_GROUPS?.length, 'every other CI job must be one strict-safe group job, one per test-safe.js group');
     for (const [, name, body] of groupJobs) {
       assert(/run:\s*node scripts\/test-safe\.js --strict --group \S+/.test(body), `${name} must run one test-safe.js group`);
@@ -38,6 +39,7 @@ const cases = [
       if (name === 'registry-freshness') assert(!condition, 'registry freshness must remain available on every event');
       // The only job with write permissions and network fetches must never run
       // on a push or a pull request (a fork PR must not reach its token).
+      else if (name === 'nightly-windows-provers') assert(condition === "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", 'the nightly Windows provers must run only on the schedule or by hand');
       else if (name === 'registry-sources') assert(condition === "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'", 'registry-sources must run only on the schedule or by hand');
       else assert(condition === "github.event_name != 'schedule'", `${name} must skip the scheduled run`);
     }
@@ -53,7 +55,7 @@ const cases = [
     assert(/os:\s*\[ubuntu-24\.04, windows-2025\]/.test(sources.ci), 'strict CI matrix must contain Ubuntu and Windows');
     // #88: one strict-safe job per group; each runs on both OSes (test-ci-groups.js
     // checks the matrix per job) and no CI step runs the whole gate in one job.
-    const runs = sources.ci.match(/run:\s*node scripts\/test-safe\.js[^\n]*/g) || [];
+    const runs = (sources.ci.match(/run:\s*node scripts\/test-safe\.js[^\n]*/g) || []).filter((run) => !/--nightly\b/.test(run));
     assert(runs.length === require('./test-safe.js').CHECK_GROUPS?.length, 'strict safe command must appear once per group job');
     assert(runs.every((run) => /--strict --group \S+/.test(run)), 'every strict safe command must name its group');
   },

@@ -128,7 +128,7 @@ const DEFAULT_CHECKS = [
   // Budget (#88, replacing the #68 estimate of ~70s, which was a calculation and
   // was off by 2.5-3.3x): the proof runs ~260 test processes; the largest of >= 15
   // windows-2025 runs x3 (PR 90 review; then 264.3s seen) -> 795s. ubuntu-24.04 took 24.1s.
-  { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'], timeoutMs: 795000, group: 'provers' },
+  { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'], timeoutMs: 795000, group: 'provers', nightlyOn: 'win32' },
   // Added for K5 rubric-judge (spec 0003, 0002 «Слой B»): rubric B in the
   // existing review-rubric.json checked by validateEvals on every entry path of
   // the judge, the blind judge packet (no expected answers, form verdict,
@@ -189,7 +189,7 @@ const DEFAULT_CHECKS = [
   // with its own tag. F08 and F10 were both green gates over real defects; a
   // suite that has never been shown to bite says nothing when it is green.
   // Budget (#88, PR 90 review): the largest of >= 15 windows-2025 runs x3 (then 242.6s seen) -> 730s.
-  { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 730000, toolchain: true, group: 'release' },
+  { command: process.execPath, args: ['scripts/w1-harness/v151-prove-review-tests-bite.js'], timeoutMs: 730000, toolchain: true, group: 'release', nightlyOn: 'win32' },
   // Added for #88 (strict-safe cancelled at its job limit, no step named). The
   // contract: every check is in exactly one group, every group is one CI job with a
   // measured timeout-minutes and --deadline one minute short of it, the deadline
@@ -433,6 +433,20 @@ function checksForGroup(name) {
   if (name === undefined || name === null) return DEFAULT_CHECKS;
   if (!CHECK_GROUPS.includes(name)) throw new Error(`Unknown --group: ${name} (known: ${CHECK_GROUPS.join(', ')})`);
   return DEFAULT_CHECKS.filter((check) => check.group === name);
+}
+
+// Nightly-only on one platform (owner decision 2026-12-08, dev-process plan step 2):
+// a check marked `nightlyOn: '<process.platform>'` keeps its group, but on that
+// platform it leaves the per-PR run and runs only under --nightly (the scheduled
+// nightly-windows-provers job in ci.yml). K4 and v151 took 77% of the Windows step
+// time; on every other platform they still run on every PR. Only in CI
+// (GITHUB_ACTIONS=true): a local run on Windows keeps every check.
+// What a command line runs: checksForGroup(group) minus that platform's nightly
+// checks in CI, or with --nightly exactly that platform's nightly checks.
+function checksToRun({ group, nightly = false, platform = process.platform, ci = process.env.GITHUB_ACTIONS === 'true' } = {}) {
+  if (nightly) return DEFAULT_CHECKS.filter((check) => check.nightlyOn === platform);
+  const base = checksForGroup(group);
+  return ci ? base.filter((check) => check.nightlyOn !== platform) : base;
 }
 
 // The budget a step starts under: min(its own budget, what is left of the deadline).
@@ -729,6 +743,7 @@ function parseArgs(argv) {
   let group;
   let deadlineMinutes;
   let list = false;
+  let nightly = false;
   const setGroup = (value) => {
     if (group !== undefined) throw new Error('--group given twice; a run is one group or all of them');
     group = parseGroup(value);
@@ -747,15 +762,18 @@ function parseArgs(argv) {
     if (arg === '--deadline') { setDeadline(argv[++index]); continue; }
     if (arg.startsWith('--deadline=')) { setDeadline(arg.slice('--deadline='.length)); continue; }
     if (arg === '--list') { list = true; continue; }
+    if (arg === '--nightly') { nightly = true; continue; }
     unknown.push(arg);
   }
   if (unknown.length) throw new Error(`Unknown argument: ${unknown[0]}`);
+  if (nightly && group !== undefined) throw new Error('--nightly runs the nightly checks of this platform; it takes no --group');
   // The gate is always fail-closed; --strict makes that invariant explicit in CI.
   // jobs === 1 is the default and keeps the historical sequential path unchanged.
   // group undefined runs every check (a local run); CI runs one group per job.
   // --list prints what these arguments would run and runs nothing.
   // deadlineMinutes undefined: no deadline, every step under its own budget only.
-  return { strict: true, jobs, group, deadlineMinutes, list };
+  // --nightly: only this platform's nightly-only checks (checksToRun).
+  return { strict: true, jobs, group, deadlineMinutes, list, nightly };
 }
 
 function finishRun(summary, claudeDenyGuard) {
@@ -788,7 +806,7 @@ function main(argv = process.argv.slice(2)) {
     return 2;
   }
 
-  const checks = checksForGroup(options.group);
+  const checks = checksToRun({ group: options.group, nightly: options.nightly });
   // `CHECK <budgetMs> <label>` per check, in run order: what this exact command line
   // runs (scripts/test-ci-groups.js holds every ci.yml job to its group with it).
   if (options.list) {
@@ -810,6 +828,7 @@ function main(argv = process.argv.slice(2)) {
   }
 
   if (options.group) console.log(`GROUP ${options.group}: ${checks.length} of ${DEFAULT_CHECKS.length} checks`);
+  if (options.nightly) console.log(`NIGHTLY ${process.platform}: ${checks.length} of ${DEFAULT_CHECKS.length} checks`);
   const deadlineAt = options.deadlineMinutes === undefined
     ? undefined
     : startedAt + Math.round(options.deadlineMinutes * 60000);
@@ -852,6 +871,7 @@ module.exports = {
   applyOutcome,
   checkTimeoutMs,
   checksForGroup,
+  checksToRun,
   classifyCheckOutcome,
   claudeMarkerExists,
   createClaudeDenyGuard,
