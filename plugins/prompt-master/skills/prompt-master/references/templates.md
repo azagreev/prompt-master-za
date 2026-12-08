@@ -714,16 +714,14 @@ Data: [supply real figures, OR instruct explicit [placeholder]s — do not let G
 
 **Card count is a target:** on Gamma 5 the generated deck can land a card or two off the requested number, so never promise the count. When the user needs an exact structure, recommend in `Recommended setup:` a saved template (`templateId`) or, on Classic, explicit card boundaries, and tell the user to check the generated deck's card count before using it. On Classic, `cardSplit: inputTextBreaks` splits at the breaks and ignores `numCards`, so never pair the breaks with a `numCards` promise.
 
-**Key message:** one sentence with the author's position and the stake, never a topic [practice: Knaflic].
+**Key message and claim titles:** take both rules from the presentation reference (`pm-load.js section references/presentations.md "Narratives"`) and apply them to the `Key message` field and to every Sections title.
 
 **Delivery:** how the deck is shown — a live talk, read without a presenter, or both. It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md "Density"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].
 
 **Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md "Narratives"`), or the user's own order, which wins [design].
 
-**Claim titles:** write each section title as a full-sentence claim with its evidence below it ("Chat support answers in minutes, email in hours", not "Support channels") [research: Garner, Alley et al., ASEE 2011].
-
 **Closing:** the last card asks the audience for the action named in `Goal / outcome`; appendix or backup cards go after it [design].
 
-**What to check after generation:** below the fence, never inside it, add a short note with the checks of the generated deck: the slide count against the target; every number against its source, a calculated number recomputed from its inputs allowing for rounding, and a number inside a picture named as not checkable; each number in its place (metric, period, currency, sign; percent against percentage points; totals in the file against recomputed ones). For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them. Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].
+**What to check after generation:** below the fence, never inside it, add a short note with the checks of the generated deck: the slide count against the target (see **Card count is a target** above); every number against its source, a calculated number recomputed from its inputs allowing for rounding, and a number inside a picture named as not checkable; each number in its place (metric, period, currency, sign; percent against percentage points; totals in the file against recomputed ones). For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them. Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].
 
 **What you'll get:** for a deck of about 6 slides or more, or a deck that asks for a decision, put one `What you'll get:` line above the fence, in the user's language: what the deck is and a pointer to its Sections. Never print the slide list a second time [design].
