@@ -78,10 +78,18 @@ const workflow = fs.readFileSync(path.join(ROOT, '.github/workflows/release.yml'
 const steps = workflow.split('\n      - name: ').slice(1);
 const stepIndex = (prefix) => steps.findIndex((step) => step.startsWith(prefix));
 
-check('workflow: only a person can start it', () => {
+check('workflow: a person, or a green CI push to main — nothing else starts it', () => {
   const on = workflow.split(/\non:\n/)[1].split(/\n\S/)[0];
   assert(/^\s+workflow_dispatch:/m.test(on), 'workflow_dispatch missing');
-  assert(!/^\s{2}(push|pull_request|pull_request_target|schedule|release|workflow_run):/m.test(on), 'release must not start on any automatic event');
+  assert(!/^\s{2}(push|pull_request|pull_request_target|schedule|release):/m.test(on), 'release must not start on push, PR, schedule or release events');
+  assert(/^\s{2}workflow_run:\n\s+workflows: \[CI\]\n\s+types: \[completed\]\n\s+branches: \[main\]/m.test(on), 'automatic start only after CI on main');
+  const decide = workflow.split(/\n  decide:\n/)[1].split(/\n  publish:\n/)[0];
+  assert(/workflow_run\.conclusion == 'success'/.test(decide) && /workflow_run\.event == 'push'/.test(decide) && /workflow_run\.head_branch == 'main'/.test(decide),
+    'automatic run needs a green CI of a push to main (not a PR from a branch named main)');
+  assert(/refs\/tags\/v\$version\^\{commit\}/.test(decide) && /nothing to publish/.test(decide), 'an already tagged version publishes nothing');
+  assert(/\[\[ "\$INPUT_VERSION" =~ \^\[0-9\]\+/.test(decide), 'manual version validated before GITHUB_OUTPUT');
+  const publish = workflow.split(/\n  publish:\n/)[1];
+  assert(/needs: decide/.test(publish) && /if: needs\.decide\.outputs\.version != ''/.test(publish), 'publish runs only on a decided version');
 });
 
 check('workflow: least privilege and no live model runner', () => {
@@ -94,7 +102,7 @@ check('workflow: least privilege and no live model runner', () => {
 check('workflow: the version input never reaches a shell as interpolated code', () => {
   const runBlocks = steps.map((step) => step.split(/\n        run: \|\n/)[1] || '').join('\n');
   assert(!/\$\{\{\s*(inputs|github\.event\.inputs)\./.test(runBlocks), 'inputs must be passed through env, not ${{ }} in run');
-  assert(/RELEASE_VERSION: \$\{\{ inputs\.version \}\}/.test(workflow), 'version must arrive via env');
+  assert(/RELEASE_VERSION: \$\{\{ needs\.decide\.outputs\.version \}\}/.test(workflow) && /INPUT_VERSION: \$\{\{ inputs\.version \}\}/.test(workflow), 'version must arrive via env');
   assert(/-notmatch '\^\\d\+\\\.\\d\+\\\.\\d\+\$'/.test(workflow), 'version must be validated as X.Y.Z before use');
 });
 
@@ -123,7 +131,8 @@ check('workflow: steps refuse in order — green CI, preflight, tag, release, ve
 check('workflow: runs where pwsh exists and checks out full history with tags', () => {
   assert(/runs-on:\s*windows-2025/.test(workflow) && /shell:\s*pwsh/.test(workflow), 'pwsh runner expected');
   assert(/fetch-depth:\s*0/.test(workflow) && /fetch-tags:\s*true/.test(workflow), 'preflight needs history and tags');
-  assert(/ref: \$\{\{ github\.event\.repository\.default_branch \}\}/.test(workflow), 'must release the default branch');
+  assert(/ref: \$\{\{ github\.event\.workflow_run\.head_sha \|\| github\.event\.repository\.default_branch \}\}/.test(workflow), 'decide reads the CI commit or the default branch');
+  assert(/ref: \$\{\{ needs\.decide\.outputs\.ref \}\}/.test(workflow), 'publish releases exactly the decided commit');
 });
 
 console.log(`\n${passed} passed, ${failures} failed`);
