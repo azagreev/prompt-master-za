@@ -126,6 +126,15 @@ const DEFAULT_CHECKS = [
   // fail; an unapplied mutation fails, never skips. Linux: ~0.3s and ~5s.
   { command: process.execPath, args: ['scripts/test-template-o.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/w1-harness/k6-prove-template-o-bites.js'], group: 'fast' },
+  // Added for K7 questions (spec 0003, row K7; 0002 AC-2, AC-4, AC-10; paths CJ-01, CJ-13):
+  // the pinned Questions section of presentations.md (tests/contract/questions.json), the
+  // Express rule against the gamma-app registry modes, the two-step mode threshold, the
+  // gamma-assumed-settings request with `no questions`, and the deck-gamma-board-* /
+  // deck-large-split golden. The harness copies the tree, damages one thing at a time and
+  // requires the named check to fail; an unapplied mutation fails, never skips.
+  // Linux: ~0.3s and ~17s.
+  { command: process.execPath, args: ['scripts/test-questions.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/k7-prove-questions-bites.js'], group: 'fast' },
   // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
   // conditional references by route, attachments[], the second turn, the SET
   // prepared without the CLI, meta.json — and the refusal of the live mode
