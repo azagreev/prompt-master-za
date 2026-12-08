@@ -18,7 +18,10 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer commit of a pull request makes the older run useless. On main every
+  # merged commit keeps its own result: a cancelled run there reads as a red
+  # main and leaves that commit unchecked.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # strict-safe is split by test-safe.js group (#88): one job carrying every check
@@ -54,6 +57,9 @@ jobs:
         with:
           node-version: 22.17.0
 
+      - name: Temporary files on the workspace drive (windows: D:, several times faster than C:)
+        run: node scripts/ci-temp-dir.js
+
       - name: Safe verification, group fast (strict, offline)
         env:
           NO_LIVE_MODEL_CALLS: '1'
@@ -82,6 +88,9 @@ jobs:
         with:
           node-version: 22.17.0
 
+      - name: Temporary files on the workspace drive (windows: D:, several times faster than C:)
+        run: node scripts/ci-temp-dir.js
+
       - name: Safe verification, group provers (strict, offline)
         env:
           NO_LIVE_MODEL_CALLS: '1'
@@ -109,6 +118,9 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22.17.0
+
+      - name: Temporary files on the workspace drive (windows: D:, several times faster than C:)
+        run: node scripts/ci-temp-dir.js
 
       - name: Safe verification, group release (strict, offline)
         env:
