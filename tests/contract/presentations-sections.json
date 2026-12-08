@@ -9,11 +9,11 @@
     { "heading": "Density", "owner": "K3", "status": "filled" },
     { "heading": "Data grounding", "owner": "K9", "status": "stub" },
     { "heading": "Layout defaults", "owner": "K3", "status": "filled" },
-    { "heading": "Adapters", "owner": "K3", "status": "filled", "rows": { "Gamma 5 API": "K3" } }
+    { "heading": "Adapters", "owner": "K3", "status": "filled", "rows": { "Gamma 5 API": "K3", "Gamma app": "K10", "Copilot in PowerPoint": "K10", "Gemini in Slides": "K10" } }
   ],
   "statuses": ["research", "practice", "heuristic", "doc", "design"],
   "statusRule": "Every rule carries exactly one status.",
-  "tools": ["Gamma 5 API", "Copilot in PowerPoint", "PowerPoint Copilot", "Gemini in Slides", "Canva", "Beautiful.ai", "Pitch"],
+  "tools": ["Gamma 5 API", "Gamma app", "Copilot in PowerPoint", "PowerPoint Copilot", "Gemini in Slides", "Canva", "Beautiful.ai", "Pitch"],
   "adapters": "Adapters",
   "decision": "skill decision, claims nothing about tool behaviour"
 }

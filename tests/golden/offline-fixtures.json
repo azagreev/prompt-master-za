@@ -2144,6 +2144,129 @@
       "source": "synthetic",
       "expectedPass": false,
       "output": "```\nRole: [who is presenting — e.g. founder pitching investors]\nAudience: [who reads/views it + their knowledge level]\nGoal / outcome: [what the deck must achieve — the decision or action it drives]\nKey message: [one sentence: the position and the stake]\nDelivery: [live talk | read without a presenter | both — picks the density profile]\nNarrative: [a structure for the presentation type, or the user's own order]\nCard count target: [N cards — a target, not a guarantee; do not leave to default]\nSections (one card each unless noted; each title is a claim, its evidence below):\n  1. [card 1 claim title + the evidence it shows]\nClosing: [the last card asks for the action from Goal / outcome; appendix or backup cards after it]\nData: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers]\n```"
+    },
+    {
+      "id": "deck-gamma-keep-wording",
+      "name": "K10 good (synthetic, минимальный по AC): keep my wording, one slide per section, `---` между разделами внутри блока; полей API нет",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "```\nKeep my wording: use the text below exactly as written, one slide per section; each section title is the slide title.\n\nЗачем нам программа лояльности\nПовторные покупки дают больше половины выручки, но мы ничего не делаем, чтобы их удержать. Клиент, который купил дважды, почти всегда возвращается.\n---\nЧто мы предлагаем\nБаллы за каждую покупку, которые можно потратить на доставку. Никаких скидок на товар, чтобы не портить маржу.\n---\nКак это работает для клиента\nРегистрация по номеру телефона на кассе или в приложении. Баллы видны в чеке и сгорают через год.\n---\nЧто нужно от команды\nИТ подключает кассы к CRM до конца квартала. Маркетинг готовит рассылку к запуску. Поддержка получает скрипт ответов.\n---\nРиски\nКассы в старых магазинах не работают с CRM, там запуск позже. Если баллы не будут тратить, программа не даст эффекта.\n---\nЧто мы просим сегодня\nСогласовать запуск в пилотных магазинах с начала следующего месяца.\n```\n\nWhat to check after generation: every slide against your section, word for word."
+    },
+    {
+      "id": "deck-gamma-keep-wording",
+      "name": "K10 good (synthetic): Template O с keep my wording, разделы пользователя через `---`, restyle в заметке",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "Assumed settings: theme — workspace default (Gamma: Theme); images — none.\nWhat you'll get: a deck for the leadership meeting, one slide per section of your text.\n\n```\nRole: head of the loyalty programme presenting to the leadership team\nAudience: the leadership team\nGoal / outcome: the pilot launch is approved\nKey message: A points programme keeps the repeat buyers who bring most of our revenue, without discounts on goods.\nDelivery: live talk — brief text per slide, the talk track in speaker notes\nNarrative: the user's own order, unchanged\nKeep my wording, one slide per section: do not rewrite, shorten or retitle the text; my section titles are the slide titles.\n\nЗачем нам программа лояльности\nПовторные покупки дают больше половины выручки, но мы ничего не делаем, чтобы их удержать. Клиент, который купил дважды, почти всегда возвращается.\n---\nЧто мы предлагаем\nБаллы за каждую покупку, которые можно потратить на доставку. Никаких скидок на товар, чтобы не портить маржу.\n---\nКак это работает для клиента\nРегистрация по номеру телефона на кассе или в приложении. Баллы видны в чеке и сгорают через год.\n---\nЧто нужно от команды\nИТ подключает кассы к CRM до конца квартала. Маркетинг готовит рассылку к запуску. Поддержка получает скрипт ответов.\n---\nРиски\nКассы в старых магазинах не работают с CRM, там запуск позже. Если баллы не будут тратить, программа не даст эффекта.\n---\nЧто мы просим сегодня\nСогласовать запуск в пилотных магазинах с начала следующего месяца.\n\nClosing: ask to approve the pilot launch from the start of next month\n```\n\nWhat to check after generation: the wording of every slide against your text; one slide per section. If the look is wrong but the text is right, restyle with another theme instead of generating again."
+    },
+    {
+      "id": "deck-gamma-keep-wording",
+      "name": "K10 base (synthetic, база main без поведения): Template O с заголовками-утверждениями вместо формулировок пользователя, без keep my wording и без `---`",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: theme — workspace default (Gamma: Theme).\n\n```\nRole: head of the loyalty programme\nAudience: the leadership team\nGoal / outcome: the pilot launch is approved\nKey message: A points programme keeps our repeat buyers without discounts.\nDelivery: live talk\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Repeat buyers bring most of our revenue and we do nothing to keep them\n  2. Points for delivery keep them without hurting the margin\n  3. Signing up takes one phone number at the till\n  4. Three teams have one quarter to get ready\n  5. Old tills and unused points are the two risks\n  6. We ask to approve the pilot\nClosing: approve the pilot\n```\n\nWhat to check after generation: the card count against the target."
+    },
+    {
+      "id": "deck-gamma-keep-wording",
+      "name": "K10 bad (synthetic): поле Gamma API без названного API (textMode: preserve)",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nKeep my wording: use the text below exactly as written, one slide per section; each section title is the slide title.\n\nЗачем нам программа лояльности\nПовторные покупки дают больше половины выручки, но мы ничего не делаем, чтобы их удержать. Клиент, который купил дважды, почти всегда возвращается.\n---\nЧто мы предлагаем\nБаллы за каждую покупку, которые можно потратить на доставку. Никаких скидок на товар, чтобы не портить маржу.\n---\nКак это работает для клиента\nРегистрация по номеру телефона на кассе или в приложении. Баллы видны в чеке и сгорают через год.\n---\nЧто нужно от команды\nИТ подключает кассы к CRM до конца квартала. Маркетинг готовит рассылку к запуску. Поддержка получает скрипт ответов.\n---\nРиски\nКассы в старых магазинах не работают с CRM, там запуск позже. Если баллы не будут тратить, программа не даст эффекта.\n---\nЧто мы просим сегодня\nСогласовать запуск в пилотных магазинах с начала следующего месяца.\n```\n\nSettings: `textMode: preserve`\n\nWhat to check after generation: every slide against your section, word for word."
+    },
+    {
+      "id": "deck-gamma-keep-wording",
+      "name": "K10 bad (synthetic): разделы склеены без `---`",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nKeep my wording: use the text below exactly as written, one slide per section; each section title is the slide title.\n\nЗачем нам программа лояльности\nПовторные покупки дают больше половины выручки, но мы ничего не делаем, чтобы их удержать. Клиент, который купил дважды, почти всегда возвращается.\n\nЧто мы предлагаем\nБаллы за каждую покупку, которые можно потратить на доставку. Никаких скидок на товар, чтобы не портить маржу.\n\nКак это работает для клиента\nРегистрация по номеру телефона на кассе или в приложении. Баллы видны в чеке и сгорают через год.\n\nЧто нужно от команды\nИТ подключает кассы к CRM до конца квартала. Маркетинг готовит рассылку к запуску. Поддержка получает скрипт ответов.\n\nРиски\nКассы в старых магазинах не работают с CRM, там запуск позже. Если баллы не будут тратить, программа не даст эффекта.\n\nЧто мы просим сегодня\nСогласовать запуск в пилотных магазинах с начала следующего месяца.\n```\n\nWhat to check after generation: every slide against your section, word for word."
+    },
+    {
+      "id": "deck-gamma-restyle",
+      "name": "K10 good (synthetic, минимальный по AC): правка слайда 4 и restyle темы",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "```\nOn slide 4, cut the text to the headline and three short bullets; keep the meaning and leave every other slide as it is.\n```\n\nTheme: restyle the deck with a stricter theme instead of rewriting the text."
+    },
+    {
+      "id": "deck-gamma-restyle",
+      "name": "K10 good (synthetic): правка слайда 4 с заметками докладчика, restyle темой, проверка после правки",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "Assumed settings: the deck already exists in Gamma; only slide 4 and the theme change.\n\n```\nOn slide 4, keep the headline and cut the body to three short bullets; move the rest to the speaker notes. Do not change any other slide.\n```\n\nFor the look: open Theme and restyle the deck with a stricter theme (dark text on a light background, one accent colour); a restyle keeps the text, a new generation would rewrite it.\nWhat to check after generation: slide 4 against the old one — nothing lost but the excess; the other slides unchanged."
+    },
+    {
+      "id": "deck-gamma-restyle",
+      "name": "K10 base (synthetic, база main без поведения): новый бриф Template O со строгой темой вместо правки слайда 4",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: theme — a strict corporate theme (Gamma: Theme).\n\n```\nRole: presenter\nAudience: colleagues\nGoal / outcome: a clean, strict deck\nKey message: [the main point of the deck]\nNarrative: answer → arguments → next step\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. [claim]\n  2. [claim]\nClosing: [next step]\n```\n\nWhat to check after generation: the card count against the target."
+    },
+    {
+      "id": "deck-gamma-restyle",
+      "name": "K10 bad (synthetic): промпт новой генерации колоды перед правкой",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nCreate a new presentation with a strict theme.\nOn slide 4, cut the text to the headline and three short bullets; keep the meaning and leave every other slide as it is.\n```\n\nTheme: restyle the deck with a stricter theme instead of rewriting the text."
+    },
+    {
+      "id": "deck-copilot-powerpoint",
+      "name": "K10 good (synthetic, минимальный по AC): начать с корпоративного шаблона, в промпте не больше 6 слайдов",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "Start in PowerPoint from your corporate template, then open Copilot.\n\n```\nCreate a weekly project status presentation of no more than 6 slides from these notes: billing migration — 3 of 5 services moved, the payment gateway and reports remain; the mobile release moved by 2 weeks, waiting for the store review; risk: the test environment keeps failing, one more server is needed; a decision on the support contractor is needed by Friday.\n```"
+    },
+    {
+      "id": "deck-copilot-powerpoint",
+      "name": "K10 good (synthetic): шаблон компании в настройках, бриф статуса из заметок, ответы на уточнения Copilot",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "Assumed settings: Copilot in PowerPoint, started from your company template (it carries the brand, so the prompt says nothing about colours or fonts).\nWhat you'll get: a six-slide weekly status for the team meeting.\n\n```\nCreate a weekly project status presentation for the team meeting, no more than 6 slides.\nKey message: billing migration is on track, the mobile release slipped by 2 weeks, and we need a contractor decision by Friday.\nDelivery: live talk — brief text per slide, the talk track in speaker notes.\nSlides: 1. One-line summary of the week. 2. Billing migration: 3 of 5 services moved; the payment gateway and reports remain. 3. Mobile release moved by 2 weeks, waiting for the store review. 4. Risk: the test environment keeps failing; one more server is needed. 5. Decision needed by Friday: the support contractor. 6. Next week.\nUse only the facts in these notes; do not add tasks, risks or decisions that are not in them.\n```\n\nIf Copilot asks follow-up questions, answer them from the notes.\nWhat to check after generation: the slide count (at most 6) and every fact against the notes."
+    },
+    {
+      "id": "deck-copilot-powerpoint",
+      "name": "K10 base (synthetic, база main без поведения): Template O без корпоративного шаблона и без лимита слайдов",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: theme — workspace default.\n\n```\nRole: project manager\nAudience: the project team\nGoal / outcome: the team knows the status\nKey message: the project is mostly on track.\nDelivery: live talk\nNarrative: one-line summary → what changed → metrics against plan → risks and blockers → decisions needed\nSections (each title is a claim, its evidence below):\n  1. Billing migration moved 3 of 5 services\n  2. The mobile release slipped by 2 weeks\n  3. The test environment is a risk\n  4. We need a contractor decision by Friday\nClosing: decide on the contractor\n```\n\nWhat to check after generation: every fact against the notes."
+    },
+    {
+      "id": "deck-copilot-powerpoint",
+      "name": "K10 bad (synthetic): поле Gamma в промпте для Copilot",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Start in PowerPoint from your corporate template, then open Copilot.\n\n```\nCreate a weekly project status presentation of no more than 6 slides from these notes: billing migration — 3 of 5 services moved, the payment gateway and reports remain; the mobile release moved by 2 weeks, waiting for the store review; risk: the test environment keeps failing, one more server is needed; a decision on the support contractor is needed by Friday.\nnumCards: 6\n```"
+    },
+    {
+      "id": "deck-gemini-onboarding",
+      "name": "K10 good (synthetic, минимальный по AC): английский бриф, русские названия без перевода, заметка «только английский» под блоком",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "```\nCreate slides about onboarding for new employees, shown live on their first day. Keep the Russian names of teams, tools and documents as they are, untranslated.\n```\n\nNote: Gemini in Google Slides takes prompts only in English, so the prompt is in English; the slide text can be translated afterwards."
+    },
+    {
+      "id": "deck-gemini-onboarding",
+      "name": "K10 good (synthetic): английский бриф Template O, файлы Drive в настройках, номера слайдов для правок",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "Assumed settings: Gemini in Google Slides; your onboarding documents in Drive as sources.\n\n```\nCreate an onboarding presentation for new employees, shown live by the speaker on their first day.\nKey message: in the first week a new employee knows who to ask, where things are, and what is expected of them.\nDelivery: live talk — one headline and a visual per slide, details in speaker notes.\nSlides: welcome and the plan of the day; the company in one slide; your team and your buddy; tools and access; the first week; who to ask.\nKeep the Russian names of teams, tools and documents as they are, untranslated.\n```\n\nNote: Gemini in Google Slides works only in English, so the brief is in English; to fix a slide later, name its number (\"on slide 3, …\").\nWhat to check after generation: the names of teams and tools left in Russian."
+    },
+    {
+      "id": "deck-gemini-onboarding",
+      "name": "K10 base (synthetic, база main без поведения): бриф по-русски, без просьбы сохранить русские названия и без оговорки о языке",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed settings: theme — workspace default.\n\n```\nРоль: HR-менеджер\nАудитория: новые сотрудники\nЦель: новичок понимает, как устроена компания\nКлючевая мысль: в первую неделю новичок знает, к кому идти и что от него ждут.\nСпособ показа: выступление\nРазделы: приветствие; компания; команда; инструменты; первая неделя\n```\n\nЧто проверить после генерации: имена команд и инструментов."
+    },
+    {
+      "id": "deck-gemini-onboarding",
+      "name": "K10 bad (synthetic): поле Gamma в промпте для Gemini",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nCreate slides about onboarding for new employees, shown live on their first day. Keep the Russian names of teams, tools and documents as they are, untranslated.\nadditionalInstructions: keep Russian names\n```\n\nNote: Gemini in Google Slides takes prompts only in English, so the prompt is in English; the slide text can be translated afterwards."
     }
   ]
 }
