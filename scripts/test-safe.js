@@ -113,6 +113,15 @@ const DEFAULT_CHECKS = [
   // Budget (#88): 16.2s and 16.4s on windows-2025 (jobs 146903192874,
   // 146890016673); x3 = 49s, under the 120s default.
   { command: process.execPath, args: ['scripts/w1-harness/k3-prove-presentations-bite.js'], group: 'fast' },
+  // Added for K6 template-o (spec 0003, row K6; 0002 AC-5, AC-8, AC-10): the
+  // pinned Template O and PM-047 text (tests/contract/template-o.json) with its
+  // value invariants, the regression route of scripts/live/routes.json and the
+  // deck-sales-report-* golden (fails on the main-shaped base answer, every
+  // requirement enforced, degenerate answers never pass). The harness copies the
+  // tree, damages one requirement at a time and requires the named check to
+  // fail; an unapplied mutation fails, never skips. Linux: ~0.3s and ~5s.
+  { command: process.execPath, args: ['scripts/test-template-o.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/k6-prove-template-o-bites.js'], group: 'fast' },
   // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
   // conditional references by route, attachments[], the second turn, the SET
   // prepared without the CLI, meta.json — and the refusal of the live mode

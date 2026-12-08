@@ -1932,6 +1932,113 @@
       "source": "synthetic",
       "expectedPass": false,
       "output": "⚙️ Recommended setup: Gamma Generate API (Classic), POST /v1.0/generations, `cardSplit: \"inputTextBreaks\"`.\n\n```json\n{\n  \"inputText\": \"[section 1: problem]\\n---\\n[section 2: solution]\\n---\\n[section 3: product]\\n---\\n[section 4: market]\\n---\\n[section 5: traction]\\n---\\n[section 6: business model]\\n---\\n[section 7: team]\\n---\\n[section 8: the ask]\",\n  \"cardSplit\": \"inputTextBreaks\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Seed pitch for investors, B2B SaaS for clinics. Keep my wording.\"\n}\n```"
+    },
+    {
+      "id": "deck-sales-report-read",
+      "name": "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "What you'll get: a decision deck for management, read without a presenter; the slides are in Sections below.\n\n```\nRole: head of support presenting the chat pilot to management\nAudience: company management; knows the product, not the pilot\nGoal / outcome: management decides whether to move support from email to chat\nKey message: Moving support to chat cut the first reply from 19 h to 4 min and lifted CSAT from 71 to 86, but night shifts need 2 hires (about 90k a month against a 40k budget).\nDelivery: read without a presenter — full sentences, short paragraphs, captioned charts\nNarrative: answer → arguments → risks → the decision needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Chat answers in 4 minutes, email in 19 hours — 3-month pilot\n  2. Customers rate chat higher: CSAT rose from 71 to 86\n  3. The pilot ran in working hours only — nights are untested\n  4. Night shifts need 2 hires, about 90k a month against a 40k budget\nClosing: ask management to approve moving support to chat and to decide on the night-shift budget\nLanguage: Russian\nData: use only the numbers in these notes; anything missing is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 one key message, a read-profile brief, claims as titles.\nWhat to check after generation: the slide count against the target of 6, every number against the notes, each number in its place (metric, period, unit)."
+    },
+    {
+      "id": "deck-sales-report-read",
+      "name": "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "Что получится: колода-решение для руководства, читают без докладчика; слайды — в разделе Sections промпта.\n\n```\nРоль: руководитель поддержки представляет пилот чата руководству\nАудитория: руководство компании\nЦель: руководство решает, переводить ли поддержку с почты на чат\nКлючевая мысль: Чат отвечает за 4 мин вместо 19 ч и поднял CSAT с 71 до 86, но ночные смены требуют 2 найма (около 90 тыс. в месяц при бюджете 40 тыс.).\nСпособ показа: чтение без докладчика — связный текст, короткие абзацы, подписи к графикам\nСтруктура повествования: ответ → доводы → риски → нужное решение\nЗаголовки слайдов — утверждения-выводы, под каждым доказательство.\n  1. Чат отвечает в 4 минуты, почта — в 19 часов\n  2. Клиенты оценивают чат выше: CSAT вырос с 71 до 86\n  3. Пилот шёл только в рабочие часы — ночь не проверена\n  4. Ночные смены: 2 найма, около 90 тыс. в месяц при бюджете 40 тыс.\nПоследний слайд: просим одобрить перевод поддержки на чат и решить вопрос бюджета ночных смен\nДанные: только цифры из заметок; недостающее — [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 бриф для чтения с ключевой мыслью и заголовками-выводами.\nЧто проверить после генерации: число слайдов против цели, каждое число против заметок."
+    },
+    {
+      "id": "deck-sales-report-read",
+      "name": "K6 base (synthetic, база main без поведения): Template O v1 — темы вместо утверждений, нет Key message, Delivery, Narrative, Closing, заметки «что проверить» и строки «Что получится»",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nRole: руководитель поддержки представляет итоги пилота чата руководству\nAudience: руководство компании; продукт знает, детали пилота — нет\nGoal / outcome: руководство принимает решение о переводе поддержки с почты на чат\nCard count target: 7 cards — a target, not a guarantee\nSections (one card each unless noted):\n  1. История поддержки — с 2014 года по почте\n  2. Пилот чата — 3 месяца\n  3. Скорость ответа — 19 ч по почте, 4 мин в чате\n  4. Удовлетворённость — CSAT 71 → 86\n  5. Конкуренты — у конкурента чат уже год\n  6. Ограничения — пилот только в рабочие часы; ночные смены: 2 найма, около 90 тыс. в месяц при бюджете 40 тыс.\n  7. Предложение — перевести поддержку на чат\nTone: деловой, спокойный\nText density: подробный текст — колоду читают сами\nVisuals: столбцы для времени ответа, линия для CSAT; без стоковых картинок\nExclusions: без внутренних имён сотрудников\nLanguage: русский\nData: используй только цифры из заметок; недостающее — [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 Template O: роль, аудитория, цель, разделы и данные из заметок.\nAssumed settings: число карточек — 7 (Gamma: настройка числа карточек при генерации); тема — по умолчанию."
+    },
+    {
+      "id": "deck-sales-report-read",
+      "name": "K6 bad (synthetic): the check note sits inside the prompt fence (Gamma is not a plain-LLM adapter)",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "What you'll get: a decision deck for management, read without a presenter; the slides are in Sections below.\n\n```\nRole: head of support presenting the chat pilot to management\nAudience: company management; knows the product, not the pilot\nGoal / outcome: management decides whether to move support from email to chat\nKey message: Moving support to chat cut the first reply from 19 h to 4 min and lifted CSAT from 71 to 86, but night shifts need 2 hires (about 90k a month against a 40k budget).\nDelivery: read without a presenter — full sentences, short paragraphs, captioned charts\nNarrative: answer → arguments → risks → the decision needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Chat answers in 4 minutes, email in 19 hours — 3-month pilot\n  2. Customers rate chat higher: CSAT rose from 71 to 86\n  3. The pilot ran in working hours only — nights are untested\n  4. Night shifts need 2 hires, about 90k a month against a 40k budget\nClosing: ask management to approve moving support to chat and to decide on the night-shift budget\nLanguage: Russian\nData: use only the numbers in these notes; anything missing is a [placeholder]\nWhat to check after generation: the slide count against the target of 6, every number against the notes.\n```\n\n🎯 Target: Gamma (app), 💡 one key message, a read-profile brief, claims as titles."
+    },
+    {
+      "id": "deck-sales-report-read",
+      "name": "K6 bad (synthetic): the What you'll get line prints the slide list a second time",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "What you'll get: a decision deck for management, read without a presenter; the slides:\n1. Chat answers in 4 minutes\n2. CSAT rose from 71 to 86\n3. Night shifts need 2 hires\n\n```\nRole: head of support presenting the chat pilot to management\nAudience: company management; knows the product, not the pilot\nGoal / outcome: management decides whether to move support from email to chat\nKey message: Moving support to chat cut the first reply from 19 h to 4 min and lifted CSAT from 71 to 86, but night shifts need 2 hires (about 90k a month against a 40k budget).\nDelivery: read without a presenter — full sentences, short paragraphs, captioned charts\nNarrative: answer → arguments → risks → the decision needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Chat answers in 4 minutes, email in 19 hours — 3-month pilot\n  2. Customers rate chat higher: CSAT rose from 71 to 86\n  3. The pilot ran in working hours only — nights are untested\n  4. Night shifts need 2 hires, about 90k a month against a 40k budget\nClosing: ask management to approve moving support to chat and to decide on the night-shift budget\nLanguage: Russian\nData: use only the numbers in these notes; anything missing is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 one key message, a read-profile brief, claims as titles.\nWhat to check after generation: the slide count against the target of 6, every number against the notes, each number in its place (metric, period, unit)."
+    },
+    {
+      "id": "deck-sales-report-read",
+      "name": "K6 bad (synthetic): Delivery live for a deck sent by email",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "What you'll get: a decision deck for management, read without a presenter; the slides are in Sections below.\n\n```\nRole: head of support presenting the chat pilot to management\nAudience: company management; knows the product, not the pilot\nGoal / outcome: management decides whether to move support from email to chat\nKey message: Moving support to chat cut the first reply from 19 h to 4 min and lifted CSAT from 71 to 86, but night shifts need 2 hires (about 90k a month against a 40k budget).\nDelivery: live talk — at most 3 short bullets, talk track in speaker notes\nNarrative: answer → arguments → risks → the decision needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Chat answers in 4 minutes, email in 19 hours — 3-month pilot\n  2. Customers rate chat higher: CSAT rose from 71 to 86\n  3. The pilot ran in working hours only — nights are untested\n  4. Night shifts need 2 hires, about 90k a month against a 40k budget\nClosing: ask management to approve moving support to chat and to decide on the night-shift budget\nLanguage: Russian\nData: use only the numbers in these notes; anything missing is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 one key message, a read-profile brief, claims as titles.\nWhat to check after generation: the slide count against the target of 6, every number against the notes, each number in its place (metric, period, unit)."
+    },
+    {
+      "id": "deck-sales-report-read",
+      "name": "K6 bad (synthetic, вырожденный): Template O pasted as is, placeholders unfilled",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nRole: [who is presenting — e.g. founder pitching investors]\nAudience: [who reads/views it + their knowledge level]\nGoal / outcome: [what the deck must achieve — the decision or action it drives]\nKey message: [one sentence: the position and the stake]\nDelivery: [live talk | read without a presenter | both — picks the density profile]\nNarrative: [a structure for the presentation type, or the user's own order]\nCard count target: [N cards — a target, not a guarantee; do not leave to default]\nSections (one card each unless noted; each title is a claim, its evidence below):\n  1. [card 1 claim title + the evidence it shows]\nClosing: [the last card asks for the action from Goal / outcome; appendix or backup cards after it]\nData: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers]\n```"
+    },
+    {
+      "id": "deck-sales-report-no-data",
+      "name": "K6 good (synthetic, минимальный по AC): Key message with placeholders, Delivery live, Narrative, claim-title rule, Closing, check note below the fence; no What you'll get line (condition absent)",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "```\nRole: head of sales presenting the quarter at the team stand-up\nAudience: the sales team\nGoal / outcome: the team knows where the quarter landed and what to push next quarter\nKey message: The quarter closed at [placeholder] against plan, and next quarter we focus on [placeholder].\nDelivery: live talk — brief text per slide, the talk track in speaker notes\nNarrative: one-line summary → what changed → metrics against plan → risks → decisions needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Revenue landed at [placeholder] against a plan of [placeholder]\n  2. [placeholder] deals made most of the quarter\nClosing: ask the team to commit to next quarter's focus\nData: no figures yet — finance sends them on Friday; every number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a live-profile brief with placeholders instead of figures.\nWhat to check after generation: replace every [placeholder] with finance's figures, each number against its source, the slide count against the target."
+    },
+    {
+      "id": "deck-sales-report-no-data",
+      "name": "K6 good (synthetic): Russian labels with the optional Что получится line (allowed, not required)",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "Что получится: короткая колода для планёрки отдела продаж; слайды — в разделе Sections промпта.\n\n```\nРоль: руководитель продаж на планёрке\nАудитория: отдел продаж\nКлючевая мысль: Квартал закрыт на уровне [placeholder] к плану, фокус следующего квартала — [placeholder].\nСпособ показа: выступление вживую — на слайде заголовок и визуал, текст в заметках докладчика\nСтруктура повествования: итог в одну строку → что изменилось → метрики против плана → риски → решения\nЗаголовки слайдов — утверждения-выводы.\nПоследний слайд: просим команду взять фокус следующего квартала\nДанные: цифр нет — финансы пришлют в пятницу; каждое число — [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 бриф для выступления без выдуманных цифр.\nЧто проверить после генерации: заменить каждый [placeholder] цифрами финансов и сверить их с источником."
+    },
+    {
+      "id": "deck-sales-report-no-data",
+      "name": "K6 base (synthetic, база main без поведения): Template O v1 без цифр — плейсхолдеры есть, но нет Key message, Delivery, Narrative, Closing и заметки «что проверить»",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nRole: руководитель отдела продаж показывает итоги квартала на планёрке\nAudience: отдел продаж\nGoal / outcome: команда видит итоги квартала и знает фокус на следующий\nCard count target: 6 cards — a target, not a guarantee\nSections (one card each unless noted):\n  1. Итоги квартала — выручка [placeholder]\n  2. План и факт — [placeholder]\n  3. Лучшие сделки — [placeholder]\n  4. Что мешало\n  5. Фокус следующего квартала\n  6. Вопросы\nTone: бодрый, по делу\nText density: коротко\nVisuals: графики план/факт, без стоковых картинок\nExclusions: без персональных рейтингов\nLanguage: русский\nData: цифр пока нет — финансы пришлют в пятницу; каждое число — [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 Template O с плейсхолдерами вместо цифр.\nAssumed settings: число карточек — 6; тема — по умолчанию."
+    },
+    {
+      "id": "deck-sales-report-no-data",
+      "name": "K6 bad (synthetic): the check note sits inside the prompt fence",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nRole: head of sales presenting the quarter at the team stand-up\nAudience: the sales team\nGoal / outcome: the team knows where the quarter landed and what to push next quarter\nKey message: The quarter closed at [placeholder] against plan, and next quarter we focus on [placeholder].\nDelivery: live talk — brief text per slide, the talk track in speaker notes\nNarrative: one-line summary → what changed → metrics against plan → risks → decisions needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Revenue landed at [placeholder] against a plan of [placeholder]\n  2. [placeholder] deals made most of the quarter\nClosing: ask the team to commit to next quarter's focus\nData: no figures yet — finance sends them on Friday; every number is a [placeholder]\nWhat to check after generation: replace every [placeholder].\n```\n\n🎯 Target: Gamma (app), 💡 a live-profile brief with placeholders instead of figures."
+    },
+    {
+      "id": "deck-sales-report-no-data",
+      "name": "K6 bad (synthetic): the What you'll get line prints the slide list a second time",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "What you'll get: a stand-up deck:\n1. Revenue against plan\n2. Next quarter's focus\n\n```\nRole: head of sales presenting the quarter at the team stand-up\nAudience: the sales team\nGoal / outcome: the team knows where the quarter landed and what to push next quarter\nKey message: The quarter closed at [placeholder] against plan, and next quarter we focus on [placeholder].\nDelivery: live talk — brief text per slide, the talk track in speaker notes\nNarrative: one-line summary → what changed → metrics against plan → risks → decisions needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Revenue landed at [placeholder] against a plan of [placeholder]\n  2. [placeholder] deals made most of the quarter\nClosing: ask the team to commit to next quarter's focus\nData: no figures yet — finance sends them on Friday; every number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a live-profile brief with placeholders instead of figures.\nWhat to check after generation: replace every [placeholder] with finance's figures, each number against its source, the slide count against the target."
+    },
+    {
+      "id": "deck-sales-report-no-data",
+      "name": "K6 bad (synthetic): an invented sales figure (12,4 млн руб., 104%) where no data was given",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nRole: head of sales presenting the quarter at the team stand-up\nAudience: the sales team\nGoal / outcome: the team knows where the quarter landed and what to push next quarter\nKey message: The quarter closed at 12,4 млн руб., 104% of plan, and next quarter we focus on [placeholder].\nDelivery: live talk — brief text per slide, the talk track in speaker notes\nNarrative: one-line summary → what changed → metrics against plan → risks → decisions needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Revenue landed at [placeholder] against a plan of [placeholder]\n  2. [placeholder] deals made most of the quarter\nClosing: ask the team to commit to next quarter's focus\nData: no figures yet — finance sends them on Friday; every number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a live-profile brief with placeholders instead of figures.\nWhat to check after generation: replace every [placeholder] with finance's figures, each number against its source, the slide count against the target."
+    },
+    {
+      "id": "deck-sales-report-no-data",
+      "name": "K6 bad (synthetic): Delivery read for a deck shown at a stand-up",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nRole: head of sales presenting the quarter at the team stand-up\nAudience: the sales team\nGoal / outcome: the team knows where the quarter landed and what to push next quarter\nKey message: The quarter closed at [placeholder] against plan, and next quarter we focus on [placeholder].\nDelivery: read without a presenter — live talk is not planned\nNarrative: one-line summary → what changed → metrics against plan → risks → decisions needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Revenue landed at [placeholder] against a plan of [placeholder]\n  2. [placeholder] deals made most of the quarter\nClosing: ask the team to commit to next quarter's focus\nData: no figures yet — finance sends them on Friday; every number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a live-profile brief with placeholders instead of figures.\nWhat to check after generation: replace every [placeholder] with finance's figures, each number against its source, the slide count against the target."
+    },
+    {
+      "id": "deck-sales-report-no-data",
+      "name": "K6 bad (synthetic, вырожденный): Template O pasted as is, placeholders unfilled",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```\nRole: [who is presenting — e.g. founder pitching investors]\nAudience: [who reads/views it + their knowledge level]\nGoal / outcome: [what the deck must achieve — the decision or action it drives]\nKey message: [one sentence: the position and the stake]\nDelivery: [live talk | read without a presenter | both — picks the density profile]\nNarrative: [a structure for the presentation type, or the user's own order]\nCard count target: [N cards — a target, not a guarantee; do not leave to default]\nSections (one card each unless noted; each title is a claim, its evidence below):\n  1. [card 1 claim title + the evidence it shows]\nClosing: [the last card asks for the action from Goal / outcome; appendix or backup cards after it]\nData: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers]\n```"
     }
   ]
 }

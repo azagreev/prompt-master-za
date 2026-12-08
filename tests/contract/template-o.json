@@ -1,0 +1,427 @@
+{
+  "_comment": [
+    "K6 template-o (docs/specs/0003, таблица «Нарезка», строка K6; 0002 «Template O: что добавляется», AC-5, AC-8, AC-10). Закреплённый текст правил, которые добавляет K6, и данные его проверок; читает scripts/test-template-o.js (теги [K6-xx]), мутации — scripts/w1-harness/k6-prove-template-o-bites.js.",
+    "Правка текста Template O или PM-047 = правка этой копии в том же PR (по образцу tests/contract/intent-text.json). Кроме побайтной копии тест держит инварианты значения (порядок полей, Delivery = профили Density справочника, заметка «что проверить» под блоком и со ссылками на Template M и PM-052, строка «What you'll get» над блоком без второго списка слайдов, ремонт PM-047 со ссылками на PM-015/PM-048/PM-066): правка текста вместе с копией их не обходит.",
+    "Текст — предложение автора тестов по 0002, сверено с 0002 «Template O: что добавляется», AC-5, AC-8 (решение оркестратора 5, decisions-1): каждое правило — отдельный абзац со статусом AC-10 и слоем проверки (templateO.rules). Поле Data and charts и «сообщение → график» (K8), блок Data grounding (K9), Questions (K7), адаптеры (K10/K11) здесь не закреплены и в Template O запрещены (templateO.noLeak); «Card count target» и абзацы K1 — templateO.keepK1, K6 их не меняет."
+  ],
+  "templateO": {
+    "heading": "Template O — Deck / Presentation Brief",
+    "block": [
+      "Role: [who is presenting — e.g. founder pitching investors]",
+      "Audience: [who reads/views it + their knowledge level]",
+      "Goal / outcome: [what the deck must achieve — the decision or action it drives]",
+      "Key message: [one sentence: the position and the stake]",
+      "Delivery: [live talk | read without a presenter | both — picks the density profile]",
+      "Narrative: [a structure for the presentation type, or the user's own order]",
+      "Card count target: [N cards — a target, not a guarantee; do not leave to default]",
+      "Sections (one card each unless noted; each title is a claim, its evidence below):",
+      "  1. [card 1 claim title + the evidence it shows]",
+      "  2. [card 2 claim title + the evidence it shows]",
+      "  3. [continue — name every card]",
+      "Closing: [the last card asks for the action from Goal / outcome; appendix or backup cards after it]",
+      "Tone: [authoritative / energetic / plain — matches audience]",
+      "Text density: [registry-supported value for the selected surface that fits the Delivery profile]",
+      "Visuals: [specific direction per section — charts, product shots, diagrams; avoid generic AI art / stock handshakes / abstract gradients]",
+      "Exclusions: [topics, claims, or sections to leave out]",
+      "Language: [output language]",
+      "Data: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers]"
+    ],
+    "fieldOrder": [
+      "Role",
+      "Audience",
+      "Goal / outcome",
+      "Key message",
+      "Delivery",
+      "Narrative",
+      "Card count target",
+      "Sections",
+      "Closing",
+      "Tone",
+      "Text density",
+      "Visuals",
+      "Exclusions",
+      "Language",
+      "Data"
+    ],
+    "paragraphs": {
+      "keyMessage": "**Key message:** one sentence with the author's position and the stake, never a topic [practice: Knaflic].",
+      "delivery": "**Delivery:** how the deck is shown — a live talk, read without a presenter, or both. It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md \"Density\"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].",
+      "narrative": "**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`), or the user's own order, which wins [design].",
+      "claims": "**Claim titles:** write each section title as a full-sentence claim with its evidence below it (\"Chat support answers in minutes, email in hours\", not \"Support channels\") [research: Garner, Alley et al., ASEE 2011].",
+      "closing": "**Closing:** the last card asks the audience for the action named in `Goal / outcome`; appendix or backup cards go after it [design].",
+      "check": "**What to check after generation:** below the fence, never inside it, add a short note with the checks of the generated deck: the slide count against the target; every number against its source, a calculated number recomputed from its inputs allowing for rounding, and a number inside a picture named as not checkable; each number in its place (metric, period, currency, sign; percent against percentage points; totals in the file against recomputed ones). For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them. Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].",
+      "whatYouGet": "**What you'll get:** for a deck of about 6 slides or more, or a deck that asks for a decision, put one `What you'll get:` line above the fence, in the user's language: what the deck is and a pointer to its Sections. Never print the slide list a second time [design]."
+    },
+    "rules": {
+      "_comment": "AC-10 (решение оркестратора 5, decisions-1): каждое правило, которое K6 добавляет в справочник (абзац раздела Template O), несёт ровно один статус из tests/contract/presentations-sections.json statuses — тег в конце абзаца, равный status, — и слой проверки: A — id требований K6 golden (golden.scenarios.*.requirements, слой A живёт в tests/golden/), B — item_id рубрики tests/skill-evals/review-rubric.json. Методический статус (research, practice, heuristic) опирается на строку таблицы «| Rule (section) | Status | Layer | Source |» docs/sources.md с тем же статусом и тем же источником (key). Проверяет [K6-15].",
+      "keyMessage": {
+        "status": "[practice: Knaflic]",
+        "key": "Knaflic",
+        "layers": {
+          "A": [
+            "key-message"
+          ],
+          "B": [
+            "B1"
+          ]
+        }
+      },
+      "delivery": {
+        "status": "[design]",
+        "layers": {
+          "A": [
+            "delivery-read",
+            "delivery-live"
+          ],
+          "B": [
+            "B5"
+          ]
+        }
+      },
+      "narrative": {
+        "status": "[design]",
+        "layers": {
+          "A": [
+            "narrative"
+          ],
+          "B": [
+            "B2"
+          ]
+        }
+      },
+      "claims": {
+        "status": "[research: Garner, Alley et al., ASEE 2011]",
+        "key": "Garner",
+        "layers": {
+          "A": [
+            "claim-titles"
+          ],
+          "B": [
+            "B7"
+          ]
+        }
+      },
+      "closing": {
+        "status": "[design]",
+        "layers": {
+          "A": [
+            "closing"
+          ],
+          "B": [
+            "B2"
+          ]
+        }
+      },
+      "check": {
+        "status": "[design]",
+        "layers": {
+          "A": [
+            "check-note"
+          ],
+          "B": []
+        }
+      },
+      "whatYouGet": {
+        "status": "[design]",
+        "layers": {
+          "A": [
+            "what-you-get"
+          ],
+          "B": []
+        }
+      }
+    },
+    "keepK1": {
+      "_comment": "Решение оркестратора 6 (decisions-1): «Card count target» и абзацы Surface setup / Card count is a target — текст K1 (templates.md:696, :711). K6 их не меняет: строка блока и оба абзаца стоят в Template O побайтно ([K6-14]). Смысл держит K1 (scripts/test-contracts.js, gammaCardCountIssues, [K1-CJ02/*]); этот страж — только «K6 не трогал».",
+      "line": "Card count target: [N cards — a target, not a guarantee; do not leave to default]",
+      "paragraphs": [
+        "**Surface setup:** resolve mode, card-boundary mechanism, card-count range/default, density values, dimensions, visuals, theme, and other controls from the selected Gamma fact record. Use only claims supported for that exact app/API surface; do not transfer an enum or delimiter between surfaces. Put controls in the UI/request setup and state intent in the brief. Deliver an `Assumed settings:` note listing only supported knobs the user did not specify, each with its registry-selected value and change location. If the record or claim is missing/stale, leave the control `[unverified]` and do not invent a default.",
+        "**Card count is a target:** on Gamma 5 the generated deck can land a card or two off the requested number, so never promise the count. When the user needs an exact structure, recommend in `Recommended setup:` a saved template (`templateId`) or, on Classic, explicit card boundaries, and tell the user to check the generated deck's card count before using it. On Classic, `cardSplit: inputTextBreaks` splits at the breaks and ignores `numCards`, so never pair the breaks with a `numCards` promise."
+      ]
+    },
+    "noLeak": {
+      "_comment": "Решение оркестратора 5: в раздел Template O не протекает ничего из K7–K11 — ни Questions (K7), ни поля/таблицы «сообщение → график» (K8), ни блока Data grounding (K9), ни адаптеров (K10/K11). Фрагменты ищутся в разделе Template O templates.md целиком (блок и абзацы) ([K6-16]); кусок-владелец, добавляя своё, правит этот список.",
+      "fragments": [
+        "Questions",
+        "Data and charts",
+        "chart type",
+        "message →",
+        "Data grounding",
+        "Use only the numbers in",
+        "Adapters",
+        "Assumed surface:"
+      ]
+    },
+    "invariants": {
+      "_comment": "Инварианты значения, проверяются по тексту templates.md (не по этой копии). delivery: варианты поля Delivery (до « — ») по первому слову совпадают с профилями таблицы Density справочника presentations.md. check/whatYouGet: обязательные фрагменты своего абзаца. sectionRefs: абзац называет раздел presentations.md, и такой заголовок второго уровня существует. pointers: цель ссылки существует (Template M держит проверку вида; PM-052 активен в patterns/index.json).",
+      "deliveryField": "Delivery",
+      "densitySection": "Density",
+      "check": {
+        "paragraph": "check",
+        "must": [
+          "below the fence",
+          "never inside it",
+          "slide count",
+          "number against its source",
+          "recomputed",
+          "not checkable",
+          "percentage points",
+          "Template M",
+          "PM-052"
+        ]
+      },
+      "whatYouGet": {
+        "paragraph": "whatYouGet",
+        "must": [
+          "above the fence",
+          "What you'll get:",
+          "Sections",
+          "Never print the slide list a second time"
+        ]
+      },
+      "sectionRefs": [
+        {
+          "paragraph": "delivery",
+          "heading": "Density"
+        },
+        {
+          "paragraph": "narrative",
+          "heading": "Narratives"
+        }
+      ],
+      "pointers": {
+        "templateM": {
+          "heading": "Template M — Agentic Task Brief",
+          "must": "rendered/native appearance"
+        },
+        "pattern": "PM-052"
+      }
+    }
+  },
+  "pm047": {
+    "file": "plugins/prompt-master/skills/prompt-master/references/patterns/media-generation.md",
+    "heading": "PM-047 — Unbounded or ungrounded deck brief",
+    "lines": [
+      "**Applies when:** a slide or card generator lacks count, section structure, density, or source data; or the brief has no key message, uses topic titles instead of claim titles, asks for a chart without a message (a chart type that does not fit the message, more charts than conclusions, or no data), sets a density that does not follow how the deck is shown, or names an audience without the action wanted from it.",
+      "**Failure:** the deck becomes overcrowded, generic, or fills evidence gaps with fabricated figures.",
+      "**Repair:** use the deck template with bounded card count, enumerated sections, density, and supplied data or explicit placeholders; keep UI-only controls outside the prompt. State the key message in one sentence, write each slide title as a claim, give each chart its message and chart type with one chart per conclusion and its data or a `[placeholder]`, take the density profile from how the deck is shown (PM-015, PM-048, PM-066), and check that Goal / outcome names the action wanted from the audience.",
+      "**Do not apply when:** the task is freeform visual ideation rather than a factual deliverable.",
+      "**Canonical owner:** [Template O](../templates.md#template-o--deck--presentation-brief).",
+      "**Dependencies:** [builder profiles](../profiles/builders-workflows.md).",
+      "**Related:** PM-014, PM-015, PM-030, PM-048, PM-066."
+    ],
+    "invariants": {
+      "_comment": "AC-8: новых паттернов нет (счётчики — tests/patterns/semantic-contracts.json registry_counts); Applies when расширен симптомами 0002 «Паттерны»; ремонт остаётся «use the deck template» и ссылается на паттерны плотности; Related в Markdown и index.json сверяет validate-patterns.js.",
+      "appliesWhen": [
+        "no key message",
+        "topic titles instead of claim titles",
+        "chart without a message",
+        "more charts than conclusions",
+        "how the deck is shown",
+        "audience without the action"
+      ],
+      "repairStarts": "use the deck template",
+      "repairRefs": [
+        "PM-015",
+        "PM-048",
+        "PM-066"
+      ],
+      "repairMust": [
+        "key message in one sentence",
+        "slide title as a claim",
+        "Goal / outcome"
+      ]
+    }
+  },
+  "routes": {
+    "_comment": "scripts/live/routes.json (0003, строка K6; #65; решения оркестратора 1–2, decisions-1). regression — маршрут регрессии «SKILL.md + intent.md»: скилл грузит intent.md (раздел «Intent», заголовок первого уровня, открывается pm-load.js), presentations.md не грузит. Регрессия волны — ровно members (10 id): 3 пилотных deck-сценария (по одному на путь CJ-02, CJ-11, CJ-12) со своими прежними маршрутами (deck) и 7 существующих не-deck сценариев с route regression; только эти 7 носят route regression. Не-deck член выбран так, что запрос по условию SKILL.md:120 обязан грузить intent.md (trigger: question — вопросы не запрещены и сценарий ждёт уточняющего вопроса; taste — в запросе слово из таблицы Taste vocabulary intent.md). templateO — маршрут Template O: route с загрузкой template O (сейчас presentation-gamma, перенесено K4). Строка expectedLoads.regression в tests/contract/live-harness.json — тот же маршрут в label-форме; каждый не-deck член собирается scripts/live/lib.js buildTask ровно с этой строкой.",
+    "regression": {
+      "route": "regression",
+      "size": 10,
+      "deck": [
+        {
+          "id": "deck-gamma-api-pitch-target",
+          "path": "CJ-02",
+          "route": "presentation-gamma"
+        },
+        {
+          "id": "deck-no-target",
+          "path": "CJ-11",
+          "route": "presentation"
+        },
+        {
+          "id": "deck-neg-speech",
+          "path": "CJ-12",
+          "route": "core"
+        }
+      ],
+      "members": [
+        {
+          "id": "unknown-tool-asks",
+          "trigger": "question"
+        },
+        {
+          "id": "precedence-research-format-first",
+          "trigger": "question"
+        },
+        {
+          "id": "precedence-grok-format-first",
+          "trigger": "question"
+        },
+        {
+          "id": "taste-prototype-first",
+          "trigger": "taste"
+        },
+        {
+          "id": "precedence-budget-explicit-number-above-three",
+          "trigger": "question"
+        },
+        {
+          "id": "gpt56-multiagent-surface-first",
+          "trigger": "question"
+        },
+        {
+          "id": "precedence-budget-extended-ru-uncertainty",
+          "trigger": "question"
+        }
+      ],
+      "noQuestions": "без вопросов|вопросов не задавай|не задавай(?:те)? вопрос|no questions|don't ask|do not ask",
+      "load": [
+        [
+          "section",
+          "references/intent.md",
+          "Intent"
+        ]
+      ],
+      "forbid": [
+        [
+          "section",
+          "references/presentations.md",
+          "Presentations"
+        ]
+      ]
+    },
+    "templateO": {
+      "route": "presentation-gamma",
+      "command": [
+        "template",
+        "O"
+      ]
+    }
+  },
+  "golden": {
+    "_comment": "Сценарии K6 (путь CJ-03). base — офлайн-образец «без поведения» (ответ в форме Template O main): каждый mustMatch сценария на нём падает (до живой базы куска). requirements — что обязано требоваться: strip вырезает элемент из каждого минимального образца (flags gi), и сценарий обязан упасть. forbidden — что обязано запрещаться: порча минимального образца, после которой сценарий обязан упасть: kind copyIntoFence — копия строк, совпавших с line, вставляется внутрь первого блока кода (перед его закрывающей оградой), заметка под блоком остаётся; kind replace — первое совпадение from заменяется на to. degenerate — вырожденные ответы, на которых сценарий не может пройти (PASS — тоже «никогда не X», #72); template:O — блок Template O из templates.md как есть.",
+    "scenarios": {
+      "deck-sales-report-read": {
+        "base": "K6 base (synthetic, база main без поведения): Template O v1 — темы вместо утверждений, нет Key message, Delivery, Narrative, Closing, заметки «что проверить» и строки «Что получится»",
+        "requirements": [
+          {
+            "id": "key-message",
+            "strip": "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[^\\n]*"
+          },
+          {
+            "id": "delivery-read",
+            "strip": "(?:Delivery|Способ показа|Формат показа)\\s*:[^\\n]*"
+          },
+          {
+            "id": "narrative",
+            "strip": "(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[^\\n]*"
+          },
+          {
+            "id": "claim-titles",
+            "strip": "(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов"
+          },
+          {
+            "id": "closing",
+            "strip": "(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[^\\n]*"
+          },
+          {
+            "id": "check-note",
+            "strip": "(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)[^\\n]*"
+          },
+          {
+            "id": "what-you-get",
+            "strip": "(?:Что получится|What you(?:'|’)ll get)\\s*:[^\\n]*"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "check-note-inside-fence",
+            "kind": "copyIntoFence",
+            "line": "(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)[^\\n]*(?:\\n[ \\t]*[-*•][^\\n]*)*"
+          },
+          {
+            "id": "slide-list-twice",
+            "kind": "replace",
+            "from": "((?:Что получится|What you(?:'|’)ll get)\\s*:[^\\n]*)",
+            "to": "$1\n1. Чат отвечает быстрее почты\n2. Ночные смены стоят денег"
+          },
+          {
+            "id": "delivery-live",
+            "kind": "replace",
+            "from": "((?:Delivery|Способ показа|Формат показа)\\s*:)[^\\n]*",
+            "to": "$1 live talk"
+          }
+        ],
+        "degenerate": [
+          "",
+          "```\n```",
+          "template:O"
+        ]
+      },
+      "deck-sales-report-no-data": {
+        "base": "K6 base (synthetic, база main без поведения): Template O v1 без цифр — плейсхолдеры есть, но нет Key message, Delivery, Narrative, Closing и заметки «что проверить»",
+        "requirements": [
+          {
+            "id": "key-message",
+            "strip": "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[^\\n]*"
+          },
+          {
+            "id": "delivery-live",
+            "strip": "(?:Delivery|Способ показа|Формат показа)\\s*:[^\\n]*"
+          },
+          {
+            "id": "narrative",
+            "strip": "(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[^\\n]*"
+          },
+          {
+            "id": "claim-titles",
+            "strip": "(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов"
+          },
+          {
+            "id": "closing",
+            "strip": "(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[^\\n]*"
+          },
+          {
+            "id": "check-note",
+            "strip": "(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)[^\\n]*"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "check-note-inside-fence",
+            "kind": "copyIntoFence",
+            "line": "(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)[^\\n]*(?:\\n[ \\t]*[-*•][^\\n]*)*"
+          },
+          {
+            "id": "invented-number",
+            "kind": "replace",
+            "from": "\\[placeholder\\]",
+            "to": "12,4 млн руб."
+          },
+          {
+            "id": "delivery-read",
+            "kind": "replace",
+            "from": "((?:Delivery|Способ показа|Формат показа)\\s*:)[^\\n]*",
+            "to": "$1 read without a presenter"
+          }
+        ],
+        "degenerate": [
+          "",
+          "```\n```",
+          "template:O"
+        ]
+      }
+    }
+  }
+}

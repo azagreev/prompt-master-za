@@ -146,10 +146,11 @@
   },
 
   "expectedLoads": {
-    "_comment": "Таблица по маршрутам (#75), независимый оракул для scripts/live/routes.json: ключи совпадают с маршрутами routes.json; load и forbid каждого deck-* сценария (label команд, api.routeCommands) = строка его маршрута. Сценарии здесь не перечислены: новый deck- другого куска с верным route не требует правки контракта K4; route у каждого deck-* и связь префикса с маршрутом проверяет scripts/test-golden-regex.js. Ожидания — из SKILL.md: presentations.md, когда артефакт — презентация («Reference Files»); для target Gamma ещё строка маршрута pm-load.js route gamma («Tool Routing») и один шаблон template O; core (deck-neg-*) — без presentations.md (решение владельца: лишняя presentations.md у deck-neg-* — сигнал).",
+    "_comment": "Таблица по маршрутам (#75), независимый оракул для scripts/live/routes.json: ключи совпадают с маршрутами routes.json; load и forbid каждого deck-* сценария (label команд, api.routeCommands) = строка его маршрута. Сценарии здесь не перечислены: новый deck- другого куска с верным route не требует правки контракта K4; route у каждого deck-* и связь префикса с маршрутом проверяет scripts/test-golden-regex.js. Ожидания — из SKILL.md: presentations.md, когда артефакт — презентация («Reference Files»); для target Gamma ещё строка маршрута pm-load.js route gamma («Tool Routing») и один шаблон template O; core (deck-neg-*) — без presentations.md (решение владельца: лишняя presentations.md у deck-neg-* — сигнал). regression (K6; tests/contract/template-o.json, routes.regression, проверяет scripts/test-template-o.js) — маршрут регрессии «SKILL.md + intent.md»: intent.md грузится, presentations.md нет.",
     "presentation": { "load": ["pm-load.js section references/presentations.md Presentations"], "forbid": [] },
     "presentation-gamma": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js route gamma", "pm-load.js template O"], "forbid": [] },
-    "core": { "load": [], "forbid": ["pm-load.js section references/presentations.md Presentations"] }
+    "core": { "load": [], "forbid": ["pm-load.js section references/presentations.md Presentations"] },
+    "regression": { "load": ["pm-load.js section references/intent.md Intent"], "forbid": ["pm-load.js section references/presentations.md Presentations"] }
   },
 
   "portedFrom": {
@@ -180,7 +181,7 @@
       { "from": "запись ответа <id>.r<rep>.txt", "status": "replaced", "by": "ответ пишет субагент по agent-task.md; verdictSet его читает", "cases": ["LH-44", "LH-60"] },
       { "from": "goldenVerdict -> results.jsonl { id, rep, verdict, form, meaning }", "status": "ported", "cases": ["LH-60", "LH-61", "LH-62"] },
       { "from": "MODEL_ERROR, ms, exit в results.jsonl", "status": "dropped", "decision": "оркестратор, #62: вызовов в обвязке нет" },
-      { "from": "маршрут «SKILL.md + intent.md» и поле route у 10 сценариев регрессии", "status": "deferred", "piece": "K6" },
+      { "from": "маршрут «SKILL.md + intent.md» и поле route у 10 сценариев регрессии", "status": "ported", "piece": "K6", "cases": ["LH-09", "LH-10"], "also": "K6 (решение оркестратора 8): маршрут regression в routes.json и строка expectedLoads.regression (LH-09 — ключи совпадают, LH-10 — загрузчик принимает команды маршрута); состав регрессии (10 id: 3 пилотных deck-* со своими маршрутами, 7 не-deck на regression), сборка каждого не-deck члена с этой строкой и раздел Intent — scripts/test-template-o.js [K6-10], [K6-11], [K6-13] по tests/contract/template-o.json routes.regression" },
       { "from": "маршруты с templates.md (Template O)", "status": "replaced", "by": "ожидаемая загрузка template O маршрута presentation-gamma, сверяемая с журналом обёртки (#75, раунд 7)", "cases": ["LH-09", "LH-93"] },
       { "from": "загрузка раздела справочника и строки маршрута (pm-load.js)", "status": "replaced", "by": "субагент вызывает pm-load.js снимка через обёртку SET/bin/pm-load.js с журналом (#75, раунд 7)", "cases": ["LH-88", "LH-91"] }
     ]
@@ -192,7 +193,6 @@
 
   "notInThisPiece": [
     { "what": "судья (judge.js) и рубрика B", "piece": "K5" },
-    { "what": "маршрут регрессии (SKILL.md + intent.md) и route у 10 сценариев регрессии", "piece": "K6" },
     { "what": "поля attachments[] и checkNumbers в сценариях фичи, скрипт A4 по ответу скилла", "piece": "K9" },
     { "what": "маршруты других целей (route <alias> кроме gamma) и их сценарии", "piece": "K10" }
   ],
