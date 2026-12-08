@@ -255,13 +255,13 @@ const G5_URL = 'https://developers.gamma.app/agent-gamma-5/create-agent-generati
 const G5_REC = 'gamma.gamma-5-agent.generate-api';
 const Q = {
   start: 'Start a Gamma 5 agent generation from a `prompt`. This is the recommended endpoint for new presentations, documents, and social posts',
-  numCards: '"numCards":{"type":"integer"',
+  numCards: 'numCards integer · min: 1 · max: 100',
   capped: "capped at your plan's maximum (10 on Free, 100 on paid plans)",
-  themeId: '"themeId":{"type":"string"',
-  templateId: '"templateId":{"type":"string"',
-  exportAs: '"exportAs":{"type":"string"',
-  additional: '"additionalInstructions":{"type":"string"',
-  sourceUrls: '"sourceUrls":{"maxItems":10',
+  themeId: 'themeId string · min: 1 · max: 128',
+  templateId: 'templateId string · min: 1 · max: 128',
+  exportAs: 'exportAs string · enum',
+  additional: 'additionalInstructions string · max: 5000',
+  sourceUrls: 'sourceUrls string · uri[] · max: 10',
 };
 const DECISION_CELL = 'skill decision, claims nothing about tool behaviour';
 const CLAIM_HEADER = /^\| Claim \(section\) \| Evidence \(record id, URL\) \| Quote \| Retrieved \(date, how\) \|\n\|[-| ]+\|\n/m;

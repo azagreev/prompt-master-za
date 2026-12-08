@@ -108,11 +108,19 @@ function normalize(text) {
     .trim();
 }
 
+// Text as a reader sees it (issue #93). Block elements start and end lines;
+// inline tags (code, a, strong, span) and comments vanish without a space,
+// as they do on screen: "<code>x</code>." reads "x.", not "x .". Whitespace
+// that is in the source stays, so words never merge across it.
+const BLOCK_TAGS = 'address|article|aside|blockquote|br|caption|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|option|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul';
+const BLOCK_TAG_RE = new RegExp(`<\\/?(?:${BLOCK_TAGS})\\b[^>]*>`, 'gi');
+
 function htmlToText(html) {
   return html
-    .replace(/<(script|style|noscript|svg)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|td|th|section|article)>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(BLOCK_TAG_RE, '\n')
+    .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
@@ -178,13 +186,23 @@ function cachedPage(kind, url, options, memo) {
     fs.mkdirSync(cacheDir, { recursive: true });
     fs.writeFileSync(cacheFile, page.text);
   }
-  if (page.ok) page.normalized = normalize(page.text);
+  if (page.ok) page.normalized = matchKey(page.text);
   memo.set(memoKey, page);
   return page;
 }
 
+// Where whitespace falls depends on how the text was extracted, not on what
+// the page says: "<code>x</code>." reads "x ." or "x."; a card title and its
+// caption are two lines on screen but adjacent spans in the DOM. Every stored
+// quote was taken by some extractor (Firecrawl, curl, a browser), so a match
+// ignores whitespace altogether (issue #93). Quotes are 8+ characters of
+// prose, so dropping spaces does not make unrelated text equal.
+function matchKey(text) {
+  return normalize(text).replace(/\s+/g, '');
+}
+
 function missingOn(page, quotes) {
-  return quotes.filter((quote) => !page.normalized.includes(normalize(quote)));
+  return quotes.filter((quote) => !page.normalized.includes(matchKey(quote)));
 }
 
 function loadShards(factsDir, vendors) {
@@ -386,4 +404,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 2; }
 }
 
-module.exports = { normalize, htmlToText, main, parseArgs, cacheKey, renderUrl };
+module.exports = { normalize, htmlToText, matchKey, main, parseArgs, cacheKey, renderUrl };

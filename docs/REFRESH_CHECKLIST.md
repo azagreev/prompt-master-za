@@ -178,10 +178,13 @@
 2. **Коммит копий версии:** `git add` строго по списку
    (`node scripts/lib/release-state.js --list`), затем
    `git commit -m "chore: bump to vX.Y.Z"`. Никогда `git add -A`.
-3. **PR и merge:** тег ставится на смёрженный коммит — так фактически ставились все
-   теги v1.45.1…v1.50.0.
-**Одной кнопкой (шаги 4-7):** после merge запусти Actions → `release` → Run workflow с
-версией `X.Y.Z`. Workflow отказывается, если strict-safe на коммите не зелёный или
+3. **PR и merge:** шаги 1–2 делаются в том же PR, что и изменение скилла (версия в PR
+   фичи, решение владельца 2026-12-08); отдельного PR версии нет. `scripts/check-version-bump.js`
+   роняет PR, который меняет поставляемый скилл (кроме `references/facts/`) без новой версии.
+   Тег ставится на смёрженный коммит.
+**Автоматически (шаги 4-7):** когда CI на main зелёный, `release.yml` (`workflow_run`) сам
+публикует версию из `plugin.json`, если у неё ещё нет тега. Вручную — Actions → `release` →
+Run workflow с версией `X.Y.Z`. Workflow отказывается, если strict-safe на коммите не зелёный или
 `release-state.js --preflight` не прошёл; затем ставит тег `release-tag.ps1`, пушит его,
 создаёт Release с текстом секции CHANGELOG (`scripts/release-notes.js`) и прикладывает ZIP
 через `package-skill.ps1 -Upload`. Вручную — шаги ниже.

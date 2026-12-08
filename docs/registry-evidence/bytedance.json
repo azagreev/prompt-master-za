@@ -27,29 +27,29 @@
       ],
       "https://docs.byteplus.com/en/docs/modelark/image-generation-api": [
         "POST https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
-        "Seedream 5.0 lite: Default jpeg; Options png, jpeg",
         "Optional values: 2K, 3K, 4K",
-        "Specifies the file format of generated images. Valid values: png and jpeg."
+        "Specifies the file format of generated images. Valid values: png and jpeg.",
+        "Seedream-5.0-lite: Default jpeg; Options png, jpeg"
       ]
     },
     "bytedance.dreamina-seedance-2-0-260128.modelark-api": {
       "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
         "POST https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks",
         "dreamina-seedance-2-0-260128",
-        "Dreamina Seedance 2.0 series: Default 5; supports [4, 15] or -1.",
-        "Dreamina Seedance 2.0: Default 720p; supports 480p, 720p, 1080p, and 4k.",
-        "The role field for each reference image must be set to reference_image",
         "Position or purpose of the video. Fixed to reference_video.",
         "Position or purpose of the audio. Fixed to reference_audio.",
         "Controls whether the generated video includes sound synchronized with the footage.",
-        "The video output by the model includes synchronized audio."
+        "The video output by the model includes synchronized audio.",
+        "Dreamina Seedance 2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
+        "Seedance 2.0: Default 720p; Options 480p, 720p, 1080p, 4k",
+        "Set role to reference_image for every reference image."
       ]
     },
     "bytedance.doubao-seedance-2-0-260128.modelark-api": {
       "https://docs.volcengine.com/docs/ark/model-list": [
         "doubao-seedance-2-0-260128",
-        "Doubao Seedance 2.0 系列教程",
-        "全模态参考生视频"
+        "全模态参考生视频",
+        "Doubao-Seedance-2.0 系列教程"
       ]
     },
     "bytedance.dreamina-seedance-2-0-fast-260128.modelark-api": {
@@ -61,8 +61,8 @@
         "dreamina-seedance-2-0-fast-260128"
       ],
       "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
-        "Dreamina Seedance 2.0 series: Default 5; supports [4, 15] or -1.",
-        "Dreamina Seedance 2.0 fast: Default 720p; supports 480p and 720p."
+        "Dreamina Seedance 2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
+        "Seedance 2.0 fast: Default 720p; Options 480p, 720p"
       ]
     },
     "bytedance.dreamina-seedance-2-0-mini-260615.modelark-api": {
@@ -74,14 +74,13 @@
         "dreamina-seedance-2-0-mini-260615"
       ],
       "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
-        "Dreamina Seedance 2.0 series: Default 5; supports [4, 15] or -1.",
-        "Dreamina Seedance 2.0 mini: Default 720p; supports 480p and 720p."
+        "Dreamina Seedance 2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
+        "Seedance 2.0 mini: Default 720p; Options 480p, 720p"
       ]
     },
     "bytedance.dreamina-seedance-2-5-260628.modelark-api": {
       "https://docs.byteplus.com/en/docs/modelark/model-list": [
         "dreamina-seedance-2-5-260628",
-        "| .mp4 .mov | 480p (8-bit) 720p (8-bit) 1080p (10-bit) 4K (10-bit) | 24 fps | 4-30 seconds |",
         "Currently, all the models listed in Model catalog are supported in the ap-southeast-1 region."
       ],
       "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
@@ -92,13 +91,16 @@
         "\"role\": \"reference_video\"",
         "Dreamina Seedance 2.5 series: Each audio clip must be 2–30 seconds long.",
         "Omni reference-to-video: Input reference images, reference videos, reference audio clips, and an optional text prompt to generate one target video.",
-        "\"model\": \"dreamina-seedance-2-5-260628\""
+        "\"model\": \"dreamina-seedance-2-5-260628\"",
+        "are now fully available. You can call the API and try the models online on the BytePlus ModelArk platform.",
+        "Each audio clip must be 2–30 seconds long. The total duration of all audio clips must not exceed 30 seconds.",
+        "Default -1; Range [4, 30]; or set to -1 (automatic selection)",
+        "Seedance 2.5: Default 720p; Options 480p, 720p, 1080p, 4k"
       ]
     },
     "bytedance.dreamina-seedance-2-5-flash-261115.modelark-api": {
       "https://docs.byteplus.com/en/docs/modelark/model-list": [
         "dreamina-seedance-2-5-flash-261115",
-        "| .mp4 .mov | 480p (8-bit) 720p (8-bit) | 24 fps | 4-30 seconds |",
         "Currently, all the models listed in Model catalog are supported in the ap-southeast-1 region."
       ],
       "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
@@ -108,7 +110,11 @@
         "\"role\": \"reference_image\"",
         "\"role\": \"reference_video\"",
         "Dreamina Seedance 2.5 series: Each audio clip must be 2–30 seconds long.",
-        "Omni reference-to-video: Input reference images, reference videos, reference audio clips, and an optional text prompt to generate one target video."
+        "Omni reference-to-video: Input reference images, reference videos, reference audio clips, and an optional text prompt to generate one target video.",
+        "are now fully available. You can call the API and try the models online on the BytePlus ModelArk platform.",
+        "Each audio clip must be 2–30 seconds long. The total duration of all audio clips must not exceed 30 seconds.",
+        "Default -1; Range [4, 30]; or set to -1 (automatic selection)",
+        "Seedance 2.5 flash: Default 720p; Options 480p, 720p"
       ]
     },
     "bytedance.dola-seedream-5-5-261028.modelark-api": {
@@ -121,10 +127,10 @@
       "https://docs.byteplus.com/en/docs/modelark/image-generation-api": [
         "POST https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
         "\"model\": \"dola-seedream-5-5-261028\"",
-        "Seedream 5.5, Seedream 5.0 pro, and Seedream 5.0 flash support up to 10 reference images.",
-        "Seedream 5.5 (image generation)",
         "Values: 1K, 1.5K, 2K",
-        "Seedream 5.5: Up to one base image and 99 layers; supports setting the maximum output image count (including the base image) and recognizing rich-text OCR for regular text."
+        "Seedream-5.5, Seedream-5.0-pro, and Seedream-5.0-flash support up to 10 reference images.",
+        "Seedream-5.5 (image generation)",
+        "Seedream-5.5: Up to one base image and 99 layers; supports setting the maximum output image count (including the base image) and recognizing rich-text OCR for regular text."
       ]
     }
   }
