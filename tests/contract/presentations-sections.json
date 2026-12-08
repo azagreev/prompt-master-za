@@ -3,7 +3,7 @@
   "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
   "stub": "Filled in a later release; until then follow SKILL.md and Template O.",
   "sections": [
-    { "heading": "Questions", "owner": "K7", "status": "stub" },
+    { "heading": "Questions", "owner": "K7", "status": "filled" },
     { "heading": "Narratives", "owner": "K3", "status": "filled" },
     { "heading": "Charts", "owner": "K8", "status": "stub" },
     { "heading": "Density", "owner": "K3", "status": "filled" },

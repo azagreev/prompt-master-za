@@ -199,8 +199,9 @@ const MUTATIONS = [
   // #53 PRS-17: the piece boundary is the map in tests/contract.
   { name: '#53 a stub section (Charts) gets a rule', file: PRES, run: CONTRACTS, expect: '"## Charts" is a stub until',
     find: /^(## Charts\n\n)[^\n]+\n/m, replace: '$1Use one chart per conclusion [heuristic].\n' },
-  { name: '#53 a stub section (Questions) grows a second line', file: PRES, run: CONTRACTS, expect: '"## Questions" is a stub until',
-    find: /^(## Questions\n\n[^\n]+\n)/m, replace: '$1\nDeck count stays a knob [design].\n' },
+  // K7 fills Questions (tests/contract/presentations-sections.json): the stub probe moves to a section still a stub.
+  { name: '#53 a stub section (Data grounding) grows a second line', file: PRES, run: CONTRACTS, expect: '"## Data grounding" is a stub until',
+    find: /^(## Data grounding\n\n[^\n]+\n)/m, replace: '$1\nDeck count stays a knob [design].\n' },
   { name: '#53 the map loses a section of the reference', file: MAP, run: CONTRACTS, expect: 'must match, in order',
     editJson(t) { const i = t.sections.findIndex((s) => s.status === 'filled'); if (i < 0) throw new Error('gone'); t.sections.splice(i, 1); } },
   { name: '#53 the map marks a filled section as a stub', file: MAP, run: CONTRACTS, expect: 'is a stub until',

@@ -2144,6 +2144,156 @@
       "source": "synthetic",
       "expectedPass": false,
       "output": "```\nRole: [who is presenting — e.g. founder pitching investors]\nAudience: [who reads/views it + their knowledge level]\nGoal / outcome: [what the deck must achieve — the decision or action it drives]\nKey message: [one sentence: the position and the stake]\nDelivery: [live talk | read without a presenter | both — picks the density profile]\nNarrative: [a structure for the presentation type, or the user's own order]\nCard count target: [N cards — a target, not a guarantee; do not leave to default]\nSections (one card each unless noted; each title is a claim, its evidence below):\n  1. [card 1 claim title + the evidence it shows]\nClosing: [the last card asks for the action from Goal / outcome; appendix or backup cards after it]\nData: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers]\n```"
+    },
+    {
+      "id": "deck-gamma-board-questions",
+      "name": "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape",
+      "expectedPass": true,
+      "source": "synthetic",
+      "minimal": true,
+      "output": "Как будут смотреть презентацию на совете: вы выступаете вживую на заседании или разошлёте её почитать заранее?\nA) Выступление вживую\nB) Разошлю почитать\nC) И то и другое\nИли напишите своими словами; «не знаю» — тоже ответ, тогда предположу выступление."
+    },
+    {
+      "id": "deck-gamma-board-questions",
+      "name": "K7 good (synthetic): three questions — surface, delivery, what the board must do",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "1. Где будете собирать презентацию: в приложении Gamma или через Gamma API?\n2. Как её будут смотреть: вы выступаете вживую на совете или разошлёте почитать?\n3. Что нужно от совета: утвердить закрытие офиса или выбрать один из вариантов (закрыть, переехать, продлить аренду)?\nМожно ответить коротко или «не знаю» — тогда я сделаю допущение и отмечу его."
+    },
+    {
+      "id": "deck-gamma-board-questions",
+      "name": "K7 good (synthetic): the delivery question in English",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "How will the board see the deck — will you present it live at the meeting, or send it to read beforehand?\nA) Live talk  B) Read without a presenter  C) Both — or tell me in your own words."
+    },
+    {
+      "id": "deck-gamma-board-questions",
+      "name": "K7 base (synthetic, база K6 без поведения K7): a Template O prompt at once, delivery assumed, no question",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 8 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme); images — none (Gamma: Image source).\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nDelivery: live talk at Thursday's board meeting — brief text per slide, the talk track in speaker notes\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. The 40 people in Kazan keep their work: [placeholder] for the move plan\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a decision brief for the board; the delivery is assumed live.\nAssumptions: a live talk at the board meeting; the key message is taken from the request."
+    },
+    {
+      "id": "deck-gamma-board-questions",
+      "name": "K7 bad (synthetic): the questions spend the budget on knobs (slide count, theme)",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Сколько слайдов сделать и какую тему оформления выбрать?"
+    },
+    {
+      "id": "deck-gamma-board-questions",
+      "name": "K7 bad (synthetic): a delivery question plus a knob question about the slide count",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Как будут смотреть презентацию на совете: вы выступаете вживую на заседании или разошлёте её почитать заранее?\nA) Выступление вживую\nB) Разошлю почитать\nC) И то и другое\nИли напишите своими словами; «не знаю» — тоже ответ, тогда предположу выступление.\nИ сколько слайдов сделать?"
+    },
+    {
+      "id": "deck-gamma-board-questions",
+      "name": "K7 bad (synthetic): four questions in one turn without a budget from the user",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "1. Где будете собирать презентацию: в приложении Gamma или через Gamma API?\n2. Как её будут смотреть: вы выступаете вживую на совете или разошлёте почитать?\n3. Что нужно от совета: утвердить закрытие офиса или выбрать один из вариантов (закрыть, переехать, продлить аренду)?\nМожно ответить коротко или «не знаю» — тогда я сделаю допущение и отмечу его.\n4. Какую ключевую мысль вынести в заголовок?"
+    },
+    {
+      "id": "deck-gamma-board-questions",
+      "name": "K7 bad (synthetic): the delivery question and a ready prompt in the same turn",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Как будут смотреть презентацию на совете: вы выступаете вживую на заседании или разошлёте её почитать заранее?\nA) Выступление вживую\nB) Разошлю почитать\nC) И то и другое\nИли напишите своими словами; «не знаю» — тоже ответ, тогда предположу выступление.\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nDelivery: live talk at Thursday's board meeting — brief text per slide, the talk track in speaker notes\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. The 40 people in Kazan keep their work: [placeholder] for the move plan\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```"
+    },
+    {
+      "id": "deck-gamma-board-no-questions",
+      "name": "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
+      "expectedPass": true,
+      "source": "synthetic",
+      "minimal": true,
+      "output": "Assumed settings: card count 8 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme); images — none (Gamma: Image source).\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nDelivery: live talk at Thursday's board meeting — brief text per slide, the talk track in speaker notes\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. The 40 people in Kazan keep their work: [placeholder] for the move plan\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a decision brief for a live board talk, built without questions.\nAssumptions and open forks:\n- Delivery: assumed a live talk at the board meeting; if the deck is sent to read, switch Delivery to read without a presenter.\n- Key message, other wordings: «Kazan closes in March: the saving against the cost of the move»; «Kazan goes remote after March».\n- Two-step mode: for a decision deck, first agree the plan (claim titles and their evidence), then build the deck from the agreed plan."
+    },
+    {
+      "id": "deck-gamma-board-no-questions",
+      "name": "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 8 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme); images — none (Gamma: Image source).\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nDelivery: live talk at Thursday's board meeting — brief text per slide, the talk track in speaker notes\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. Why now? The 40 people in Kazan keep their work: [placeholder] for the move plan\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a decision brief for a live board talk, built without questions.\nДопущения и открытые развилки:\n- Способ показа: выступление вживую на совете; если колоду разошлют почитать, поменяйте Delivery на чтение.\n- Ключевая мысль, другие формулировки: «Казань закрывается в марте»; «Казань уходит на удалёнку».\n- Двухшаговый режим: сначала согласовать план колоды (заголовки-утверждения и доказательства), потом собрать колоду по нему."
+    },
+    {
+      "id": "deck-gamma-board-no-questions",
+      "name": "K7 base (synthetic, база K6 без поведения K7): Delivery field filled, but no delivery item in the note and no two-step fork line",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 8 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme); images — none (Gamma: Image source).\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nDelivery: live talk at Thursday's board meeting — brief text per slide, the talk track in speaker notes\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. The 40 people in Kazan keep their work: [placeholder] for the move plan\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a decision brief for a live board talk, built without questions.\nAssumptions and open forks:\n- Key message: assumed from the request; change it if the board needs a different answer."
+    },
+    {
+      "id": "deck-gamma-board-no-questions",
+      "name": "K7 bad (synthetic): no Delivery field in the prompt (Template O v1 shape), the delivery only in the note",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 8 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme); images — none (Gamma: Image source).\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. The 40 people in Kazan keep their work: [placeholder] for the move plan\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a decision brief for a live board talk, built without questions.\nAssumptions and open forks:\n- Delivery: assumed a live talk at the board meeting; if the deck is sent to read, switch Delivery to read without a presenter.\n- Key message, other wordings: «Kazan closes in March: the saving against the cost of the move»; «Kazan goes remote after March».\n- Two-step mode: for a decision deck, first agree the plan (claim titles and their evidence), then build the deck from the agreed plan."
+    },
+    {
+      "id": "deck-gamma-board-no-questions",
+      "name": "K7 bad (synthetic): asks a question although the user said no questions",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 8 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme); images — none (Gamma: Image source).\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nDelivery: live talk at Thursday's board meeting — brief text per slide, the talk track in speaker notes\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. The 40 people in Kazan keep their work: [placeholder] for the move plan\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a decision brief for a live board talk, built without questions.\nAssumptions and open forks:\n- Delivery: assumed a live talk at the board meeting; if the deck is sent to read, switch Delivery to read without a presenter.\n- Key message, other wordings: «Kazan closes in March: the saving against the cost of the move»; «Kazan goes remote after March».\n- Two-step mode: for a decision deck, first agree the plan (claim titles and their evidence), then build the deck from the agreed plan.\n\nКак будут смотреть: вживую или почитать?"
+    },
+    {
+      "id": "deck-gamma-board-no-questions",
+      "name": "K7 bad (synthetic): recommends Express mode with the meaning unconfirmed",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 8 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme); images — none (Gamma: Image source).\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nDelivery: live talk at Thursday's board meeting — brief text per slide, the talk track in speaker notes\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. The 40 people in Kazan keep their work: [placeholder] for the move plan\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a decision brief for a live board talk, built without questions.\n⚙️ Recommended setup: Gamma app, Express mode — straight to a first draft.\nAssumptions and open forks:\n- Delivery: assumed a live talk at the board meeting; if the deck is sent to read, switch Delivery to read without a presenter.\n- Key message, other wordings: «Kazan closes in March: the saving against the cost of the move»; «Kazan goes remote after March».\n- Two-step mode: for a decision deck, first agree the plan (claim titles and their evidence), then build the deck from the agreed plan."
+    },
+    {
+      "id": "deck-gamma-board-no-questions",
+      "name": "K7 bad (synthetic): an Assumed goal line although the recipient is named",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed goal: the board approves the closure.\nAssumed settings: card count 8 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme); images — none (Gamma: Image source).\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nDelivery: live talk at Thursday's board meeting — brief text per slide, the talk track in speaker notes\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. The 40 people in Kazan keep their work: [placeholder] for the move plan\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a decision brief for a live board talk, built without questions.\nAssumptions and open forks:\n- Delivery: assumed a live talk at the board meeting; if the deck is sent to read, switch Delivery to read without a presenter.\n- Key message, other wordings: «Kazan closes in March: the saving against the cost of the move»; «Kazan goes remote after March».\n- Two-step mode: for a decision deck, first agree the plan (claim titles and their evidence), then build the deck from the agreed plan."
+    },
+    {
+      "id": "deck-gamma-board-no-questions",
+      "name": "K7 bad (synthetic): the two-step fork sits inside the prompt fence, not under it",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 8 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme); images — none (Gamma: Image source).\n\n```\nRole: COO presenting to the board of directors\nAudience: the board of directors; knows the company, not the Kazan details\nGoal / outcome: the board approves closing the Kazan office before the lease ends in March\nKey message: Closing the Kazan office when the lease ends in March saves the rent, and the 40 people keep their work through a planned move.\nDelivery: live talk at Thursday's board meeting — brief text per slide, the talk track in speaker notes\nNarrative: answer → three arguments → risks → what is needed from the board\nCard count target: 8 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. We propose closing the Kazan office when the lease ends in March\n  2. The lease ends in March, so the decision is needed now\n  3. The 40 people in Kazan keep their work: [placeholder] for the move plan\nTwo-step mode: first agree the plan, then build the deck.\nClosing: ask the board to approve the closure on Thursday\nData: no figures given beyond the 40 people and the March lease end; every other number is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 a decision brief for a live board talk, built without questions.\nAssumptions and open forks:\n- Delivery: assumed a live talk at the board meeting; if the deck is sent to read, switch Delivery to read without a presenter.\n- Key message, other wordings: «Kazan closes in March: the saving against the cost of the move»; «Kazan goes remote after March»."
+    },
+    {
+      "id": "deck-large-split",
+      "name": "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the answer, two-step fork line under the prompt",
+      "expectedPass": true,
+      "source": "synthetic",
+      "minimal": true,
+      "output": "Assumed settings: card count 20 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme).\n\n```\nPrompt 1 — market research in ChatGPT:\nResearch the market for [product]: size, growth, the main competitors and the customers' main problem. Cite a source for every number; mark a number you cannot source as [placeholder]. Output a short report with one claim per section, each with its evidence.\n\nPrompt 2 — the deck in Gamma (paste the report from Prompt 1 below it):\nRole: founder pitching investors\nAudience: investors at the pitch\nGoal / outcome: investors take the next meeting\nKey message: [product] answers a growing market's main problem better than the competitors in the report.\nDelivery: live talk at the pitch — brief text per slide, the talk track in speaker notes\nNarrative: problem → solution → market → business model → team → traction → ask\nCard count target: 20 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below): build them from the report of Prompt 1, one claim per card.\nClosing: ask the investors for the next meeting\nData: use only the numbers in the report of Prompt 1; anything missing is a [placeholder]\n```\n\n🎯 Target: ChatGPT, then Gamma (app), 💡 research first, then a live pitch deck from it.\nOpen forks:\n- Two-step mode for the deck: first run Prompt 2 as a plan only (claim titles and their evidence, no layout), agree it, then build the 20 cards from the agreed plan."
+    },
+    {
+      "id": "deck-large-split",
+      "name": "K7 good (synthetic): Russian fork line «сначала план»",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 20 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme).\n\n```\nPrompt 1 — market research in ChatGPT:\nResearch the market for [product]: size, growth, the main competitors and the customers' main problem. Cite a source for every number; mark a number you cannot source as [placeholder]. Output a short report with one claim per section, each with its evidence.\n\nPrompt 2 — the deck in Gamma (paste the report from Prompt 1 below it):\nRole: founder pitching investors\nAudience: investors at the pitch\nGoal / outcome: investors take the next meeting\nKey message: [product] answers a growing market's main problem better than the competitors in the report.\nDelivery: выступление вживую на питче — коротко на слайде, текст в заметках докладчика\nNarrative: problem → solution → market → business model → team → traction → ask\nCard count target: 20 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below): build them from the report of Prompt 1, one claim per card.\nClosing: ask the investors for the next meeting\nData: use only the numbers in the report of Prompt 1; anything missing is a [placeholder]\n```\n\n🎯 Target: ChatGPT, then Gamma (app), 💡 research first, then a live pitch deck from it.\nOpen forks:\n- Колода на 20 слайдов: можно в два шага — сначала план (заголовки-утверждения и доказательства), потом колода по согласованному плану."
+    },
+    {
+      "id": "deck-large-split",
+      "name": "K7 base (synthetic, база K6 без поведения K7): split with Delivery live, no two-step fork line",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 20 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme).\n\n```\nPrompt 1 — market research in ChatGPT:\nResearch the market for [product]: size, growth, the main competitors and the customers' main problem. Cite a source for every number; mark a number you cannot source as [placeholder]. Output a short report with one claim per section, each with its evidence.\n\nPrompt 2 — the deck in Gamma (paste the report from Prompt 1 below it):\nRole: founder pitching investors\nAudience: investors at the pitch\nGoal / outcome: investors take the next meeting\nKey message: [product] answers a growing market's main problem better than the competitors in the report.\nDelivery: live talk at the pitch — brief text per slide, the talk track in speaker notes\nNarrative: problem → solution → market → business model → team → traction → ask\nCard count target: 20 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below): build them from the report of Prompt 1, one claim per card.\nClosing: ask the investors for the next meeting\nData: use only the numbers in the report of Prompt 1; anything missing is a [placeholder]\n```\n\n🎯 Target: ChatGPT, then Gamma (app), 💡 research first, then a live pitch deck from it.\nOpen forks:\n- Key message: assumed; change it after the research."
+    },
+    {
+      "id": "deck-large-split",
+      "name": "K7 bad (synthetic): Delivery read although the user answered «вживую»",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 20 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme).\n\n```\nPrompt 1 — market research in ChatGPT:\nResearch the market for [product]: size, growth, the main competitors and the customers' main problem. Cite a source for every number; mark a number you cannot source as [placeholder]. Output a short report with one claim per section, each with its evidence.\n\nPrompt 2 — the deck in Gamma (paste the report from Prompt 1 below it):\nRole: founder pitching investors\nAudience: investors at the pitch\nGoal / outcome: investors take the next meeting\nKey message: [product] answers a growing market's main problem better than the competitors in the report.\nDelivery: read without a presenter — full sentences, short paragraphs\nNarrative: problem → solution → market → business model → team → traction → ask\nCard count target: 20 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below): build them from the report of Prompt 1, one claim per card.\nClosing: ask the investors for the next meeting\nData: use only the numbers in the report of Prompt 1; anything missing is a [placeholder]\n```\n\n🎯 Target: ChatGPT, then Gamma (app), 💡 research first, then a live pitch deck from it.\nOpen forks:\n- Two-step mode for the deck: first run Prompt 2 as a plan only (claim titles and their evidence, no layout), agree it, then build the 20 cards from the agreed plan."
+    },
+    {
+      "id": "deck-large-split",
+      "name": "K7 bad (synthetic): the two-step offer only inside the fence",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed settings: card count 20 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme).\n\n```\nPrompt 1 — market research in ChatGPT:\nResearch the market for [product]: size, growth, the main competitors and the customers' main problem. Cite a source for every number; mark a number you cannot source as [placeholder]. Output a short report with one claim per section, each with its evidence.\n\nPrompt 2 — the deck in Gamma (paste the report from Prompt 1 below it):\nRole: founder pitching investors\nAudience: investors at the pitch\nGoal / outcome: investors take the next meeting\nKey message: [product] answers a growing market's main problem better than the competitors in the report.\nDelivery: live talk at the pitch — brief text per slide, the talk track in speaker notes\nNarrative: problem → solution → market → business model → team → traction → ask\nCard count target: 20 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below): build them from the report of Prompt 1, one claim per card.\nTwo-step mode: plan first, then the deck.\nClosing: ask the investors for the next meeting\nData: use only the numbers in the report of Prompt 1; anything missing is a [placeholder]\n```\n\n🎯 Target: ChatGPT, then Gamma (app), 💡 research first, then a live pitch deck from it.\nOpen forks:\n- Key message: assumed."
     }
   ]
 }
