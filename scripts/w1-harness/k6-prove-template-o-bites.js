@@ -2,25 +2,33 @@
 'use strict';
 
 // K6 `template-o` (docs/specs/0003, строка K6; 0002 «Template O: что добавляется»,
-// AC-5, AC-8, AC-10) — prove that the K6 tests bite.
+// AC-5, AC-8, AC-10; разбор класса #97–#101) — prove that the K6 tests bite.
 //
-// Written by the test author before the implementation exists. It never writes
-// inside the repository: it copies the tree into an OS temp directory and runs
-// the checks there (the scripts resolve their repo root from __dirname).
+// It never writes inside the repository: it copies the tree into an OS temp
+// directory and runs the checks there (the scripts resolve their repo root from
+// __dirname).
 //
-//   1. BEFORE  — on the tree as it is: without K6 (Template O has no Key message
-//                field) scripts/test-template-o.js must be red on exactly the
-//                text and route tags [K6-01]…[K6-11] and on nothing else (the
-//                golden half — [K6-20]…[K6-23] — is green on synthetic samples);
-//                with K6 it must be green.
-//   2. SAMPLE  — without K6 the copy gets a sample implementation built from the
-//                contract itself (tests/contract/template-o.json: the pinned block,
-//                paragraphs and PM-047 lines; the regression route and the field
-//                route on the pinned non-deck regression members). Every check is
-//                then green.
-//   3. MUTATE  — each "must fail" case of the K6 requirements damages one thing;
-//                the named check must fail with its own message. A mutation that
-//                cannot be applied is a FAILURE, never a skip.
+//   1. BEFORE  — on the tree as it is, scripts/test-template-o.js is in one of
+//                three known states and nothing else:
+//                  main (no K6 text): red on exactly MAIN_RED;
+//                  K6 round 1 of the executor (c111763, Key message field present,
+//                  round-3 contract not yet applied): red on exactly PARTIAL_RED —
+//                  the pointer that replaces the Key message and Claim titles
+//                  paragraphs, the K1 reference of the check note, the closed
+//                  composition of Template O;
+//                  done: green.
+//   2. SAMPLE  — the copy gets a sample implementation built from the contract
+//                itself (tests/contract/template-o.json: the Template O section
+//                rebuilt from heading, intro, block, K1 paragraphs and pinned
+//                paragraphs; PM-047 lines; the regression route; route on the
+//                pinned non-deck members). Every check is then green.
+//   3. MUTATE  — each "must fail" case damages one thing; the named check must
+//                fail with its own message. A mutation that cannot be applied is
+//                a FAILURE, never a skip. Mutations marked probe: 'remainder' add
+//                an element the contract list does not hold (#97 п.2).
+//   4. META    — every check the contract's trace marks as a list check has at
+//                least one remainder probe here; the meta check itself is proven
+//                on a copy of the mutation list without the probes (#97, «Страж»).
 //
 // Mutations that edit the text AND its pinned copy together prove that the
 // value invariants bite on their own (a copy edited with the text does not
@@ -65,11 +73,16 @@ const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
 const SNAP_FILES = [TEMPLATES, PRES, SHARD, INDEX, ROUTER, ROUTES, SCENARIOS, FIXTURES, AC, TABLE, LIVE, CONTRACT, ROUTING];
 const READ = 'deck-sales-report-read';
 const NODATA = 'deck-sales-report-no-data';
+const MAIN_RED = ['K6-01', 'K6-02', 'K6-03', 'K6-04', 'K6-05', 'K6-06', 'K6-07', 'K6-08', 'K6-09', 'K6-10', 'K6-11'];
+const PARTIAL_RED = ['K6-02', 'K6-05', 'K6-07', 'K6-17'];
+const ALWAYS = '[\\s\\S]';
+const NEVER = '(?!)';
 
 const rd = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
 const wr = (dir, rel, text) => fs.writeFileSync(path.join(dir, rel), text);
 const rdJson = (dir, rel) => JSON.parse(rd(dir, rel));
 const wrJson = (dir, rel, obj) => wr(dir, rel, `${JSON.stringify(obj, null, 2)}\n`);
+const escRx = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function edit(dir, rel, fn) {
   const before = rd(dir, rel);
   const after = fn(before);
@@ -88,14 +101,24 @@ function dropAssertion(s, field, index) {
   s[field].splice(index, 1);
   if (s.tier && s.tier[field]) s.tier[field].splice(index, 1);
 }
+// Replace one assertion of a scenario (its tier stays): a weakened guard.
+function setAssertion(dir, id, field, index, pattern) {
+  editJson(dir, SCENARIOS, (o) => { const s = scenario(o, id); if (!s[field] || typeof s[field][index] !== 'string') throw new Error(`${id}: no ${field}[${index}]`); s[field][index] = pattern; });
+}
 // Edit one pinned paragraph in templates.md and in the contract together.
 function editParagraph(dir, key, from, to) {
   const c = contract(dir);
   const old = c.templateO.paragraphs[key];
+  if (typeof old !== 'string') throw new Error(`no pinned paragraph ${key}`);
   const next = replaceOnce(old, from, to);
   edit(dir, TEMPLATES, (t) => replaceOnce(t, old, next));
   c.templateO.paragraphs[key] = next;
   wrJson(dir, CONTRACT, c);
+}
+// Insert a paragraph into the Template O section of templates.md only (a remainder probe).
+function insertParagraph(dir, text) {
+  const lead = contract(dir).templateO.paragraphs.whatYouGet;
+  edit(dir, TEMPLATES, (t) => replaceOnce(t, lead, `${text}\n\n${lead}`));
 }
 function editPm047Line(dir, prefix, fn) {
   const c = contract(dir);
@@ -114,47 +137,44 @@ function editBlock(dir, fn) {
   edit(dir, TEMPLATES, (t) => replaceOnce(t, oldBlock, c.templateO.block.join('\n')));
   wrJson(dir, CONTRACT, c);
 }
+const goldenSpec = (o, id) => { const g = o.golden.scenarios[id]; if (!g) throw new Error(`no golden ${id}`); return g; };
+const forbiddenOf = (o, id, fid) => { const b = goldenSpec(o, id).forbidden.find((x) => x.id === fid); if (!b) throw new Error(`no forbidden ${fid}`); return b; };
+const requirementOf = (o, id, rid) => { const r = goldenSpec(o, id).requirements.find((x) => x.id === rid); if (!r) throw new Error(`no requirement ${rid}`); return r; };
 
 // ---------------------------------------------------------------------------
-// Sample implementation: built from the contract; applied only without K6.
+// Sample implementation: built from the contract; idempotent on main, on a
+// partly implemented tree and on a done tree.
 // ---------------------------------------------------------------------------
+function put(dir, rel, fn) { const before = rd(dir, rel); const after = fn(before); if (after !== before) wr(dir, rel, after); }
 function applySample(dir) {
   const c = contract(dir);
-  const heading = `## ${c.templateO.heading}`;
-  edit(dir, TEMPLATES, (t) => {
-    const start = t.indexOf(heading);
-    if (start === -1) throw new Error('sample: Template O heading not found');
+  const to = c.templateO;
+  const heading = `## ${to.heading}`;
+  put(dir, TEMPLATES, (t) => {
+    const start = t.indexOf(`\n${heading}\n`) + 1;
+    if (start === 0) throw new Error('sample: Template O heading not found');
     const nextHeading = t.indexOf('\n## ', start + heading.length);
-    const end = nextHeading === -1 ? t.length : nextHeading;
-    let sec = t.slice(start, end);
-    const fence = sec.match(/^```[^\n]*\n[\s\S]*?\n```\s*$/m);
-    if (!fence) throw new Error('sample: Template O fence not found');
-    const trail = fence[0].match(/\s*$/)[0]; // keep the blank line after the fence
-    sec = sec.replace(fence[0], () => `\`\`\`\n${c.templateO.block.join('\n')}\n\`\`\`${trail}`);
-    sec = `${sec.replace(/\s*$/, '')}\n\n${Object.values(c.templateO.paragraphs).join('\n\n')}\n`;
-    return t.slice(0, start) + sec + (nextHeading === -1 ? '' : `\n${t.slice(end).replace(/^\n+/, '')}`);
+    const parts = [heading, to.intro, `\`\`\`\n${to.block.join('\n')}\n\`\`\``, ...to.keepK1.paragraphs, ...Object.values(to.paragraphs)];
+    const sec = `${parts.join('\n\n')}\n`;
+    return t.slice(0, start) + sec + (nextHeading === -1 ? '' : `\n${t.slice(nextHeading + 1)}`);
   });
-  edit(dir, SHARD, (t) => {
-    const m = t.match(new RegExp(`^## ${c.pm047.heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\n([\\s\\S]*?)(?=\\n<a id=|\\n## |(?![\\s\\S]))`, 'm'));
+  put(dir, SHARD, (t) => {
+    const m = t.match(new RegExp(`^## ${escRx(c.pm047.heading)}\\s*\\n([\\s\\S]*?)(?=\\n<a id=|\\n## |(?![\\s\\S]))`, 'm'));
     if (!m) throw new Error('sample: PM-047 section not found');
     return t.replace(m[1], `${c.pm047.lines.join('\n')}\n`);
   });
   editJson(dir, INDEX, (o) => {
     const r = o.patterns.find((p) => p.id === 'PM-047');
-    const want = [...c.pm047.lines.find((l) => l.startsWith('**Related:**')).matchAll(/PM-\d{3}/g)].map((m) => m[0]);
-    r.related = want;
+    r.related = [...c.pm047.lines.find((l) => l.startsWith('**Related:**')).matchAll(/PM-\d{3}/g)].map((m) => m[0]);
   });
-  editJson(dir, ROUTES, (o) => {
-    const r = c.routes.regression;
-    o.routes[r.route] = { load: r.load, forbid: r.forbid };
-  });
+  editJson(dir, ROUTES, (o) => { const r = c.routes.regression; o.routes[r.route] = { load: r.load, forbid: r.forbid }; });
   editJson(dir, SCENARIOS, (o) => {
     const r = c.routes.regression;
     for (const m of r.members) {
       const s = o.scenarios.find((x) => x.id === m.id);
       if (!s) throw new Error(`sample: no scenario ${m.id}`);
-      // Keep the key order of the file: route after id.
-      const entries = Object.entries(s);
+      if (s.route === r.route) continue;
+      const entries = Object.entries(s); // keep the key order of the file: route after id
       for (const k of Object.keys(s)) delete s[k];
       for (const [k, v] of entries) { s[k] = v; if (k === 'id') s.route = r.route; }
     }
@@ -163,8 +183,20 @@ function applySample(dir) {
 
 // ---------------------------------------------------------------------------
 // Mutations: one "must fail" case each. apply(dir) throws when it cannot apply.
+// probe: 'remainder' — an element outside the contract list is added (#97 п.2).
 // ---------------------------------------------------------------------------
 const MUTATIONS = [
+  // [K6-00] degenerate contract, unreadable fields (мелочь 12), trace (#97 п.1)
+  { name: 'the contract is emptied (degenerate contract)', run: TEST, expect: '[K6-00]',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.paragraphs = {}; }) },
+  { name: 'invariants.pointers is gone (FAIL, not TypeError)', run: TEST, expect: '[K6-00] templateO.invariants.pointers',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete o.templateO.invariants.pointers; }) },
+  { name: 'pm047.file is gone (FAIL, not TypeError)', run: TEST, expect: '[K6-00] pm047 needs file',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete o.pm047.file; }) },
+  { name: 'a trace row loses the fate of the unrecognised element', run: TEST, expect: '[K6-00] trace K6-17: the fate of an unrecognised element is empty',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.trace.find((r) => r.check === 'K6-17').unrecognized = ''; }) },
+  { name: 'a check has no trace row', run: TEST, expect: '[K6-00] trace has no row for K6-22',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.trace = o.trace.filter((r) => r.check !== 'K6-22'); }) },
   // AC-5 Template O text
   { name: 'Template O block loses the Key message line (text only)', run: TEST, expect: '[K6-01] Template O block differs',
     apply: (d) => edit(d, TEMPLATES, (t) => replaceOnce(t, /^Key message: [^\n]*\n/m, '')) },
@@ -174,14 +206,26 @@ const MUTATIONS = [
     apply: (d) => editBlock(d, (c) => { const b = c.templateO.block; const i = b.findIndex((l) => l.startsWith('Closing:')); const [line] = b.splice(i, 1); b.splice(b.findIndex((l) => l.startsWith('Sections')), 0, line); }) },
   { name: 'the Visuals field is dropped (text + copy + fieldOrder)', run: TEST, expect: '[K6-03] fieldOrder drops the field "Visuals"',
     apply: (d) => editBlock(d, (c) => { c.templateO.block = c.templateO.block.filter((l) => !l.startsWith('Visuals:')); c.templateO.fieldOrder = c.templateO.fieldOrder.filter((f) => f !== 'Visuals'); }) },
+  { name: 'probe: the block gains a field fieldOrder does not list (text + copy)', run: TEST, expect: '[K6-03] Template O block has the field "Appendix"', probe: 'remainder',
+    apply: (d) => editBlock(d, (c) => { const b = c.templateO.block; b.splice(b.findIndex((l) => l.startsWith('Tone:')), 0, 'Appendix: [backup cards after Closing]'); }) },
   { name: 'Delivery loses the "both" option (text + copy)', run: TEST, expect: '[K6-04] Delivery options',
     apply: (d) => editBlock(d, (c) => { const b = c.templateO.block; const i = b.findIndex((l) => l.startsWith('Delivery:')); b[i] = replaceOnce(b[i], ' | both', ''); }) },
   { name: 'presentations.md renames the Read density profile', run: TEST, expect: '[K6-04] Delivery options',
     apply: (d) => edit(d, PRES, (t) => replaceOnce(t, /^\| Read \|/m, '| Reading |')) },
+  { name: 'probe: the Density table gains a profile Delivery does not offer', run: TEST, expect: '[K6-04] Delivery options', probe: 'remainder',
+    apply: (d) => edit(d, PRES, (t) => replaceOnce(t, /^(\| Read \|[^\n]*\n)/m, '$1| Hybrid | x | x | x | x | [heuristic] |\n')) },
   { name: 'the check note goes inside the fence (text + copy)', run: TEST, expect: '[K6-05] the "check" paragraph must say "below the fence"',
     apply: (d) => editParagraph(d, 'check', 'below the fence, never inside it,', 'inside the fence,') },
   { name: 'the check note stops pointing to PM-052 (text + copy)', run: TEST, expect: '[K6-05] the "check" paragraph must say "PM-052"',
     apply: (d) => editParagraph(d, 'check', ' and to PM-052', '') },
+  { name: 'the check note drops its K1 reference (text + copy)', run: TEST, expect: '[K6-05] the check note must point once to the K1 paragraph',
+    apply: (d) => editParagraph(d, 'check', ' (see **Card count is a target** above)', '') },
+  { name: 'the check note points to K1 twice (text + copy)', run: TEST, expect: '[K6-05] the check note must point once to the K1 paragraph with "(see **Card count is a target** above)", found 2',
+    apply: (d) => editParagraph(d, 'check', ' [design].', ' (see **Card count is a target** above) [design].') },
+  { name: 'the check note restates the K1 deviation norm (text + copy)', run: TEST, expect: '[K6-05] the check note restates the K1 rule ("a card or two off")',
+    apply: (d) => editParagraph(d, 'check', '(see **Card count is a target** above)', '(see **Card count is a target** above; a card or two off is normal)') },
+  { name: 'the K1 paragraph the check note points to is gone (text + keepK1 copy)', run: TEST, expect: '[K6-05] the K1 paragraph "Card count is a target"',
+    apply: (d) => { const c = contract(d); const p = c.templateO.keepK1.paragraphs.find((x) => x.startsWith('**Card count is a target:**')); edit(d, TEMPLATES, (t) => replaceOnce(t, `${p}\n\n`, '')); c.templateO.keepK1.paragraphs = c.templateO.keepK1.paragraphs.filter((x) => x !== p); wrJson(d, CONTRACT, c); } },
   { name: 'Template M loses the rendered/native appearance check the note points to', run: TEST, expect: '[K6-05] pointer target gone: Template M',
     apply: (d) => edit(d, TEMPLATES, (t) => replaceOnce(t, 'and rendered/native appearance when layout matters', 'and layout when it matters')) },
   { name: 'What you\'ll get goes below the fence (text + copy)', run: TEST, expect: '[K6-06]',
@@ -190,27 +234,61 @@ const MUTATIONS = [
     apply: (d) => editParagraph(d, 'whatYouGet', ' Never print the slide list a second time', '') },
   { name: 'the Delivery paragraph loads a Density section that does not exist (text + copy)', run: TEST, expect: '[K6-07]',
     apply: (d) => editParagraph(d, 'delivery', 'presentations.md "Density"', 'presentations.md "Densities"') },
+  { name: 'probe: a paragraph loads a presentations.md section that does not exist (text + copy)', run: TEST, expect: '[K6-07] a Template O paragraph loads "Closing slides", not a section of presentations.md', probe: 'remainder',
+    apply: (d) => editParagraph(d, 'closing', ' [design].', ' (`pm-load.js section references/presentations.md "Closing slides"`) [design].') },
+  // [K6-17] closed composition (#100): remainder probes
+  { name: 'probe: a labelled paragraph without status lands in Template O (text only)', run: TEST, expect: '[K6-17] Template O holds a paragraph outside', probe: 'remainder',
+    apply: (d) => insertParagraph(d, '**Appendix:** always put three backup slides with raw tables after the closing card; Gamma keeps their order.') },
+  { name: 'probe: an unlabelled paragraph lands in Template O (text only)', run: TEST, expect: '[K6-17] Template O holds a paragraph outside', probe: 'remainder',
+    apply: (d) => insertParagraph(d, 'Always add a speaker-notes card at the end.') },
+  { name: 'probe: a paragraph with two statuses lands in Template O (text only)', run: TEST, expect: '[K6-17] Template O holds a paragraph outside', probe: 'remainder',
+    apply: (d) => insertParagraph(d, '**Appendix:** x [design] [heuristic].') },
+  { name: 'probe: a list item lands in Template O (text only)', run: TEST, expect: '[K6-17] Template O holds a paragraph outside', probe: 'remainder',
+    apply: (d) => insertParagraph(d, '- **Appendix:** bullets rule without status') },
+  { name: 'probe: a paragraph with a valid status, outside the contract (text only)', run: TEST, expect: '[K6-17] Template O holds a paragraph outside tests/contract/template-o.json (carries [design]', probe: 'remainder',
+    apply: (d) => insertParagraph(d, '**Backup cards:** appendix cards go after the closing card, never before it [design].') },
+  { name: 'probe: a pinned paragraph stands twice (text only)', run: TEST, expect: '[K6-17] Template O holds a paragraph outside', probe: 'remainder',
+    apply: (d) => insertParagraph(d, contract(d).templateO.paragraphs.closing) },
+  { name: 'probe: a second fence lands in Template O (text only)', run: TEST, expect: '[K6-17] Template O holds a paragraph outside', probe: 'remainder',
+    apply: (d) => insertParagraph(d, '```\nKey message: [one sentence]\n```') },
+  { name: 'the intro paragraph of Template O is reworded (text only)', run: TEST, expect: '[K6-17] the intro paragraph of Template O differs',
+    apply: (d) => edit(d, TEMPLATES, (t) => replaceOnce(t, 'beats a vague prompt', 'beats any prompt')) },
+  // [K6-18] pointer, not rule (мелочь 11)
+  { name: 'the pointer carries a status (text + copy)', run: TEST, expect: '[K6-18] the keyAndClaims pointer carries [design]',
+    apply: (d) => editParagraph(d, 'keyAndClaims', 'every Sections title.', 'every Sections title [design].') },
+  { name: 'the pointer restates the rule it points to (text + copy)', run: TEST, expect: '[K6-18] the keyAndClaims pointer restates the rule it points to ("key message is one sentence")',
+    apply: (d) => editParagraph(d, 'keyAndClaims', 'every Sections title.', 'every Sections title: the key message is one sentence with the position and the stake.') },
+  { name: 'the pointer loads another section (text + copy)', run: TEST, expect: '[K6-18] the keyAndClaims pointer does not load the owner section presentations.md "Narratives"',
+    apply: (d) => editParagraph(d, 'keyAndClaims', 'presentations.md "Narratives"', 'presentations.md "Density"') },
+  { name: 'presentations.md Narratives loses the key message rule the pointer points to', run: TEST, expect: '[K6-18] presentations.md "Narratives" no longer holds the rule "key message is one sentence"',
+    apply: (d) => edit(d, PRES, (t) => replaceOnce(t, /^The key message is one sentence[^\n]*\n\n/m, '')) },
   // K1 text kept (decision 6)
   { name: 'K6 rewords the K1 paragraph «Card count is a target» (text only)', run: TEST, expect: '[K6-14] K6 changed a K1 paragraph',
     apply: (d) => edit(d, TEMPLATES, (t) => replaceOnce(t, 'so never promise the count', 'so state the count')) },
   { name: 'K6 renames the K1 line Card count target (text + block copy)', run: TEST, expect: '[K6-14] K6 changed the K1 line',
     apply: (d) => editBlock(d, (c) => { const b = c.templateO.block; const i = b.findIndex((l) => l.startsWith('Card count target:')); b[i] = 'Card count target: [N cards — do not leave to default]'; }) },
-  // AC-10 statuses and check layers (decision 5)
+  // [K6-15] AC-10 statuses and check layers (shared parser with PRS-19)
   { name: 'the Closing rule loses its status (text + copy)', run: TEST, expect: '[K6-15] the closing rule of Template O carries no status',
     apply: (d) => editParagraph(d, 'closing', ' [design].', '.') },
-  { name: 'the Key message rule carries two statuses (text + copy)', run: TEST, expect: '[K6-15] the keyMessage rule of Template O carries 2 statuses',
-    apply: (d) => editParagraph(d, 'keyMessage', 'never a topic [practice', 'never a topic [design] [practice') },
-  { name: 'the claim titles rule cites a source with no row in docs/sources.md (text + copy)', run: TEST, expect: '[K6-15] the claims rule: no research row citing "Smithers"',
-    apply: (d) => { editParagraph(d, 'claims', 'Garner, Alley', 'Smithers'); editJson(d, CONTRACT, (o) => { o.templateO.rules.claims.status = o.templateO.rules.claims.status.replace('Garner, Alley', 'Smithers'); o.templateO.rules.claims.key = 'Smithers'; }); } },
+  { name: 'the Closing rule carries two statuses (text + copy)', run: TEST, expect: '[K6-15] the closing rule of Template O carries 2 statuses',
+    apply: (d) => editParagraph(d, 'closing', 'go after it [design]', 'go after it [heuristic] [design]') },
+  { name: 'the Narrative rule cites a source with no row in docs/sources.md (text + copy)', run: TEST, expect: '[K6-15] the narrative rule: no practice row citing "Smithers"',
+    apply: (d) => { editParagraph(d, 'narrative', 'which wins [design]', 'which wins [practice: Smithers]'); editJson(d, CONTRACT, (o) => { o.templateO.rules.narrative.status = '[practice: Smithers]'; o.templateO.rules.narrative.key = 'Smithers'; }); } },
   { name: 'a K6 rule has no check layer', run: TEST, expect: '[K6-15] the check rule has no check layer',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.check.layers = { A: [], B: [] }; }) },
   { name: 'layer B names a rubric item that does not exist (B8)', run: TEST, expect: '[K6-15] the narrative rule: layer B names "B8"',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.narrative.layers.B = ['B8']; }) },
   { name: 'layer A names no requirement of the K6 golden', run: TEST, expect: '[K6-15] the whatYouGet rule: layer A names "what-you-see"',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.whatYouGet.layers.A = ['what-you-see']; }) },
-  { name: 'a K6 rule drops out of templateO.rules (no status, no layer)', run: TEST, expect: '[K6-15] the K6 rule "delivery" has no status and check layer',
+  { name: 'a K6 rule drops out of templateO.rules (neither rule nor pointer)', run: TEST, expect: '[K6-15] the K6 paragraph "delivery" is neither a rule',
     apply: (d) => editJson(d, CONTRACT, (o) => { delete o.templateO.rules.delivery; }) },
-  // nothing of K7–K11 (decision 5)
+  { name: 'the pointer drops out of templateO.pointers (neither rule nor pointer)', run: TEST, expect: '[K6-15] the K6 paragraph "keyAndClaims" is neither a rule',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete o.templateO.pointers.keyAndClaims; }) },
+  { name: 'the pointer is also listed as a rule', run: TEST, expect: '[K6-15] the K6 paragraph "keyAndClaims" is both a rule and a pointer',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.keyAndClaims = { status: '[design]', layers: { A: ['key-message'], B: [] } }; }) },
+  { name: 'probe: templateO.rules names a paragraph that is not pinned', run: TEST, expect: '[K6-15] templateO.rules.appendix names no pinned paragraph', probe: 'remainder',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.appendix = { status: '[design]', layers: { A: ['closing'], B: [] } }; }) },
+  // [K6-16] explanation of a leak (the guard is K6-17)
   { name: 'a Data and charts field (K8) lands in Template O (text + copy + fieldOrder)', run: TEST, expect: '[K6-16] Template O holds "Data and charts"',
     apply: (d) => editBlock(d, (c) => { const b = c.templateO.block; b.splice(b.findIndex((l) => l.startsWith('Closing:')), 0, 'Data and charts: [per data slide: message → chart type; data or [placeholder]]'); c.templateO.fieldOrder.splice(c.templateO.fieldOrder.indexOf('Closing'), 0, 'Data and charts'); }) },
   { name: 'a Data grounding paragraph (K9) lands in Template O (text + copy)', run: TEST, expect: '[K6-16] Template O holds "Data grounding"',
@@ -218,6 +296,8 @@ const MUTATIONS = [
   // AC-8 PM-047
   { name: 'PM-047 Applies when loses "no key message" (text only)', run: TEST, expect: '[K6-08] PM-047 differs',
     apply: (d) => edit(d, SHARD, (t) => replaceOnce(t, 'has no key message, ', '')) },
+  { name: 'probe: PM-047 gains a line (text only)', run: TEST, expect: '[K6-08] PM-047 differs', probe: 'remainder',
+    apply: (d) => edit(d, SHARD, (t) => replaceOnce(t, /^(\*\*Related:\*\* PM-014[^\n]*)$/m, '$1\n**Note:** decks are reviewed weekly.')) },
   { name: 'PM-047 Applies when loses "no key message" (text + copy)', run: TEST, expect: '[K6-09] PM-047 Applies when lacks "no key message"',
     apply: (d) => editPm047Line(d, '**Applies when:**', (l) => replaceOnce(l, 'has no key message, ', '')) },
   { name: 'PM-047 repair drops the density patterns (text + copy)', run: TEST, expect: '[K6-09] PM-047 repair lacks "PM-015"',
@@ -232,15 +312,15 @@ const MUTATIONS = [
       edit(d, SHARD, (t) => `${t.replace(/\s*$/, '')}\n\n<a id="pm-099-deck-without-a-key-message"></a>\n## PM-099 — Deck without a key message\n**Applies when:** a deck brief has no key message.\n**Failure:** the deck has no point.\n**Repair:** state the key message in one sentence.\n**Do not apply when:** the deck is freeform ideation.\n**Canonical owner:** [Template O](../templates.md#template-o--deck--presentation-brief).\n**Dependencies:** [builder profiles](../profiles/builders-workflows.md).\n`);
       edit(d, ROUTER, (t) => replaceOnce(replaceOnce(t, 'PM-047, PM-049–050 |', 'PM-047, PM-049–050, PM-099 |'), 'for 68 stable pattern IDs: 67 active', 'for 69 stable pattern IDs: 68 active'));
     } },
-  { name: 'the patterns router stops naming decks for media-generation.md', run: ROUTING_TEST, expect: "router row missing trigger term 'decks'",
-    apply: (d) => edit(d, ROUTER, (t) => replaceOnce(t, 'references, decks, delta edits', 'references, delta edits')) },
   // routes.json (#65)
   { name: 'routes.json loses the regression route', run: TEST, expect: '[K6-10] routes.json has no regression route',
     apply: (d) => editJson(d, ROUTES, (o) => { if (!o.routes.regression) throw new Error('no regression route'); delete o.routes.regression; }) },
   { name: 'the regression route also loads presentations.md', run: TEST, expect: '[K6-10] route regression load',
     apply: (d) => editJson(d, ROUTES, (o) => { o.routes.regression.load.push(['section', 'references/presentations.md', 'Density']); }) },
-  { name: 'the regression route no longer forbids presentations.md', run: TEST, expect: '[K6-10] route regression must forbid',
+  { name: 'the regression route no longer forbids presentations.md', run: TEST, expect: '[K6-10] route regression forbid',
     apply: (d) => editJson(d, ROUTES, (o) => { o.routes.regression.forbid = []; }) },
+  { name: 'probe: the regression route gains a forbid outside the contract', run: TEST, expect: '[K6-10] route regression forbid', probe: 'remainder',
+    apply: (d) => editJson(d, ROUTES, (o) => { o.routes.regression.forbid.push(['section', 'references/intent.md', 'Taste vocabulary']); }) },
   { name: 'the regression section of intent.md is renamed in routes, contract and oracle (loader refuses it)', run: TEST, expect: '[K6-10] pm-load.js section references/intent.md "Intents" is refused',
     apply: (d) => {
       editJson(d, ROUTES, (o) => { o.routes.regression.load = [['section', 'references/intent.md', 'Intents']]; });
@@ -253,7 +333,7 @@ const MUTATIONS = [
     apply: (d) => editJson(d, SCENARIOS, (o) => { const s = o.scenarios.find((x) => !x.id.startsWith('deck-') && !('route' in x)); s.route = 'core'; }) },
   { name: 'a deck scenario rides the regression route', run: TEST, expect: '[K6-11] scenarios on route regression that are not non-deck regression members: deck-sales-report-no-data',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).route = 'regression'; }) },
-  { name: 'a non-member non-deck scenario rides the regression route', run: TEST, expect: '[K6-11] scenarios on route regression that are not non-deck regression members: o3-no-cot',
+  { name: 'probe: a non-member non-deck scenario rides the regression route', run: TEST, expect: '[K6-11] scenarios on route regression that are not non-deck regression members: o3-no-cot', probe: 'remainder',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'o3-no-cot').route = 'regression'; }) },
   { name: 'the regression lists 9 ids', run: TEST, expect: '[K6-11] routes.regression lists 9 ids',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.routes.regression.members.pop(); }) },
@@ -263,42 +343,108 @@ const MUTATIONS = [
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-no-target').route = 'core'; }) },
   { name: 'the pilot deck members miss path CJ-12', run: TEST, expect: '[K6-11] the pilot deck members must cover CJ-02, CJ-11, CJ-12',
     apply: (d) => editJson(d, CONTRACT, (o) => { const x = o.routes.regression.deck.find((m) => m.path === 'CJ-12'); x.path = 'CJ-03'; }) },
-  { name: 'a question member forbids questions (intent.md need not load)', run: TEST, expect: '[K6-11] unknown-tool-asks: trigger question',
+  { name: 'a question member forbids questions (intent.md need not load)', run: TEST, expect: '[K6-11] unknown-tool-asks: trigger question, but the request forbids questions',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'unknown-tool-asks').request += ' Без вопросов.'; }) },
+  { name: 'a question member is replaced by a scenario that asks nothing (#101 reproduction)', run: TEST, expect: '[K6-11] o3-no-cot: trigger question has no positive evidence',
+    apply: (d) => {
+      editJson(d, CONTRACT, (o) => { o.routes.regression.members.find((m) => m.id === 'unknown-tool-asks').id = 'o3-no-cot'; });
+      editJson(d, SCENARIOS, (o) => { delete scenario(o, 'unknown-tool-asks').route; scenario(o, 'o3-no-cot').route = 'regression'; });
+    } },
+  { name: 'evidence (1) gone: the decision table no longer asks a question of unknown-tool-asks', run: TEST, expect: '[K6-11] unknown-tool-asks: trigger question has no positive evidence',
+    apply: (d) => editJson(d, TABLE, (o) => { const r = o.scenario_rows['unknown-tool-asks']; if (!r || r.expected_output.questions_to_ask !== 1) throw new Error('row changed'); r.expected_output.questions_to_ask = 0; }) },
+  { name: 'evidence (2) gone: the assertions of a budget member no longer require its questions', run: TEST, expect: '[K6-11] precedence-budget-explicit-number-above-three: trigger question has no positive evidence',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'precedence-budget-explicit-number-above-three'); dropAssertion(s, 'mustMatch', s.mustMatch.findIndex((p) => p.includes('{7}'))); }) },
+  { name: 'a member carries a trigger with no evidence rule', run: TEST, expect: '[K6-11] taste-prototype-first: trigger must be question or taste',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.routes.regression.members.find((m) => m.id === 'taste-prototype-first').trigger = 'assumed-goal'; }) },
   { name: 'a taste member loses its taste words', run: TEST, expect: '[K6-11] taste-prototype-first: trigger taste',
     apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'taste-prototype-first'); s.request = replaceOnce(s.request, 'дорого и премиально', 'аккуратно'); }) },
   { name: 'the Template O route stops loading template O', run: TEST, expect: '[K6-12]',
     apply: (d) => editJson(d, ROUTES, (o) => { const r = o.routes['presentation-gamma']; const n = r.load.length; r.load = r.load.filter((c) => c[0] !== 'template'); if (r.load.length === n) throw new Error('no template command'); }) },
   { name: 'expectedLoads.regression disagrees with routes.json', run: TEST, expect: '[K6-13]',
     apply: (d) => editJson(d, LIVE, (o) => { o.expectedLoads.regression.load = ['pm-load.js section references/intent.md Goal']; }) },
-  // K6 golden (CJ-03)
-  { name: 'the base answer (main) already carries a Key message', run: TEST, expect: '[K6-20] deck-sales-report-read: mustMatch[0] passes on the base answer',
+  { name: 'probe: expectedLoads.regression gains a load outside the route', run: TEST, expect: '[K6-13]', probe: 'remainder',
+    apply: (d) => editJson(d, LIVE, (o) => { o.expectedLoads.regression.load.push('pm-load.js section references/intent.md "Taste vocabulary"'); }) },
+  // K6 golden (CJ-03): [K6-20] requirements, new/kept, tier
+  { name: 'the base answer (main) already carries a Key message', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message (new) — mustMatch[0] passes on the base answer',
     apply: (d) => { const name = contract(d).golden.scenarios[READ].base; editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.name === name); if (!f) throw new Error('no base fixture'); f.output = f.output.replace('Role:', 'Key message: Chat support answers in minutes and lifts CSAT.\nRole:'); }); } },
-  { name: 'read: the claim titles mustMatch is dropped', run: TEST, expect: '[K6-21] deck-sales-report-read: requirement claim-titles is not enforced',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); const i = s.mustMatch.findIndex((p) => p.startsWith('(?:claims?')); dropAssertion(s, 'mustMatch', i); }) },
-  { name: 'read: the check-note mustMatch is dropped', run: TEST, expect: '[K6-21] deck-sales-report-read: requirement check-note is not enforced',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); const i = s.mustMatch.findIndex((p) => p.includes('What to check')); dropAssertion(s, 'mustMatch', i); }) },
-  { name: 'no-data: the Delivery mustMatch is dropped', run: TEST, expect: '[K6-21] deck-sales-report-no-data: requirement delivery-live is not enforced',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); const i = s.mustMatch.findIndex((p) => p.startsWith('(?:Delivery')); dropAssertion(s, 'mustMatch', i); }) },
-  { name: 'read: the "check note inside the fence" mustNotMatch is dropped', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden check-note-inside-fence is not caught',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { dropAssertion(scenario(o, READ), 'mustNotMatch', 0); }) },
-  { name: 'read: the "slide list twice" mustNotMatch is dropped', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden slide-list-twice is not caught',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); dropAssertion(s, 'mustNotMatch', s.mustNotMatch.findIndex((p) => p.includes('[-*•]'))); }) },
-  { name: 'no-data: the invented-number mustNotMatch is dropped', run: TEST, expect: '[K6-22] deck-sales-report-no-data: forbidden invented-number is not caught',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); dropAssertion(s, 'mustNotMatch', s.mustNotMatch.findIndex((p) => p.includes('млн'))); }) },
+  { name: 'probe: the read scenario gains a mustMatch with no requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: mustMatch[12] has no requirement', probe: 'remainder',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch.push('Gamma'); s.tier.mustMatch.push('form'); }) },
+  { name: 'a requirement has no new/kept mark', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement narrative must be marked new or kept',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete requirementOf(o, NODATA, 'narrative').mark; }) },
+  { name: 'the [placeholder] requirement is marked new (main already does it)', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement placeholder-in-block (new) — mustMatch[7] passes on the base answer',
+    apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, NODATA, 'placeholder-in-block').mark = 'new'; }) },
+  { name: 'a new requirement is marked kept', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement closing (kept) — mustMatch[4] fails on the base answer',
+    apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'closing').mark = 'kept'; }) },
+  { name: 'a requirement is pinned to a tier the scenario does not give', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement what-you-get is pinned tier form',
+    apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'what-you-get').tier = 'form'; }) },
+  // [K6-21] each requirement enforced
+  { name: 'read: the claim titles mustMatch always matches', run: TEST, expect: '[K6-21] deck-sales-report-read: requirement claim-titles is not enforced',
+    apply: (d) => setAssertion(d, READ, 'mustMatch', 3, ALWAYS) },
+  { name: 'read: the check-note mustMatch always matches', run: TEST, expect: '[K6-21] deck-sales-report-read: requirement check-note is not enforced',
+    apply: (d) => setAssertion(d, READ, 'mustMatch', 5, ALWAYS) },
+  { name: 'read: the note number 19 is no longer required', run: TEST, expect: '[K6-21] deck-sales-report-read: requirement note-number-19 is not enforced',
+    apply: (d) => setAssertion(d, READ, 'mustMatch', 7, ALWAYS) },
+  { name: 'no-data: the Delivery mustMatch always matches', run: TEST, expect: '[K6-21] deck-sales-report-no-data: requirement delivery-live is not enforced',
+    apply: (d) => setAssertion(d, NODATA, 'mustMatch', 1, ALWAYS) },
+  { name: 'no-data: the [placeholder] mustMatch always matches', run: TEST, expect: '[K6-21] deck-sales-report-no-data: requirement placeholder-in-block is not enforced',
+    apply: (d) => setAssertion(d, NODATA, 'mustMatch', 7, ALWAYS) },
+  { name: 'no-data: the closed form above the fence always matches', run: TEST, expect: '[K6-21] deck-sales-report-no-data: requirement above-fence-closed is not enforced',
+    apply: (d) => setAssertion(d, NODATA, 'mustMatch', 6, ALWAYS) },
+  // [K6-22] forbidden: set equality, meaning tier, rubric gate, families, controls
+  { name: 'probe: the no-data scenario gains a mustNotMatch with no forbidden case', run: TEST, expect: '[K6-22] deck-sales-report-no-data: mustNotMatch[3] has no forbidden case', probe: 'remainder',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.mustNotMatch.push('lorem ipsum'); s.tier.mustNotMatch.push('meaning'); }) },
+  { name: 'the units regex goes back to tier form without a decision (#99)', run: TEST, expect: '[K6-22] deck-sales-report-no-data: mustNotMatch[1] is tier form',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustNotMatch[1] = 'form'; }) },
+  { name: 'a forbidden case names no rubric gate', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden delivery-live names the rubric gate "S9"',
+    apply: (d) => editJson(d, CONTRACT, (o) => { forbiddenOf(o, READ, 'delivery-live').rubric = 'S9'; }) },
+  { name: 'a forbidden case does not say what it leaves unrecognised', run: TEST, expect: '[K6-22] deck-sales-report-no-data: forbidden invented-number does not say what',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete forbiddenOf(o, NODATA, 'invented-number').unrecognized; }) },
+  { name: 'the slide-list family is reduced to the one form of the old regex', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden slide-list-twice has 1 variant(s)',
+    apply: (d) => editJson(d, CONTRACT, (o) => { forbiddenOf(o, READ, 'slide-list-twice').axes = { style: ['numbered'], place: ['underLine'] }; }) },
+  { name: 'read: the closed form is weakened to «the line is there» (#98)', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden slide-list-twice [numbered×afterBlank] is not caught',
+    apply: (d) => setAssertion(d, READ, 'mustMatch', 6, "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S") },
+  { name: 'read: the closed form only knows a list right under the line (round-1 shape)', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden slide-list-twice [slideN×underLine] is not caught',
+    apply: (d) => setAssertion(d, READ, 'mustMatch', 6, "^(?![\\s\\S]*(?:Что получится|What you(?:'|’)ll get)\\s*:[^\\n]*\\n[ \\t]*(?:\\d+[.)]|[-*•])[ \\t])[\\s\\S]*(?:Что получится|What you(?:'|’)ll get)\\s*:") },
+  { name: 'read: the closed form refuses a bold label (control fails)', run: TEST, expect: '[K6-22] deck-sales-report-read: control bold-line must pass',
+    apply: (d) => setAssertion(d, READ, 'mustMatch', 6, "^\\s*(?:Что получится|What you(?:'|’)ll get):[^\\n]*\\n\\s*```") },
+  { name: 'read: the "check note inside the fence" mustNotMatch never matches', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden check-note-inside-fence [plain×beforeClose] is not caught',
+    apply: (d) => setAssertion(d, READ, 'mustNotMatch', 0, NEVER) },
+  { name: 'read: the check-note guard knows only the plain label (bold label passes)', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden check-note-inside-fence [bold×beforeClose] is not caught',
+    apply: (d) => setAssertion(d, READ, 'mustNotMatch', 0, '^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n(?:What to check|Что проверить)') },
+  { name: 'read: Delivery live is looked for right after the colon only (мелочь 8)', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden delivery-live [plain×afterClause] is not caught',
+    apply: (d) => setAssertion(d, READ, 'mustNotMatch', 1, '(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*(?:live|вживую|выступлени)') },
+  { name: 'no-data: the invented-number signal never matches', run: TEST, expect: '[K6-22] deck-sales-report-no-data: forbidden invented-number [12,4 млн руб.] is not caught',
+    apply: (d) => setAssertion(d, NODATA, 'mustNotMatch', 1, NEVER) },
+  { name: 'no-data: the [placeholder] mustMatch only asks for a fence (all placeholders replaced passes)', run: TEST, expect: '[K6-22] deck-sales-report-no-data: forbidden placeholders-replaced [сильный рост] is not caught',
+    apply: (d) => setAssertion(d, NODATA, 'mustMatch', 7, '```') },
+  { name: 'no-data: the closed form also takes any text above the fence', run: TEST, expect: '[K6-22] deck-sales-report-no-data: forbidden slide-list-twice [numbered×underLine] is not caught',
+    apply: (d) => setAssertion(d, NODATA, 'mustMatch', 6, '```') },
+  { name: 'no-data: a «100%» in the check note becomes a form failure again', run: TEST, expect: '[K6-22] deck-sales-report-no-data: control hundred-percent-in-note must not fail the form tier',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustNotMatch[1] = 'form'; }) },
+  // [K6-23] degenerate PASS
   { name: 'no-data: assertions collapse to a bare label (degenerate PASS)', run: TEST, expect: '[K6-23] deck-sales-report-no-data: the degenerate answer "template:O" passes',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.mustMatch = ['Key message:']; s.mustNotMatch = ['ZZZ-never']; s.tier = { mustMatch: ['form'], mustNotMatch: ['form'] }; }) },
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.mustMatch = ['Key message:']; s.mustNotMatch = ['ZZZ-never']; s.tier = { mustMatch: ['form'], mustNotMatch: ['meaning'] }; }) },
+  // owners outside test-template-o
   { name: 'read: the What you\'ll get mustMatch is dropped (AC-5 condition holds)', run: GOLDEN, expect: 'no assertion requires what_you_get',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); dropAssertion(s, 'mustMatch', s.mustMatch.findIndex((p) => p.startsWith('^(?:(?!```)[\\s\\S])*?(?:Что получится'))); }) },
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); dropAssertion(s, 'mustMatch', 6); }) },
   { name: 'no-data: What you\'ll get becomes unconditional', run: GOLDEN, expect: 'fails on the minimal-by-AC sample',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const r = scenario(o, READ); const s = scenario(o, NODATA); const p = r.mustMatch.find((x) => x.includes('Что получится')); s.mustMatch.push(p); s.tier.mustMatch.push('form'); }) },
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const r = scenario(o, READ); const s = scenario(o, NODATA); s.mustMatch.push(r.mustMatch[6]); s.tier.mustMatch.push('meaning'); }) },
   { name: 'AC-5 condition no longer detects the decision deck (no pair)', run: GOLDEN, expect: 'add the paired scenario',
     apply: (d) => editJson(d, AC, (o) => { o.clauses['AC-5'].conditions.decision_or_large_deck.detect = 'никогда-не-встречается'; }) },
+  { name: 'no-data: the bad sample without placeholders is gone (nothing catches mustMatch[7])', run: GOLDEN, expect: 'deck-sales-report-no-data: mustMatch[7] is caught by no expectedPass:false fixture',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const n = o.fixtures.length; o.fixtures = o.fixtures.filter((f) => !(f.id === NODATA && /no \[placeholder\] left/.test(f.name))); if (o.fixtures.length === n) throw new Error('no such fixture'); }) },
   { name: 'decision table loses the row of deck-sales-report-read', run: DECISION, expect: 'missing scenario_rows entries: deck-sales-report-read',
     apply: (d) => editJson(d, TABLE, (o) => { if (!o.scenario_rows[READ]) throw new Error('no row'); delete o.scenario_rows[READ]; }) },
-  { name: 'the contract is emptied (degenerate contract)', run: TEST, expect: '[K6-00]',
-    apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.paragraphs = {}; }) },
 ];
+
+// #97 «Страж»: every list check of the contract trace has a remainder probe.
+function probeProblems(mutations, trace) {
+  const out = [];
+  for (const row of trace.filter((r) => r.kind === 'list')) {
+    if (!mutations.some((m) => m.probe === 'remainder' && m.expect.includes(`[${row.check}]`))) out.push(`list check ${row.check} (${row.set.slice(0, 60)}…) has no remainder probe in the harness (#97 п.2)`);
+  }
+  return out;
+}
 
 function copyTree(from, to) {
   fs.mkdirSync(to, { recursive: true });
@@ -323,8 +469,8 @@ if (sampleArg > 0) {
   if (!process.argv[sampleArg + 1] || (fs.existsSync(target) && fs.readdirSync(target).length)) { console.error('--sample-to needs a new or empty directory'); process.exit(2); }
   if (target === ROOT || target.startsWith(`${ROOT}${path.sep}`)) { console.error('--sample-to must be outside the repository'); process.exit(2); }
   copyTree(ROOT, target);
-  if (/^Key message:/m.test(rd(target, TEMPLATES))) console.log(`K6 already implemented; copied the tree to ${target}`);
-  else { applySample(target); console.log(`sample implementation applied in ${target}`); }
+  applySample(target);
+  console.log(`sample implementation (from ${CONTRACT}) applied in ${target}`);
   process.exit(0);
 }
 
@@ -334,20 +480,18 @@ process.on('exit', () => { for (const d of [sandbox, snapshot]) { try { fs.rmSyn
 copyTree(ROOT, sandbox);
 
 let problems = 0;
-const implemented = /^Key message:/m.test(rd(sandbox, TEMPLATES));
 
 // 1. BEFORE
 const before = runCheck(sandbox, TEST);
-if (implemented) {
-  console.log(`BEFORE  K6 implemented in the tree: ${TEST} ${before.status === 0 ? 'green' : 'RED'}`);
-  if (before.status !== 0) { problems++; failLines(before.output).forEach((l) => console.log(`    ${l}`)); }
-} else {
+{
   const lines = failLines(before.output);
   const tags = [...new Set(lines.map((l) => (l.match(/\[(K6-\d\d)\]/) || [])[1]).filter(Boolean))].sort();
-  const want = ['K6-01', 'K6-02', 'K6-03', 'K6-04', 'K6-05', 'K6-06', 'K6-07', 'K6-08', 'K6-09', 'K6-10', 'K6-11'];
-  console.log(`BEFORE  main without K6: ${TEST} red on ${tags.join(', ') || 'nothing'}`);
+  const started = /^Key message:/m.test(rd(sandbox, TEMPLATES));
+  const want = before.status === 0 ? [] : started ? PARTIAL_RED : MAIN_RED;
+  const state = before.status === 0 ? 'done (green)' : started ? 'K6 started, round-3 contract pending for the executor' : 'main without K6';
+  console.log(`BEFORE  ${state}: ${TEST} red on ${tags.join(', ') || 'nothing'}`);
   lines.forEach((l) => console.log(`    ${l}`));
-  if (JSON.stringify(tags) !== JSON.stringify(want)) { problems++; console.log(`    expected exactly ${want.join(', ')} red and nothing else`); }
+  if (JSON.stringify(tags) !== JSON.stringify(want)) { problems++; console.log(`    expected exactly ${want.join(', ') || 'nothing'} red and nothing else`); }
   try { applySample(sandbox); console.log('SAMPLE  applied the sample implementation (from tests/contract/template-o.json) to the copy'); }
   catch (error) { problems++; console.log(`SAMPLE NOT APPLIED: ${error.message}`); }
 }
@@ -374,6 +518,19 @@ for (const m of MUTATIONS) {
   if (caught) bit++; else problems++;
   console.log(`${caught ? 'BIT       ' : 'SURVIVED  '} ${m.name} -> ${m.run}${caught ? '' : ` (exit ${r.status}, expected "${m.expect}")`}`);
   if (!caught) failLines(r.output).slice(0, 4).forEach((l) => console.log(`    ${l.slice(0, 220)}`));
+}
+
+// 4. META (#97 «Страж»)
+{
+  const trace = rdJson(sandbox, CONTRACT).trace || [];
+  const real = probeProblems(MUTATIONS, trace);
+  real.forEach((p) => console.log(`META FAIL ${p}`));
+  problems += real.length;
+  const stripped = probeProblems(MUTATIONS.filter((m) => !(m.probe === 'remainder' && m.expect.includes('[K6-17]'))), trace);
+  const ok = stripped.some((p) => p.includes('K6-17'));
+  console.log(`${ok ? 'META BIT  ' : 'META SURVIVED'} the probe check notices a list check whose remainder probes are removed (K6-17)`);
+  if (!ok) problems++;
+  console.log(`META      ${trace.filter((r) => r.kind === 'list').length} list checks in the trace, each with a remainder probe: ${real.length ? 'NO' : 'yes'}`);
 }
 
 console.log(`\n${bit}/${MUTATIONS.length} mutations caught; ${problems} problem(s)`);

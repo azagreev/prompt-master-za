@@ -24,6 +24,8 @@ const factRecords = factShards.flatMap((shard) => shard.records);
 const semanticContracts = JSON.parse(read('tests/patterns/semantic-contracts.json'));
 const rulesRegistry = JSON.parse(read('plugins/prompt-master/skills/prompt-master/references/rules/index.json'));
 const { validateRules } = require('./validate-rules');
+// AC-10 status tag and method rules table: one parser with scripts/test-template-o.js (#100).
+const { statusTagRegex, statusTags, methodRuleRows, methodTagKey } = require('./lib/rule-status');
 const sources = {
   skill: read('plugins/prompt-master/skills/prompt-master/SKILL.md'),
   agentic: read('plugins/prompt-master/skills/prompt-master/references/agentic.md'),
@@ -650,7 +652,7 @@ const cases = [
     const headings = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
     const body = (heading) => markdownSection(text, heading).replace(/^## .*\n/, '');
     assert(Array.isArray(map.statuses) && map.statuses.length > 0, '[PRS-18 D5] presentations-sections.json must list the statuses (statuses)');
-    const statusTag = new RegExp(`\\[(${map.statuses.join('|')})\\b[^\\]]*\\]`, 'g');
+    const statusTag = statusTagRegex(map.statuses, 'g');
 
     // [PRS-17] (#53) The piece boundary is data. Every section of the reference
     // has one row in the map (owner piece, stub or filled) and the map has no
@@ -850,7 +852,7 @@ const cases = [
         if (/^\|[\s:|-]+\|$/.test(line)) return; // table separator
         if (/^\|/.test(line) && /^\|[\s:|-]+\|$/.test(lines[i + 1] || '')) return; // table header
         if (/:$/.test(line)) return; // lead-in to a list
-        const tags = [...line.matchAll(new RegExp(statusTag.source, 'g'))].map((m) => m[0]);
+        const tags = statusTags(line, map.statuses);
         check(tags.length > 0, `[PRS-19] "## ${section.heading}": a rule needs a status [${map.statuses.join('|')}]: ${line}`);
         // AC-10 (0002): exactly one status per rule; a line is one rule, so
         // a second status means the line holds two rules and is split.
@@ -858,16 +860,9 @@ const cases = [
       });
     }
     const sourcesText = read('docs/sources.md').replace(/\r\n?/g, '\n');
-    const sourceLines = sourcesText.split('\n');
-    const headerAt = sourceLines.findIndex((l) => /^\|\s*Rule \(section\)\s*\|\s*Status\s*\|\s*Layer\s*\|\s*Source\s*\|/.test(l));
-    check(headerAt >= 0, '[PRS-19] docs/sources.md must keep the "| Rule (section) | Status | Layer | Source |" method rules table');
-    const ruleRows = [];
-    for (let i = headerAt + 2; headerAt >= 0 && i < sourceLines.length && /^\|/.test(sourceLines[i]); i++) {
-      const line = sourceLines[i];
-      const cells = line.split('|').slice(1, -1).map((c) => c.trim());
-      const section = (((cells[0] || '').match(/\(([^(),]+)(?:,[^()]*)?\)\s*$/) || [])[1] || '').trim();
-      ruleRows.push({ line, cells, section, status: ((cells[1] || '').match(/^(research|practice|heuristic)\b/) || [])[1] || '' });
-    }
+    const methodRows = methodRuleRows(sourcesText);
+    check(methodRows !== null, '[PRS-19] docs/sources.md must keep the "| Rule (section) | Status | Layer | Source |" method rules table');
+    const ruleRows = methodRows || [];
     for (const row of ruleRows) {
       check(row.cells.length === 4, `[PRS-19] a method rule row needs 4 cells: ${row.line}`);
       check(headings.includes(row.section), `[PRS-19] a method rule must name its reference section in parentheses: ${row.line}`);
@@ -881,7 +876,7 @@ const cases = [
         const [tag, kind, source] = m;
         const candidates = ruleRows.filter((r) => r.section === heading && r.status === kind);
         check(candidates.length > 0, `[PRS-19] ${tag} in "## ${heading}" has no ${kind} row for that section in docs/sources.md`);
-        const key = source ? (source.match(/[\p{L}][\p{L}.\-–]{2,}/u) || [])[0] : '';
+        const key = methodTagKey(source);
         if (key) {
           check(candidates.some((r) => r.line.toLowerCase().includes(key.toLowerCase())), `[PRS-19] ${tag} in "## ${heading}": no ${kind} row in docs/sources.md cites "${key}"`);
         }

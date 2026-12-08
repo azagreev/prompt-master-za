@@ -56,13 +56,6 @@
       "primary_file": "prompt-design.md",
       "router_terms": ["deliverable length", "format"],
       "pattern_ids": ["PM-015", "PM-066"]
-    },
-    {
-      "id": "PARCH-E2E-09",
-      "name": "deck-brief-without-meaning",
-      "primary_file": "media-generation.md",
-      "router_terms": ["decks"],
-      "pattern_ids": ["PM-047"]
     }
   ]
 }

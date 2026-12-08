@@ -1006,7 +1006,7 @@ const MUTATIONS = [
   { case: 'LH-95', name: "'..' not resolved (a lexical prefix of the snapshot taken for inside)", apply: verdictPost("(x, o) => { if (!x.loads || typeof x.loads !== 'object') return x; const root = path.join(o.set, 'snapshot', 'skills', 'prompt-master'); return { ...x, loads: { ...x.loads, outside: x.loads.outside.filter((q) => !q.startsWith(root)) } }; }") },
   // R8
   { case: 'LH-36', name: 'portedFrom row without status', apply: contractEdit((j) => { j.portedFrom.rows[0].status = ''; }) },
-  { case: 'LH-36', name: 'deferred row sent to «только живой гейт»', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'deferred'); if (r) r.piece = 'только живой гейт'; else j.portedFrom.rows.push({ from: 'probe: deferred row (K6 ported the last real one)', status: 'deferred', piece: 'только живой гейт' }); }) },
+  { case: 'LH-36', name: 'deferred row sent to «только живой гейт»', apply: contractEdit((j) => { j.portedFrom.rows.push({ from: 'probe: deferred row (K6 ported the last real one)', status: 'deferred', piece: 'только живой гейт' }); }) },
   { case: 'LH-36', name: 'ported row without a case', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'ported'); if (!r) throw new Error('no ported row'); r.cases = []; }) },
   { case: 'LH-36', name: 'notInThisPiece row without a piece (round 1 shape)', apply: contractEdit((j) => { j.notInThisPiece.push({ what: 'вердикт по живому ответу', piece: 'только живой гейт' }); }) },
 ];
