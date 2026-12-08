@@ -6,6 +6,11 @@
   },
   "records": {
     "gamma.gamma-app.app": {
+      "https://gamma.app/products/presentations": [
+        "Build powerful AI-generated pitch decks instantly",
+        "Transform any text into a dynamic presentation in minutes.",
+        "Create a free account in seconds, or sign in if you already have one. Your free plan includes a starter pack of AI credits to generate your first few presentations."
+      ],
       "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
         "Quality preset: \"lite\", \"standard\", or \"max\" — the same presets the",
         "Gamma app offers. `max` requires a plan that includes it and can use more"
