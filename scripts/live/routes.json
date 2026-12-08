@@ -4,6 +4,9 @@
     "presentation": { "load": [["section", "references/presentations.md", "Presentations"]] },
     "presentation-gamma": { "load": [["section", "references/presentations.md", "Presentations"], ["route", "gamma"], ["template", "O"]] },
     "core": { "load": [], "forbid": [["section", "references/presentations.md", "Presentations"]] },
-    "regression": { "load": [["section", "references/intent.md", "Intent"]], "forbid": [["section", "references/presentations.md", "Presentations"]] }
+    "regression": { "load": [["section", "references/intent.md", "Intent"]], "forbid": [["section", "references/presentations.md", "Presentations"]] },
+    "presentation-gamma-adapter": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"], ["route", "gamma"], ["template", "O"]] },
+    "presentation-copilot": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"]], "forbid": [["route", "gamma"]] },
+    "presentation-gemini": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"]], "forbid": [["route", "gamma"]] }
   }
 }

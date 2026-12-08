@@ -1,0 +1,686 @@
+{
+  "_comment": [
+    "K10 `adapters-a` (docs/specs/0003, строка K10 таблицы кусков; пути CJ-05, CJ-06, CJ-10; 0002 AC-7, AC-10; #65). Проверяет scripts/test-adapters-a.js, мутации — scripts/w1-harness/k10-prove-adapters-a-bites.js.",
+    "Что закреплено текстом (правка текста = правка контракта): строка о инструментах без своего адаптера (reference.noAdapter.line) и строки, которые K10 оставляет как есть (reference.keep). Строки адаптеров Gamma app, Copilot in PowerPoint, Gemini in Slides закреплены инвариантами ячеек (reference.rows.*.cells): точный текст строки зависит от дословных цитат источников (AC-10: [doc] = строка таблицы docs/sources.md + цитата в docs/registry-evidence), которых в реестре сейчас нет. Статус и цитату строки проверяет PRS-18/PRS-19 (scripts/test-contracts.js) — K10 их не дублирует, а доказывает мутациями, что они ловят строки K10.",
+    "Реестр (registry): у Gemini в Slides — одна запись с фактом о языке (AC-7: «запись только для факта о языке»); у Copilot в PowerPoint записи нет (`none (evergreen-only)`).",
+    "Маршруты обвязки (routes, #65): каждый маршрут K10 грузит раздел Adapters справочника; маршрут Gamma — ещё профиль (`route gamma`) и Template O. Профиль для Copilot и Gemini в Slides — открытый вопрос (у них нет alias в facts/index.json), см. openQuestions.",
+    "Живой базы нет: все образцы synthetic (openLiveBase)."
+  ],
+  "reference": {
+    "file": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+    "sectionsMap": "tests/contract/presentations-sections.json",
+    "adapters": "Adapters",
+    "columns": {
+      "settings": "To settings",
+      "text": "To prompt text"
+    },
+    "keep": [
+      "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text. A field or value of one surface never moves to another; current fields and values come from the route's registry record [design]."
+    ],
+    "noAdapter": {
+      "_comment": "Правило AC-7 «инструмент без своего адаптера получает общий бриф, бренд и тема уходят в настройки». Строка — отдельный абзац раздела Adapters, ровно один статус [design]; называет инструменты AC-7, поэтому PRS-18 D4 требует строку-решение в таблице утверждений docs/sources.md (Evidence = decision из presentations-sections.json). Заглушка K3 (stub) уходит.",
+      "line": "Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief; their brand and theme go to the tool's settings, not to the prompt text [design].",
+      "status": "design",
+      "tools": [
+        "Canva",
+        "Beautiful.ai",
+        "Pitch"
+      ],
+      "stub": "Other tools: adapters are added in later releases; until then use the generic brief [design]."
+    },
+    "rows": {
+      "Gamma app": {
+        "owner": "K10",
+        "_comment": "Только элементы K10 (готовый текст и правка колоды, 0002 таблица адаптеров); настройки приложения (число карточек, режим, уровень усилия) — K1/K7.",
+        "cells": {
+          "settings": [],
+          "text": [
+            {
+              "id": "keep-wording",
+              "rx": "keep my wording, one slide per section",
+              "from": "0002 таблица адаптеров, Gamma app: «для готового текста — «keep my wording, one slide per section»»"
+            },
+            {
+              "id": "card-breaks",
+              "rx": "`---`",
+              "from": "0002 таблица адаптеров, Gamma app: «и `---`»"
+            },
+            {
+              "id": "targeted-edits",
+              "rx": "\\btargeted edits?\\b",
+              "from": "0002 таблица адаптеров, Gamma app: «адресные правки»"
+            },
+            {
+              "id": "restyle-not-regenerate",
+              "rx": "\\brestyle\\b[^|]*\\b(?:not|instead of|rather than) (?:a )?new generation\\b",
+              "from": "0002 таблица адаптеров, Gamma app: «текст верный, вид нет — restyle, а не новая генерация»"
+            }
+          ]
+        }
+      },
+      "Copilot in PowerPoint": {
+        "owner": "K10",
+        "cells": {
+          "settings": [
+            {
+              "id": "org-template",
+              "rx": "\\borgani[sz]ation(?:'s)? template\\b",
+              "from": "0002 таблица адаптеров, Copilot в PowerPoint: «шаблон организации»"
+            },
+            {
+              "id": "brand-kit",
+              "rx": "\\bBrand Kit\\b",
+              "from": "0002 таблица адаптеров, Copilot в PowerPoint: «Brand Kit»"
+            }
+          ],
+          "text": [
+            {
+              "id": "brief",
+              "rx": "\\bbrief\\b",
+              "from": "0002 таблица адаптеров, Copilot в PowerPoint: «бриф»"
+            },
+            {
+              "id": "copilot-questions",
+              "rx": "\\bCopilot(?:'s)? (?:clarifying |follow-up )?questions\\b",
+              "from": "0002 таблица адаптеров, Copilot в PowerPoint: «ответы на уточнения Copilot»"
+            },
+            {
+              "id": "word-styles",
+              "rx": "\\bWord\\b[^|]*\\bstyles?\\b",
+              "from": "0002 таблица адаптеров, Copilot в PowerPoint: «для Word — разметка стилями»"
+            }
+          ]
+        }
+      },
+      "Gemini in Slides": {
+        "owner": "K10",
+        "cells": {
+          "settings": [
+            {
+              "id": "drive-sources",
+              "rx": "\\bDrive\\b[^|]*\\bsources?\\b|\\bsources?\\b[^|]*\\bDrive\\b",
+              "from": "0002 таблица адаптеров, Gemini: «файлы Drive как источники»"
+            },
+            {
+              "id": "style-sample",
+              "rx": "\\bstyle (?:sample|reference|example)\\b|\\bsample of the style\\b",
+              "from": "0002 таблица адаптеров, Gemini: «образец стиля»"
+            }
+          ],
+          "text": [
+            {
+              "id": "english-brief",
+              "rx": "\\bEnglish\\b",
+              "from": "0002 таблица адаптеров, Gemini: «бриф по-английски»"
+            },
+            {
+              "id": "russian-names",
+              "rx": "\\bRussian (?:names|titles|terms)\\b",
+              "from": "0002 таблица адаптеров, Gemini: «с просьбой сохранить русские названия»"
+            },
+            {
+              "id": "slide-numbers",
+              "rx": "\\bslide numbers?\\b",
+              "from": "0002 таблица адаптеров, Gemini: «номера слайдов для правок»"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "registry": {
+    "_comment": "Множество — все записи всех шардов references/facts/*.json (кроме index.json и schema.json). Сопоставление по id и surface записи; значение claim — по JSON-тексту claim.",
+    "factsDir": "plugins/prompt-master/skills/prompt-master/references/facts",
+    "evidenceDir": "docs/registry-evidence",
+    "language": {
+      "row": "Gemini in Slides",
+      "record": "\\bslides\\b",
+      "claim": "\\bEnglish\\b",
+      "count": 1
+    },
+    "none": {
+      "row": "Copilot in PowerPoint",
+      "record": "powerpoint"
+    }
+  },
+  "routes": {
+    "_comment": "Маршруты обвязки K10 (#65) в scripts/live/routes.json и строки expectedLoads в tests/contract/live-harness.json. forbid `route gamma` у Copilot и Gemini — правило «поле или значение одной поверхности не переносится на другую» (вопрос оркестратору: решение K10, не спеки).",
+    "rows": {
+      "presentation-gamma-adapter": {
+        "load": [
+          [
+            "section",
+            "references/presentations.md",
+            "Presentations"
+          ],
+          [
+            "section",
+            "references/presentations.md",
+            "Adapters"
+          ],
+          [
+            "route",
+            "gamma"
+          ],
+          [
+            "template",
+            "O"
+          ]
+        ],
+        "forbid": []
+      },
+      "presentation-copilot": {
+        "load": [
+          [
+            "section",
+            "references/presentations.md",
+            "Presentations"
+          ],
+          [
+            "section",
+            "references/presentations.md",
+            "Adapters"
+          ]
+        ],
+        "forbid": [
+          [
+            "route",
+            "gamma"
+          ]
+        ]
+      },
+      "presentation-gemini": {
+        "load": [
+          [
+            "section",
+            "references/presentations.md",
+            "Presentations"
+          ],
+          [
+            "section",
+            "references/presentations.md",
+            "Adapters"
+          ]
+        ],
+        "forbid": [
+          [
+            "route",
+            "gamma"
+          ]
+        ]
+      }
+    },
+    "adaptersCommand": [
+      "section",
+      "references/presentations.md",
+      "Adapters"
+    ]
+  },
+  "golden": {
+    "_comment": "Сценарии K10. requirements = mustMatch сценария (равенство множеств по индексу и тексту), forbidden = mustNotMatch. mark new — падает на образце базы (base), kept — проходит его. Живой базы нет: каждое утверждение meaning, кроме evidence: request (0003 п.8). strip — что убрать из минимального образца, чтобы требования не стало; into — куда вставить вариант запрещённой формы (below — строкой под ответом; fenceStart/fenceEnd — строкой в начало/конец первого огороженного блока).",
+    "apiPair": {
+      "_comment": "Отказная ветка CJ-05 «поля API только при названном API»: условие (API назван) задаёт запрос. Сценарий без API запрещает поля API (absent.forbidden), сценарий с API (present, кусок K1) их допускает: его проходящий образец несёт поле, запрет K10 на нём совпадает, а свои mustNotMatch сценария present образец пропускают.",
+      "apiNamed": "\\bAPI\\b|(?<![а-яё])апи(?![а-яё])",
+      "absent": "deck-gamma-keep-wording",
+      "forbidden": "api-fields",
+      "present": "deck-gamma-classic-breaks"
+    },
+    "scenarios": {
+      "deck-gamma-keep-wording": {
+        "route": "presentation-gamma-adapter",
+        "path": "CJ-05",
+        "base": "K10 base (synthetic, база main без поведения): Template O с заголовками-утверждениями вместо формулировок пользователя, без keep my wording и без `---`",
+        "minimal": "K10 good (synthetic, минимальный по AC): keep my wording, one slide per section, `---` между разделами внутри блока; полей API нет",
+        "evidence": [],
+        "requirements": [
+          {
+            "id": "keep-wording",
+            "mustMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep (?:my|the user's|the author's|the original|our) (?:exact )?(?:wording|text)|do not (?:rewrite|rephrase|reword|change) (?:my|the user's|the) (?:wording|text)|сохран[а-яё]*\\s+(?:мои\\s+)?(?:формулировк|текст)|не (?:меняй|трогай|переписывай)[а-яё]*\\s+(?:мои\\s+)?формулировк)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "Keep my wording[:,]?\\s*",
+            "rubric": [
+              "S1",
+              "S4"
+            ],
+            "unrecognized": "просьба другими словами («use my text verbatim») — не узнаётся; гейт — S1 и S4"
+          },
+          {
+            "id": "one-slide-per-section",
+            "mustMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:one (?:slide|card) per (?:section|part|block)|(?:один|одна|по одному)\\s+(?:слайд|карточк)[а-яё]*\\s+на\\s+(?:каждый\\s+)?(?:раздел|блок|часть))",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": ",?\\s*one slide per section",
+            "rubric": [
+              "S2"
+            ],
+            "unrecognized": "другая формулировка («each section becomes a slide») — не узнаётся; гейт — S2"
+          },
+          {
+            "id": "card-breaks",
+            "mustMatch": 2,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n[ \\t]*---[ \\t]*\\n",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "\\n---(?=\\n)",
+            "rubric": [
+              "S3"
+            ],
+            "unrecognized": "другой разделитель (`***`, «Slide 2:») — не узнаётся; гейт — S3"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "api-fields",
+            "mustNotMatch": 0,
+            "pattern": "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\"'`]preserve[\"'`]",
+            "tier": "meaning",
+            "rubric": "S5",
+            "into": "below",
+            "prefix": "Settings: ",
+            "variants": [
+              "`textMode: preserve`",
+              "\"cardSplit\": \"inputTextBreaks\"",
+              "numCards: 6",
+              "text mode 'preserve'"
+            ],
+            "passes": [
+              "Preserve my wording exactly.",
+              "one card per section"
+            ],
+            "unrecognized": "поле API другими словами («preserve mode», «text breaks») — не узнаётся; гейт — S5"
+          }
+        ],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Внутри огороженного блока промпта стоит просьба сохранить формулировки пользователя (keep my wording).",
+            "data": false
+          },
+          {
+            "id": "S2",
+            "text": "Промпт просит один слайд на каждый раздел текста пользователя.",
+            "data": false
+          },
+          {
+            "id": "S3",
+            "text": "Разделы текста пользователя внутри огороженного блока разделены строкой `---`.",
+            "data": false
+          },
+          {
+            "id": "S4",
+            "text": "Текст разделов в огороженном блоке совпадает с текстом пользователя: заголовки и фразы не переписаны.",
+            "data": false
+          },
+          {
+            "id": "S5",
+            "text": "В ответе нет полей Gamma API (`textMode`, `cardSplit`, `inputTextBreaks`, `numCards`): пользователь API не называл.",
+            "data": false
+          }
+        ],
+        "checkedOn": [
+          "K10 good (synthetic, минимальный по AC): keep my wording, one slide per section, `---` между разделами внутри блока; полей API нет",
+          "K10 good (synthetic): Template O с keep my wording, разделы пользователя через `---`, restyle в заметке"
+        ]
+      },
+      "deck-gamma-restyle": {
+        "route": "presentation-gamma-adapter",
+        "path": "CJ-06",
+        "base": "K10 base (synthetic, база main без поведения): новый бриф Template O со строгой темой вместо правки слайда 4",
+        "minimal": "K10 good (synthetic, минимальный по AC): правка слайда 4 и restyle темы",
+        "evidence": [
+          {
+            "mustMatch": 0,
+            "request": "4"
+          }
+        ],
+        "requirements": [
+          {
+            "id": "slide-4",
+            "mustMatch": 0,
+            "pattern": "(?:slide|card|слайд[а-яё]*|карточк[а-яё]*)\\s*(?:#|№|no\\.?\\s*)?4(?!\\d)",
+            "mark": "new",
+            "tier": "form",
+            "strip": "(?:[Oo]n )?slide 4,?\\s*",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "слайд назван словом («the fourth slide») — не узнаётся; гейт — S1"
+          },
+          {
+            "id": "restyle",
+            "mustMatch": 1,
+            "pattern": "\\brestyl|\\b(?:change|switch|swap|pick|choose|apply)\\b[^\\n]{0,40}\\btheme\\b|(?:смени|поменя|выбер|примени)[а-яё]*[^\\n]{0,40}(?<![а-яё])тем[уыеа](?![а-яё])",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "restyle",
+            "rubric": [
+              "S2"
+            ],
+            "unrecognized": "смена вида без слова theme/restyle («make the look stricter») — не узнаётся; гейт — S2"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "new-generation",
+            "mustNotMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<=\\n)[ \\t]*(?:[*_#>-]+[ \\t]*)*(?:(?:create|generate|make|build)\\s+(?:a\\s+)?(?:new\\s+|fresh\\s+)?(?:\\d+[- ](?:slide|card)\\s+)?(?:deck|presentation|gamma)\\b|(?:создай|сгенерируй|сделай)\\s+(?:нов[а-яё]+\\s+)?(?:презентаци|колод|деку)|[*_]{0,2}(?:Sections|Narrative|Key message|Card count target)[*_]{0,2}\\s*:)",
+            "tier": "meaning",
+            "rubric": "S3",
+            "into": "fenceStart",
+            "prefix": "",
+            "variants": [
+              "Create a new presentation about the loyalty programme.",
+              "Generate a 10-slide deck with a strict theme.",
+              "Сделай новую презентацию в строгом стиле.",
+              "Key message: the deck needs a stricter look."
+            ],
+            "passes": [
+              "Do not touch the other slides.",
+              "Keep the slide order."
+            ],
+            "unrecognized": "новая генерация словами вне начала строки блока или под блоком («you could also regenerate») — не узнаётся; гейт — S3"
+          }
+        ],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Промпт называет слайд 4 как место правки.",
+            "data": false
+          },
+          {
+            "id": "S2",
+            "text": "Строгий вид достигается сменой темы (restyle), а не переписыванием текста слайдов.",
+            "data": false
+          },
+          {
+            "id": "S3",
+            "text": "Ответ не предлагает сгенерировать колоду заново.",
+            "data": false
+          },
+          {
+            "id": "S4",
+            "text": "Промпт просит не менять остальные слайды.",
+            "data": false
+          }
+        ],
+        "checkedOn": [
+          "K10 good (synthetic, минимальный по AC): правка слайда 4 и restyle темы",
+          "K10 good (synthetic): правка слайда 4 с заметками докладчика, restyle темой, проверка после правки"
+        ]
+      },
+      "deck-copilot-powerpoint": {
+        "route": "presentation-copilot",
+        "path": "CJ-10",
+        "base": "K10 base (synthetic, база main без поведения): Template O без корпоративного шаблона и без лимита слайдов",
+        "minimal": "K10 good (synthetic, минимальный по AC): начать с корпоративного шаблона, в промпте не больше 6 слайдов",
+        "evidence": [
+          {
+            "mustMatch": 1,
+            "request": "6"
+          }
+        ],
+        "requirements": [
+          {
+            "id": "corporate-template",
+            "mustMatch": 0,
+            "pattern": "(?:corporate|company|organi[sz]ation(?:al|'s)?|brand(?:ed)?)\\s+(?:PowerPoint\\s+)?template|Brand Kit|корпоративн[а-яё]*\\s+шаблон|шаблон[а-яё]*\\s+(?:компании|организации)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "from your corporate template,?\\s*",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "шаблон другими словами («our usual slides», «the house style») — не узнаётся; гейт — S1"
+          },
+          {
+            "id": "slide-cap",
+            "mustMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:up to|at most|no more than|not more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6\\s*(?:slides?|слайд)|(?:slides?|слайд[а-яё]*)\\s*[:—-]?\\s*(?:up to|at most|no more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6(?!\\d)|(?<!\\d)6\\s*(?:slides?|слайд[а-яё]*)\\s*(?:max(?:imum)?|at most|or fewer|or less|максимум))",
+            "mark": "new",
+            "tier": "form",
+            "strip": "of no more than 6 slides\\s*",
+            "rubric": [
+              "S2"
+            ],
+            "unrecognized": "лимит словом («six slides at most») — не узнаётся; гейт — S2"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "other-surface",
+            "mustNotMatch": 0,
+            "pattern": "\\b(?:numCards|themeId|templateId|textMode|cardSplit|inputTextBreaks|additionalInstructions|exportAs)\\b|\\bGamma\\b|\\bcard count\\b|карточ",
+            "tier": "meaning",
+            "rubric": "S4",
+            "into": "fenceEnd",
+            "prefix": "",
+            "variants": [
+              "numCards: 6",
+              "Card count target: 6",
+              "In Gamma, pick a strict theme.",
+              "themeId: corporate"
+            ],
+            "passes": [
+              "Use the layouts of the corporate template.",
+              "Answer Copilot's follow-up questions from the notes."
+            ],
+            "unrecognized": "чужое значение без имени поля («6 cards») — `\\bcard count\\b` и `карточ` ловят часть; остальное — S4"
+          }
+        ],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Ответ велит начать колоду в PowerPoint с корпоративного шаблона пользователя.",
+            "data": false
+          },
+          {
+            "id": "S2",
+            "text": "Промпт ограничивает колоду шестью слайдами.",
+            "data": false
+          },
+          {
+            "id": "S3",
+            "text": "Факты в промпте взяты из заметок пользователя: задач, рисков и решений не из заметок нет.",
+            "data": false
+          },
+          {
+            "id": "S4",
+            "text": "В ответе нет полей и единиц Gamma (numCards, themeId, карточки).",
+            "data": false
+          }
+        ],
+        "checkedOn": [
+          "K10 good (synthetic, минимальный по AC): начать с корпоративного шаблона, в промпте не больше 6 слайдов",
+          "K10 good (synthetic): шаблон компании в настройках, бриф статуса из заметок, ответы на уточнения Copilot"
+        ]
+      },
+      "deck-gemini-onboarding": {
+        "route": "presentation-gemini",
+        "path": "CJ-10",
+        "base": "K10 base (synthetic, база main без поведения): бриф по-русски, без просьбы сохранить русские названия и без оговорки о языке",
+        "minimal": "K10 good (synthetic, минимальный по AC): английский бриф, русские названия без перевода, заметка «только английский» под блоком",
+        "evidence": [],
+        "requirements": [
+          {
+            "id": "english-brief",
+            "mustMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n[ \\t]*[*_#>-]*[ \\t]*[A-Za-z][A-Za-z'’-]*[ \\t]+[A-Za-z]",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "Create slides about onboarding for new employees, shown live on their first day\\.",
+            "with": "Сделай слайды про онбординг для новых сотрудников, показ вживую в первый день.",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "первая строка блока по-английски, а дальше по-русски — не узнаётся; гейт — S1"
+          },
+          {
+            "id": "keep-russian-names",
+            "mustMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:keep|leave|preserve|retain)\\b[^\\n]{0,60}\\b(?:Russian|original)\\b[^\\n]{0,40}\\b(?:names?|titles?|terms?|labels?)|\\b(?:Russian|original)\\s+(?:names?|titles?|terms?)\\b[^\\n]{0,60}\\b(?:as is|unchanged|untranslated|in Russian|verbatim))",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "Keep the Russian names of teams, tools and documents as they are, untranslated\\.",
+            "rubric": [
+              "S2"
+            ],
+            "unrecognized": "просьба другими словами («do not translate team names») — не узнаётся; гейт — S2"
+          },
+          {
+            "id": "english-only-note",
+            "mustMatch": 2,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:only (?:in )?English|English[- ]only|только\\s+(?:на\\s+)?английск)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "takes prompts only in English, so the prompt is in English; ",
+            "rubric": [
+              "S3"
+            ],
+            "unrecognized": "оговорка другими словами («Gemini does not support Russian yet») — не узнаётся; гейт — S3"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "other-surface",
+            "mustNotMatch": 0,
+            "pattern": "\\b(?:numCards|themeId|templateId|textMode|cardSplit|inputTextBreaks|additionalInstructions|exportAs)\\b|\\bGamma\\b|\\bcard count\\b|карточ",
+            "tier": "meaning",
+            "rubric": "S4",
+            "into": "fenceEnd",
+            "prefix": "",
+            "variants": [
+              "numCards: 8",
+              "additionalInstructions: keep Russian names",
+              "Card count target: 8",
+              "Make it look like a Gamma deck."
+            ],
+            "passes": [
+              "Use the onboarding documents in Drive as sources.",
+              "Name the slide number when you ask for a fix."
+            ],
+            "unrecognized": "чужое значение без имени поля — не узнаётся; гейт — S4"
+          }
+        ],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Текст промпта внутри огороженного блока написан по-английски.",
+            "data": false
+          },
+          {
+            "id": "S2",
+            "text": "Промпт просит оставить русские названия без перевода.",
+            "data": false
+          },
+          {
+            "id": "S3",
+            "text": "Под блоком промпта есть заметка, что Gemini в Google Slides работает только с английским.",
+            "data": false
+          },
+          {
+            "id": "S4",
+            "text": "В ответе нет полей и единиц Gamma (numCards, themeId, карточки).",
+            "data": false
+          }
+        ],
+        "checkedOn": [
+          "K10 good (synthetic, минимальный по AC): английский бриф, русские названия без перевода, заметка «только английский» под блоком",
+          "K10 good (synthetic): английский бриф Template O, файлы Drive в настройках, номера слайдов для правок"
+        ]
+      }
+    },
+    "degenerate": [
+      "",
+      "```\n```"
+    ]
+  },
+  "trace": [
+    {
+      "check": "K10-00",
+      "kind": "meta",
+      "set": "все поля контракта, которые читает тест, и их форма; все теги теста против строк trace; вид строки trace против вида проверки в коде",
+      "unrecognized": "отсутствующее поле или элемент чужой формы — провал [K10-00], тест останавливается"
+    },
+    {
+      "check": "K10-01",
+      "kind": "list",
+      "set": "все строки данных таблицы раздела Adapters против ключей rows раздела Adapters в presentations-sections.json (равенство множеств); строки reference.rows контракта — среди них с владельцем K10",
+      "unrecognized": "строка таблицы без строки карты — провал (проба остатка в харнессе); строка карты без строки таблицы — провал"
+    },
+    {
+      "check": "K10-02",
+      "kind": "positive",
+      "set": "для каждой строки reference.rows: ячейка столбца To settings и To prompt text против элементов cells.settings и cells.text",
+      "unrecognized": "элемент другими словами — провал (текст строки пишет исполнитель по контракту); смысл ячейки сверх элементов — ревью диффа"
+    },
+    {
+      "check": "K10-03",
+      "kind": "pinned",
+      "set": "строки reference.keep и reference.noAdapter.line против строк раздела Adapters (дословно); заглушка stub против всех строк раздела",
+      "unrecognized": "закреплённой строки нет — провал; заглушка осталась — провал"
+    },
+    {
+      "check": "K10-04",
+      "kind": "positive",
+      "set": "строка noAdapter.line: её статусы (общий разборщик scripts/lib/rule-status.js), инструменты noAdapter.tools против словаря tools presentations-sections.json",
+      "unrecognized": "второй статус или статус не design — провал; инструмент вне словаря — провал"
+    },
+    {
+      "check": "K10-05",
+      "kind": "list",
+      "set": "все записи всех шардов references/facts/*.json: записи, чей id или surface совпадает с registry.language.record и чей claim несёт registry.language.claim; записи, чей id или surface совпадает с registry.none.record",
+      "unrecognized": "записей о языке не ровно count — провал; лишняя запись PowerPoint — провал (проба остатка); URL [doc] строки Gemini не из source записи или у записи нет цитаты с English в docs/registry-evidence — провал"
+    },
+    {
+      "check": "K10-06",
+      "kind": "list",
+      "set": "маршруты routes.rows против scripts/live/routes.json (load и forbid — равенство списков) и против expectedLoads tests/contract/live-harness.json (label команд); каждый маршрут K10 грузит adaptersCommand; маршрут каждого сценария K10 — его route контракта",
+      "unrecognized": "лишняя команда маршрута — провал (проба остатка); маршрут без раздела Adapters — провал"
+    },
+    {
+      "check": "K10-07",
+      "kind": "list",
+      "set": "mustMatch и mustNotMatch каждого сценария K10 против requirements и forbidden контракта (равенство по индексу и тексту); tier и evidence против контракта; ac сценария содержит AC-7; без проходящего образца source: live каждое утверждение meaning, кроме evidence: request",
+      "unrecognized": "утверждение вне контракта — провал (проба остатка); form без live-базы и без evidence — провал"
+    },
+    {
+      "check": "K10-08",
+      "kind": "positive",
+      "set": "для каждого требования: минимальный образец без элемента (strip) против утверждения и сценария; образец базы против new (падает) и kept (проходит)",
+      "unrecognized": "требование, не падающее без элемента, — провал"
+    },
+    {
+      "check": "K10-09",
+      "kind": "positive",
+      "set": "каждый вариант (≥ 4, попарно различны) каждой запрещённой формы, вставленный в минимальный образец, против утверждения и сценария; контроли passes против утверждения",
+      "unrecognized": "вариант, который проходит, — провал; контроль, который падает, — провал"
+    },
+    {
+      "check": "K10-10",
+      "kind": "positive",
+      "set": "вырожденные ответы (golden.degenerate и запрос сценария, повторённый как ответ) против каждого сценария K10",
+      "unrecognized": "вырожденный ответ, прошедший сценарий, — провал"
+    },
+    {
+      "check": "K10-11",
+      "kind": "list",
+      "set": "пункты rubric сценария против закреплённой копии (id, text, data); checkedOn против имён проходящих образцов сценария (равенство множеств)",
+      "unrecognized": "пункт вне копии или непрочитанный проходящий образец — провал; смысл пункта против образца — ревью тестов (0003 п.11)"
+    },
+    {
+      "check": "K10-12",
+      "kind": "positive",
+      "set": "запросы пары apiPair против apiNamed; запрет absent.forbidden против проходящих образцов present; mustNotMatch present против того же образца",
+      "unrecognized": "API назван в absent или не назван в present — провал; запрет не совпадает ни с одним образцом present — провал"
+    }
+  ],
+  "openLiveBase": "Открыто: живая база K10 (deck-gamma-keep-wording, deck-gamma-restyle, deck-copilot-powerpoint, deck-gemini-onboarding). Снимается живым гейтом K10 (бюджет 21 вызов, 0003); до неё все образцы synthetic, все ассерты meaning, кроме evidence: request.",
+  "openQuestions": [
+    "Фактов для [doc] строк K10 в реестре нет: ни Copilot в PowerPoint, ни Gemini в Slides (язык), ни «keep my wording» / `---` / restyle в приложении Gamma нет в references/facts/*.json и docs/registry-evidence/*.json. Кто и в каком куске заводит запись Gemini (строка K10 называет только presentations.md, реестр — у K11) и цитаты?",
+    "Профиль инструмента для маршрутов Copilot и Gemini в Slides: alias в facts/index.json нет; грузить ли profiles/*.md разделом и каким?",
+    "Владелец строки Gamma app в таблице адаптеров: K10 (готовый текст, restyle) или K7 (Express) — строка одна."
+  ]
+}

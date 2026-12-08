@@ -207,8 +207,9 @@ const MUTATIONS = [
     editJson(t) { const s = t.sections.find((x) => x.status === 'filled'); if (!s) throw new Error('gone'); s.status = 'stub'; } },
   { name: '#53 the map row has no owner piece', file: MAP, run: CONTRACTS, expect: 'needs an owner piece',
     editJson(t) { delete t.sections[0].owner; } },
-  { name: '#53 Adapters gets a table row of another piece', file: PRES, run: CONTRACTS, expect: 'row "Copilot in PowerPoint" has no owner',
-    find: /^(\| Gamma 5 API \|[^\n]*\n)/m, replace: '$1| Copilot in PowerPoint | theme | the brief | [design] |\n' },
+  { name: '#53 Adapters gets a table row of another piece', file: PRES, run: CONTRACTS, expect: 'row "Canva" has no owner',
+    // K10 owns the Copilot in PowerPoint, Gemini in Slides and Gamma app rows (tests/contract/presentations-sections.json); Canva has no adapter row (AC-7).
+    find: /^(\| Gamma 5 API \|[^\n]*\n)/m, replace: '$1| Canva | theme | the brief | [design] |\n' },
   { name: '#53 a filled section (Adapters) is emptied', file: PRES, run: CONTRACTS, expect: '"## Adapters" is filled in the map but is empty',
     find: /(## Adapters\n)[\s\S]*$/, replace: '$1\n' },
   // #54 PRS-18: shape of the tag; the claim -> quote cases are D_MUTATIONS.
