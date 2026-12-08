@@ -228,7 +228,7 @@
         "Supported output resolutions: 720p, 1080p, 4K Supported framerates: 24 FPS",
         "Video lengths: 4, 6, or 8 seconds; reference image to video only supports 8 seconds.",
         "Model availability United States: us-central1",
-        "Listed retirement dates refer to retirement of support in Gemini Enterprise Agent Platform."
+        "Listed retirement dates refer to retirement of support in Gemini platform."
       ]
     },
     "google.veo-3-1-fast-generate-001.video-api": {
@@ -236,7 +236,7 @@
         "Versions veo-3.1-fast-generate-001 Launch stage: GA Release date: November 17, 2025 Retirement date † : May 4, 2027 or later",
         "Supported output resolutions: 720p, 1080p Supported framerates: 24 FPS Supported MIME types: video/mp4 Prompt languages English Supported regions Model availability United States: us-central1 Quotas Regional online prediction requests per base model per minute per base model : 50 tokens per minute Versions veo-3.1-fast-generate-001",
         "Video lengths: 4, 6, or 8 seconds.",
-        "Listed retirement dates refer to retirement of support in Gemini Enterprise Agent Platform."
+        "Listed retirement dates refer to retirement of support in Gemini platform."
       ]
     },
     "google.veo-3-1-lite-generate-001.video-api": {
@@ -248,7 +248,7 @@
         "Video Output only",
         "Provisioned Throughput Supported Batch inference Not supported Pay-as-you-go Not supported Deferred tier Not supported Fixed quota Supported Technical specifications Video videocam Video lengths: 4, 6, or 8 seconds. Maximum number of output videos per prompt: 4",
         "Supported output resolutions: 720p, 1080p Supported framerates: 24 FPS Supported MIME types: video/mp4 Prompt languages English preview Preview feature",
-        "Listed retirement dates refer to retirement of support in Gemini Enterprise Agent Platform."
+        "Listed retirement dates refer to retirement of support in Gemini platform."
       ],
       "https://docs.cloud.google.com/vertex-ai/docs/release-notes": [
         "Veo 3.1 Lite Veo 3.1 Lite is available in public preview . This release is our most cost-efficient Veo on Vertex AI model."

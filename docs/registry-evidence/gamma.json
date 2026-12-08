@@ -28,7 +28,7 @@
         "Max puts our strongest models to work at full effort, for the gammas that matter most. It uses more credits and can take longer to complete.",
         "you won’t be able to change the power mode after you’ve started the conversation.",
         "Every plan includes Lite and has a default level, and paid plans unlock more of the ladder:",
-        "Pro: Lite, Standard, and Max."
+        "Lite, Standard, and Max."
       ]
     },
     "gamma.generate-api.generate-api": {
@@ -67,35 +67,30 @@
         "One prompt, optional template, quality presets, source URLs, and export — the recommended endpoint."
       ],
       "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
-        "Start a Gamma 5 agent generation from a `prompt`. This is the recommended endpoint for new presentations, documents, and social posts",
-        "\"/v1.0/agent/generations\":{\"post\":{",
-        "\"numCards\":{\"type\":\"integer\"",
-        "\"minimum\":1,\"maximum\":100",
+        "Start an asynchronous Gamma agent generation from a natural-language prompt.",
+        "Creates an asynchronous generation job run by the Gamma agent.",
         "capped at your plan's maximum (10 on Free, 100 on paid plans)",
-        "\"enum\":[\"document\",\"presentation\",\"social\",\"webpage\"]",
-        "\"enum\":[\"lite\",\"max\",\"standard\"]",
-        "\"additionalInstructions\":{\"type\":\"string\"",
-        "\"themeId\":{\"type\":\"string\"",
-        "\"templateId\":{\"type\":\"string\"",
-        "\"exportAs\":{\"type\":\"string\"",
-        "\"sourceUrls\":{\"maxItems\":10",
-        "\"files\":{\"maxItems\":50",
         "Optional `pace` sets how long the agent may work: `standard` (the default, up to 20 minutes) or `relaxed`",
-        "Guidance fields (`numCards`, `additionalInstructions`) are soft targets",
         "it is a soft target: the agent may deviate by a card or two, and the",
         "`numCards` is a soft target capped at your plan's maximum (10 on Free, 100 on paid plans); a higher value returns `400`",
         "it is a soft target: the agent may deviate by a card or two",
         "Do not send `themeId` with `templateId`",
         "the request fails with `400`",
         "Output format. Defaults to \"presentation\" when omitted.",
-        "\"quality\":{\"type\":\"string\"",
         "Quality preset: \"lite\", \"standard\", or \"max\"",
         "The brief: what to generate. The only required field.",
-        "Treated as guidance the agent aims to follow, not a constraint the output is validated against."
+        "Treated as guidance the agent aims to follow, not a constraint the output is validated against.",
+        "Target number of cards in the gamma, capped at the plan's maximum (10 on free plans, 100 on paid plans)",
+        "The theme is applied on Gamma's Standard Brand Base design for the requested",
+        "Optional starting point: the id of an accessible workspace template, of",
+        "Export the finished gamma after a successful generation as a PDF, PPTX,",
+        "Up to 10 http or https URLs the agent reads as source material.",
+        "At most 50 files and 250 MiB in total."
       ],
       "https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5": [
         "numCards is a soft target. Branding needs an explicit themeId or templateId",
-        "Close to numCards; adjust downstream code that expects an exact count."
+        "adjust downstream code that expects an exact count.",
+        "The agent may land a card or two off, and the result is not validated against it."
       ]
     }
   }

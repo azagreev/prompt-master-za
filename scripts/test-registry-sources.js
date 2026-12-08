@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { normalize, htmlToText, renderUrl } = require('./check-registry-sources');
+const { normalize, htmlToText, matchKey, renderUrl } = require('./check-registry-sources');
 
 const SCRIPT = path.join(__dirname, 'check-registry-sources.js');
 const URL_A = 'https://docs.example.com/models/alpha';
@@ -118,14 +118,15 @@ check('htmlToText: inline tags add no space before punctuation (#93)', () => {
   }
 });
 
-check('normalize: whitespace around punctuation does not decide a match, in either direction (#93)', () => {
+check('matchKey: whitespace does not decide a match, in either direction (#93)', () => {
   const pairs = [
     ['Deprecated: Gemini 3.7 Flash ( gemini-3.7-flash ) is deprecated.', 'Deprecated: Gemini 3.7 Flash (gemini-3.7-flash) is deprecated.'],
     ['enhance , anime , photographic', 'enhance, anime, photographic'],
     ['Required range : 1 <= x <= 10', 'Required range: 1 <= x <= 10'],
+    ["Claude Code Anthropic's command-line coding assistant", "Claude CodeAnthropic's command-line coding assistant"],
   ];
-  for (const [a, b] of pairs) assert(normalize(a) === normalize(b), `${normalize(a)} != ${normalize(b)}`);
-  assert(normalize('Alpha 1') !== normalize('Alpha1'), 'words must not merge');
+  for (const [a, b] of pairs) assert(matchKey(a) === matchKey(b), `${matchKey(a)} != ${matchKey(b)}`);
+  assert(!matchKey('Alpha 1 is in preview').includes(matchKey('Alpha 1 is generally available')), 'different words must still differ');
 });
 
 check('htmlToText: block elements still separate their text (#93)', () => {

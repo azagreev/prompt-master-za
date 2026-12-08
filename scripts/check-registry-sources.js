@@ -105,12 +105,6 @@ function normalize(text) {
     .replace(/[*`\\[\]]/g, '') // emphasis, code ticks, escapes (budget\_tokens) vanish in rendering
     .replace(/\|/g, ' ') // table cell borders become word breaks
     .replace(/\s+/g, ' ')
-    // Whitespace next to punctuation depends on how the text was extracted
-    // ("<code>x</code>." is "x ." in some extractors, "x." on screen), not on
-    // what the page says. Both sides drop it, so stored quotes of either form
-    // still match (issue #93).
-    .replace(/ ([,.;:!?)\]}])/g, '$1')
-    .replace(/([(\[{]) /g, '$1')
     .trim();
 }
 
@@ -192,13 +186,23 @@ function cachedPage(kind, url, options, memo) {
     fs.mkdirSync(cacheDir, { recursive: true });
     fs.writeFileSync(cacheFile, page.text);
   }
-  if (page.ok) page.normalized = normalize(page.text);
+  if (page.ok) page.normalized = matchKey(page.text);
   memo.set(memoKey, page);
   return page;
 }
 
+// Where whitespace falls depends on how the text was extracted, not on what
+// the page says: "<code>x</code>." reads "x ." or "x."; a card title and its
+// caption are two lines on screen but adjacent spans in the DOM. Every stored
+// quote was taken by some extractor (Firecrawl, curl, a browser), so a match
+// ignores whitespace altogether (issue #93). Quotes are 8+ characters of
+// prose, so dropping spaces does not make unrelated text equal.
+function matchKey(text) {
+  return normalize(text).replace(/\s+/g, '');
+}
+
 function missingOn(page, quotes) {
-  return quotes.filter((quote) => !page.normalized.includes(normalize(quote)));
+  return quotes.filter((quote) => !page.normalized.includes(matchKey(quote)));
 }
 
 function loadShards(factsDir, vendors) {
@@ -400,4 +404,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 2; }
 }
 
-module.exports = { normalize, htmlToText, main, parseArgs, cacheKey, renderUrl };
+module.exports = { normalize, htmlToText, matchKey, main, parseArgs, cacheKey, renderUrl };
