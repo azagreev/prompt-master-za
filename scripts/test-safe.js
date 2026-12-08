@@ -70,6 +70,10 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/test-registry-sources.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-registry-attention.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-release-workflow.js'], group: 'fast' },
+  // Version in the feature PR (2026-12-08): a PR that changes the shipped skill
+  // carries a new version itself; release.yml publishes after CI on main.
+  { command: process.execPath, args: ['scripts/check-version-bump.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-version-bump.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-loader.js'], group: 'fast' },
   // Added in v1.47.0, against two defect classes this repo has already paid for.
   // A rule restated in several files drifts apart with nothing watching the
