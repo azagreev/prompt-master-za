@@ -4,6 +4,7 @@
 // #82 (texts pinned whole), #83 (one hasData), #84 (quote bound, repeated keys,
 // opaque key, complete values), #85 (read-files blocks cut everywhere).
 // #107: the owner of an item and the gate set of pieces (D17–D19).
+// #115: the gate set is the registry tests/contract/gate-pieces.json (D18).
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -13,6 +14,7 @@ const { normalizeOutput } = require('../golden-assertions');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const RUBRIC_REL = ['tests', 'skill-evals', 'review-rubric.json'];
+const GATE_REL = ['tests', 'contract', 'gate-pieces.json'];
 const RUBRIC_B_ID = /^B\d+$/;
 const VALUES = ['да', 'нет', 'н/п'];
 const [YES, NO, NA] = VALUES;
@@ -53,12 +55,41 @@ function hasData(scenario) {
 
 // ------------------------------------------------------------- pass rule
 
-// The gate set of pieces (D18): a non-empty array of distinct piece names.
+// The gate set of pieces of the pure functions (D18): a non-empty array of distinct piece names.
 function checkPieces(pieces) {
   if (!Array.isArray(pieces) || !pieces.length || pieces.some((p) => typeof p !== 'string' || !PIECE.test(p)) || new Set(pieces).size !== pieces.length) {
     fail('JUDGE_BAD_ARGS', `pieces must be a non-empty list of distinct piece names ${PIECE}, got ${JSON.stringify(pieces)}`);
   }
-  return [...pieces].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+  return pieces;
+}
+function pieceNo(p) { return Number(p.slice(1)); }
+
+// #115, D18: the registry of the gate pieces — the only source of the gate set.
+function loadGatePieces(root = ROOT) {
+  const rel = GATE_REL.join('/');
+  const raw = readBytes(path.join(root, ...GATE_REL));
+  if (raw === null) fail('JUDGE_BAD_GATE', `${rel} is missing`);
+  const text = raw.toString('utf8');
+  let doc = null;
+  try { doc = JSON.parse(text); } catch { doc = null; }
+  if (!isPlainObject(doc) || !sameKeys(doc, ['pieces']) || repeatedKey(text) !== null) fail('JUDGE_BAD_GATE', `${rel} must be a JSON object with the one key pieces`);
+  const p = doc.pieces;
+  if (!Array.isArray(p) || !p.length || p.some((x) => typeof x !== 'string' || !PIECE.test(x))) fail('JUDGE_BAD_GATE', `${rel}: pieces must be a non-empty list of piece names ${PIECE}`);
+  for (let k = 1; k < p.length; k++) if (!(pieceNo(p[k - 1]) < pieceNo(p[k]))) fail('JUDGE_BAD_GATE', `${rel}: ${p[k - 1]} before ${p[k]} (distinct, by the number of the piece)`);
+  return [...p];
+}
+
+// #115, D18: the gate line, the first line of --verdict and of the PR summary.
+function gateLine({ pieces, rubric, scenarios } = {}) {
+  checkPieces(pieces);
+  if (!Array.isArray(rubric) || !Array.isArray(scenarios) || scenarios.some((s) => !isPlainObject(s) || !Array.isArray(s.rubric))) fail('JUDGE_BAD_ARGS', 'gateLine needs pieces, rubric and scenarios [{ id, rubric }]');
+  const all = [...rubric.map((i) => [i, i && i.id]), ...scenarios.flatMap((s) => s.rubric.map((i) => [i, `${s.id}/${i && i.id}`]))];
+  const unowned = all.filter(([i]) => !i || typeof i.owner !== 'string' || !PIECE.test(i.owner)).map(([, l]) => l);
+  if (unowned.length) fail('JUDGE_BAD_ARGS', `items without an owner: ${unowned.join(', ')}`);
+  const outside = new Map();
+  for (const [i, label] of all) if (!pieces.includes(i.owner)) { if (!outside.has(i.owner)) outside.set(i.owner, []); outside.get(i.owner).push(label); }
+  const tail = [...outside.keys()].sort((a, b) => pieceNo(a) - pieceNo(b)).map((p) => `${p} (${outside.get(p).join(', ')})`).join(', ');
+  return `гейт: ${pieces.join(', ')}; вне гейта: ${tail || '—'}`;
 }
 
 function passRule({ rubric, scenarioItems, values, hasData: data, pieces } = {}) {
@@ -338,9 +369,11 @@ function formLines(file) {
   return out;
 }
 
-function judgeVerdict({ set, pieces, root = ROOT } = {}) {
+function judgeVerdict(args = {}) {
+  const { set, root = ROOT } = args;
   if (typeof set !== 'string' || !set || typeof root !== 'string' || !root) fail('JUDGE_BAD_ARGS', 'judgeVerdict needs the set directory (a string)');
-  const gate = checkPieces(pieces);
+  if (isPlainObject(args) && Object.prototype.hasOwnProperty.call(args, 'pieces')) fail('JUDGE_BAD_ARGS', `judgeVerdict takes no pieces: the gate set is ${GATE_REL.join('/')} (#115)`);
+  const gate = loadGatePieces(root);
   const S = path.resolve(set);
   const meta = setMeta(S);
   const rubric = loadRubricB(root);
@@ -394,8 +427,10 @@ function judgeVerdict({ set, pieces, root = ROOT } = {}) {
   }
   const perScenario = [...byScenario].map(([id, { scenario, data, valuesList }]) => ({ id, rubric_repeats: repeatsVerdict({ rubric, scenarioItems: scenario.rubric, valuesList, repeats: meta.repeats, hasData: data, pieces: gate }) }));
   const records = [...perAnswer, ...perScenario];
+  const line = gateLine({ pieces: gate, rubric, scenarios: pairs.filter((p) => p.rep === 1).map((p) => ({ id: p.task.id, rubric: p.scenario.rubric })) });
   fs.appendFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
+  Object.defineProperty(records, 'gate', { value: line, enumerable: false });
   return records;
 }
 
-module.exports = { loadRubricB, hasData, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };
+module.exports = { loadRubricB, loadGatePieces, gateLine, hasData, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };
