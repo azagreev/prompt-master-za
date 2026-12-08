@@ -105,6 +105,12 @@ function normalize(text) {
     .replace(/[*`\\[\]]/g, '') // emphasis, code ticks, escapes (budget\_tokens) vanish in rendering
     .replace(/\|/g, ' ') // table cell borders become word breaks
     .replace(/\s+/g, ' ')
+    // Whitespace next to punctuation depends on how the text was extracted
+    // ("<code>x</code>." is "x ." in some extractors, "x." on screen), not on
+    // what the page says. Both sides drop it, so stored quotes of either form
+    // still match (issue #93).
+    .replace(/ ([,.;:!?)\]}])/g, '$1')
+    .replace(/([(\[{]) /g, '$1')
     .trim();
 }
 

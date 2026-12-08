@@ -118,6 +118,16 @@ check('htmlToText: inline tags add no space before punctuation (#93)', () => {
   }
 });
 
+check('normalize: whitespace around punctuation does not decide a match, in either direction (#93)', () => {
+  const pairs = [
+    ['Deprecated: Gemini 3.7 Flash ( gemini-3.7-flash ) is deprecated.', 'Deprecated: Gemini 3.7 Flash (gemini-3.7-flash) is deprecated.'],
+    ['enhance , anime , photographic', 'enhance, anime, photographic'],
+    ['Required range : 1 <= x <= 10', 'Required range: 1 <= x <= 10'],
+  ];
+  for (const [a, b] of pairs) assert(normalize(a) === normalize(b), `${normalize(a)} != ${normalize(b)}`);
+  assert(normalize('Alpha 1') !== normalize('Alpha1'), 'words must not merge');
+});
+
 check('htmlToText: block elements still separate their text (#93)', () => {
   const text = normalize(htmlToText('<table><tr><td>alpha</td><td>beta</td></tr></table><p>one</p><p>two</p><ul><li>x</li><li>y</li></ul><h2>Title</h2><div>body</div>a<br>b'));
   for (const glued of ['alphabeta', 'onetwo', 'xy', 'Titlebody', 'ab']) assert(!text.includes(glued), `"${glued}" glued in "${text}"`);
