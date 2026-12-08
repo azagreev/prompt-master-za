@@ -28,6 +28,7 @@
           "items": { "type": "string", "pattern": "^RP0[1-7]-A[1-9]$|^GLOBAL-A-[A-Z]+$|^DECK-B(10|[1-9])$" }
         },
         "check_prompt": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string", "pattern": "^K[1-9][0-9]*$" },
         "severity_floor": {
           "type": "string",
           "enum": ["info", "low", "medium", "high", "critical"]

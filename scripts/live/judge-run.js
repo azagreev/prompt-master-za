@@ -7,8 +7,10 @@
 //
 //   node scripts/live/judge-run.js --prepare --set SET --judge JDIR
 //        prepares the blind packet JDIR (outside SET) and SET/judge-meta.json
-//   node scripts/live/judge-run.js --verdict --set SET
-//        checks the verdicts and appends the rubric lines to SET/results.jsonl
+//   node scripts/live/judge-run.js --verdict --set SET --pieces K1,K3,...
+//        checks the verdicts and appends the rubric lines to SET/results.jsonl;
+//        the gate is the items owned by --pieces (this piece and the merged
+//        ones, #107 D18-D19), a «нет» of any other item is an observation
 //
 // Errors: exit code 1, "JUDGE_*: message" on stderr ("LIVE_*: ..." for an
 // error of the K4 lib, such as a bad scenario file).
@@ -18,7 +20,7 @@ const { LiveError } = require('./lib');
 const judge = require('./judge');
 
 const MODES = ['--prepare', '--verdict'];
-const VALUES = ['--set', '--judge'];
+const VALUES = ['--set', '--judge', '--pieces'];
 
 function fail(code, message) { throw new LiveError(code, message); }
 
@@ -44,17 +46,22 @@ function main(argv) {
   const set = path.resolve(opts['--set']);
   if (opts['--prepare']) {
     if (!opts['--judge']) fail('JUDGE_BAD_ARGS', '--prepare needs --judge JDIR');
+    // The judge grades every item; the gate set stays out of the packet (D18).
+    if (opts['--pieces'] !== undefined) fail('JUDGE_BAD_ARGS', '--prepare takes no --pieces (the judge grades every item)');
     const jmeta = judge.prepareJudge({ set, judge: path.resolve(opts['--judge']) });
     console.log(`judge packet: ${jmeta.judge} (${jmeta.tasks.length} tasks, repeats ${jmeta.repeats})`);
     console.log(`  judge instructions: ${path.join(jmeta.judge, 'judge-task.md')}; one judge call per key, it writes <key>/verdict.json`);
     console.log(`  key map: ${path.join(set, 'judge-meta.json')} (not for the judge)`);
     return 0;
   }
-  if (opts['--judge'] !== undefined) fail('JUDGE_BAD_ARGS', '--verdict takes only --set (JDIR is in judge-meta.json)');
-  const records = judge.judgeVerdict({ set });
+  if (opts['--judge'] !== undefined) fail('JUDGE_BAD_ARGS', '--verdict takes only --set and --pieces (JDIR is in judge-meta.json)');
+  if (opts['--pieces'] === undefined) fail('JUDGE_BAD_ARGS', '--verdict needs --pieces K…[,K…] (this piece and the merged ones)');
+  const records = judge.judgeVerdict({ set, pieces: opts['--pieces'].split(',') });
   for (const r of records) {
-    if (r.rubric) console.log(`${r.rubric.verdict.padEnd(5)} ${r.id} r${r.rep}${r.rubric.failed.length ? ` failed: ${r.rubric.failed.join(', ')}` : ''}`);
-    else console.log(`${r.rubric_repeats.verdict.padEnd(5)} ${r.id} (${r.rubric_repeats.passes}/${r.rubric_repeats.of} answers)`);
+    if (r.rubric) {
+      console.log(`${r.rubric.verdict.padEnd(5)} ${r.id} r${r.rep}${r.rubric.failed.length ? ` failed: ${r.rubric.failed.join(', ')}` : ''}`);
+      for (const o of r.rubric.observations) console.log(`  наблюдение: ${o.id}, ${o.owner}`);
+    } else console.log(`${r.rubric_repeats.verdict.padEnd(5)} ${r.id} (${r.rubric_repeats.passes}/${r.rubric_repeats.of} answers)`);
   }
   console.log(`results: ${path.join(set, 'results.jsonl')}`);
   return 0;
