@@ -171,6 +171,11 @@ const MUTATIONS = [
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(    timeout-minutes:[^\n]*\n)(    steps:\n[\s\S]*?test-safe\.js)/m, '$1    continue-on-error: true\n$2')) },
   { tag: 'ci-step-continue-on-error', expect: 'ci-job-hygiene',
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(\s+)(run: node scripts\/test-safe\.js)/m, '$1continue-on-error: true\n$1$2')) },
+  // --- workflow names stay valid YAML (PR 92) -----------------------------
+  { tag: 'ci-step-name-with-colon', expect: 'workflow-names-are-plain-yaml', // the name that broke ci.yml
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(\s+- name: )Temporary files[^\n]*$/m, '$1Temporary files on the workspace drive (windows: D:, several times faster than C:)')) },
+  { tag: 'release-step-name-with-comment', expect: 'workflow-names-are-plain-yaml',
+    apply: (d) => edit(d, '.github/workflows/release.yml', replaceOnce(/^(\s+- name: Set up Node\.js)$/m, '$1 #22')) },
   { tag: 'ci-step-or-true', expect: 'ci-job-hygiene',
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/^(\s+run: node scripts\/test-safe\.js[^\n]*)$/m, '$1 || true')) },
   { tag: 'ci-step-if', expect: 'ci-job-hygiene',
