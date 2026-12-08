@@ -57,7 +57,7 @@ jobs:
         with:
           node-version: 22.17.0
 
-      - name: Temporary files on the workspace drive (windows: D:, several times faster than C:)
+      - name: Temporary files on the workspace drive (faster than the system drive on windows)
         run: node scripts/ci-temp-dir.js
 
       - name: Safe verification, group fast (strict, offline)
@@ -88,7 +88,7 @@ jobs:
         with:
           node-version: 22.17.0
 
-      - name: Temporary files on the workspace drive (windows: D:, several times faster than C:)
+      - name: Temporary files on the workspace drive (faster than the system drive on windows)
         run: node scripts/ci-temp-dir.js
 
       - name: Safe verification, group provers (strict, offline)
@@ -119,7 +119,7 @@ jobs:
         with:
           node-version: 22.17.0
 
-      - name: Temporary files on the workspace drive (windows: D:, several times faster than C:)
+      - name: Temporary files on the workspace drive (faster than the system drive on windows)
         run: node scripts/ci-temp-dir.js
 
       - name: Safe verification, group release (strict, offline)
