@@ -55,7 +55,7 @@
       ],
       "https://docs.perplexity.ai/docs/legacy/sonar/filters": [
         "You can add a maximum of 20 domains or URLs.",
-        "Predefined periods",
+        "`search_recency_filter`: Predefined periods (`\"hour\"`, `\"day\"`, `\"week\"`, `\"month\"`, `\"year\"`)",
         "Filter search results by publication date, last updated date, or recency using date range parameters."
       ],
       "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview": [

@@ -6,11 +6,6 @@
   },
   "records": {
     "gamma.gamma-app.app": {
-      "https://gamma.app/products/presentations": [
-        "Build powerful AI-generated pitch decks instantly",
-        "Transform any text into a dynamic presentation in minutes.",
-        "Create a free account in seconds, or sign in if you already have one. Your free plan includes a starter pack of AI credits to generate your first few presentations."
-      ],
       "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
         "Quality preset: \"lite\", \"standard\", or \"max\" — the same presets the",
         "Gamma app offers. `max` requires a plan that includes it and can use more"
@@ -28,7 +23,7 @@
         "Max puts our strongest models to work at full effort, for the gammas that matter most. It uses more credits and can take longer to complete.",
         "you won’t be able to change the power mode after you’ve started the conversation.",
         "Every plan includes Lite and has a default level, and paid plans unlock more of the ladder:",
-        "Lite, Standard, and Max."
+        "Pro: Lite, Standard, and Max."
       ]
     },
     "gamma.generate-api.generate-api": {
@@ -68,17 +63,7 @@
       ],
       "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
         "Start a Gamma 5 agent generation from a `prompt`. This is the recommended endpoint for new presentations, documents, and social posts",
-        "https://public-api.gamma.app/v1.0/agent/generations",
-        "numCards integer · min: 1 · max: 100",
         "capped at your plan's maximum (10 on Free, 100 on paid plans)",
-        "Possible values: `document` `presentation` `social` `webpage`",
-        "Possible values: `lite` `max` `standard`",
-        "additionalInstructions string · max: 5000",
-        "themeId string · min: 1 · max: 128",
-        "templateId string · min: 1 · max: 128",
-        "exportAs string · enum",
-        "sourceUrls string · uri[] · max: 10",
-        "files object · AgentGenerationFile[] · max: 50",
         "Optional `pace` sets how long the agent may work: `standard` (the default, up to 20 minutes) or `relaxed`",
         "Guidance fields (`numCards`, `additionalInstructions`) are soft targets",
         "it is a soft target: the agent may deviate by a card or two, and the",
@@ -87,14 +72,24 @@
         "Do not send `themeId` with `templateId`",
         "the request fails with `400`",
         "Output format. Defaults to \"presentation\" when omitted.",
-        "quality string · enum",
         "Quality preset: \"lite\", \"standard\", or \"max\"",
         "The brief: what to generate. The only required field.",
-        "Treated as guidance the agent aims to follow, not a constraint the output is validated against."
+        "Treated as guidance the agent aims to follow, not a constraint the output is validated against.",
+        "https://public-api.gamma.app/v1.0/agent/generations",
+        "numCards integer · min: 1 · max: 100",
+        "Possible values: `document` `presentation` `social` `webpage`",
+        "Possible values: `lite` `max` `standard`",
+        "additionalInstructions string · max: 5000",
+        "themeId string · min: 1 · max: 128",
+        "templateId string · min: 1 · max: 128",
+        "exportAs string · enum",
+        "sourceUrls string · uri[] · max: 10",
+        "files object · AgentGenerationFile[] · max: 50",
+        "quality string · enum"
       ],
       "https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5": [
         "numCards is a soft target. Branding needs an explicit themeId or templateId",
-        "adjust downstream code that expects an exact count.",
+        "Close to numCards; adjust downstream code that expects an exact count.",
         "The agent may land a card or two off, and the result is not validated against it."
       ]
     }

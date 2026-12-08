@@ -39,26 +39,24 @@
         "Kimi K3 has strong long-horizon coding capabilities.",
         "Kimi K3 is a flagship model: it is unlocked after a successful top-up (minimum $1).",
         "base_url = \"https://api.moonshot.ai/v1\"",
-        "K3 always has thinking mode enabled and supports configuring its reasoning effort with the top-level `reasoning_effort` request field.",
-        "Reasoning effort is configured with the top-level `reasoning_effort` request field and supports",
+        "Reasoning effort is configured with the top-level `reasoning_effort` request field and supports `low`, `high`, and `max` (default `max`); K3 always has thinking mode enabled.",
         "`max_completion_tokens` defaults to 131072 and can be set up to 1048576.",
-        "and `frequency_penalty=0` are fixed; omit them from requests.",
+        "`temperature=1.0`, `top_p=0.95`, `n=1`, `presence_penalty=0`, and `frequency_penalty=0` are fixed; omit them from requests.",
         "Return the complete assistant message unchanged in multi-turn conversations and tool calls.",
-        "Vision input does not support public image URLs. Use base64 or `ms://<file-id>`",
-        "and make `content` an array of objects.",
+        "Vision input does not support public image URLs. Use base64 or `ms://<file-id>`, and make `content` an array of objects.",
         "Send images and videos.",
-        "You can’t — K3 always thinks."
+        "You can’t — K3 always thinks.",
+        "K3 always has thinking mode enabled and supports configuring its reasoning effort with the top-level `reasoning_effort` request field."
       ],
       "https://platform.kimi.ai/docs/api/models-overview": [
-        "The K3 series column applies to `kimi-k3`",
-        "and `kimi-k3.1-pro-highspeed`",
-        "| `reasoning_effort` | `\"low\"` / `\"high\"` / `\"max\"`",
+        "The K3 series column applies to `kimi-k3`, `kimi-k3.1-pro`, and `kimi-k3.1-pro-highspeed`.",
         "| `thinking` | Not supported |",
         "| `tool_choice` | `\"auto\"` / `\"none\"` / `\"required\"` |",
         "| `temperature` | Fixed at `1.0` |",
         "| `top_p` | Fixed at `0.95` |",
         "| `n` | Fixed at `1` |",
-        "K3 always reasons with Preserved Thinking enabled."
+        "K3 always reasons with Preserved Thinking enabled.",
+        "| `reasoning_effort` | `\"low\"` / `\"high\"` / `\"max\"`"
       ],
       "https://platform.kimi.ai/docs/models.md": [
         "Kimi's previous-generation flagship and the world's first open-source 3T-class model (2.8 trillion parameters)"

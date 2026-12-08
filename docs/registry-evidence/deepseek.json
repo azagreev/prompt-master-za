@@ -19,19 +19,14 @@
         "the model will first output a chain-of-thought reasoning to improve the accuracy of the final response",
         "`{\"reasoning_effort\": \"low/high/max\"}`",
         "(1) Thinking mode is enabled by default, with the default effort being `high`",
-        "Thinking mode does not support the `temperature`",
-        "or `frequency_penalty` parameters",
-        "setting these parameters will not trigger an error but will also have no effect.",
-        "in thinking mode your value is ignored (fixed at `0.95` when tool calling is enabled, otherwise",
-        "in non-thinking mode it takes effect. Setting `tool_choice` to `none` disables tool calling even when `tools` is provided.",
-        "Please note that for requests carrying the `tools` parameter",
-        "must be fully passed back to the API in all subsequent requests — even for turns where the model did not perform a tool call.",
-        "If your code does not correctly pass back `reasoning_content`",
-        "the API will return a 400 error.",
-        "`reasoning_content` does not need to be passed back; even if passed to the API, it will be ignored and will not be concatenated into the context."
+        "Thinking mode does not support the `temperature`, `presence_penalty`, or `frequency_penalty` parameters.",
+        "`deepseek-v4-pro`: in thinking mode your value is ignored (fixed at `0.95` when tool calling is enabled, otherwise `1.0`); in non-thinking mode it takes effect. Setting `tool_choice` to `none` disables tool calling even when `tools` is provided.",
+        "Please note that for requests carrying the `tools` parameter, the `reasoning_content` must be fully passed back to the API in all subsequent requests — even for turns where the model did not perform a tool call. If your code does not correctly pass back `reasoning_content`, the API will return a 400 error.",
+        "`reasoning_content` does not need to be passed back; even if passed to the API, it will be ignored and will not be concatenated into the context.",
+        "setting these parameters will not trigger an error but will also have no effect."
       ],
       "https://api-docs.deepseek.com/api/create-chat-completion/": [
-        "ID of the model to use. Use `deepseek-flash` or `deepseek-v4-pro`",
+        "ID of the model to use. Use `deepseek-flash` or `deepseek-v4-pro`.",
         "When using JSON Output, you must also instruct the model to produce JSON yourself via a system or user message."
       ]
     },
@@ -54,20 +49,14 @@
         "the model will first output a chain-of-thought reasoning to improve the accuracy of the final response",
         "`{\"reasoning_effort\": \"low/high/max\"}`",
         "(1) Thinking mode is enabled by default, with the default effort being `high`",
-        "Thinking mode does not support the `temperature`",
-        "or `frequency_penalty` parameters",
-        "setting these parameters will not trigger an error but will also have no effect.",
-        "only takes effect in thinking mode, where the effective range is",
-        "values below `0.95` are treated as `0.95`",
-        "In non-thinking mode it is fixed at `1.0` and your value is ignored.",
-        "Please note that for requests carrying the `tools` parameter",
-        "must be fully passed back to the API in all subsequent requests — even for turns where the model did not perform a tool call.",
-        "If your code does not correctly pass back `reasoning_content`",
-        "the API will return a 400 error.",
-        "`reasoning_content` does not need to be passed back; even if passed to the API, it will be ignored and will not be concatenated into the context."
+        "Thinking mode does not support the `temperature`, `presence_penalty`, or `frequency_penalty` parameters.",
+        "`deepseek-flash`: only takes effect in thinking mode, where the effective range is `0.95`–`1.0`; values below `0.95` are treated as `0.95`. In non-thinking mode it is fixed at `1.0` and your value is ignored.",
+        "Please note that for requests carrying the `tools` parameter, the `reasoning_content` must be fully passed back to the API in all subsequent requests — even for turns where the model did not perform a tool call. If your code does not correctly pass back `reasoning_content`, the API will return a 400 error.",
+        "`reasoning_content` does not need to be passed back; even if passed to the API, it will be ignored and will not be concatenated into the context.",
+        "setting these parameters will not trigger an error but will also have no effect."
       ],
       "https://api-docs.deepseek.com/api/create-chat-completion/": [
-        "ID of the model to use. Use `deepseek-flash` or `deepseek-v4-pro`",
+        "ID of the model to use. Use `deepseek-flash` or `deepseek-v4-pro`.",
         "The value must be between 1 and 384K (393216).",
         "When using JSON Output, you must also instruct the model to produce JSON yourself via a system or user message."
       ]

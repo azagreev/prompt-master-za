@@ -126,7 +126,7 @@
         "We introduce GLM-5.3-Flash, the first natively multimodal model in the GLM-5 series. With 320B total parameters and just 18B active parameters",
         "it nearly halves both the activated parameter count (18B vs. 32B) and the number of layers (45 vs. 92).",
         "we introduce IndexPool, which compresses four indexer key vectors into one through weighted pooling.",
-        "The model weights of GLM-5.3-Flash are publicly available on [Hugging Face](https://huggingface.co/zai-org/GLM-5.3-Flash)"
+        "The model weights of GLM-5.3-Flash are publicly available on [Hugging Face](https://huggingface.co/zai-org/GLM-5.3-Flash)."
       ],
       "https://huggingface.co/zai-org/GLM-5.3-Flash": [
         "With 320B total parameters and just 18B active parameters, it outperforms GLM-5.2 across benchmarks",
@@ -134,7 +134,7 @@
         "GLM-5.3-Flash supports deployment with the following frameworks.",
         "[KTransformers](https://github.com/kvcache-ai/ktransformers)",
         "[TokenSpeed](https://github.com/lightseekorg/tokenspeed)",
-        "License: mit"
+        "License:mit"
       ],
       "https://docs.z.ai/release-notes/new-released": [
         "Efficient hybrid architecture: Combines linear and sparse attention with 320B total parameters and 18B activated, significantly reducing compute and KV-cache requirements."
