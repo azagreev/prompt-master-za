@@ -1,0 +1,427 @@
+#!/usr/bin/env node
+'use strict';
+
+// K5 `rubric-judge` (docs/specs/0003) — prove that scripts/test-live-judge.js
+// bites and that scripts/live/judge*.js matches tests/contract/rubric-judge.json
+// (0003, «Верность стража требованию», «Контракт охватывает и код»; #61–#65, #72).
+//
+// It never writes inside the repository: the tree is copied into an OS temp
+// directory (without .git) and made a git repository of its own (the K4
+// prepareSet the test uses records the commit).
+//
+//   1. BEFORE   — the K5 test on the tree as it is. Red is a FAILURE of this
+//                 proof (the code or the data does not meet the contract; the
+//                 red cases are listed) unless --sample is given.
+//   2. SAMPLE   — with --sample, or when BEFORE is red, the copy gets the sample
+//                 (scripts/w1-harness/k5-sample/*.txt and SAMPLE_DATA below: a
+//                 test fixture of the test author, not the executor's code or
+//                 data) to show the contract is satisfiable: the whole test must
+//                 be green on it.
+//   3. MUTATE   — (a) every case of kind "fail" has at least one named mutation
+//                 (MUTATIONS: shims at the module boundary of judge.js, lib.js,
+//                 skill-eval-core.js, edits of data, appended code); the named
+//                 case must turn red. (b) BRANCHES: every refusal site
+//                 fail('JUDGE_…' in scripts/live/judge*.js is disabled in turn
+//                 (the call becomes void (…)); at least one case whose codes
+//                 hold that code must turn red. A site with a code outside
+//                 api.errors, or a mutation that cannot be applied, is a FAILURE.
+//   4. CONTROLS — edits that must leave the named cases green.
+//
+// Offline: no network, no model calls; the CLI runs only under the claude deny
+// guard of scripts/test-safe.js (inside the test).
+//
+//   node scripts/w1-harness/k5-prove-rubric-judge-bites.js [--sample]
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawn, spawnSync } = require('child_process');
+const { gitExecutable } = require('../lib/release-state');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
+const FORCE_SAMPLE = process.argv.includes('--sample');
+const TEST = 'scripts/test-live-judge.js';
+const CONTRACT_REL = 'tests/contract/rubric-judge.json';
+const CONTRACT = JSON.parse(fs.readFileSync(path.join(ROOT, CONTRACT_REL), 'utf8'));
+const LIVE = 'scripts/live';
+const MOD = CONTRACT.api.module;
+const CLI = CONTRACT.api.cli;
+const LIB = `${LIVE}/lib.js`;
+const CORE = 'scripts/skill-eval-core.js';
+const GOLDEN = 'scripts/golden-assertions.js';
+const EVALS = 'tests/skill-evals';
+const PROBES = 'tests/golden/validator-probes.json';
+const SAMPLE_DIR = path.join(__dirname, 'k5-sample');
+
+function read(dir, rel) { return fs.readFileSync(path.join(dir, rel), 'utf8'); }
+function write(dir, rel, text) { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), text); }
+function editJson(dir, rel, fn) { const j = JSON.parse(read(dir, rel)); fn(j); write(dir, rel, `${JSON.stringify(j, null, 2)}\n`); }
+function replaceOnce(dir, rel, from, to) {
+  const t = read(dir, rel);
+  if (!t.includes(from)) throw new Error(`${rel}: anchor not found: ${from.slice(0, 60)}`);
+  write(dir, rel, t.replace(from, to));
+}
+
+// ---------------------------------------------------------------------------
+// SAMPLE data (round 2): the rubric B data, the schemas, the field rubric of
+// the golden schema and the export of splitBlock are in the tree (executor,
+// b6be346). The sample only sets the texts of the rubric B items to the pinned
+// copy tests/contract/rubric-b-text.json (#82) and replaces splitBlock of
+// lib.js by the sample of K4 api.readBlock (#85). Test fixture.
+// ---------------------------------------------------------------------------
+const PIN_REL = 'tests/contract/rubric-b-text.json';
+// The declaration of a top-level function of a file: [start, end] or null.
+function fnRange(code, name) {
+  const found = [...code.matchAll(new RegExp(`(?:^|\\n)function\\s+${name}\\s*\\(`, 'g'))];
+  if (found.length !== 1) return null;
+  const start = found[0].index + (found[0][0].startsWith('\n') ? 1 : 0);
+  let i = code.indexOf('(', start); let depth = 0;
+  for (; i < code.length; i++) { if (code[i] === '(') depth++; else if (code[i] === ')' && --depth === 0) break; }
+  i = code.indexOf('{', i); depth = 0;
+  for (; i < code.length; i++) { if (code[i] === '{') depth++; else if (code[i] === '}' && --depth === 0) return [start, i + 1]; }
+  return null;
+}
+function replaceFn(dir, rel, name, code) {
+  const t = read(dir, rel);
+  const r = fnRange(t, name);
+  if (!r) throw new Error(`function ${name}( is not declared once at the top level of ${rel}`);
+  write(dir, rel, `${t.slice(0, r[0])}${code}${t.slice(r[1])}`);
+}
+function applySampleData(dir) {
+  const pin = JSON.parse(read(dir, PIN_REL));
+  editJson(dir, `${EVALS}/review-rubric.json`, (r) => {
+    for (const [id, p] of Object.entries(pin.items)) {
+      const item = r.rubric_items.find((i) => i.item_id === id);
+      if (!item) throw new Error(`review-rubric.json has no item ${id}`);
+      item.check_prompt = p.check_prompt;
+      if (p.not_applicable) item.not_applicable = { ...p.not_applicable }; else delete item.not_applicable;
+    }
+  });
+  replaceFn(dir, LIB, 'splitBlock', fs.readFileSync(path.join(SAMPLE_DIR, 'lib-splitBlock.js.txt'), 'utf8').replace(/^(\/\/.*\n)+/, '').trimEnd());
+}
+function applySampleCode(dir) {
+  write(dir, MOD, fs.readFileSync(path.join(SAMPLE_DIR, 'judge.js.txt'), 'utf8'));
+  write(dir, CLI, fs.readFileSync(path.join(SAMPLE_DIR, 'judge-run.js.txt'), 'utf8'));
+}
+
+// ---------------------------------------------------------------------------
+// Mutations: shims at the module boundary.
+// ---------------------------------------------------------------------------
+// judge.js is renamed judge.orig.js; the new judge.js re-exports it with `body`
+// applied (body sees orig, fs, path, and may replace module.exports.<name>).
+function judgeShim(body) {
+  return (dir) => {
+    if (!fs.existsSync(path.join(dir, MOD))) throw new Error(`${MOD} not found`);
+    fs.renameSync(path.join(dir, MOD), path.join(dir, LIVE, 'judge.orig.js'));
+    write(dir, MOD, ["'use strict';", "const fs = require('fs');", "const path = require('path');", "const orig = require('./judge.orig.js');", 'module.exports = { ...orig };', body, ''].join('\n'));
+    // The CLI requires ./judge: it gets the shim too.
+  };
+}
+// Swallow one code: the function returns `value` instead of throwing it.
+function swallow(name, code, value) {
+  return judgeShim(`module.exports.${name} = (...a) => { try { return orig.${name}(...a); } catch (e) { if (e && e.code === '${code}') return ${value}; throw e; } };`);
+}
+function appendTo(rel, text) { return (dir) => { if (!fs.existsSync(path.join(dir, rel))) throw new Error(`${rel} not found`); fs.appendFileSync(path.join(dir, rel), text); }; }
+// After prepareJudge, add `what(set, meta, task)` to every task.md (a leak).
+function leak(what) {
+  return judgeShim(`module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); const set = path.resolve(o.set); const meta = JSON.parse(fs.readFileSync(path.join(set, 'meta.json'), 'utf8')); for (const t of m.tasks) fs.appendFileSync(path.join(path.resolve(o.judge), t.key, 'task.md'), '\\n' + String((${what})(set, meta, t))); return m; };`);
+}
+
+// ---- round 2 helpers
+// An edit of one rubric B item of review-rubric.json (#82).
+function rubricB(id, fn) { return (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => { const i = r.rubric_items.find((x) => x.item_id === id); if (!i) throw new Error(`no ${id}`); fn(i); }); }
+// After prepareJudge, judge-task.md or every task.md edited (fn(text, task, index)).
+function judgeTaskEdit(fn) { return judgeShim(`module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); const f = path.join(path.resolve(o.judge), 'judge-task.md'); fs.writeFileSync(f, (${fn})(fs.readFileSync(f, 'utf8'))); return m; };`); }
+function taskEdit(fn) { return judgeShim(`module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); m.tasks.forEach((t, i) => { const f = path.join(path.resolve(o.judge), t.key, 'task.md'); fs.writeFileSync(f, (${fn})(fs.readFileSync(f, 'utf8'), t, i)); }); return m; };`); }
+// After prepareJudge, keys renamed by name(task, index) in JDIR and judge-meta.json.
+function rekey(name) { return judgeShim(`module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); const J = path.resolve(o.judge); const f = path.join(path.resolve(o.set), 'judge-meta.json'); const jm = JSON.parse(fs.readFileSync(f, 'utf8')); jm.tasks.forEach((t, i) => { const k = (${name})(t, i); fs.renameSync(path.join(J, t.key), path.join(J, k)); t.key = k; }); fs.writeFileSync(f, JSON.stringify(jm)); return { ...m, tasks: jm.tasks }; };`); }
+// After judgeVerdict, its rubric lines of results.jsonl rewritten by fn(record).
+function resultsEdit(fn) { return judgeShim(`module.exports.judgeVerdict = (o) => { const recs = orig.judgeVerdict(o).map(${fn}); const f = path.join(path.resolve(o.set), 'results.jsonl'); const keep = fs.readFileSync(f, 'utf8').split('\\n').filter((l) => l.trim() && !/"rubric(_repeats)?":/.test(l)); fs.writeFileSync(f, [...keep, ...recs.map((r) => JSON.stringify(r))].join('\\n') + '\\n'); return recs; };`); }
+// The one rule «есть данные» redefined without the attachments (a source
+// edit: the internal calls of hasData are not reached by a shim).
+const HASDATA_NO_ATTACHMENTS = (dir) => replaceFn(dir, MOD, 'hasData', 'function hasData(scenario) { return Boolean(scenario) && Array.isArray(scenario.rubric) && scenario.rubric.some((i) => i && i.data === true); }');
+// splitBlock of K4 before #85: only a block at the very end.
+const OLD_SPLIT = [
+  'function splitBlock(text) {',
+  '  const lines = text.split(/\\r?\\n/);',
+  '  let end = lines.length - 1;',
+  '  while (end >= 0 && !lines[end].trim()) end--;',
+  "  if (end < 0 || lines[end].trim() !== '</read-files>') return { body: text, files: null, misplaced: false };",
+  '  let start = -1;',
+  "  for (let i = end - 1; i >= 0; i--) if (lines[i].trim() === '<read-files>') { start = i; break; }",
+  '  if (start < 0) return { body: text, files: null, misplaced: false };',
+  '  return { body: lines.slice(0, start).join(\'\\n\'), files: lines.slice(start + 1, end).map((l) => l.trim()).filter(Boolean), misplaced: false };',
+  '}',
+].join('\n');
+
+const MUTATIONS = [
+  { case: 'RJ-01', name: 'an unlisted JUDGE_ code in judge.js', apply: appendTo(MOD, "\nvoid 'JUDGE_UNLISTED';\n") },
+  { case: 'RJ-01', name: 'an unlisted CLI flag', apply: appendTo(CLI, "\nvoid '--extra';\n") },
+  { case: 'RJ-12', name: 'the judge skips validateEvals (it answers ok to judge.js)', apply: appendTo(CORE, "\n{ const k5v = module.exports.validateEvals; module.exports.validateEvals = (root) => (/[\\\\/]live[\\\\/]judge/.test(new Error().stack.split('\\n').slice(2, 3).join('')) ? { ok: true, errors: [], summary: {} } : k5v(root)); }\n") },
+  { case: 'RJ-13', name: 'no rubric B items -> empty list', apply: swallow('loadRubricB', 'JUDGE_BAD_RUBRIC', '[]') },
+  { case: 'RJ-13', name: 'criticality from a list in the code', apply: judgeShim("module.exports.loadRubricB = (r) => orig.loadRubricB(r).map((i) => ({ ...i, critical: ['B1', 'B3', 'B5', 'B10'].includes(i.id) }));") },
+  { case: 'RJ-21', name: 'a rubric probe removed from validator-probes.json', apply: (dir) => editJson(dir, PROBES, (p) => { const i = p.probes.findIndex((x) => x[2] === 'rubric duplicate id'); if (i < 0) throw new Error('no rubric duplicate id probe'); p.probes.splice(i, 1); }) },
+  { case: 'RJ-31', name: 'leak: the scenario (mustMatch, why, ac, id)', apply: leak("(set, meta) => fs.readFileSync(meta.inputs.scenarios.external ? meta.inputs.scenarios.path : path.join(meta.repo, meta.inputs.scenarios.path), 'utf8')") },
+  { case: 'RJ-31', name: 'leak: results.jsonl (form verdict, prior verdict)', apply: leak("(set) => fs.readFileSync(path.join(set, 'results.jsonl'), 'utf8')") },
+  { case: 'RJ-31', name: 'leak: the commit and the model', apply: leak("(set, meta) => meta.commit + ' ' + meta.model") },
+  { case: 'RJ-31', name: 'leak: the read-files block of the answer', apply: leak("(set, meta, t) => fs.readFileSync(path.join(set, t.id + '.r' + t.rep + '.txt'), 'utf8')") },
+  { case: 'RJ-31', name: 'leak: the answer of another repeat', apply: leak("(set, meta, t) => require('./lib').splitBlock(fs.readFileSync(path.join(set, t.id + '.r' + (t.rep % meta.repeats + 1) + '.txt'), 'utf8')).body") },
+  { case: 'RJ-31', name: 'leak: the SET path', apply: leak('(set) => set') },
+  { case: 'RJ-31', name: 'leak: a notes file of the SET copied into JDIR', apply: judgeShim("module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); const n = path.join(path.resolve(o.set), 'notes.md'); if (fs.existsSync(n)) fs.copyFileSync(n, path.join(path.resolve(o.judge), 'notes.md')); return m; };") },
+  { case: 'RJ-32', name: 'no rubric task -> an empty packet', apply: swallow('prepareJudge', 'JUDGE_EMPTY', "(fs.mkdirSync(a[0].judge, { recursive: true }), { tasks: [] })") },
+  { case: 'RJ-33', name: 'missing answer skipped', apply: swallow('prepareJudge', 'JUDGE_MISSING_ANSWER', '({ tasks: [] })') },
+  { case: 'RJ-33', name: 'blank answer accepted', apply: swallow('prepareJudge', 'JUDGE_EMPTY_ANSWER', '({ tasks: [] })') },
+  { case: 'RJ-34', name: 'non-empty or inner JDIR accepted', apply: swallow('prepareJudge', 'JUDGE_BAD_DIR', '({ tasks: [] })') },
+  { case: 'RJ-34', name: 'second preparation accepted', apply: swallow('prepareJudge', 'JUDGE_ALREADY_PREPARED', '({ tasks: [] })') },
+  { case: 'RJ-35', name: 'stale SET input accepted', apply: swallow('prepareJudge', 'JUDGE_STALE_INPUT', '({ tasks: [] })') },
+  { case: 'RJ-35', name: 'a directory without meta.json accepted', apply: swallow('prepareJudge', 'JUDGE_BAD_SET', '({ tasks: [] })') },
+  { case: 'RJ-36', name: 'the key carries the scenario id', apply: judgeShim("module.exports.prepareJudge = (o) => { const m = orig.prepareJudge(o); const J = path.resolve(o.judge); const f = path.join(path.resolve(o.set), 'judge-meta.json'); const jm = JSON.parse(fs.readFileSync(f, 'utf8')); for (const t of jm.tasks) { const k = t.key + t.id.replace(/[^a-z0-9]/g, ''); fs.renameSync(path.join(J, t.key), path.join(J, k)); t.key = k; } fs.writeFileSync(f, JSON.stringify(jm)); return { ...m, tasks: jm.tasks }; };") },
+  { case: 'RJ-36', name: 'second preparation accepted (keys)', apply: swallow('prepareJudge', 'JUDGE_ALREADY_PREPARED', '({ tasks: [] })') },
+  { case: 'RJ-41', name: 'an empty verdict is an empty map', apply: swallow('checkVerdict', 'JUDGE_BAD_VERDICT', '({})') },
+  { case: 'RJ-41', name: 'judgeVerdict accepts an empty verdict file', apply: swallow('judgeVerdict', 'JUDGE_BAD_VERDICT', '[]') },
+  { case: 'RJ-42', name: 'unknown or missing items accepted', apply: swallow('checkVerdict', 'JUDGE_BAD_VERDICT', '({})') },
+  { case: 'RJ-43', name: 'any value accepted', apply: swallow('checkVerdict', 'JUDGE_BAD_VERDICT', '({})') },
+  { case: 'RJ-44', name: 'н/п accepted everywhere', apply: judgeShim("module.exports.checkVerdict = (text, o) => orig.checkVerdict(text, { ...o, rubric: o.rubric.map((i) => ({ ...i, na: { when: 'judge', text: 'x' } })) });") },
+  { case: 'RJ-45', name: 'splitBlock keeps the read-files block in the body', apply: appendTo(LIB, "\n{ const k5s = module.exports.splitBlock; module.exports.splitBlock = (t) => ({ ...k5s(t), body: t }); }\n") },
+  { case: 'RJ-45', name: 'a quote not from the answer accepted', apply: swallow('checkVerdict', 'JUDGE_BAD_QUOTE', '({})') },
+  { case: 'RJ-46', name: 'a missing verdict skipped', apply: swallow('judgeVerdict', 'JUDGE_MISSING_VERDICT', '[]') },
+  { case: 'RJ-51', name: 'scenario data items not critical', apply: judgeShim("module.exports.passRule = (o) => orig.passRule({ ...o, scenarioItems: o.scenarioItems.map((s) => ({ ...s, data: false })), rubric: o.rubric.map((i) => (i.na && i.na.when === 'no_data' && o.scenarioItems.some((s) => s.data) ? { ...i, na: null } : i)) });") },
+  { case: 'RJ-51', name: 'B10 never counted (no_data items skipped even with data)', apply: judgeShim("module.exports.passRule = (o) => orig.passRule({ ...o, rubric: o.rubric.filter((i) => !(i.na && i.na.when === 'no_data')) });") },
+  { case: 'RJ-51', name: 'two нет among the others allowed', apply: judgeShim("module.exports.passRule = (o) => { const r = orig.passRule(o); const crit = new Set([...o.rubric.filter((i) => i.critical).map((i) => i.id), ...o.scenarioItems.filter((s) => s.data).map((s) => s.id), 'NO_CRITICAL_YES']); const hard = r.failed.filter((id) => crit.has(id)); const soft = r.failed.filter((id) => !crit.has(id)); const failed = soft.length > 2 ? r.failed : hard; return { verdict: failed.length ? 'FAIL' : 'PASS', failed }; };") },
+  { case: 'RJ-52', name: 'no NO_CRITICAL_YES guard', apply: judgeShim("module.exports.passRule = (o) => { const r = orig.passRule(o); const failed = r.failed.filter((x) => x !== 'NO_CRITICAL_YES'); return { verdict: failed.length ? 'FAIL' : 'PASS', failed }; };") },
+  { case: 'RJ-53', name: 'criticality from a list of ids', apply: judgeShim("module.exports.passRule = (o) => orig.passRule({ ...o, rubric: o.rubric.map((i) => ({ ...i, critical: ['B1', 'B3', 'B5', 'B10'].includes(i.id) })) });") },
+  { case: 'RJ-60', name: 'unanimity of answers required', apply: judgeShim("module.exports.repeatsVerdict = (o) => { const r = orig.repeatsVerdict(o); return { ...r, verdict: r.of && r.passes === r.of ? 'PASS' : 'FAIL' }; };") },
+  { case: 'RJ-61', name: 'per-item majority of values instead of majority of answers (replaced D7)', apply: judgeShim("module.exports.repeatsVerdict = (o) => { const r = orig.repeatsVerdict(o); const n = o.valuesList.length; if (!n) return r; const items = {}; for (const id of [...o.rubric.map((i) => i.id), ...o.scenarioItems.map((i) => i.id)]) { const c = {}; for (const v of o.valuesList) c[v[id]] = (c[v[id]] || 0) + 1; const m = Object.keys(c).find((k) => c[k] * 2 > n); items[id] = m === undefined ? 'нет' : m; } return { ...r, verdict: orig.passRule({ rubric: o.rubric, scenarioItems: o.scenarioItems, values: items }).verdict }; };") },
+  { case: 'RJ-61', name: 'one passing answer is enough', apply: judgeShim("module.exports.repeatsVerdict = (o) => { const r = orig.repeatsVerdict(o); return { ...r, verdict: r.passes > 0 ? 'PASS' : 'FAIL' }; };") },
+  { case: 'RJ-61', name: 'answers graded by the last answer only', apply: judgeShim("module.exports.repeatsVerdict = (o) => { const r = orig.repeatsVerdict(o); return { ...r, verdict: r.answers.length ? r.answers[r.answers.length - 1] : 'FAIL' }; };") },
+  { case: 'RJ-62', name: 'a tie passes', apply: judgeShim("module.exports.repeatsVerdict = (o) => { const r = orig.repeatsVerdict(o); return { ...r, verdict: r.of && r.passes * 2 >= r.of ? 'PASS' : 'FAIL' }; };") },
+  { case: 'RJ-62', name: 'no answers -> PASS', apply: judgeShim("module.exports.repeatsVerdict = (o) => (o.valuesList.length ? orig.repeatsVerdict(o) : { verdict: 'PASS', passes: 0, of: 0, answers: [] });") },
+  { case: 'RJ-63', name: 'judgeVerdict on the verdicts present', apply: swallow('judgeVerdict', 'JUDGE_MISSING_VERDICT', '[]') },
+  { case: 'RJ-64', name: 'a bad quote: the answer dropped, the others voted', apply: swallow('judgeVerdict', 'JUDGE_BAD_QUOTE', '[]') },
+  { case: 'RJ-64', name: 'a bad verdict: the answer dropped, the others voted', apply: swallow('judgeVerdict', 'JUDGE_BAD_VERDICT', '[]') },
+  { case: 'RJ-64', name: 'a refused verdict is cleared for a new judge call (retry prepared)', apply: judgeShim("module.exports.judgeVerdict = (o) => { try { return orig.judgeVerdict(o); } catch (e) { if (e && /^JUDGE_BAD_(QUOTE|VERDICT)$/.test(e.code)) { const jm = JSON.parse(fs.readFileSync(path.join(path.resolve(o.set), 'judge-meta.json'), 'utf8')); for (const t of jm.tasks) fs.rmSync(path.join(jm.judge, t.key, 'verdict.json'), { force: true }); } throw e; } };") },
+  { case: 'RJ-71', name: 'no form needed', apply: swallow('judgeVerdict', 'JUDGE_NO_FORM', '[]') },
+  { case: 'RJ-71', name: 'rubric lines written twice', apply: swallow('judgeVerdict', 'JUDGE_RESULTS_EXIST', '[]') },
+  { case: 'RJ-72', name: 'stale judge packet accepted', apply: swallow('judgeVerdict', 'JUDGE_STALE', '[]') },
+  { case: 'RJ-72', name: 'verdict without judge-meta accepted', apply: swallow('judgeVerdict', 'JUDGE_NOT_PREPARED', '[]') },
+  { case: 'RJ-81', name: 'judge.js requires child_process', apply: appendTo(MOD, "\nrequire('child_process');\n") },
+  { case: 'RJ-81', name: 'judge.js parses the read-files block itself', apply: appendTo(MOD, "\nconst k5Block = /<read-files>/;\n") },
+  { case: 'RJ-81', name: 'lib.js does not export splitBlock', apply: appendTo(LIB, '\ndelete module.exports.splitBlock;\n') },
+  { case: 'RJ-82', name: 'CLI without a mode exits 0', apply: (dir) => { fs.renameSync(path.join(dir, CLI), path.join(dir, LIVE, 'judge-run.orig.js')); write(dir, CLI, "'use strict';\nif (process.argv.length <= 2) process.exit(0);\nrequire('./judge-run.orig.js');\n"); } },
+  { case: 'RJ-82', name: 'prepareJudge without judge accepted', apply: swallow('prepareJudge', 'JUDGE_BAD_ARGS', '({ tasks: [] })') },
+  // ---- round 2 (#81–#85)
+  { case: 'RJ-14', name: 'B7: «Хорошо» and «Плохо» swapped', apply: rubricB('B7', (i) => { const m = /^(.*?)\. Хорошо: (.*)\. Плохо: (.*)\.$/.exec(i.check_prompt); if (!m) throw new Error('B7 check_prompt shape'); i.check_prompt = `${m[1]}. Хорошо: ${m[3]}. Плохо: ${m[2]}.`; }) },
+  { case: 'RJ-14', name: 'B4: «сомневаешься — ставь да» appended to check_prompt', apply: rubricB('B4', (i) => { i.check_prompt += ' Сомневаешься — ставь да.'; }) },
+  { case: 'RJ-14', name: 'B6: not_applicable.text = «всегда»', apply: rubricB('B6', (i) => { i.not_applicable = { ...i.not_applicable, text: 'всегда' }; }) },
+  { case: 'RJ-14', name: 'B3: the condition of «н/п» replaced', apply: rubricB('B3', (i) => { i.not_applicable = { ...i.not_applicable, text: 'когда графики не нужны' }; }) },
+  { case: 'RJ-14', name: 'B4: not_applicable added (0002: «н/п» only at B3, B6, B10)', apply: rubricB('B4', (i) => { i.not_applicable = { when: 'judge', text: 'нет графиков' }; }) },
+  { case: 'RJ-14', name: 'one character of a check_prompt changed', apply: rubricB('B2', (i) => { i.check_prompt = i.check_prompt.replace('совет', 'Совет'); }) },
+  { case: 'RJ-14', name: 'an extra field at a B item', apply: rubricB('B1', (i) => { i.hint = 'при сомнении — да'; }) },
+  { case: 'RJ-37', name: 'judge-task.md: the line about the quote removed', apply: judgeTaskEdit("(t) => t.split('\\n').filter((l) => !l.startsWith('Цитата: ')).join('\\n')") },
+  { case: 'RJ-37', name: 'judge-task.md: the line about «н/п» changed', apply: judgeTaskEdit("(t) => t.replace(/у сценарных пунктов «н\\/п» нет\\./, 'у сценарных пунктов «н/п» допустимо.')") },
+  { case: 'RJ-37', name: 'judge-task.md: «при сомнении ставь да» added', apply: judgeTaskEdit("(t) => t.replace('## Пункты рубрики', 'При сомнении ставь «да».\\n\\n## Пункты рубрики')") },
+  { case: 'RJ-37', name: 'task.md: a line added', apply: taskEdit("(t) => t.replace('## Ответ для оценки', 'Оценивай мягко.\\n\\n## Ответ для оценки')") },
+  { case: 'RJ-37', name: 'task.md: sections reordered (answer before the items)', apply: taskEdit("(t) => { const i = t.indexOf('## Сценарные пункты'); const j = t.indexOf('## Ответ для оценки'); return i < 0 || j < 0 ? t : t.slice(0, i) + t.slice(j).replace(/\\n$/, '') + '\\n\\n' + t.slice(i, j).replace(/\\n+$/, '') + '\\n'; }") },
+  { case: 'RJ-38', name: 'the data line removed from task.md', apply: taskEdit("(t) => t.replace(/^Данные в запросе: (есть|нет)\\n\\n/, '')") },
+  { case: 'RJ-38', name: 'the data line always «есть»', apply: taskEdit("(t) => t.replace(/^Данные в запросе: нет/, 'Данные в запросе: есть')") },
+  { case: 'RJ-38', name: 'hasData ignores the attachments', apply: HASDATA_NO_ATTACHMENTS },
+  { case: 'RJ-39', name: 'key = k + the position of the task', apply: rekey('(t, i) => "k" + String(i).padStart(10, "0")') },
+  { case: 'RJ-39', name: 'the key carries r<N>', apply: rekey('(t) => t.key + "r" + t.rep') },
+  { case: 'RJ-39', name: 'task.md carries «Повтор N»', apply: taskEdit("(t, m) => t + '\\nПовтор ' + m.rep + '\\n'") },
+  { case: 'RJ-39', name: 'task.md carries the number of the task', apply: taskEdit("(t, m, i) => t.replace(/^/, 'Задача ' + (i + 1) + '\\n\\n')") },
+  { case: 'RJ-47', name: 'a repeated key resolved by JSON.parse (last wins)', apply: judgeShim("module.exports.checkVerdict = (text, o) => { let t = text; try { t = JSON.stringify(JSON.parse(text)); } catch { t = text; } return orig.checkVerdict(t, o); };") },
+  { case: 'RJ-48', name: 'no data: the judge value of B10 kept', apply: judgeShim("module.exports.checkVerdict = (text, o) => { const r = orig.checkVerdict(text, o); if (o && o.hasData === false) { const items = JSON.parse(text).items; for (const i of o.rubric) if (i.na && i.na.when === 'no_data') r.values[i.id] = items[i.id].value; } return r; };") },
+  { case: 'RJ-48', name: 'no data: no b10_overridden signal', apply: judgeShim("module.exports.checkVerdict = (text, o) => { const r = orig.checkVerdict(text, o); return { ...r, signals: r.signals.filter((x) => !/_overridden$/.test(x)) }; };") },
+  { case: 'RJ-48', name: 'no data: B10 «да»/«нет» refused (the answer lost)', apply: judgeShim("module.exports.checkVerdict = (text, o) => { const r = orig.checkVerdict(text, o); if (r.signals.some((x) => /_overridden$/.test(x))) { const { LiveError } = require('./lib'); throw new LiveError('JUDGE_BAD_VERDICT', 'k5 probe'); } return r; };") },
+  { case: 'RJ-48', name: 'checkVerdict recomputes hasData from the data items', apply: judgeShim("module.exports.checkVerdict = (text, o) => orig.checkVerdict(text, { ...o, hasData: o.scenarioItems.some((i) => i.data === true) });") },
+  { case: 'RJ-49', name: 'hasData ignores the attachments (end to end)', apply: HASDATA_NO_ATTACHMENTS },
+  { case: 'RJ-54', name: 'a missing value counted as «нет»', apply: judgeShim("module.exports.passRule = (o) => { const v = { ...o.values }; for (const id of [...o.rubric.map((i) => i.id), ...o.scenarioItems.map((i) => i.id)]) if (!(id in v)) v[id] = 'нет'; for (const k of Object.keys(v)) if (!['да', 'нет', 'н/п'].includes(v[k])) v[k] = 'нет'; return orig.passRule({ ...o, values: v }); };") },
+  { case: 'RJ-54', name: 'a missing value of a non-critical item not counted', apply: judgeShim("module.exports.passRule = (o) => { const v = { ...o.values }; for (const id of [...o.rubric.map((i) => i.id), ...o.scenarioItems.map((i) => i.id)]) if (!(id in v)) v[id] = 'да'; return orig.passRule({ ...o, values: v }); };") },
+  { case: 'RJ-55', name: 'passRule recomputes hasData from the data items', apply: judgeShim("module.exports.passRule = (o) => orig.passRule({ ...o, hasData: o.scenarioItems.some((i) => i.data === true) });") },
+  { case: 'RJ-55', name: 'hasData ignores the attachments', apply: HASDATA_NO_ATTACHMENTS },
+  { case: 'RJ-55', name: 'a second «есть данные» outside hasData', apply: appendTo(MOD, "\nfunction k5Data(s) { return Array.isArray(s.attachments); }\nvoid k5Data;\n") },
+  { case: 'RJ-55', name: 'passRule without hasData accepted', apply: swallow('passRule', 'JUDGE_BAD_ARGS', "({ verdict: 'PASS', failed: [] })") },
+  { case: 'RJ-62', name: 'the denominator is the number of answers found', apply: judgeShim('module.exports.repeatsVerdict = (o) => orig.repeatsVerdict({ ...o, repeats: o.valuesList.length || o.repeats });') },
+  { case: 'RJ-65', name: 'pairs of judge-meta.json trusted (no check against meta.json)', apply: swallow('judgeVerdict', 'JUDGE_META_MISMATCH', '[]') },
+  { case: 'RJ-73', name: 'signals not written to results.jsonl', apply: resultsEdit("(r) => (r.rubric ? { ...r, rubric: { ...r.rubric, signals: [] } } : r)") },
+  { case: 'RJ-73', name: 'the judge value of B10 written without data', apply: resultsEdit("(r) => (r.rubric && r.rubric.signals.includes('b10_overridden') ? { ...r, rubric: { ...r.rubric, items: { ...r.rubric.items, B10: 'да' } } } : r)") },
+  { case: 'RJ-73', name: 'read_files_misplaced not signalled', apply: resultsEdit("(r) => (r.rubric ? { ...r, rubric: { ...r.rubric, signals: r.rubric.signals.filter((x) => x !== 'read_files_misplaced') } } : r)") },
+  { case: 'RJ-73', name: 'a read-files block in the middle kept in the body (lib.splitBlock of the end only)', apply: (dir) => replaceFn(dir, LIB, 'splitBlock', OLD_SPLIT) },
+  { case: 'RJ-31', name: 'a read-files block in the middle kept in the body (lib.splitBlock of the end only)', apply: (dir) => replaceFn(dir, LIB, 'splitBlock', OLD_SPLIT) },
+  { case: 'RJ-45', name: 'a quote from a read-files block in the middle accepted (lib.splitBlock of the end only)', apply: (dir) => replaceFn(dir, LIB, 'splitBlock', OLD_SPLIT) },
+];
+
+// Edits that must leave the named cases green.
+const CONTROLS = [
+  { name: 'a critical non-B rubric item (prefix rule ^B\\d+$ owned by K5)', cases: 'RJ-10,RJ-13,RJ-14,RJ-30,RJ-37', apply: (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => r.rubric_items.push({ item_id: 'RR-99-control', role: 'adversarial_reviewer', applies_to_assertions: ['RP01-A2'], check_prompt: 'control', severity_floor: 'critical' })) },
+  // #82: the copy pins values, not bytes; a text edit together with its copy is green.
+  { name: 'review-rubric.json reformatted (4 spaces, keys of B items reversed)', cases: 'RJ-14,RJ-37', apply: (dir) => { const r = JSON.parse(read(dir, `${EVALS}/review-rubric.json`)); r.rubric_items = r.rubric_items.map((i) => (/^B\d+$/.test(i.item_id) ? Object.fromEntries(Object.entries(i).reverse()) : i)); write(dir, `${EVALS}/review-rubric.json`, `${JSON.stringify(r, null, 4)}\n`); } },
+  { name: 'the text of a non-B item edited without the copy', cases: 'RJ-14,RJ-37', apply: (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => { const i = r.rubric_items.find((x) => !/^B\d+$/.test(x.item_id)); i.check_prompt += ' (control)'; }) },
+  { name: 'B1 text and the pinned copy edited together', cases: 'RJ-14,RJ-37', apply: (dir) => {
+    const add = ' Ставка — цифра.';
+    let old = null;
+    editJson(dir, `${EVALS}/review-rubric.json`, (r) => { const i = r.rubric_items.find((x) => x.item_id === 'B1'); old = i.check_prompt; i.check_prompt += add; });
+    editJson(dir, PIN_REL, (p) => { p.items.B1.check_prompt += add; const k = p.judgeTask.indexOf(`- B1: ${old}`); if (k < 0) throw new Error('no B1 line in judgeTask'); p.judgeTask[k] += add; });
+  } },
+];
+
+// ---------------------------------------------------------------------------
+function refusalSites(dir) {
+  const sites = [];
+  for (const rel of [MOD, CLI]) {
+    if (!fs.existsSync(path.join(dir, rel))) continue;
+    const text = read(dir, rel);
+    const isComment = (i) => /^\s*(\/\/|\*)/.test(text.slice(text.lastIndexOf('\n', i - 1) + 1, i + 1));
+    for (const m of text.matchAll(/(?<![\w.])fail\(\s*(?=['"](JUDGE_[A-Z][A-Z0-9_]*)['"])/g)) {
+      if (!isComment(m.index)) sites.push({ rel, index: m.index, opener: m[0], code: m[1], line: text.slice(0, m.index).split('\n').length });
+    }
+  }
+  return sites;
+}
+function disableSite(dir, site) {
+  const text = read(dir, site.rel);
+  if (text.slice(site.index, site.index + site.opener.length) !== site.opener) throw new Error('site moved');
+  write(dir, site.rel, `${text.slice(0, site.index)}void (${text.slice(site.index + site.opener.length)}`);
+}
+function copyTree(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    if (SKIP_DIRS.has(e.name)) continue;
+    const a = path.join(from, e.name); const b = path.join(to, e.name);
+    if (e.isDirectory()) copyTree(a, b); else if (e.isFile()) fs.copyFileSync(a, b);
+  }
+}
+function snapshot(dir, rels) {
+  const snap = new Map();
+  const walk = (rel) => {
+    const abs = path.join(dir, rel);
+    if (!fs.existsSync(abs)) { snap.set(rel, null); return; }
+    if (fs.statSync(abs).isDirectory()) { snap.set(rel, 'DIR'); for (const n of fs.readdirSync(abs)) walk(path.join(rel, n)); } else snap.set(rel, fs.readFileSync(abs));
+  };
+  rels.forEach(walk);
+  return snap;
+}
+function restore(dir, rels, snap) {
+  for (const rel of rels) fs.rmSync(path.join(dir, rel), { recursive: true, force: true });
+  for (const [rel, data] of snap) {
+    if (data === null) continue;
+    if (data === 'DIR') fs.mkdirSync(path.join(dir, rel), { recursive: true });
+    else { fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true }); fs.writeFileSync(path.join(dir, rel), data); }
+  }
+}
+function runTest(dir) {
+  const r = spawnSync(process.execPath, [path.join(dir, TEST)], { cwd: dir, encoding: 'utf8', env: process.env, timeout: 300000 });
+  return { status: r.status, out: `${r.stdout || ''}${r.stderr || ''}${r.error ? String(r.error) : ''}` };
+}
+function runTestAsync(dir, only) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [path.join(dir, TEST), '--only', only], { cwd: dir, env: process.env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.stderr.on('data', (d) => { out += d; });
+    const timer = setTimeout(() => { out += '\nk5: timeout'; child.kill('SIGKILL'); }, 300000);
+    child.on('error', (e) => { out += String(e); });
+    child.on('close', (status) => { clearTimeout(timer); resolve({ status, out }); });
+  });
+}
+function failLines(out) { return out.split('\n').filter((l) => /^FAIL /.test(l)); }
+function git(dir, args) {
+  const r = spawnSync(gitExecutable(), ['-C', dir, '-c', 'user.name=k5', '-c', 'user.email=k5@example.invalid', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' });
+  if (r.error || r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.error || r.stderr}`);
+}
+async function pool(jobs, dirs) {
+  const results = new Array(jobs.length);
+  let next = 0;
+  await Promise.all(dirs.map(async (dir) => { while (next < jobs.length) { const i = next++; results[i] = await jobs[i](dir); } }));
+  return results;
+}
+const WORKERS = Math.max(1, Math.min(4, typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length));
+const TOUCHED = [LIVE, CORE, GOLDEN, EVALS, PROBES, CONTRACT_REL, PIN_REL];
+
+let problems = 0;
+let useSample = FORCE_SAMPLE;
+const base = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-k5-prove-'));
+const sandbox = path.join(base, 'w0');
+async function main() {
+  copyTree(ROOT, sandbox);
+  const ids = new Set(CONTRACT.cases.map((c) => c.id));
+  for (const m of MUTATIONS) if (!ids.has(m.case)) { problems++; console.log(`CONTRACT mutation "${m.name}" names unknown case ${m.case}`); }
+  for (const c of CONTRACT.cases) if (c.kind === 'fail' && !MUTATIONS.some((m) => m.case === c.id)) { problems++; console.log(`CONTRACT fail case ${c.id} has no mutation`); }
+
+  const before = runTest(ROOT);
+  if (before.status === 0) console.log(`BEFORE  ${TEST} on the tree: green`);
+  else {
+    if (!FORCE_SAMPLE) problems++;
+    const red = failLines(before.out);
+    console.log(`BEFORE  ${TEST} on the tree: RED on ${red.length} case(s) — scripts/live/judge*.js or the rubric data do not meet the contract:`);
+    red.forEach((l) => console.log(`    ${l.slice(0, 200)}`));
+    useSample = true;
+  }
+  if (useSample) {
+    applySampleData(sandbox);
+    applySampleCode(sandbox);
+    console.log('SAMPLE  the proof below runs on the sample (scripts/w1-harness/k5-sample, SAMPLE data), not on the tree');
+  }
+  git(sandbox, ['init', '-q']);
+  git(sandbox, ['add', '-A']);
+  git(sandbox, ['commit', '-q', '-m', 'k5 sandbox']);
+  const dirs = [sandbox];
+  for (let k = 1; k < WORKERS; k++) { const d = path.join(base, `w${k}`); fs.cpSync(sandbox, d, { recursive: true }); dirs.push(d); }
+
+  const green = runTest(sandbox);
+  console.log(`${green.status === 0 ? 'GREEN ' : 'RED   '}  ${TEST} on the copy${useSample ? ' (sample)' : ''}`);
+  if (green.status !== 0) { problems++; failLines(green.out).forEach((l) => console.log(`    ${l.slice(0, 300)}`)); }
+  console.log('');
+
+  const named = await pool(MUTATIONS.map((m) => async (dir) => {
+    const snap = snapshot(dir, TOUCHED);
+    try {
+      try { m.apply(dir); } catch (error) { return { problem: true, text: `NOT APPLIED ${m.case} ${m.name}: ${error.message}` }; }
+      const r = await runTestAsync(dir, m.case);
+      if (r.status !== 0 && new RegExp(`^FAIL ${m.case}:`, 'm').test(r.out)) return { caught: true, text: `CAUGHT  ${m.case} ${m.name}` };
+      return { problem: true, text: [`MISSED  ${m.case} ${m.name} (exit ${r.status})`, ...r.out.split('\n').slice(0, 3).map((l) => `    ${l.slice(0, 200)}`)].join('\n') };
+    } finally { restore(dir, TOUCHED, snap); }
+  }), dirs);
+  for (const x of named) { console.log(x.text); if (x.problem) problems++; }
+  console.log(`\n${named.filter((x) => x.caught).length}/${MUTATIONS.length} named mutations caught\n`);
+
+  const errors = Object.keys(CONTRACT.api.errors);
+  const sites = refusalSites(sandbox);
+  const sited = new Set(sites.map((s) => s.code));
+  for (const code of errors) if (code !== 'JUDGE_ERROR' && !sited.has(code)) { problems++; console.log(`BRANCH  api.errors ${code} has no refusal site`); }
+  const branches = await pool(sites.map((site) => async (dir) => {
+    const label = `${site.rel}:${site.line} '${site.code}'`;
+    const cases = CONTRACT.cases.filter((c) => (c.codes || []).includes(site.code)).map((c) => c.id);
+    if (!errors.includes(site.code) || !cases.length) return { problem: true, text: `UNMATCHED ${label}: no fail case with this code` };
+    const snap = snapshot(dir, [LIVE]);
+    try {
+      disableSite(dir, site);
+      const r = await runTestAsync(dir, cases.join(','));
+      const red = failLines(r.out).filter((l) => cases.some((id) => l.startsWith(`FAIL ${id}:`)));
+      if (r.status !== 0 && red.length) return { caught: true, text: `CAUGHT  branch ${label} -> ${red.map((l) => l.split(':')[0].slice(5)).join(', ')}` };
+      return { problem: true, text: `MISSED  branch ${label}: cases ${cases.join(', ')} stay green` };
+    } catch (error) {
+      return { problem: true, text: `NOT APPLIED branch ${label}: ${error.message}` };
+    } finally { restore(dir, [LIVE], snap); }
+  }), dirs);
+  for (const x of branches) { console.log(x.text); if (x.problem) problems++; }
+  console.log(`\n${branches.filter((x) => x.caught).length}/${sites.length} disabled refusal branches caught\n`);
+
+  const controls = await pool(CONTROLS.map((c) => async (dir) => {
+    const snap = snapshot(dir, TOUCHED);
+    try {
+      c.apply(dir);
+      const r = await runTestAsync(dir, c.cases);
+      if (r.status === 0) return { text: `GREEN   control ${c.name}` };
+      return { problem: true, text: [`RED     control ${c.name}`, ...failLines(r.out).map((l) => `    ${l.slice(0, 200)}`)].join('\n') };
+    } finally { restore(dir, TOUCHED, snap); }
+  }), dirs);
+  for (const x of controls) { console.log(x.text); if (x.problem) problems++; }
+}
+
+main().catch((error) => { problems++; console.log(`ERROR   ${error && error.stack ? error.stack : error}`); }).finally(() => {
+  fs.rmSync(base, { recursive: true, force: true });
+  if (problems) { console.error(`FAIL: ${problems} problem(s) in the K5 rubric-judge proof`); process.exit(1); }
+  console.log(useSample ? 'OK: K5 rubric-judge tests bite (on the sample)' : 'OK: K5 rubric-judge tests bite, and scripts/live/judge*.js matches the contract');
+});

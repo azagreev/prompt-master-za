@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+'use strict';
+// K5 rubric judge CLI sample (test fixture, not the executor's code).
+const path = require('path');
+const { LiveError } = require('./lib');
+const judge = require('./judge');
+
+function fail(code, message) { throw new LiveError(code, message); }
+function main(argv) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i++) {
+    const f = argv[i];
+    if (f === '--prepare' || f === '--verdict') { if (opts[f]) fail('JUDGE_BAD_ARGS', `${f} twice`); opts[f] = true; continue; }
+    if (f !== '--set' && f !== '--judge') fail('JUDGE_BAD_ARGS', `unknown argument ${f}`);
+    if (opts[f] !== undefined) fail('JUDGE_BAD_ARGS', `${f} twice`);
+    const v = argv[i + 1];
+    if (v === undefined || v.startsWith('--')) fail('JUDGE_BAD_ARGS', `${f} needs a value`);
+    opts[f] = v; i++;
+  }
+  if (!!opts['--prepare'] === !!opts['--verdict']) fail('JUDGE_BAD_ARGS', 'one of --prepare, --verdict');
+  if (!opts['--set']) fail('JUDGE_BAD_ARGS', '--set is required');
+  if (opts['--prepare']) {
+    if (!opts['--judge']) fail('JUDGE_BAD_ARGS', '--prepare needs --judge');
+    const m = judge.prepareJudge({ set: path.resolve(opts['--set']), judge: path.resolve(opts['--judge']) });
+    console.log(`judge packet: ${m.tasks.length} tasks`);
+    return 0;
+  }
+  if (opts['--judge']) fail('JUDGE_BAD_ARGS', '--verdict takes only --set');
+  const recs = judge.judgeVerdict({ set: path.resolve(opts['--set']) });
+  for (const r of recs) console.log(JSON.stringify(r));
+  return 0;
+}
+try { process.exitCode = main(process.argv.slice(2)); } catch (e) {
+  console.error(e instanceof LiveError ? e.message : `JUDGE_ERROR: ${e && e.message}`);
+  process.exitCode = 1;
+}

@@ -125,6 +125,20 @@ const DEFAULT_CHECKS = [
   // was off by 2.5-3.3x): the proof runs ~260 test processes; the largest of >= 15
   // windows-2025 runs x3 (PR 90 review; then 264.3s seen) -> 795s. ubuntu-24.04 took 24.1s.
   { command: process.execPath, args: ['scripts/w1-harness/k4-prove-live-harness-bites.js'], timeoutMs: 795000, group: 'provers' },
+  // Added for K5 rubric-judge (spec 0003, 0002 «Слой B»): rubric B in the
+  // existing review-rubric.json checked by validateEvals on every entry path of
+  // the judge, the blind judge packet (no expected answers, form verdict,
+  // commit, read-files), the fail-closed verdict format, the pass rule and the
+  // majority of answers over repeats (0003, «Бюджет живых вызовов»), results.jsonl
+  // next to the form; the texts the judge reads pinned whole
+  // (tests/contract/rubric-b-text.json); the judge is the orchestrator's
+  // subagent, the harness never calls a model.
+  { command: process.execPath, args: ['scripts/test-live-judge.js'], group: 'provers' },
+  // The proof copies the tree, runs one named mutation per contract case and
+  // disables every fail('JUDGE_…') site in turn; on a red tree it proves the
+  // tests on the sample (scripts/w1-harness/k5-sample). ~5s on Linux, 4 workers.
+  // Budget (#88): one windows-2025 measurement, 148.1s (f3ceab5), x3 -> 445s.
+  { command: process.execPath, args: ['scripts/w1-harness/k5-prove-rubric-judge-bites.js'], timeoutMs: 445000, group: 'provers' },
   { command: process.execPath, args: ['scripts/test-patterns.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'], group: 'fast' },

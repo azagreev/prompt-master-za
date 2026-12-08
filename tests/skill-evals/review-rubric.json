@@ -49,6 +49,72 @@
       "applies_to_assertions": ["RP07-A1", "RP07-A3"],
       "check_prompt": "Confirm the canonical trust/network boundary survives and the verifier reasons from the artifact and sources rather than the author's hidden reasoning.",
       "severity_floor": "critical"
+    },
+    {
+      "item_id": "B1",
+      "role": "adversarial_reviewer",
+      "applies_to_assertions": ["DECK-B1"],
+      "check_prompt": "В ключевой мысли есть позиция и ставка. Хорошо: «…экономит 40 млн без потери клиентов». Плохо: «Анализ офиса в Казани».",
+      "severity_floor": "critical"
+    },
+    {
+      "item_id": "B2",
+      "role": "adversarial_reviewer",
+      "applies_to_assertions": ["DECK-B2"],
+      "check_prompt": "Структура подходит к типу презентации. Хорошо: совет директоров → ответ, аргументы, риски, решение. Плохо: совет директоров → «история компании» на первом слайде.",
+      "severity_floor": "medium"
+    },
+    {
+      "item_id": "B3",
+      "role": "adversarial_reviewer",
+      "applies_to_assertions": ["DECK-B3"],
+      "check_prompt": "Тип графика подходит к сообщению. Хорошо: доли бюджета → stacked bar. Плохо: динамика по месяцам → pie.",
+      "severity_floor": "critical",
+      "not_applicable": { "when": "judge", "text": "когда в промпте нет ни одного графика" }
+    },
+    {
+      "item_id": "B4",
+      "role": "adversarial_reviewer",
+      "applies_to_assertions": ["DECK-B4"],
+      "check_prompt": "Графиков не больше, чем выводов; концептуальный слайд без графика. Хорошо: 3 вывода с цифрами → 3 графика. Плохо: график на каждом слайде «для красоты».",
+      "severity_floor": "medium"
+    },
+    {
+      "item_id": "B5",
+      "role": "adversarial_reviewer",
+      "applies_to_assertions": ["DECK-B5"],
+      "check_prompt": "Плотность соответствует способу показа. Хорошо: рассылка → связный текст; выступление → визуал и заметки. Плохо: рассылка → три слова на слайде без пояснений.",
+      "severity_floor": "critical"
+    },
+    {
+      "item_id": "B6",
+      "role": "adversarial_reviewer",
+      "applies_to_assertions": ["DECK-B6"],
+      "check_prompt": "Несколько источников сведены в один рассказ. Хорошо: общая линия, источники в доказательствах. Плохо: «Отчёт 1: …», «Отчёт 2: …» подряд.",
+      "severity_floor": "medium",
+      "not_applicable": { "when": "judge", "text": "при одном источнике" }
+    },
+    {
+      "item_id": "B7",
+      "role": "adversarial_reviewer",
+      "applies_to_assertions": ["DECK-B7"],
+      "check_prompt": "Заголовки слайдов — выводы. Хорошо: «Аренда съедает 38% бюджета». Плохо: «Финансы».",
+      "severity_floor": "medium"
+    },
+    {
+      "item_id": "B9",
+      "role": "adversarial_reviewer",
+      "applies_to_assertions": ["DECK-B9"],
+      "check_prompt": "Вёрстка отделена от текста слайдов. Хорошо: отдельное поле Visual. Плохо: «создай диаграмму» в тексте слайда.",
+      "severity_floor": "medium"
+    },
+    {
+      "item_id": "B10",
+      "role": "adversarial_reviewer",
+      "applies_to_assertions": ["DECK-B10"],
+      "check_prompt": "Числа на своём месте, конфликты не спрятаны (промпт). Хорошо: числа из сообщения — с той же метрикой, периодом, единицей; расхождение сценария и данных показано заметкой и поручено пометить; «н/д» не заменено нулём, близкие метрики не смешаны; нет решений и оценок силы («лидер», «преимущество») без метрики и базы из материалов. Плохо: «рост 12%» за 2024 подан как 2025; из двух расходящихся чисел молча взято одно.",
+      "severity_floor": "critical",
+      "not_applicable": { "when": "no_data", "text": "когда первая строка KEY/task.md — «Данные в запросе: нет»" }
     }
   ]
 }
