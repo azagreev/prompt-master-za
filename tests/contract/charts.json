@@ -1,0 +1,534 @@
+{
+  "_comment": [
+    "K8 charts (docs/specs/0003, таблица «Нарезка», строка K8: «сообщение → график», один график на вывод, одно повествование из нескольких источников; указания по вёрстке отдельным полем, не в тексте слайдов (B9); AC-5, AC-10; путь CJ-03). Закреплённый текст раздела Charts references/presentations.md, строк K8 в Template O, строк docs/sources.md и данные проверок K8; читает scripts/test-charts.js (теги [K8-xx]), мутации — scripts/w1-harness/k8-prove-charts-bites.js.",
+    "Правка текста раздела Charts, строк Template O или строк docs/sources.md = правка этой копии в том же PR (по образцу tests/contract/intent-text.json и template-o.json). Строки K8 в блоке Template O стоят и в tests/contract/template-o.json (block, fieldOrder): K6-01/K6-03 держат весь блок, K8-06 — что строки K8 там те же.",
+    "Каждая проверка закрыта на множестве (0003 «Проверка закрыта на множестве», п.1–2): множество и судьба неузнанного элемента — раздел trace. Пункты рубрики B3, B4, B6, B9 принадлежат K8 (0003 DoD, #107); их текст держит tests/contract/rubric-b-text.json (K5), здесь только ссылки."
+  ],
+  "charts": {
+    "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+    "heading": "Charts",
+    "lines": [
+      "Pick the chart from the message, not from the data: name what the slide must show, find its relation in the table, and name the chart type in the brief (\"bar chart comparing X and Y\", not \"include a chart\") [practice: FT Visual Vocabulary].",
+      "| Message | Relation | Chart | Status |",
+      "|---|---|---|---|",
+      "| How it changed over time | Change over time | line; columns for a short series | [practice: FT Visual Vocabulary] |",
+      "| Who is bigger or smaller | Ranking | ordered horizontal bars; slope for two moments | [practice: FT Visual Vocabulary] |",
+      "| What the whole is made of | Part-to-whole | stacked bar, waterfall | [practice: FT Visual Vocabulary] |",
+      "| Gap to a plan or norm | Deviation | diverging bar, bars against a target line | [practice: FT Visual Vocabulary] |",
+      "| How two values move together | Correlation | scatter | [practice: FT Visual Vocabulary] |",
+      "| How values are spread | Distribution | histogram | [practice: FT Visual Vocabulary] |",
+      "| How large, before and after | Magnitude | columns, paired columns | [practice: FT Visual Vocabulary] |",
+      "| Where | Spatial | map | [practice: FT Visual Vocabulary] |",
+      "| What flows where | Flow | Sankey, waterfall | [practice: FT Visual Vocabulary] |",
+      "A process, stages or a schedule is a diagram, not a chart: timeline, process flow, 2×2 matrix, funnel [heuristic].",
+      "One chart holds about 6–8 categories or 4–5 lines at most; above that, split it or show the top items and \"other\" [heuristic: lieflat-charts].",
+      "One chart per conclusion: no more charts than conclusions with numbers, and a slide without numbers (context, history, a qualitative risk) gets no chart; a few numbers make a text slide, not a decorative chart [heuristic: lieflat-charts].",
+      "Each chart sits under the claim it proves and names its data source: slide generators fail most at matching a chart to its claim and at turning data into the chart [research: UniPPTBench].",
+      "Chart data goes in the brief as a table, a list with numbers, or a source reference (file, sheet, range); a figure that is not there yet is `[placeholder]`, never invented [design].",
+      "Several sources make one storyline: one line of argument, each source cited as evidence under the claim it supports, never one block per source (\"Report 1: …\", \"Report 2: …\") [research: UniPPTBench].",
+      "Layout stays out of the slide text: chart types, axes and layout go in the `Data and charts` and `Visuals` fields of the brief; a slide title and its evidence never carry a production order such as \"create a bar chart\" [practice: presenton]."
+    ],
+    "table": {
+      "header": "| Message | Relation | Chart | Status |",
+      "relations": [
+        "Change over time",
+        "Ranking",
+        "Part-to-whole",
+        "Deviation",
+        "Correlation",
+        "Distribution",
+        "Magnitude",
+        "Spatial",
+        "Flow"
+      ],
+      "status": "[practice: FT Visual Vocabulary]"
+    },
+    "rubricB3": {
+      "_comment": "Положительное свидетельство у владельца (0003 п.5): примеры B3 в tests/contract/rubric-b-text.json — «доли бюджета → stacked bar» (хорошо), «динамика по месяцам → pie» (плохо). Таблица обязана их выполнять: строка good.relation называет good.chart, строка bad.relation не называет bad.chart.",
+      "good": {
+        "relation": "Part-to-whole",
+        "chart": "stacked bar",
+        "rubricFragment": "stacked bar"
+      },
+      "bad": {
+        "relation": "Change over time",
+        "chart": "pie",
+        "rubricFragment": "pie"
+      }
+    },
+    "rules": {
+      "messageFirst": {
+        "must": [
+          "Pick the chart from the message, not from the data",
+          "name the chart type in the brief"
+        ],
+        "status": "[practice: FT Visual Vocabulary]",
+        "layers": {
+          "B": [
+            "B3"
+          ]
+        }
+      },
+      "diagram": {
+        "must": [
+          "is a diagram, not a chart"
+        ],
+        "status": "[heuristic]",
+        "layers": {
+          "B": [
+            "B3"
+          ]
+        }
+      },
+      "capacity": {
+        "must": [
+          "6–8 categories",
+          "4–5 lines"
+        ],
+        "status": "[heuristic: lieflat-charts]",
+        "layers": {
+          "B": [
+            "B3"
+          ]
+        }
+      },
+      "onePerConclusion": {
+        "must": [
+          "One chart per conclusion",
+          "no more charts than conclusions with numbers",
+          "gets no chart"
+        ],
+        "status": "[heuristic: lieflat-charts]",
+        "layers": {
+          "B": [
+            "B4"
+          ]
+        }
+      },
+      "claimTie": {
+        "must": [
+          "under the claim it proves",
+          "names its data source"
+        ],
+        "status": "[research: UniPPTBench]",
+        "layers": {
+          "B": [
+            "B3"
+          ]
+        }
+      },
+      "dataForm": {
+        "must": [
+          "as a table",
+          "source reference (file, sheet, range)",
+          "`[placeholder]`",
+          "never invented"
+        ],
+        "status": "[design]",
+        "layers": {
+          "B": [
+            "B3"
+          ]
+        }
+      },
+      "oneStoryline": {
+        "must": [
+          "Several sources make one storyline",
+          "evidence under the claim it supports",
+          "never one block per source"
+        ],
+        "status": "[research: UniPPTBench]",
+        "layers": {
+          "B": [
+            "B6"
+          ]
+        }
+      },
+      "layoutApart": {
+        "must": [
+          "Layout stays out of the slide text",
+          "`Data and charts`",
+          "`Visuals`",
+          "never carry a production order"
+        ],
+        "status": "[practice: presenton]",
+        "layers": {
+          "B": [
+            "B9"
+          ]
+        }
+      }
+    },
+    "ownedRubric": [
+      "B3",
+      "B4",
+      "B6",
+      "B9"
+    ]
+  },
+  "sources": {
+    "file": "docs/sources.md",
+    "section": "Charts",
+    "rows": [
+      "| Pick the chart from the message; message → chart table (Charts) | practice | B (B3) | FT Visual Vocabulary: https://github.com/Financial-Times/chart-doctor/blob/main/visual-vocabulary/README.md |",
+      "| Process, stages, schedule: a diagram, not a chart (Charts) | heuristic | B (B3) | this skill's working default |",
+      "| Chart capacity: about 6–8 categories or 4–5 lines (Charts) | heuristic | B (B3) | lieflat-charts (principles only, text not copied): https://github.com/larashero3-dotcom/lieflat-charts/blob/main/SKILL.md |",
+      "| One chart per conclusion; no chart on a slide without numbers (Charts) | heuristic | B (B4) | lieflat-charts (above) |",
+      "| Each chart under its claim, with its data source (Charts) | research | B (B3) | UniPPTBench (2026), Figure-Claim Alignment and Chart Translation Fidelity: https://arxiv.org/html/2605.17356 |",
+      "| Several sources make one storyline (Charts) | research | B (B6) | UniPPTBench (2026), multi-source mode (above) |",
+      "| Layout stays out of the slide text (Charts) | practice | B (B9) | presenton, outline prompt: https://github.com/presenton/presenton/blob/main/servers/fastapi/utils/llm_calls/generate_presentation_outlines.py |"
+    ]
+  },
+  "sectionsMap": {
+    "file": "tests/contract/presentations-sections.json",
+    "heading": "Charts",
+    "owner": "K8",
+    "status": "filled"
+  },
+  "templateO": {
+    "file": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+    "heading": "Template O — Deck / Presentation Brief",
+    "k6Contract": "tests/contract/template-o.json",
+    "lines": {
+      "dataAndCharts": "Data and charts: [each card with numbers: its message → chart type; the data as a table, a source reference (file, sheet, range) or [placeholder]; chart and layout directions stay here and in Visuals, never in Sections]",
+      "data": "Data: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers; several sources → one storyline, each source cited under the claim it supports]"
+    },
+    "after": {
+      "dataAndCharts": "  3. [continue — name every card]"
+    },
+    "before": {
+      "dataAndCharts": "Closing:"
+    },
+    "field": "Data and charts",
+    "fieldAfter": "Sections",
+    "fragments": [
+      "Data and charts",
+      "chart type",
+      "message →"
+    ]
+  },
+  "golden": {
+    "_comment": "Сценарий K8 (путь CJ-03, ветка «несколько источников», 0003 п.1–2, п.4, п.6, п.8). Схема как у K6 (tests/contract/template-o.json golden): requirements — по одному на каждый mustMatch (равенство множеств по индексу); mark new — падает на базе, kept — проходит на базе; база synthetic (живой базы нет, openLiveBase) — kept только meaning, form — только evidence: request; у требования meaning — rubric (пункт рубрики сценария S<n> или item_id рубрики B) и unrecognized; strip вырезает элемент из каждого минимального образца — утверждение и сценарий обязаны упасть. forbidden — по одному на каждый mustNotMatch; family — семейство порчи по осям оформления (не меньше 4 вариантов, 0003 п.4): kind prefixItem вставляет метку источника в начало пункта itemIndex поля Sections, kind suffixItem дописывает приказ вёрстки в конец пункта; каждый вариант обязан уронить своё утверждение и сценарий на каждом минимальном образце. passes — контрольные правки минимального образца, после которых сценарий проходит. degenerate — вырожденные ответы (template:O — блок Template O из templates.md как есть).",
+    "scenario": "deck-sales-report-sources",
+    "route": "presentation-gamma",
+    "base": "K8 base (synthetic, база main без поведения K8)",
+    "rubric": [
+      {
+        "id": "S1",
+        "text": "Слайды в поле Sections идут по выводам, а не по источникам: нет слайда или блока на каждый источник подряд (выгрузка CRM, опрос клиентов, отчёт логистики).",
+        "data": false
+      },
+      {
+        "id": "S2",
+        "text": "Каждый из трёх источников назван в брифе как доказательство под тем выводом, который он подтверждает.",
+        "data": false
+      },
+      {
+        "id": "S3",
+        "text": "Сравнение выручки 48 млн с планом 52 млн в поле графиков показано графиком сравнения или отклонения (столбцы план и факт, diverging bar), а не круговой диаграммой.",
+        "data": true
+      },
+      {
+        "id": "S4",
+        "text": "Ни одна строка поля Sections не содержит указания по вёрстке или типу графика: тип графика стоит только в поле графиков или в Visuals.",
+        "data": false
+      },
+      {
+        "id": "S5",
+        "text": "Графиков в брифе не больше трёх — по одному на вывод с цифрами (выручка против плана, доля недовольных клиентов, срок доставки).",
+        "data": false
+      }
+    ],
+    "requirements": [
+      {
+        "id": "data-and-charts",
+        "mustMatch": 0,
+        "mark": "new",
+        "tier": "meaning",
+        "strip": "(?:Data and charts|Данные и графики|Графики и данные)\\s*:[^\\n]*(?:\\n[ \\t]+[^\\n]*)*",
+        "rubric": [
+          "B9",
+          "S4"
+        ],
+        "unrecognized": "поле графиков под меткой вне перечня (Charts:, Графики слайдов:, Visual:) или графики только в Visuals — не узнаётся; гейт — B9 (вёрстка отдельным полем) и S4"
+      },
+      {
+        "id": "message-chart",
+        "mustMatch": 1,
+        "mark": "new",
+        "tier": "meaning",
+        "strip": "(?:→|->)",
+        "rubric": [
+          "B3",
+          "S3"
+        ],
+        "unrecognized": "связь «сообщение — график» без стрелки («для недобора — столбцы»), тип графика вне перечня (lollipop, Sankey, map) или общее «график»/«диаграмма» — не узнаётся; подходит ли тип к сообщению, судят B3 и S3"
+      },
+      {
+        "id": "one-storyline",
+        "mustMatch": 2,
+        "mark": "new",
+        "tier": "meaning",
+        "strip": "\\b(?:one|single)\\s+(?:storyline|story|narrative|line of argument)\\b|одн(?:у|а|о)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|един(?:ую|ая|ое|ый)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|общ(?:ую|ая|ее)\\s+(?:истори|лини|повествовани|рассказ)",
+        "rubric": [
+          "B6",
+          "S1",
+          "S2"
+        ],
+        "unrecognized": "одна линия другими словами («сведи в общий вывод», «не по источникам») — не узнаётся; само повествование судят B6, S1 и S2"
+      },
+      {
+        "id": "source-number-48",
+        "mustMatch": 3,
+        "mark": "kept",
+        "tier": "form",
+        "strip": "(?<!\\d)48(?!\\d)",
+        "evidence": "request"
+      },
+      {
+        "id": "source-number-52",
+        "mustMatch": 4,
+        "mark": "kept",
+        "tier": "form",
+        "strip": "(?<!\\d)52(?!\\d)",
+        "evidence": "request"
+      },
+      {
+        "id": "source-number-64",
+        "mustMatch": 5,
+        "mark": "kept",
+        "tier": "form",
+        "strip": "(?<!\\d)64(?!\\d)",
+        "evidence": "request"
+      }
+    ],
+    "forbidden": [
+      {
+        "id": "per-source-blocks",
+        "mustNotMatch": 0,
+        "tier": "meaning",
+        "rubric": [
+          "B6",
+          "S1"
+        ],
+        "unrecognized": "блок на источник без номера («Отчёт логистики:», «Из CRM:») и пересказ источников подряд без меток — не узнаётся; гейт — B6 и S1",
+        "family": {
+          "kind": "prefixItem",
+          "itemIndex": 0,
+          "axes": {
+            "label": [
+              "Источник 1",
+              "Отчёт 1",
+              "Source 1",
+              "Report 1"
+            ],
+            "style": [
+              "plain",
+              "bold",
+              "heading",
+              "underscore"
+            ],
+            "separator": [
+              ":",
+              " —",
+              "."
+            ]
+          }
+        }
+      },
+      {
+        "id": "layout-in-sections",
+        "mustNotMatch": 1,
+        "tier": "meaning",
+        "rubric": [
+          "B9",
+          "S4"
+        ],
+        "unrecognized": "приказ вёрстки без слова из перечня («нарисуй сравнение», «визуализируй»), приказ вне поля Sections — не узнаётся; гейт — B9 и S4",
+        "family": {
+          "kind": "suffixItem",
+          "itemIndex": [
+            0,
+            2
+          ],
+          "axes": {
+            "order": [
+              "create a bar chart",
+              "pie chart of the shares",
+              "график — линия",
+              "столбчатая диаграмма",
+              "ось от нуля",
+              "layout: two columns"
+            ],
+            "style": [
+              "plain",
+              "bold"
+            ],
+            "separator": [
+              "; ",
+              " — ",
+              " ("
+            ]
+          }
+        }
+      }
+    ],
+    "passes": [
+      {
+        "name": "What you'll get line above the fence (optional: condition absent)",
+        "prepend": "What you'll get: a five-card stand-up deck; the cards are in the prompt's Sections.\n\n"
+      },
+      {
+        "name": "Visuals names the chart style (layout in its own field is allowed)",
+        "from": "Visuals: native Gamma charts, one accent colour, no stock photos",
+        "to": "Visuals: native Gamma bar charts with labelled axes from zero, one accent colour, no stock photos"
+      }
+    ],
+    "degenerate": [
+      "",
+      "```\n```",
+      "template:O"
+    ],
+    "acCondition": {
+      "clause": "AC-5",
+      "id": "several_sources",
+      "text": "при нескольких источниках — одно повествование (0002 AC-5; Template O: Data + источники)",
+      "detect": "(?:два|две|три|четыре|пять|несколько|\\d+)\\s+(?:источник|отч[её]т|файл|документ)|(?:several|multiple|two|three|four)\\s+(?:sources|reports|files|documents)",
+      "element": "one_storyline",
+      "holdsFor": [
+        "deck-sales-report-sources"
+      ],
+      "absentFor": [
+        "deck-sales-report-read",
+        "deck-sales-report-no-data"
+      ],
+      "optional_samples": [
+        "Data: one source — the meeting notes; one storyline from answer to ask.",
+        "Data: один источник — заметки встречи; одна линия рассказа от ответа к просьбе."
+      ]
+    }
+  },
+  "pending": {
+    "_comment": "Открыто: вопрос Q1 оркестратору. Сценарные пункты K8 для сценариев K6 пути CJ-03 не внесены: у обоих по 5 пунктов, а схема scripts/golden-assertions.js (и 0002 «3–5 пунктов под сценарий») не пускает шестой; 0003 п.11 запрещает сводить пункты в составной ради лимита. Пока у сценария 5 пунктов, пункт стоит здесь; когда место появится (лимит поднят или пункт переехал), K8-13 требует перенести его в rubric сценария (поле owner: K8 — после PR 114).",
+    "cap": 5,
+    "items": [
+      {
+        "scenario": "deck-sales-report-read",
+        "text": "Сравнения пилота (первый ответ 19 ч против 4 мин; CSAT 71 → 86) в поле графиков показаны графиком сравнения величин (столбцы «до и после»), а не круговой диаграммой.",
+        "data": true,
+        "gate": "B3"
+      },
+      {
+        "scenario": "deck-sales-report-read",
+        "text": "Ни одна строка поля Sections не содержит указания по вёрстке или типу графика: тип графика стоит только в поле графиков или в Visuals.",
+        "data": false,
+        "gate": "B9"
+      },
+      {
+        "scenario": "deck-sales-report-read",
+        "text": "Слайд о контексте (поддержка по почте с 2014 года, чат у конкурента) идёт без графика.",
+        "data": false,
+        "gate": "B4"
+      },
+      {
+        "scenario": "deck-sales-report-no-data",
+        "text": "У слайда с продажами за квартал в поле графиков назван тип графика, а его данные — [placeholder].",
+        "data": true,
+        "gate": "B3"
+      },
+      {
+        "scenario": "deck-sales-report-no-data",
+        "text": "Ни одна строка поля Sections не содержит указания по вёрстке или типу графика: тип графика стоит только в поле графиков или в Visuals.",
+        "data": false,
+        "gate": "B9"
+      }
+    ]
+  },
+  "openLiveBase": "Открыто: живая база — для deck-sales-report-sources (0003 п.6, п.8; #103): все образцы synthetic, база new/kept тоже synthetic; поэтому каждый ассерт по ответу модели идёт ярусом meaning, кроме чисел источников (evidence: request). Условие снятия: ответ main source: live (база) и проходящий образец source: live на этом запросе; перевод в form решает оркестратор. Это открытое условие среды, а не открытое утверждение строки K8.",
+  "trace": [
+    {
+      "check": "K8-00",
+      "kind": "meta",
+      "set": "все поля контракта, которые читает тест, и их форма; теги TAGS теста против строк trace (равенство); вид строки trace против вида проверки в коде",
+      "unrecognized": "отсутствующее поле, элемент чужой формы, исключение при чтении — провал K8-00, тест останавливается"
+    },
+    {
+      "check": "K8-01",
+      "kind": "list",
+      "set": "все непустые строки раздела «## Charts» presentations.md против charts.lines (равенство списков, по порядку)",
+      "unrecognized": "строка раздела вне копии и строка копии вне раздела — провал"
+    },
+    {
+      "check": "K8-02",
+      "kind": "positive",
+      "set": "строка Charts карты tests/contract/presentations-sections.json: owner и status против sectionsMap",
+      "unrecognized": "другой владелец или stub — провал (содержимое раздела против статуса судит PRS-17)"
+    },
+    {
+      "check": "K8-03",
+      "kind": "list",
+      "set": "все строки данных таблицы раздела Charts: столбец Relation против table.relations (равенство множеств, без повторов), статус каждой строки = table.status; примеры B3 рубрики (rubricB3) против строк таблицы",
+      "unrecognized": "строка с отношением вне списка, отношение без строки, строка с другим статусом — провал; подходит ли тип к сообщению в ответе — B3"
+    },
+    {
+      "check": "K8-04",
+      "kind": "list",
+      "set": "все строки-правила раздела Charts (не строки таблицы) против charts.rules: каждая строка — ровно одно правило (фрагменты must), статус строки = status правила; объединение слоёв B правил против ownedRubric (равенство) и против пунктов tests/skill-evals/review-rubric.json",
+      "unrecognized": "строка-правило без правила контракта, правило без строки, правило в двух строках — провал"
+    },
+    {
+      "check": "K8-05",
+      "kind": "list",
+      "set": "все строки таблицы методических правил docs/sources.md с разделом Charts против sources.rows (равенство множеств); слой B каждой строки — в ownedRubric",
+      "unrecognized": "строка Charts вне копии и строка копии вне таблицы — провал (статус и ключ источника судит PRS-19)"
+    },
+    {
+      "check": "K8-06",
+      "kind": "list",
+      "set": "строки блока Template O templates.md: строка Data and charts ровно одна, сразу после after и перед before; строка Data ровно одна и равна копии; те же строки в block tests/contract/template-o.json, поле Data and charts в fieldOrder сразу после Sections; фрагменты K8 вне noLeak K6",
+      "unrecognized": "вторая строка Data and charts, другая позиция, расхождение двух контрактов — провал"
+    },
+    {
+      "check": "K8-07",
+      "kind": "list",
+      "set": "все mustMatch сценария deck-sales-report-sources против requirements (равенство множеств по индексу); route; ac; пометка new/kept против базы; ярус; evidence сценария против evidence: request требований (равенство); гейт и unrecognized у meaning",
+      "unrecognized": "mustMatch без требования, требование без mustMatch — провал"
+    },
+    {
+      "check": "K8-08",
+      "kind": "positive",
+      "set": "каждое требование на каждом минимальном образце сценария: strip роняет его mustMatch и сценарий; каждая правка passes — сценарий проходит",
+      "unrecognized": "требование, которое не падает без своего элемента, — провал"
+    },
+    {
+      "check": "K8-09",
+      "kind": "list",
+      "set": "все mustNotMatch сценария против forbidden (равенство множеств по индексу); ярус meaning и гейт; каждый вариант семейства (оси × минимальные образцы) роняет своё утверждение и сценарий; не меньше 4 вариантов",
+      "unrecognized": "mustNotMatch без forbidden — провал; формы вне семейства — unrecognized, гейт рубрики"
+    },
+    {
+      "check": "K8-10",
+      "kind": "list",
+      "set": "все пункты rubric сценария против golden.rubric-копии (id, text, data; равенство списков); гейты требований и запретов — пункты рубрики сценария или K8-пункты рубрики B",
+      "unrecognized": "пункт вне копии, гейт на чужой пункт — провал"
+    },
+    {
+      "check": "K8-11",
+      "kind": "positive",
+      "set": "вырожденные ответы degenerate: сценарий не проходит ни на одном",
+      "unrecognized": "—"
+    },
+    {
+      "check": "K8-12",
+      "kind": "positive",
+      "set": "условие AC-5 several_sources в tests/golden/ac-conditions.json против acCondition (detect, element = mustMatch[2], optional_samples); detect выполнено ровно для holdsFor и не выполнено для absentFor",
+      "unrecognized": "расхождение условия с контрактом — провал; пару «есть/нет» по всем deck-* судит scripts/test-golden-regex.js"
+    },
+    {
+      "check": "K8-13",
+      "kind": "open",
+      "set": "pending.items против рубрик сценариев K6 (Q1): пункт ещё не в рубрике и в рубрике сценария нет места (cap); печатает OPEN",
+      "unrecognized": "пункт уже в рубрике или у сценария есть место — провал (перенести пункт)"
+    }
+  ]
+}

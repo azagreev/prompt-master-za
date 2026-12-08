@@ -25353,6 +25353,20 @@
         "variants_emitted": 0,
         "refuse_or_note": null
       }
+    },
+    "deck-sales-report-sources": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
     }
   }
 }
