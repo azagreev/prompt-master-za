@@ -52,7 +52,9 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const MATRIX = 'tests/traceability/review-2026-09-06.json';
 const VERSION_FILE = 'plugins/prompt-master/.claude-plugin/plugin.json';
 const RUN_TIMEOUT_MS = 300000;
-const DEFAULT_JOBS = Math.max(2, Math.min(6, os.cpus().length - 2));
+// One worker per core, at most 6. The earlier `cores - 2` gave 2 workers on the
+// 4-core CI runners, where the K4 prover already runs 4.
+const DEFAULT_JOBS = Math.max(2, Math.min(6, typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length));
 
 const TMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-v151-bite-'));
 

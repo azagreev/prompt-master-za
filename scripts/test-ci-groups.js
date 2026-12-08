@@ -513,6 +513,27 @@ const CASES = [
     }
   }],
 
+  // PR 92: an unquoted step name with ": " in it ("... (windows: D:, ...)") made
+  // ci.yml invalid YAML, so no job ran at all, and every case above still passed,
+  // because they read the file with regular expressions. There is no YAML parser
+  // here (no dependencies), so this holds the one construction that broke it: a
+  // plain `name:` value may not contain ": " or " #", nor end with ":".
+  ['workflow-names-are-plain-yaml', () => {
+    for (const file of ['.github/workflows/ci.yml', '.github/workflows/release.yml']) {
+      const lines = read(file).split('\n');
+      let names = 0;
+      lines.forEach((line, i) => {
+        const m = line.match(/^\s*(?:- )?name:\s*(.*?)\s*$/);
+        if (!m) return;
+        names++;
+        const value = m[1];
+        if (/^['"]/.test(value)) return;
+        assert(!/: | #|:$/.test(value), `${file}:${i + 1}: unquoted name "${value}" is not a plain YAML scalar (": ", " #" or a trailing ":"); quote it or reword it`);
+      });
+      assert(names > 0, `${file}: no name: lines found, so nothing was checked`);
+    }
+  }],
+
   // main(): what each CI job really runs. Its own command line plus --list must name
   // exactly the steps of its group, in order, with the budgets they run under.
   ['main-group-mapping', () => {
