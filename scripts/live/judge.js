@@ -13,8 +13,12 @@
 //     by the pass rule of 0002 and the scenario by the majority of its answers
 //     (0003, «Бюджет живых вызовов»), and appends both to SET/results.jsonl
 //     next to the form lines of K4.
-// Contract: tests/contract/rubric-judge.json (decisions D1-D19; #107: owner and gate, D17-D19). Every refusal
-// is fail('JUDGE_...') and every check runs before anything is written.
+//   - judges the gate by the items whose owner is in the registry of gate
+//     pieces tests/contract/gate-pieces.json (#107, #115), the only source of
+//     the gate set: no flag, parameter or environment variable sets it.
+// Contract: tests/contract/rubric-judge.json (decisions D1-D19; #107: owner and gate, D17-D19;
+// #115: the gate set is a repository file, D18). Every refusal is
+// fail('JUDGE_...') and every check runs before anything is written.
 
 const fs = require('fs');
 const path = require('path');
@@ -25,6 +29,8 @@ const { normalizeOutput } = require('../golden-assertions');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const RUBRIC_REL = ['tests', 'skill-evals', 'review-rubric.json'];
+// The registry of gate pieces (D18, #115): this piece and the merged ones.
+const GATE_REL = ['tests', 'contract', 'gate-pieces.json'];
 // Rubric B items are picked by this prefix rule; its only owner is K5 (D9).
 const RUBRIC_B_ID = /^B\d+$/;
 const VALUES = ['да', 'нет', 'н/п'];
@@ -41,6 +47,7 @@ const DATA_LINE = { yes: 'Данные в запросе: есть', no: 'Дан
 // The name of a piece of the table of pieces of 0003 (#107, D17). The table
 // itself lives outside the repository, so only the form is checked here.
 const PIECE = /^K[1-9][0-9]*$/;
+function pieceNumber(name) { return Number(name.slice(1)); }
 
 function fail(code, message) { throw new LiveError(code, message); }
 function sha256(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
@@ -88,13 +95,67 @@ function hasData(scenario) {
 
 // ------------------------------------------------------------- pass rule
 
-// The gate set (D18): a non-empty list of distinct piece names — this piece
-// and the merged ones. Returned sorted by the number of the piece.
+// The gate set of the pure functions (D18): a non-empty list of distinct
+// piece names. Its order does not change a verdict.
 function checkPieces(pieces) {
   if (!Array.isArray(pieces) || !pieces.length || pieces.some((p) => typeof p !== 'string' || !PIECE.test(p)) || new Set(pieces).size !== pieces.length) {
     fail('JUDGE_BAD_ARGS', `pieces must be a non-empty list of distinct piece names ${PIECE}, got ${JSON.stringify(pieces)}`);
   }
-  return [...pieces].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+// The registry of gate pieces (D18, #115): the one place that reads
+// tests/contract/gate-pieces.json. A JSON object with the one key pieces (no
+// key twice in the text); pieces is a non-empty list of piece names, distinct
+// and ascending by the number of the piece (K2, K6, K10). Returned in the
+// order of the file. That a name is a piece of the table of 0003, that no
+// merged piece is missing and the match with main are kept by the test, the
+// orchestrator and the review (limits), not here.
+function loadGatePieces(root = ROOT) {
+  const rel = GATE_REL.join('/');
+  const bytes = readBytes(path.join(root, ...GATE_REL));
+  if (bytes === null) fail('JUDGE_BAD_GATE', `${rel} is missing`);
+  const text = bytes.toString('utf8');
+  let doc = null;
+  try { doc = JSON.parse(text); } catch { doc = null; }
+  if (doc === null || repeatedKey(text) !== null || !isPlainObject(doc) || !sameKeys(doc, ['pieces'])) {
+    fail('JUDGE_BAD_GATE', `${rel} must be a JSON object with exactly the key pieces, no key twice`);
+  }
+  const { pieces } = doc;
+  if (!Array.isArray(pieces) || !pieces.length || pieces.some((p) => typeof p !== 'string' || !PIECE.test(p))) {
+    fail('JUDGE_BAD_GATE', `${rel}: pieces must be a non-empty list of piece names ${PIECE}, got ${JSON.stringify(pieces)}`);
+  }
+  for (let i = 1; i < pieces.length; i++) {
+    if (pieceNumber(pieces[i - 1]) >= pieceNumber(pieces[i])) {
+      fail('JUDGE_BAD_GATE', `${rel}: pieces must be distinct and ascending by the number of the piece, got ${pieces[i - 1]} before ${pieces[i]}`);
+    }
+  }
+  return [...pieces];
+}
+
+// The gate line (D18, #115): the first line of --verdict, copied into the PR
+// summary word for word. «гейт: <pieces as given>; вне гейта: <piece> (<items>),
+// …» — the owners of items outside pieces by the number of the piece, each with
+// its rubric items (by rubric) and then its scenario items as
+// <scenario id>/<item id> (by scenarios); «—» when there is none.
+function gateLine({ pieces, rubric, scenarios } = {}) {
+  checkPieces(pieces);
+  if (!Array.isArray(rubric) || !Array.isArray(scenarios) || scenarios.some((s) => !isPlainObject(s) || !Array.isArray(s.rubric))) {
+    fail('JUDGE_BAD_ARGS', 'gateLine needs pieces, rubric (loadRubricB) and scenarios [{ id, rubric }]');
+  }
+  const labelled = [
+    ...rubric.map((item) => ({ item, label: isPlainObject(item) ? item.id : JSON.stringify(item) })),
+    ...scenarios.flatMap((s) => s.rubric.map((item) => ({ item, label: `${s.id}/${isPlainObject(item) ? item.id : JSON.stringify(item)}` }))),
+  ];
+  const unowned = labelled.filter(({ item }) => !isPlainObject(item) || typeof item.owner !== 'string' || !PIECE.test(item.owner));
+  if (unowned.length) fail('JUDGE_BAD_ARGS', `items without an owner ${PIECE}: ${unowned.map((u) => u.label).join(', ')}`);
+  const outside = new Map();
+  for (const { item, label } of labelled) {
+    if (pieces.includes(item.owner)) continue;
+    if (!outside.has(item.owner)) outside.set(item.owner, []);
+    outside.get(item.owner).push(label);
+  }
+  const rest = [...outside.keys()].sort((a, b) => pieceNumber(a) - pieceNumber(b)).map((owner) => `${owner} (${outside.get(owner).join(', ')})`);
+  return `гейт: ${pieces.join(', ')}; вне гейта: ${rest.length ? rest.join(', ') : '—'}`;
 }
 
 // Pass rule of 0002 on one answer, over the items of the gate only (D19): an
@@ -476,9 +537,12 @@ function formLines(file) {
   return out;
 }
 
-function judgeVerdict({ set, pieces, root = ROOT } = {}) {
+function judgeVerdict(args = {}) {
+  // No pieces parameter (D18, #115): a caller who thinks it sets the gate learns it does not.
+  if (isPlainObject(args) && Object.prototype.hasOwnProperty.call(args, 'pieces')) fail('JUDGE_BAD_ARGS', `judgeVerdict takes no pieces: the gate set is ${GATE_REL.join('/')}`);
+  const { set, root = ROOT } = isPlainObject(args) ? args : {};
   if (typeof set !== 'string' || !set || typeof root !== 'string' || !root) fail('JUDGE_BAD_ARGS', 'judgeVerdict needs the set directory (a string)');
-  const gate = checkPieces(pieces);
+  const gate = loadGatePieces(root);
   const S = path.resolve(set);
   const meta = setMeta(S);
   const rubric = loadRubricB(root);
@@ -528,8 +592,11 @@ function judgeVerdict({ set, pieces, root = ROOT } = {}) {
     rubric_repeats: repeatsVerdict({ rubric, scenarioItems: scenario.rubric, valuesList, repeats: meta.repeats, hasData: data, pieces: gate }),
   }));
   const records = [...perAnswer, ...perScenario];
+  const line = gateLine({ pieces: gate, rubric, scenarios: [...byScenario].map(([id, { scenario }]) => ({ id, rubric: scenario.rubric })) });
   fs.appendFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
+  // The gate line goes to stdout and the PR summary, not to results.jsonl.
+  Object.defineProperty(records, 'gate', { value: line, enumerable: false });
   return records;
 }
 
-module.exports = { loadRubricB, hasData, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };
+module.exports = { loadRubricB, loadGatePieces, gateLine, hasData, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };
