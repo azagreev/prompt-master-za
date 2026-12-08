@@ -87,7 +87,7 @@ const SCENARIO_SCHEMA = {
   route: { required: false, text: 'собственный ключ scripts/live/routes.json (у deck-* обязателен, проверяет scripts/test-golden-regex.js)' },
   attachments: { required: false, text: 'массив имён файлов из tests/fixtures/attachments/ (живой прогон K4)' },
   followUp: { required: false, text: 'непустая строка: второй ход пользователя (живой прогон K4)' },
-  rubric: { required: false, text: 'массив из 3–5 объектов { id, text, data } без других ключей: id — S1…S9, уникален в сценарии; text — непустая строка; data — boolean (пункт о данных критичен); сценарные пункты судьи рубрики B (K5, docs/specs/0002 «Слой B»)' },
+  rubric: { required: false, text: 'массив из 3–5 объектов { id, text, data, owner } без других ключей: id — S1…S9, уникален в сценарии; text — непустая строка; data — boolean (пункт о данных критичен); owner — кусок таблицы кусков docs/specs/0003, который добавил пункт (K<n>, #107): судья рубрики считает пункт в гейте, только если owner в наборе --pieces; сценарные пункты судьи рубрики B (K5, docs/specs/0002 «Слой B»)' },
 };
 
 // Проверка полей одного сценария по схеме: поле вне схемы и отсутствующее
@@ -180,7 +180,7 @@ function tierErrors(scenario, label) {
 // бинарных пунктов под конкретный сценарий; data: true — пункт о данных,
 // критичный по правилу прохода. Судья scripts/live/judge.js читает поле только
 // через loadScenarios, своей проверки не держит.
-const RUBRIC_ITEM_KEYS = ['id', 'text', 'data'];
+const RUBRIC_ITEM_KEYS = ['id', 'text', 'data', 'owner'];
 
 function rubricErrors(list, label) {
   if (!Array.isArray(list) || list.length < 3 || list.length > 5) return [`${label}: rubric must be an array of 3 to 5 items`];
@@ -188,7 +188,7 @@ function rubricErrors(list, label) {
   const seen = new Set();
   list.forEach((item, i) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) {
-      errors.push(`${label}: rubric[${i}].id: item must be an object { id, text, data }`);
+      errors.push(`${label}: rubric[${i}].id: item must be an object { id, text, data, owner }`);
       return;
     }
     for (const key of Object.keys(item)) if (!RUBRIC_ITEM_KEYS.includes(key)) errors.push(`${label}: rubric[${i}] unknown key ${JSON.stringify(key)}`);
@@ -197,6 +197,7 @@ function rubricErrors(list, label) {
     else seen.add(item.id);
     if (typeof item.text !== 'string' || !item.text.trim()) errors.push(`${label}: rubric[${i}].text must be a non-empty string`);
     if (typeof item.data !== 'boolean') errors.push(`${label}: rubric[${i}].data must be boolean`);
+    if (typeof item.owner !== 'string' || !/^K[1-9][0-9]*$/.test(item.owner)) errors.push(`${label}: rubric[${i}].owner must be a piece K<n>, got ${JSON.stringify(item.owner)}`);
   });
   return errors;
 }

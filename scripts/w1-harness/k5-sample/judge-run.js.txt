@@ -25,9 +25,15 @@ function main(argv) {
     console.log(`judge packet: ${m.tasks.length} tasks`);
     return 0;
   }
-  if (opts['--judge']) fail('JUDGE_BAD_ARGS', '--verdict takes only --set');
+  if (opts['--judge']) fail('JUDGE_BAD_ARGS', '--verdict takes only --set (the gate set is tests/contract/gate-pieces.json)');
   const recs = judge.judgeVerdict({ set: path.resolve(opts['--set']) });
-  for (const r of recs) console.log(JSON.stringify(r));
+  console.log(recs.gate);
+  for (const r of recs) {
+    if (r.rubric) {
+      console.log(`${r.rubric.verdict} ${r.id} r${r.rep}${r.rubric.failed.length ? ` failed: ${r.rubric.failed.join(', ')}` : ''}`);
+      for (const o of r.rubric.observations) console.log(`  наблюдение: ${o.id}, ${o.owner}`);
+    } else console.log(`${r.rubric_repeats.verdict} ${r.id} (${r.rubric_repeats.passes}/${r.rubric_repeats.of})`);
+  }
   return 0;
 }
 try { process.exitCode = main(process.argv.slice(2)); } catch (e) {
