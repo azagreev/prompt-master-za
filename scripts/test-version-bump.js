@@ -43,6 +43,15 @@ check('payload changed, new version: passes', () => {
   assert(decide({ latestTag: 'v1.62.0', payloadChanged: true, version: '1.63.0', versionTagged: false }).ok, 'new version must pass');
 });
 
+check('PR base already carries the same untagged version: fails (two PRs, one number)', () => {
+  const r = decide({ latestTag: 'v1.0.0', payloadChanged: true, version: '1.1.0', versionTagged: false, base: { ref: 'origin/main', version: '1.1.0', payloadChanged: true } });
+  assert(!r.ok && /not greater than the base/.test(r.message), r.message);
+});
+
+check('PR without payload change against its base: base version does not matter', () => {
+  assert(decide({ latestTag: 'v1.0.0', payloadChanged: true, version: '1.1.0', versionTagged: false, base: { ref: 'origin/main', version: '1.1.0', payloadChanged: false } }).ok, 'docs-only PR on an unreleased main must pass');
+});
+
 check('no tag visible: skip, not pass-as-checked', () => {
   const r = decide({ latestTag: null, payloadChanged: true, version: '1.0.0', versionTagged: false });
   assert(r.ok && r.skip, 'must be a skip');
@@ -108,6 +117,19 @@ try {
     commit(repo, 'bump in the feature PR');
     const r = inspect(repo);
     assert(r.ok && /1\.11\.0 is new/.test(r.message), r.message);
+  });
+
+  check('git: second PR with the same untagged number fails against its base, passes with the next one', () => {
+    // main: v1.11.0 merged, not tagged yet. A branch from it changes the skill again.
+    git(repo, 'branch', 'base-main');
+    write(repo, `${skill}/SKILL.md`, 'v3\n');
+    commit(repo, 'second feature, same number');
+    const same = inspect(repo, 'base-main');
+    assert(!same.ok && /not greater than the base's 1\.11\.0/.test(same.message), same.message);
+    setVersion(repo, '1.12.0');
+    commit(repo, 'next number');
+    const next = inspect(repo, 'base-main');
+    assert(next.ok, next.message);
   });
 } finally {
   fs.rmSync(repo, { recursive: true, force: true });

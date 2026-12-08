@@ -16,9 +16,12 @@
 //     fact registry (references/facts/): the scheduled registry bot refreshes
 //     dates there and cannot bump a version, so registry data ships with the
 //     next release, as it did before;
-//   - "new" = strictly greater than the latest vX.Y.Z tag and not tagged yet.
-//     Two PRs that take the same number: the second one fails here once the
-//     first is released, and takes the next number.
+//   - "new" = strictly greater than the latest vX.Y.Z tag and not tagged yet;
+//   - on a pull request (GITHUB_BASE_REF, or --base <ref>), a PR that changes
+//     the payload against its base must also carry a version greater than the
+//     base's. Otherwise two PRs merged before the first one is tagged both pass
+//     the tag comparison with the same number, and release.yml publishes only
+//     the first (Codex review on PR 104).
 //
 // Offline; git only. Without any release tag (a shallow clone) the check cannot
 // answer: it skips with a note locally and fails under GITHUB_ACTIONS, where
@@ -32,6 +35,7 @@ const {
   RUNTIME_PATHSPECS,
   assertVersionsAgree,
   gitExecutable,
+  readVersionsAt,
 } = require('./lib/release-state');
 
 const FACTS_PATHSPEC = 'plugins/prompt-master/skills/prompt-master/references/facts';
@@ -55,7 +59,10 @@ function compare(a, b) {
  * @param {{latestTag: string|null, payloadChanged: boolean, version: string, versionTagged: boolean}} state
  * @returns {{ok: boolean, skip?: boolean, message: string}}
  */
-function decide({ latestTag, payloadChanged, version, versionTagged }) {
+function decide({ latestTag, payloadChanged, version, versionTagged, base = null }) {
+  if (base && base.payloadChanged && compare(version, base.version) <= 0) {
+    return { ok: false, message: `this PR changes the payload against ${base.ref}, but its version ${version} is not greater than the base's ${base.version} (merged, maybe not released yet): take the next free number` };
+  }
   if (!latestTag) return { ok: true, skip: true, message: 'no vX.Y.Z tag visible; cannot compare (shallow clone?)' };
   const latest = latestTag.slice(1);
   if (!payloadChanged) return { ok: true, message: `payload unchanged since ${latestTag}; no bump needed` };
@@ -82,34 +89,45 @@ function latestReleaseTag(root) {
   return tags[0] || null;
 }
 
-function payloadChangedSince(root, tag) {
+function payloadChangedSince(root, rev) {
   const pathspecs = [...RUNTIME_PATHSPECS, `:(exclude)${FACTS_PATHSPEC}`];
-  const result = git(root, ['diff', '--quiet', tag, 'HEAD', '--', ...pathspecs]);
+  const result = git(root, ['diff', '--quiet', rev, 'HEAD', '--', ...pathspecs]);
   if (result.status === 0) return false;
   if (result.status === 1) return true;
-  throw new Error(`git diff ${tag} HEAD failed: ${(result.stderr || '').trim()}`);
+  throw new Error(`git diff ${rev} HEAD failed: ${(result.stderr || '').trim()}`);
+}
+
+function baseState(root, ref) {
+  if (!ref) return null;
+  const mergeBase = git(root, ['merge-base', ref, 'HEAD']);
+  if (mergeBase.status !== 0) throw new Error(`no merge base with ${ref}: ${(mergeBase.stderr || '').trim()}`);
+  const sha = mergeBase.stdout.trim();
+  return { ref, version: readVersionsAt(root, sha)[CANONICAL_VERSION_FILE], payloadChanged: payloadChangedSince(root, sha) };
 }
 
 function isTagged(root, version) {
   return git(root, ['rev-parse', '--verify', '--quiet', `refs/tags/v${version}^{commit}`]).status === 0;
 }
 
-function inspect(root = REPO_ROOT) {
+function inspect(root = REPO_ROOT, baseRef = null) {
   const { version } = assertVersionsAgree(root);
+  const base = baseState(root, baseRef);
   const latestTag = latestReleaseTag(root);
-  if (!latestTag) return { version, ...decide({ latestTag, payloadChanged: false, version, versionTagged: false }) };
+  if (!latestTag) return { version, ...decide({ latestTag, payloadChanged: false, version, versionTagged: false, base }) };
   return {
     version,
-    ...decide({ latestTag, payloadChanged: payloadChangedSince(root, latestTag), version, versionTagged: isTagged(root, version) }),
+    ...decide({ latestTag, payloadChanged: payloadChangedSince(root, latestTag), version, versionTagged: isTagged(root, version), base }),
   };
 }
 
 function main(argv) {
   const rootFlag = argv.indexOf('--root');
   const root = rootFlag >= 0 ? path.resolve(argv[rootFlag + 1] || '') : REPO_ROOT;
+  const baseFlag = argv.indexOf('--base');
+  const baseRef = baseFlag >= 0 ? argv[baseFlag + 1] : (process.env.GITHUB_BASE_REF ? `origin/${process.env.GITHUB_BASE_REF}` : null);
   let report;
   try {
-    report = inspect(root);
+    report = inspect(root, baseRef);
   } catch (error) {
     console.log(`FAIL version-bump: ${error.message}`);
     return 1;
