@@ -52,6 +52,10 @@ const CORE = 'scripts/skill-eval-core.js';
 const GOLDEN = 'scripts/golden-assertions.js';
 const EVALS = 'tests/skill-evals';
 const PROBES = 'tests/golden/validator-probes.json';
+const SCEN = 'tests/golden/scenarios.json';
+const SCHEMA = `${EVALS}/schemas/review-rubric.schema.json`;
+// #107: the table of pieces of 0003 (api.pieces) and the owners of rubric B.
+const PIECES = CONTRACT.api.pieces.names;
 const SAMPLE_DIR = path.join(__dirname, 'k5-sample');
 
 function read(dir, rel) { return fs.readFileSync(path.join(dir, rel), 'utf8'); }
@@ -99,6 +103,25 @@ function applySampleData(dir) {
     }
   });
   replaceFn(dir, LIB, 'splitBlock', fs.readFileSync(path.join(SAMPLE_DIR, 'lib-splitBlock.js.txt'), 'utf8').replace(/^(\/\/.*\n)+/, '').trimEnd());
+  applySampleOwners(dir);
+}
+// #107 sample data: owner at rubric B items (api.rubricB), the property owner of
+// the rubric schema, the field owner of a scenario item in the golden schema.
+function applySampleOwners(dir) {
+  editJson(dir, `${EVALS}/review-rubric.json`, (r) => {
+    for (const spec of CONTRACT.api.rubricB.items) {
+      const item = r.rubric_items.find((i) => i.item_id === spec.id);
+      if (!item) throw new Error(`review-rubric.json has no item ${spec.id}`);
+      if (item.owner === undefined) item.owner = spec.owner;
+    }
+  });
+  editJson(dir, SCHEMA, (sch) => { if (!sch.definitions.item.properties.owner) sch.definitions.item.properties.owner = { type: 'string', pattern: CONTRACT.api.pieces.format }; });
+  const g = read(dir, GOLDEN);
+  if (!/RUBRIC_ITEM_KEYS = \['id', 'text', 'data', 'owner'\]/.test(g)) {
+    replaceOnce(dir, GOLDEN, "const RUBRIC_ITEM_KEYS = ['id', 'text', 'data'];", "const RUBRIC_ITEM_KEYS = ['id', 'text', 'data', 'owner'];");
+    replaceOnce(dir, GOLDEN, "    if (typeof item.data !== 'boolean') errors.push(`${label}: rubric[${i}].data must be boolean`);\n",
+      "    if (typeof item.data !== 'boolean') errors.push(`${label}: rubric[${i}].data must be boolean`);\n    if (typeof item.owner !== 'string' || !/^K[1-9][0-9]*$/.test(item.owner)) errors.push(`${label}: rubric[${i}].owner must be a piece K<n>, got ${JSON.stringify(item.owner)}`);\n");
+  }
 }
 function applySampleCode(dir) {
   write(dir, MOD, fs.readFileSync(path.join(SAMPLE_DIR, 'judge.js.txt'), 'utf8'));
@@ -250,10 +273,51 @@ const MUTATIONS = [
   { case: 'RJ-73', name: 'a read-files block in the middle kept in the body (lib.splitBlock of the end only)', apply: (dir) => replaceFn(dir, LIB, 'splitBlock', OLD_SPLIT) },
   { case: 'RJ-31', name: 'a read-files block in the middle kept in the body (lib.splitBlock of the end only)', apply: (dir) => replaceFn(dir, LIB, 'splitBlock', OLD_SPLIT) },
   { case: 'RJ-45', name: 'a quote from a read-files block in the middle accepted (lib.splitBlock of the end only)', apply: (dir) => replaceFn(dir, LIB, 'splitBlock', OLD_SPLIT) },
+  // ---- #107: the owner of an item and the gate set of pieces
+  { case: 'RJ-15', name: 'B10: owner removed', apply: rubricB('B10', (i) => { delete i.owner; }) },
+  { case: 'RJ-15', name: 'B10: owner = K99 (not a piece of the 0003 table)', apply: rubricB('B10', (i) => { i.owner = 'K99'; }) },
+  { case: 'RJ-15', name: 'B1 given to K8', apply: rubricB('B1', (i) => { i.owner = 'K8'; }) },
+  { case: 'RJ-15', name: 'residue probe: a B11 item with an owner, not in api.rubricB', apply: (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => r.rubric_items.push({ item_id: 'B11', role: 'adversarial_reviewer', applies_to_assertions: ['DECK-B1'], check_prompt: 'x', severity_floor: 'medium', owner: 'K6' })) },
+  { case: 'RJ-15', name: 'the schema takes any owner string (no pattern)', apply: (dir) => editJson(dir, SCHEMA, (sch) => { const o = sch.definitions.item.properties.owner; if (!o) throw new Error('no owner in the rubric schema'); delete o.pattern; }) },
+  { case: 'RJ-15', name: 'loadRubricB does not give owner', apply: judgeShim('module.exports.loadRubricB = (r) => orig.loadRubricB(r).map(({ owner, ...i }) => i);') },
+  { case: 'RJ-15', name: 'loadRubricB: a B item without owner is no error', apply: judgeShim("module.exports.loadRubricB = (r) => { try { return orig.loadRubricB(r); } catch (e) { if (e && e.code === 'JUDGE_BAD_RUBRIC' && /owner/i.test(e.message)) return []; throw e; } };") },
+  { case: 'RJ-22', name: 'a scenario item owner is optional', apply: appendTo(GOLDEN, "\n{ const k5v = module.exports.validateScenarios; module.exports.validateScenarios = (s) => k5v(s).filter((e) => !(/\\.owner\\b/.test(e) && Array.isArray(s) && s.some((x) => x && Array.isArray(x.rubric) && x.rubric.some((i) => i && !('owner' in i))))); }\n") },
+  { case: 'RJ-22', name: 'a scenario item owner may be any string', apply: appendTo(GOLDEN, "\n{ const k5v = module.exports.validateScenarios; module.exports.validateScenarios = (s) => { const str = Array.isArray(s) && s.every((x) => !x || !Array.isArray(x.rubric) || x.rubric.every((i) => !i || typeof i.owner === 'string')); return k5v(s).filter((e) => !(str && /\\.owner\\b/.test(e))); }; }\n") },
+  { case: 'RJ-22', name: 'the owner probes removed from validator-probes.json', apply: (dir) => editJson(dir, PROBES, (p) => { const n = p.probes.length; p.probes = p.probes.filter((x) => x[2] !== 'rubric[0].owner'); if (p.probes.length === n) throw new Error('no owner probe'); }) },
+  { case: 'RJ-22', name: 'a scenario of scenarios.json with owner K99', apply: (dir) => editJson(dir, SCEN, (f) => f.scenarios.push({ id: 'zz-k5-owner-k99', mustMatch: ['a'], rubric: [{ id: 'S1', text: 'a', data: false, owner: 'K99' }, { id: 'S2', text: 'b', data: false, owner: 'K6' }, { id: 'S3', text: 'c', data: false, owner: 'K6' }] })) },
+  { case: 'RJ-57', name: 'pieces ignored: every owner counted', apply: judgeShim("module.exports.passRule = (o) => orig.passRule(o && Array.isArray(o.pieces) && Array.isArray(o.rubric) && Array.isArray(o.scenarioItems) ? { ...o, pieces: [...new Set([...o.pieces, ...[...o.rubric, ...o.scenarioItems].map((i) => i && i.owner).filter((w) => typeof w === 'string' && /^K[1-9][0-9]*$/.test(w))])] } : o);") },
+  { case: 'RJ-57', name: 'a critical нет outside the gate fails', apply: judgeShim("module.exports.passRule = (o) => { const r = orig.passRule(o); const bad = [...o.rubric.filter((i) => i.critical && !(i.na && i.na.when === 'no_data' && !o.hasData)), ...o.scenarioItems.filter((i) => i.data === true)].filter((i) => !o.pieces.includes(i.owner) && o.values[i.id] === 'нет').map((i) => i.id); return bad.length ? { ...r, verdict: 'FAIL', failed: [...r.failed, ...bad] } : r; };") },
+  { case: 'RJ-57', name: 'a нет outside the gate counted in the limit of the others', apply: judgeShim("module.exports.passRule = (o) => { const r = orig.passRule(o); const soft = [...o.rubric.filter((i) => !i.critical), ...o.scenarioItems.filter((i) => i.data !== true)].filter((i) => o.values[i.id] === 'нет'); const inside = soft.filter((i) => o.pieces.includes(i.owner)); return soft.length > 1 && inside.length <= 1 ? { ...r, verdict: 'FAIL', failed: [...r.failed, ...soft.map((i) => i.id)] } : r; };") },
+  { case: 'RJ-57', name: 'scenario items always in the gate', apply: judgeShim("module.exports.passRule = (o) => orig.passRule(o && Array.isArray(o.scenarioItems) && Array.isArray(o.pieces) && o.pieces.length ? { ...o, scenarioItems: o.scenarioItems.map((i) => ({ ...i, owner: o.pieces[o.pieces.length - 1] })) } : o);") },
+  { case: 'RJ-57', name: 'no observations', apply: judgeShim('module.exports.passRule = (o) => ({ ...orig.passRule(o), observations: [] });') },
+  { case: 'RJ-57', name: 'observations hold every нет (gate items too)', apply: judgeShim("module.exports.passRule = (o) => ({ ...orig.passRule(o), observations: [...o.rubric, ...o.scenarioItems].filter((i) => o.values[i.id] === 'нет').map((i) => ({ id: i.id, owner: i.owner })) });") },
+  { case: 'RJ-57', name: 'observations hold н/п outside the gate', apply: judgeShim("module.exports.passRule = (o) => ({ ...orig.passRule(o), observations: [...o.rubric, ...o.scenarioItems].filter((i) => !o.pieces.includes(i.owner) && ['нет', 'н/п'].includes(o.values[i.id])).map((i) => ({ id: i.id, owner: i.owner })) });") },
+  { case: 'RJ-57', name: 'an observation goes to failed', apply: judgeShim("module.exports.passRule = (o) => { const r = orig.passRule(o); return r.observations && r.observations.length ? { ...r, verdict: 'FAIL', failed: [...r.failed, ...r.observations.map((x) => x.id)] } : r; };") },
+  { case: 'RJ-57', name: 'only the first piece of the set (this piece, merged ignored)', apply: judgeShim('module.exports.passRule = (o) => orig.passRule(o && Array.isArray(o.pieces) && o.pieces.length ? { ...o, pieces: o.pieces.slice(0, 1) } : o);') },
+  { case: 'RJ-57', name: 'owner matched by prefix (K1 takes K10)', apply: judgeShim("module.exports.passRule = (o) => orig.passRule(o && Array.isArray(o.pieces) && Array.isArray(o.rubric) && Array.isArray(o.scenarioItems) ? { ...o, pieces: [...new Set([...o.pieces, ...[...o.rubric, ...o.scenarioItems].map((i) => i && i.owner).filter((w) => typeof w === 'string' && o.pieces.some((p) => typeof p === 'string' && w.startsWith(p)))])] } : o);") },
+  { case: 'RJ-57', name: 'B10 without data observed', apply: judgeShim("module.exports.passRule = (o) => { const r = orig.passRule(o); if (o.hasData) return r; const add = o.rubric.filter((i) => i.na && i.na.when === 'no_data' && !o.pieces.includes(i.owner) && o.values[i.id] === 'нет').map((i) => ({ id: i.id, owner: i.owner })); return { ...r, observations: [...r.observations, ...add] }; };") },
+  { case: 'RJ-58', name: 'passRule without pieces grades by every piece', apply: judgeShim(`module.exports.passRule = (o) => orig.passRule(o && o.pieces === undefined ? { ...o, pieces: ${JSON.stringify(PIECES)} } : o);`) },
+  { case: 'RJ-58', name: 'repeatsVerdict without pieces grades by every piece', apply: judgeShim(`module.exports.repeatsVerdict = (o) => orig.repeatsVerdict(o && o.pieces === undefined ? { ...o, pieces: ${JSON.stringify(PIECES)} } : o);`) },
+  { case: 'RJ-58', name: 'judgeVerdict without pieces grades by every piece', apply: judgeShim(`module.exports.judgeVerdict = (o) => orig.judgeVerdict(o && o.pieces === undefined ? { ...o, pieces: ${JSON.stringify(PIECES)} } : o);`) },
+  { case: 'RJ-58', name: 'malformed pieces dropped, not refused', apply: judgeShim(`module.exports.passRule = (o) => { if (!o) return orig.passRule(o); const ok = Array.isArray(o.pieces) ? [...new Set(o.pieces.filter((p) => typeof p === 'string' && /^K[1-9][0-9]*$/.test(p)))] : []; return orig.passRule({ ...o, pieces: ok.length ? ok : ${JSON.stringify(PIECES)} }); };`) },
+  { case: 'RJ-58', name: 'an item without owner accepted by passRule', apply: judgeShim("module.exports.passRule = (o) => { if (!o || !Array.isArray(o.rubric) || !Array.isArray(o.scenarioItems)) return orig.passRule(o); const fix = (i) => (i && typeof i.owner === 'string' && /^K[1-9][0-9]*$/.test(i.owner) ? i : { ...i, owner: 'K6' }); return orig.passRule({ ...o, rubric: o.rubric.map(fix), scenarioItems: o.scenarioItems.map(fix) }); };") },
+  { case: 'RJ-74', name: 'observations not written to results.jsonl', apply: resultsEdit('(r) => (r.rubric ? { ...r, rubric: { ...r.rubric, observations: [] } } : r)') },
+  { case: 'RJ-74', name: 'the gate set not written to results.jsonl', apply: resultsEdit('(r) => { if (!r.rubric) return r; const { pieces, ...rest } = r.rubric; return { ...r, rubric: rest }; }') },
+  { case: 'RJ-74', name: 'the gate set written in the order given', apply: judgeShim('module.exports.judgeVerdict = (o) => { const recs = orig.judgeVerdict(o); const f = path.join(path.resolve(o.set), \'results.jsonl\'); const keep = fs.readFileSync(f, \'utf8\').split(\'\\n\').filter((l) => l.trim() && !/"rubric(_repeats)?":/.test(l)); const out = recs.map((r) => (r.rubric ? { ...r, rubric: { ...r.rubric, pieces: [...o.pieces] } } : r)); fs.writeFileSync(f, [...keep, ...out.map((r) => JSON.stringify(r))].join(\'\\n\') + \'\\n\'); return out; };') },
+  { case: 'RJ-74', name: 'judgeVerdict grades by the whole rubric', apply: judgeShim(`module.exports.judgeVerdict = (o) => orig.judgeVerdict(o && Array.isArray(o.pieces) ? { ...o, pieces: ${JSON.stringify(PIECES)} } : o);`) },
+  { case: 'RJ-83', name: 'CLI --verdict without --pieces grades by every piece', apply: (dir) => { fs.renameSync(path.join(dir, CLI), path.join(dir, LIVE, 'judge-run.orig.js')); write(dir, CLI, `'use strict';\nif (process.argv.includes('--verdict') && !process.argv.includes('--pieces')) process.argv.push('--pieces', ${JSON.stringify(PIECES.join(','))});\nrequire('./judge-run.orig.js');\n`); } },
+  { case: 'RJ-83', name: 'CLI --prepare takes --pieces silently', apply: (dir) => { fs.renameSync(path.join(dir, CLI), path.join(dir, LIVE, 'judge-run.orig.js')); write(dir, CLI, "'use strict';\nconst a = process.argv; const k = a.indexOf('--pieces'); if (a.includes('--prepare') && k > 0) a.splice(k, 2);\nrequire('./judge-run.orig.js');\n"); } },
+  { case: 'RJ-83', name: 'CLI prints no observation line', apply: judgeShim('module.exports.judgeVerdict = (o) => orig.judgeVerdict(o).map((r) => (r.rubric ? { ...r, rubric: { ...r.rubric, observations: [] } } : r));') },
+  { case: 'RJ-83', name: 'CLI prints the observation lines at the end, not under their answer', apply: (dir) => { fs.renameSync(path.join(dir, CLI), path.join(dir, LIVE, 'judge-run.orig.js')); write(dir, CLI, "'use strict';\nconst log = console.log; const held = [];\nconsole.log = (...a) => { const l = a.join(' '); if (/наблюдение:/.test(l)) held.push(l); else log(l); };\nprocess.on('exit', () => held.forEach((l) => log(l)));\nrequire('./judge-run.orig.js');\n"); } },
+  { case: 'RJ-37', name: 'task.md: the owner of a scenario item shown to the judge', apply: taskEdit("(t) => t.replace(/^(S\\d): /gm, '$1 (K6): ')") },
+  { case: 'RJ-37', name: 'judge-task.md: the owner of a rubric item shown to the judge', apply: judgeTaskEdit("(t) => t.replace('- B1: ', '- B1 (K6): ')") },
 ];
 
 // Edits that must leave the named cases green.
 const CONTROLS = [
+  // #107: owner is required at rubric B items only; a scenario with owned items is accepted.
+  { name: 'a non-B item with an owner, another without (owner required at B only)', cases: 'RJ-10,RJ-14,RJ-15', apply: (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => { const i = r.rubric_items.find((x) => !/^B\d+$/.test(x.item_id)); i.owner = 'K5'; }) },
+  { name: 'a scenario of scenarios.json with items of K6 and K8', cases: 'RJ-22', apply: (dir) => editJson(dir, SCEN, (f) => f.scenarios.push({ id: 'zz-k5-owner-ok', mustMatch: ['a'], rubric: [{ id: 'S1', text: 'a', data: true, owner: 'K6' }, { id: 'S2', text: 'b', data: false, owner: 'K8' }, { id: 'S3', text: 'c', data: false, owner: 'K6' }] })) },
   { name: 'a critical non-B rubric item (prefix rule ^B\\d+$ owned by K5)', cases: 'RJ-10,RJ-13,RJ-14,RJ-30,RJ-37', apply: (dir) => editJson(dir, `${EVALS}/review-rubric.json`, (r) => r.rubric_items.push({ item_id: 'RR-99-control', role: 'adversarial_reviewer', applies_to_assertions: ['RP01-A2'], check_prompt: 'control', severity_floor: 'critical' })) },
   // #82: the copy pins values, not bytes; a text edit together with its copy is green.
   { name: 'review-rubric.json reformatted (4 spaces, keys of B items reversed)', cases: 'RJ-14,RJ-37', apply: (dir) => { const r = JSON.parse(read(dir, `${EVALS}/review-rubric.json`)); r.rubric_items = r.rubric_items.map((i) => (/^B\d+$/.test(i.item_id) ? Object.fromEntries(Object.entries(i).reverse()) : i)); write(dir, `${EVALS}/review-rubric.json`, `${JSON.stringify(r, null, 4)}\n`); } },
@@ -337,7 +401,7 @@ async function pool(jobs, dirs) {
   return results;
 }
 const WORKERS = Math.max(1, Math.min(4, typeof os.availableParallelism === 'function' ? os.availableParallelism() : os.cpus().length));
-const TOUCHED = [LIVE, CORE, GOLDEN, EVALS, PROBES, CONTRACT_REL, PIN_REL];
+const TOUCHED = [LIVE, CORE, GOLDEN, EVALS, PROBES, SCEN, CONTRACT_REL, PIN_REL];
 
 let problems = 0;
 let useSample = FORCE_SAMPLE;

@@ -3,6 +3,7 @@
 // not the executor's code). Round 2 of the review: #81 (pairs from meta.json),
 // #82 (texts pinned whole), #83 (one hasData), #84 (quote bound, repeated keys,
 // opaque key, complete values), #85 (read-files blocks cut everywhere).
+// #107: the owner of an item and the gate set of pieces (D17–D19).
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -19,6 +20,8 @@ const KEY = /^k[0-9a-f]{10}$/;
 const SHA = /^[0-9a-f]{64}$/;
 const QUOTE_MIN = 12;
 const DATA_LINE = { yes: 'Данные в запросе: есть', no: 'Данные в запросе: нет' };
+// The name of a piece (#107, D17); the table of pieces is not read here.
+const PIECE = /^K[1-9][0-9]*$/;
 
 function fail(code, message) { throw new LiveError(code, message); }
 function sha256(data) { return crypto.createHash('sha256').update(data).digest('hex'); }
@@ -36,7 +39,9 @@ function loadRubricB(root = ROOT) {
   const doc = readJson(path.join(root, ...RUBRIC_REL));
   const items = doc.rubric_items.filter((i) => RUBRIC_B_ID.test(i.item_id));
   if (!items.length) fail('JUDGE_BAD_RUBRIC', 'no rubric B item');
-  return items.map((i) => ({ id: i.item_id, critical: i.severity_floor === 'critical', na: i.not_applicable ? { when: i.not_applicable.when, text: i.not_applicable.text } : null, prompt: i.check_prompt }));
+  const unowned = items.filter((i) => typeof i.owner !== 'string').map((i) => i.item_id);
+  if (unowned.length) fail('JUDGE_BAD_RUBRIC', `rubric B items without owner: ${unowned.join(', ')}`);
+  return items.map((i) => ({ id: i.item_id, critical: i.severity_floor === 'critical', na: i.not_applicable ? { when: i.not_applicable.when, text: i.not_applicable.text } : null, prompt: i.check_prompt, owner: i.owner }));
 }
 
 // The one rule «есть данные» (0002, «Слой B»): a scenario item with data: true
@@ -48,31 +53,45 @@ function hasData(scenario) {
 
 // ------------------------------------------------------------- pass rule
 
-function passRule({ rubric, scenarioItems, values, hasData: data } = {}) {
+// The gate set of pieces (D18): a non-empty array of distinct piece names.
+function checkPieces(pieces) {
+  if (!Array.isArray(pieces) || !pieces.length || pieces.some((p) => typeof p !== 'string' || !PIECE.test(p)) || new Set(pieces).size !== pieces.length) {
+    fail('JUDGE_BAD_ARGS', `pieces must be a non-empty list of distinct piece names ${PIECE}, got ${JSON.stringify(pieces)}`);
+  }
+  return [...pieces].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+}
+
+function passRule({ rubric, scenarioItems, values, hasData: data, pieces } = {}) {
   if (typeof data !== 'boolean' || !Array.isArray(rubric) || !Array.isArray(scenarioItems) || !isPlainObject(values)) fail('JUDGE_BAD_ARGS', 'passRule needs rubric, scenarioItems, values and hasData (boolean)');
+  checkPieces(pieces);
+  const unowned = [...rubric, ...scenarioItems].filter((i) => !i || typeof i.owner !== 'string' || !PIECE.test(i.owner)).map((i) => i && i.id);
+  if (unowned.length) fail('JUDGE_BAD_ARGS', `items without an owner: ${unowned.join(', ')}`);
   const ids = [...rubric.map((i) => i.id), ...scenarioItems.map((i) => i.id)];
   if (!sameKeys(values, ids) || ids.some((id) => !VALUES.includes(values[id]))) fail('JUDGE_BAD_VERDICT', `values must hold exactly ${ids.join(', ')}, each one of ${VALUES.join(', ')}`);
   const failed = [];
   const others = [];
+  const observations = [];
   let criticalYes = 0;
-  const count = (id, critical) => {
+  const count = (id, critical, owner) => {
     const v = values[id];
+    if (!pieces.includes(owner)) { if (v === NO) observations.push({ id, owner }); return; }
     if (v === NA) return;
     if (critical) { if (v === YES) criticalYes++; else failed.push(id); } else if (v === NO) others.push(id);
   };
   for (const item of rubric) {
     if (item.na && item.na.when === 'no_data' && !data) continue;
-    count(item.id, item.critical);
+    count(item.id, item.critical, item.owner);
   }
-  for (const item of scenarioItems) count(item.id, item.data === true);
+  for (const item of scenarioItems) count(item.id, item.data === true, item.owner);
   if (others.length > 1) failed.push(...others);
   if (!criticalYes) failed.push('NO_CRITICAL_YES');
-  return { verdict: failed.length ? 'FAIL' : 'PASS', failed };
+  return { verdict: failed.length ? 'FAIL' : 'PASS', failed, observations };
 }
 
-function repeatsVerdict({ rubric, scenarioItems, valuesList, repeats, hasData: data } = {}) {
+function repeatsVerdict({ rubric, scenarioItems, valuesList, repeats, hasData: data, pieces } = {}) {
+  checkPieces(pieces);
   if (!Number.isInteger(repeats) || repeats < 1 || !Array.isArray(valuesList) || valuesList.length !== repeats) fail('JUDGE_BAD_ARGS', `repeatsVerdict needs one values map per repeat (repeats ${repeats})`);
-  const answers = valuesList.map((values) => passRule({ rubric, scenarioItems, values, hasData: data }).verdict);
+  const answers = valuesList.map((values) => passRule({ rubric, scenarioItems, values, hasData: data, pieces }).verdict);
   const passes = answers.filter((v) => v === 'PASS').length;
   return { verdict: passes * 2 > repeats ? 'PASS' : 'FAIL', passes, of: repeats, answers };
 }
@@ -319,8 +338,9 @@ function formLines(file) {
   return out;
 }
 
-function judgeVerdict({ set, root = ROOT } = {}) {
+function judgeVerdict({ set, pieces, root = ROOT } = {}) {
   if (typeof set !== 'string' || !set || typeof root !== 'string' || !root) fail('JUDGE_BAD_ARGS', 'judgeVerdict needs the set directory (a string)');
+  const gate = checkPieces(pieces);
   const S = path.resolve(set);
   const meta = setMeta(S);
   const rubric = loadRubricB(root);
@@ -367,12 +387,12 @@ function judgeVerdict({ set, root = ROOT } = {}) {
       throw error;
     }
     const signals = [...checked.signals, ...(split.misplaced ? ['read_files_misplaced'] : [])];
-    const graded = passRule({ rubric, scenarioItems: scenario.rubric, values: checked.values, hasData: data });
-    perAnswer.push({ id: task.id, rep, rubric: { verdict: graded.verdict, failed: graded.failed, items: checked.values, signals } });
+    const graded = passRule({ rubric, scenarioItems: scenario.rubric, values: checked.values, hasData: data, pieces: gate });
+    perAnswer.push({ id: task.id, rep, rubric: { verdict: graded.verdict, failed: graded.failed, items: checked.values, signals, observations: graded.observations, pieces: gate } });
     if (!byScenario.has(task.id)) byScenario.set(task.id, { scenario, data, valuesList: [] });
     byScenario.get(task.id).valuesList.push(checked.values);
   }
-  const perScenario = [...byScenario].map(([id, { scenario, data, valuesList }]) => ({ id, rubric_repeats: repeatsVerdict({ rubric, scenarioItems: scenario.rubric, valuesList, repeats: meta.repeats, hasData: data }) }));
+  const perScenario = [...byScenario].map(([id, { scenario, data, valuesList }]) => ({ id, rubric_repeats: repeatsVerdict({ rubric, scenarioItems: scenario.rubric, valuesList, repeats: meta.repeats, hasData: data, pieces: gate }) }));
   const records = [...perAnswer, ...perScenario];
   fs.appendFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
   return records;
