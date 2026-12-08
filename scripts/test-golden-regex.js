@@ -302,8 +302,8 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
   }
   if (typeof scenarioFieldErrors !== 'function') schemaProblems.push('scripts/golden-assertions.js must export scenarioFieldErrors(scenario): the field check of one scenario, used by validateScenarios and by other pieces');
   const full = {
-    id: 'schema-probe-full', request: 'r', mustMatch: ['a'], mustNotMatch: ['b'], tier: { mustMatch: ['form'], mustNotMatch: ['meaning'] },
-    why: 'w', ac: ['AC-1'], route: 'core', attachments: ['sales-ru.csv'], followUp: 'f',
+    id: 'schema-probe-full', request: 'r a', mustMatch: ['a'], mustNotMatch: ['b'], tier: { mustMatch: ['form'], mustNotMatch: ['meaning'] },
+    why: 'w', ac: ['AC-1'], route: 'core', attachments: ['sales-ru.csv'], followUp: 'f', evidence: [{ mustMatch: 0, request: 'a' }],
   };
   const fullErrors = validateScenarios([full]);
   if (fullErrors.length) schemaProblems.push(`a scenario with every known field is refused: ${fullErrors.join('; ')}`);
@@ -426,6 +426,74 @@ function deckRouteProblems(list, routes) {
       console.error(`FAIL ${s.id}: deck-* scenarios need at least one passing and one failing offline fixture`);
       process.exit(1);
     }
+  }
+}
+
+// Ярус до живой базы (0003, «Проверка закрыта на множестве», п.8; #103). Живая
+// база сценария — его проходящий образец source: live (ответ main с живого
+// прогона). Пока её нет, каждое утверждение deck-* сценария идёт ярусом
+// meaning — все, а не те, что назвал кусок или решение. Исключение одно:
+// mustMatch со свидетельством evidence (схема — scripts/golden-assertions.js):
+// образец совпадения дословно задан запросом (число из заметок, имя функции).
+// Свидетельство проверяется на деле: на каждом проходящем образце сценария
+// без этого литерала утверждение падает (литерал держит утверждение, а не
+// стоит рядом с ним). Правило префикса deck-* — одно, здесь, для всех кусков;
+// идёт после проверок полноты яруса, AC и маршрута, чтобы их сообщения не
+// заслонялись.
+function deckLiveBaseProblems(list, allFixtures) {
+  const { literalInText, literalRegex } = require('./golden-assertions');
+  const problems = [];
+  for (const s of list.filter((x) => x.id.startsWith('deck-'))) {
+    const own = allFixtures.filter((f) => f.id === s.id);
+    const live = own.some((f) => f.source === 'live' && f.expectedPass === true);
+    const evidence = new Map((Array.isArray(s.evidence) ? s.evidence : []).map((e) => [e.mustMatch, e.request]));
+    for (const field of ['mustMatch', 'mustNotMatch']) {
+      (s[field] || []).forEach((pattern, i) => {
+        const tier = ((s.tier || {})[field] || [])[i] || 'form';
+        if (tier !== 'form' || live) return;
+        if (field === 'mustMatch' && evidence.has(i)) return;
+        problems.push(`${s.id}: ${field}[${i}] is tier form, but the scenario has no passing source: live sample (no live base) and ${field === 'mustMatch' ? 'no evidence: request for it' : 'a mustNotMatch has no request evidence'} — it goes meaning until the live base (0003 п.8, #103)`);
+      });
+    }
+    for (const [i, literal] of evidence) {
+      if (typeof literal !== 'string' || !Array.isArray(s.mustMatch) || typeof s.mustMatch[i] !== 'string') continue;
+      const rx = literalRegex(literal, 'gu');
+      for (const f of own.filter((x) => x.expectedPass === true)) {
+        if (!literalInText(literal, f.output)) { problems.push(`${s.id}: evidence for mustMatch[${i}] — the passing sample "${f.name.slice(0, 50)}" does not carry the literal ${JSON.stringify(literal)}`); continue; }
+        const without = f.output.replace(rx, '⊘');
+        if (!evaluateScenario({ id: s.id, mustMatch: [s.mustMatch[i]] }, without).length) problems.push(`${s.id}: evidence for mustMatch[${i}] — the literal ${JSON.stringify(literal)} does not hold the assertion: the passing sample "${f.name.slice(0, 50)}" without it still matches`);
+      }
+    }
+  }
+  return problems;
+}
+
+{
+  // Самопроверки правила на синтетике (deck-probe-*), как у блока AC.
+  const base = { id: 'deck-probe-tier', request: 'notes: rate 19', mustMatch: ['(?<!\\d)19(?!\\d)', 'Key message'], mustNotMatch: ['exactly'], tier: { mustMatch: ['form', 'meaning'], mustNotMatch: ['meaning'] }, evidence: [{ mustMatch: 0, request: '19' }] };
+  const good = { id: 'deck-probe-tier', name: 'good', source: 'synthetic', expectedPass: true, output: 'Key message: rate 19' };
+  const live = { ...good, name: 'live', source: 'live' };
+  for (const [name, list, fxs, want] of [
+    ['meaning everywhere, form only with request evidence', [base], [good], ''],
+    ['form mustMatch without evidence, synthetic only', [{ ...base, tier: { mustMatch: ['form', 'form'], mustNotMatch: ['meaning'] } }], [good], 'mustMatch[1] is tier form'],
+    ['form mustNotMatch, synthetic only', [{ ...base, tier: { mustMatch: ['form', 'meaning'], mustNotMatch: ['form'] } }], [good], 'mustNotMatch[0] is tier form'],
+    ['form, the live sample is a failing one', [{ ...base, tier: { mustMatch: ['form', 'form'], mustNotMatch: ['form'] } }], [good, { ...live, expectedPass: false }], 'mustMatch[1] is tier form'],
+    ['form with a passing live sample', [{ ...base, tier: { mustMatch: ['form', 'form'], mustNotMatch: ['form'] } }], [good, live], ''],
+    ['scenario without tier (all form), synthetic only', [{ ...base, tier: undefined }], [good], 'mustMatch[1] is tier form'],
+    ['evidence that does not hold the assertion', [{ ...base, request: 'notes: rate 19 or 20', mustMatch: ['19|20', 'Key message'], evidence: [{ mustMatch: 0, request: '19' }] }], [{ ...good, output: 'Key message: rate 19 (was 20)' }], 'does not hold the assertion'],
+    ['evidence the passing sample does not carry', [base], [{ ...good, output: 'Key message: rate 19%' }, { ...good, name: 'good2', output: 'Key message: rate' }], 'does not carry the literal'],
+  ]) {
+    const got = deckLiveBaseProblems(list, fxs);
+    const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
+    if (!ok) {
+      console.error(`FAIL deck tier probe ${name}: ${got.join('; ') || 'no problem reported'}`);
+      process.exit(1);
+    }
+  }
+  const tierProblems = deckLiveBaseProblems(scenarioList, fixtures);
+  if (tierProblems.length) {
+    for (const problem of tierProblems) console.error(`FAIL deck tier: ${problem}`);
+    process.exit(1);
   }
 }
 

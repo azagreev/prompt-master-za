@@ -7,8 +7,9 @@
 // Contract: tests/contract/template-o.json. Every check is closed on a set, not on
 // a list (#97): the set of each check and the fate of an element it does not
 // recognise are the contract's trace rows. Every failure carries its tag:
-//   [K6-00] the contract is not degenerate and every field the test reads is there
-//           (the test stops right after K6-00); every tag below has a full trace row
+//   [K6-00] the contract is not degenerate, every field the test reads is there in its shape
+//           (the test stops right after K6-00); every tag below has a full trace row whose
+//           kind is the kind of the check in this code (KINDS)
 //   [K6-01] Template O fenced block = the pinned block, line for line
 //   [K6-02] every pinned paragraph (rule or pointer) stands as a paragraph of Template O
 //   [K6-03] the fields of the block = fieldOrder (no field outside it), in that order; existing fields kept
@@ -22,21 +23,29 @@
 //   [K6-10] routes.json: the regression route («SKILL.md + intent.md») = the pinned load and forbid;
 //           its intent.md section opens with the skill's loader
 //   [K6-11] the regression of the wave = the 10 pinned ids: 3 pilot deck scenarios on their own routes,
-//           7 non-deck members on route regression, each with positive evidence of its trigger (#101)
+//           7 non-deck members on route regression, each with positive evidence of its trigger (#101);
+//           the evidence refuses a scenario that asks nothing (negative control)
 //   [K6-12] the Template O route loads template O
 //   [K6-13] expectedLoads.regression of tests/contract/live-harness.json = routes.json regression,
 //           and every non-deck member builds (scripts/live/lib.js buildTask) with exactly that row
 //   [K6-14] K6 leaves the K1 text of Template O as it is
 //   [K6-15] AC-10: rules ∪ pointers = paragraphs; every rule carries exactly one status (the shared
-//           parser of PRS-19, scripts/lib/rule-status.js) and a check layer that exists
+//           parser of PRS-19, scripts/lib/rule-status.js) and check layers that exist; layers B ∪ S
+//           = the rubric gates of the rule's layer-A requirements (the item that judges the rule)
 //   [K6-16] fragments of K7–K11 in Template O (explanation only; the guard is K6-17)
 //   [K6-17] Template O is a closed composition: heading, intro, block, K1 paragraphs, pinned paragraphs; nothing else
 //   [K6-18] a pointer is a pointer: no status, names the owner section, does not restate the rule it points to
-//   [K6-20] requirements = mustMatch of the scenario (set equality); new fails on the base answer, kept passes; tier pinned
+//   [K6-20] requirements = mustMatch of the scenario (set equality); new fails on the base answer, kept passes; tier pinned;
+//           no passing source: live sample → every requirement meaning except evidence: request, kept only meaning;
+//           a meaning requirement names its rubric gate and what it leaves unrecognised (#103)
 //   [K6-21] each requirement is enforced: its mustMatch and the scenario fail on the minimal sample without it
 //   [K6-22] forbidden = mustNotMatch of the scenario (set equality); every mustNotMatch is meaning with a rubric gate;
-//           every variant of each forbidden family fails its assertion and the scenario; the passes controls pass
+//           every variant (pairwise distinct, ≥ 4) of each forbidden family fails its assertion and the scenario;
+//           the passes controls pass
 //   [K6-23] a degenerate answer never passes (empty, empty fence, Template O pasted as is)
+//   [K6-24] the closed form above the fence (#102): its note labels = the backticked labels of SKILL.md
+//           (set equality, in-fence labels with their evidence); it accepts every label line and refuses
+//           the rejects; it passes every passing sample of the scenarios on the same route and of the owners
 //
 // Scenario schema, regex semantics and route shape are not restated here: they
 // come from scripts/golden-assertions.js and scripts/live/lib.js. Rules by the
@@ -59,8 +68,24 @@ const RUBRIC = 'tests/skill-evals/review-rubric.json';
 const SOURCES = 'docs/sources.md';
 const TABLE = 'tests/contract/decision-table.json';
 const CONTRACT = 'tests/contract/template-o.json';
-const TAGS = ['K6-00', 'K6-01', 'K6-02', 'K6-03', 'K6-04', 'K6-05', 'K6-06', 'K6-07', 'K6-08', 'K6-09', 'K6-10', 'K6-11', 'K6-12', 'K6-13', 'K6-14', 'K6-15', 'K6-16', 'K6-17', 'K6-18', 'K6-20', 'K6-21', 'K6-22', 'K6-23'];
+// The kind of each check is a property of this code, not of the contract: the trace row must
+// say the same (a list check needs a remainder probe in the harness, #97 п.2; ревью r2 мелочь 6).
+const KINDS = {
+  'K6-00': 'meta', 'K6-01': 'pinned', 'K6-02': 'pinned', 'K6-03': 'list', 'K6-04': 'list', 'K6-05': 'positive',
+  'K6-06': 'positive', 'K6-07': 'list', 'K6-08': 'pinned', 'K6-09': 'positive', 'K6-10': 'list', 'K6-11': 'list',
+  'K6-12': 'positive', 'K6-13': 'list', 'K6-14': 'pinned', 'K6-15': 'list', 'K6-16': 'meaning', 'K6-17': 'list',
+  'K6-18': 'positive', 'K6-20': 'list', 'K6-21': 'positive', 'K6-22': 'list', 'K6-23': 'positive', 'K6-24': 'list',
+};
+const TAGS = Object.keys(KINDS);
 const TRACE_KINDS = ['list', 'pinned', 'positive', 'form', 'meaning', 'meta'];
+// Evidence (2) of a question trigger (#101): every question mark becomes a full stop. A constant
+// of the code, not a contract field: a field can be widened to «any character» and the evidence
+// turns vacuous (ревью r2 мелочь 5); the negative control is a scenario that asks nothing.
+const QUESTION_MARK = /[?？]/g;
+// Negative controls: scenarios that ask nothing. o3-no-cot (decisions-3) holds only mustNotMatch, so
+// a widened mark that empties the text does not reach it; video-assumed-settings holds a mustMatch
+// and catches exactly that widening.
+const NO_QUESTION_CONTROLS = ['o3-no-cot', 'video-assumed-settings'];
 
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n?/g, '\n');
 const readJson = (rel) => JSON.parse(read(rel));
@@ -114,51 +139,66 @@ const keys = (o) => Object.keys(o || {}).filter((k) => !k.startsWith('_'));
 const ruleKeys = keys(rules);
 const pointerKeys = keys(pointers);
 const keep = to.keepK1 || {};
-{
+try {
   const need = (cond, msg) => { if (!cond) fail('K6-00', msg); };
   const str = (v) => typeof v === 'string' && v.trim().length > 0;
   const arr = (v, n = 1) => Array.isArray(v) && v.length >= n;
+  const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const strs = (v, n = 1) => arr(v, n) && v.every(str);
+  const objs = (v, n = 1) => arr(v, n) && v.every(obj);
+  const layersOk = (l) => obj(l) && ['A', 'B', 'S'].every((k) => l[k] === undefined || (Array.isArray(l[k]) && l[k].every(str)));
   need(str(to.heading), 'templateO.heading');
   need(str(to.intro), 'templateO.intro must pin the intro paragraph of Template O (closed composition, #100)');
-  need(arr(to.block, 10), 'templateO.block must list the pinned Template O block lines');
-  need(arr(to.fieldOrder, 10), 'templateO.fieldOrder must list the fields');
+  need(strs(to.block, 10), 'templateO.block must list the pinned Template O block lines (strings)');
+  need(strs(to.fieldOrder, 10), 'templateO.fieldOrder must list the fields (strings)');
   need(keys(paras).length >= 6, 'templateO.paragraphs must hold the pinned K6 paragraphs');
   for (const k of keys(paras)) need(str(paras[k]) && paras[k].length >= 40, `templateO.paragraphs.${k} must hold the pinned paragraph`);
   need(ruleKeys.length > 0, 'templateO.rules must give every K6 rule its status and check layer (AC-10)');
-  for (const k of ruleKeys) need(str((rules[k] || {}).status) && own(rules[k], 'layers'), `templateO.rules.${k} needs status and layers`);
-  for (const k of pointerKeys) need(str((pointers[k] || {}).target) && arr((pointers[k] || {}).owns) && own(pointers[k], 'layers'), `templateO.pointers.${k} needs target, owns and layers`);
-  need(str(keep.line) && arr(keep.paragraphs), 'templateO.keepK1 must pin the K1 line and paragraphs');
-  need(arr((to.noLeak || {}).fragments), 'templateO.noLeak must list the K7–K11 fragments');
+  for (const k of ruleKeys) need(obj(rules[k]) && str(rules[k].status) && layersOk(rules[k].layers), `templateO.rules.${k} needs status and layers { A, B, S: [strings] }`);
+  for (const k of pointerKeys) need(obj(pointers[k]) && str(pointers[k].target) && strs(pointers[k].owns) && layersOk(pointers[k].layers), `templateO.pointers.${k} needs target, owns and layers { A, B, S: [strings] }`);
+  need(str(keep.line) && strs(keep.paragraphs), 'templateO.keepK1 must pin the K1 line and paragraphs (strings)');
+  need(strs((to.noLeak || {}).fragments), 'templateO.noLeak must list the K7–K11 fragments (strings)');
   need(str(inv.deliveryField) && str(inv.densitySection), 'templateO.invariants needs deliveryField and densitySection');
-  for (const k of ['check', 'whatYouGet']) need(inv[k] && str(inv[k].paragraph) && arr(inv[k].must), `templateO.invariants.${k} needs paragraph and must`);
-  const k1 = (inv.check || {}).k1Ref || {};
-  need(str(k1.label) && str(k1.text) && arr(k1.owns), 'templateO.invariants.check.k1Ref needs label, text and owns');
-  need(arr(inv.sectionRefs), 'templateO.invariants.sectionRefs');
+  for (const k of ['check', 'whatYouGet']) need(obj(inv[k]) && str(inv[k].paragraph) && strs(inv[k].must), `templateO.invariants.${k} needs paragraph and must`);
+  const k1 = obj(inv.check) && obj(inv.check.k1Ref) ? inv.check.k1Ref : {};
+  need(str(k1.label) && str(k1.text) && strs(k1.owns), 'templateO.invariants.check.k1Ref needs label, text and owns');
+  need(objs(inv.sectionRefs) && inv.sectionRefs.every((r) => str(r.paragraph) && str(r.heading)), 'templateO.invariants.sectionRefs must list { paragraph, heading }');
   const ptr = inv.pointers || {};
   need(ptr.templateM && str(ptr.templateM.heading) && str(ptr.templateM.must) && str(ptr.pattern), 'templateO.invariants.pointers needs templateM.heading, templateM.must and pattern');
-  need(str(pm.file) && str(pm.heading) && arr(pm.lines, 5), 'pm047 needs file, heading and the pinned lines');
+  need(str(pm.file) && str(pm.heading) && strs(pm.lines, 5), 'pm047 needs file, heading and the pinned lines');
   const pinv = pm.invariants || {};
-  need(arr(pinv.appliesWhen) && str(pinv.repairStarts) && arr(pinv.repairRefs) && arr(pinv.repairMust), 'pm047.invariants needs appliesWhen, repairStarts, repairRefs, repairMust');
-  need(str(rt.route) && Number.isInteger(rt.size) && arr(rt.members) && arr(rt.deck) && arr(rt.load) && Array.isArray(rt.forbid) && str(rt.noQuestions), 'routes.regression needs route, size, deck, members, load, forbid and noQuestions');
-  need(rt.evidence && str(rt.evidence.questionMark), 'routes.regression.evidence.questionMark (#101)');
+  need(strs(pinv.appliesWhen) && str(pinv.repairStarts) && strs(pinv.repairRefs) && strs(pinv.repairMust), 'pm047.invariants needs appliesWhen, repairStarts, repairRefs, repairMust');
+  need(str(rt.route) && Number.isInteger(rt.size) && objs(rt.members) && objs(rt.deck) && arr(rt.load) && rt.load.every((c) => strs(c)) && Array.isArray(rt.forbid) && rt.forbid.every((c) => strs(c)) && str(rt.noQuestions), 'routes.regression needs route, size, deck and members (objects), load and forbid (loader commands) and noQuestions');
+  if (objs(rt.members)) for (const m of rt.members) need(str(m.id) && str(m.trigger), `routes.regression.members: every member needs id and trigger, got ${JSON.stringify(m).slice(0, 60)}`);
+  if (objs(rt.deck)) for (const d of rt.deck) need(str(d.id) && str(d.route) && str(d.path), `routes.regression.deck: every member needs id, route and path, got ${JSON.stringify(d).slice(0, 60)}`);
   const tO = (contract.routes || {}).templateO || {};
-  need(str(tO.route) && arr(tO.command), 'routes.templateO needs route and command');
+  need(str(tO.route) && strs(tO.command), 'routes.templateO needs route and command');
   need(keys(golden).length >= 2, 'golden.scenarios must list the K6 scenarios (CJ-03: read and no-data)');
   for (const [id, g] of Object.entries(golden)) {
-    need(str(g.base) && arr(g.requirements) && arr(g.forbidden) && arr(g.degenerate) && Array.isArray(g.passes), `golden.scenarios.${id} needs base, requirements, forbidden, passes and degenerate`);
+    if (!obj(g)) { need(false, `golden.scenarios.${id} must be an object`); continue; }
+    need(str(g.base) && objs(g.requirements) && objs(g.forbidden) && strs(g.degenerate.filter((d) => d !== '')) && Array.isArray(g.degenerate) && objs(g.passes), `golden.scenarios.${id} needs base, requirements, forbidden, passes (non-empty, ревью r2 мелочь 6) and degenerate`);
+    if (objs(g.requirements)) for (const r of g.requirements) need(str(r.id) && Number.isInteger(r.mustMatch) && str(r.tier), `golden.scenarios.${id}: every requirement needs id, mustMatch (index) and tier (the mark is K6-20's), got ${JSON.stringify(r).slice(0, 60)}`);
+    if (objs(g.forbidden)) for (const b of g.forbidden) need(str(b.id) && str(b.kind) && str(b.assert) && Number.isInteger(b.index) && obj(b.axes), `golden.scenarios.${id}: every forbidden case needs id, kind, assert, index and axes, got ${JSON.stringify(b).slice(0, 60)}`);
   }
+  const af = (contract.golden || {}).aboveFence;
+  need(obj(af) && str(af.source) && strs(af.labels) && obj(af.inFence) && Object.values(af.inFence).every(str) && strs(af.owners) && str(af.whatYouGetLine) && strs(af.rejects), 'golden.aboveFence needs source, labels, inFence (label: evidence), owners, whatYouGetLine and rejects (#102)');
+  need(str(contract.openLiveBase) && /живая база/.test(contract.openLiveBase), 'openLiveBase must hold the line «Открыто: живая база» with its condition of removal (0003 п.8, #103)');
   // #97 п.1: every check has a trace row with its set and the fate of the unrecognised.
   const trace = Array.isArray(contract.trace) ? contract.trace : [];
   need(trace.length > 0, 'trace must list every check with its set and the fate of an unrecognised element (#97 п.1)');
-  for (const row of trace) {
+  trace.forEach((row, i) => {
+    if (!obj(row)) { need(false, `trace[${i}] must be an object { check, kind, set, unrecognized }, got ${JSON.stringify(row)}`); return; }
     need(TAGS.includes(row.check), `trace row names an unknown check ${JSON.stringify(row.check)}`);
     need(TRACE_KINDS.includes(row.kind), `trace ${row.check}: kind must be one of ${TRACE_KINDS.join(', ')}`);
+    if (TAGS.includes(row.check) && row.kind !== KINDS[row.check]) need(false, `trace ${row.check}: kind ${JSON.stringify(row.kind)}, but the check in the code is ${KINDS[row.check]} (KINDS)`);
     need(str(row.set), `trace ${row.check}: the set the check runs over is empty`);
     need(str(row.unrecognized), `trace ${row.check}: the fate of an unrecognised element is empty`);
-  }
-  for (const tag of TAGS) need(trace.some((r) => r.check === tag), `trace has no row for ${tag}`);
-  if (problems.length) finish();
+  });
+  for (const tag of TAGS) need(trace.some((r) => obj(r) && r.check === tag), `trace has no row for ${tag}`);
+} catch (e) {
+  fail('K6-00', `the contract could not be read in its shape: ${e && e.message}`);
 }
+if (problems.length) finish();
 
 try {
   // ---------------------------------------------------------- Template O text
@@ -264,12 +304,29 @@ try {
     const rubricIds = new Set((readJson(RUBRIC).rubric_items || []).map((i) => i.item_id));
     const goldenReqs = new Set(Object.values(golden).flatMap((g) => g.requirements.map((r) => r.id)));
     const sourceRows = methodRuleRows(read(SOURCES)) || [];
+    // Layers B ∪ S = the gates of the layer-A requirements over the K6 scenarios (decisions-3 п.8):
+    // a layer names the item that judges the rule, not any item that exists.
+    const scenRubric = new Map(readJson('tests/golden/scenarios.json').scenarios.filter((s) => s && own(golden, s.id)).map((s) => [s.id, new Set((s.rubric || []).map((x) => x.id))]));
+    const gatesOf = (ids) => {
+      const out = new Set();
+      for (const [sid, g] of Object.entries(golden)) for (const r of g.requirements) if (ids.includes(r.id)) for (const x of (Array.isArray(r.rubric) ? r.rubric : [])) out.add(/^S\d$/.test(x) ? `${sid}/${x}` : x);
+      return out;
+    };
     const checkLayers = (where, layers) => {
       const A = (layers && layers.A) || [];
       const B = (layers && layers.B) || [];
-      if (!A.length && !B.length) fail('K6-15', `${where} has no check layer (A or B, AC-10)`);
+      const S = (layers && layers.S) || [];
+      if (!A.length && !B.length && !S.length) fail('K6-15', `${where} has no check layer (A, B or S, AC-10)`);
       for (const id of A) if (!goldenReqs.has(id)) fail('K6-15', `${where}: layer A names "${id}", not a requirement of the K6 golden (golden.scenarios.*.requirements)`);
       for (const id of B) if (!rubricIds.has(id)) fail('K6-15', `${where}: layer B names "${id}", not an item of ${RUBRIC}`);
+      for (const ref of S) {
+        const [sid, item] = String(ref).split('/');
+        if (!scenRubric.has(sid) || !scenRubric.get(sid).has(item)) fail('K6-15', `${where}: layer S names "${ref}", not an item of the rubric of a K6 scenario (<scenario>/S<n>)`);
+      }
+      const gates = gatesOf(A);
+      const named = new Set([...B, ...S]);
+      for (const x of gates) if (!named.has(x)) fail('K6-15', `${where}: the requirement gate ${x} judges a layer-A requirement, but the rule's layers B ∪ S do not name it`);
+      for (const x of named) if (!gates.has(x)) fail('K6-15', `${where}: layer ${/\//.test(x) ? 'S' : 'B'} names ${x}, but no layer-A requirement of the rule is gated by it (the item does not judge this rule)`);
     };
     for (const key of allParaKeys) {
       const n = Number(ruleKeys.includes(key)) + Number(pointerKeys.includes(key));
@@ -405,8 +462,23 @@ try {
         .flatMap((l) => (l.split('|')[1] || '').split(',')).map((w) => w.replace(/[«»]/g, '').trim().toLowerCase()).filter(Boolean);
     })();
     const table = readJson(TABLE).scenario_rows || {};
-    const qMark = new RegExp(rt.evidence.questionMark, 'g');
     const noQuestions = new RegExp(rt.noQuestions, 'i');
+    // Evidence of a question trigger (#101): (1) the decision table asks at least one question, or
+    // (2) a passing sample stops passing once its questions become statements.
+    const questionEvidence = (id) => {
+      const s = byId.get(id);
+      if (!s) return false;
+      const asked = Number((((table[id] || {}).expected_output) || {}).questions_to_ask) >= 1;
+      const required = fixtures.filter((f) => f.id === id && f.expectedPass === true && !evaluateScenario(s, f.output).length)
+        .some((f) => evaluateScenario(s, f.output.replace(QUESTION_MARK, '.')).length > 0);
+      return asked || required;
+    };
+    // Negative control: a scenario that asks nothing must get no evidence (ревью r2 мелочь 5).
+    for (const control of NO_QUESTION_CONTROLS) {
+      if (!byId.has(control)) fail('K6-11', `the negative control ${control} of the question evidence is not a scenario`);
+      else if (!fixtures.some((f) => f.id === control && f.expectedPass === true)) fail('K6-11', `the negative control ${control} has no passing sample to run the evidence on`);
+      else if (questionEvidence(control)) fail('K6-11', `the question evidence is vacuous: ${control}, a scenario that asks nothing, gets it (negative control)`);
+    }
     for (const m of members) {
       const s = byId.get(m.id);
       if (String(m.id).startsWith('deck-')) fail('K6-11', `regression member ${m.id} is a deck-* scenario: pilot deck members go to routes.regression.deck`);
@@ -415,10 +487,7 @@ try {
       const req = String(s.request || '').toLowerCase();
       if (m.trigger === 'question') {
         if (noQuestions.test(req)) fail('K6-11', `${m.id}: trigger question, but the request forbids questions — intent.md need not load (SKILL.md:120)`);
-        const asked = Number((((table[m.id] || {}).expected_output) || {}).questions_to_ask) >= 1;
-        const required = fixtures.filter((f) => f.id === m.id && f.expectedPass === true && !evaluateScenario(s, f.output).length)
-          .some((f) => evaluateScenario(s, f.output.replace(qMark, '.')).length > 0);
-        if (!asked && !required) fail('K6-11', `${m.id}: trigger question has no positive evidence (#101): ${TABLE} scenario_rows gives questions_to_ask < 1, and no passing offline sample of it fails once its questions become statements (? → .)`);
+        if (!questionEvidence(m.id)) fail('K6-11', `${m.id}: trigger question has no positive evidence (#101): ${TABLE} scenario_rows gives questions_to_ask < 1, and no passing offline sample of it fails once its questions become statements (? → .)`);
       } else if (m.trigger === 'taste') {
         if (!tasteWords.some((w) => req.includes(w))) fail('K6-11', `${m.id}: trigger taste, but the request holds no word of the Taste vocabulary of intent.md (SKILL.md:120)`);
       } else fail('K6-11', `${m.id}: trigger must be question or taste (the SKILL.md:120 condition that loads intent.md, with its evidence in routes.regression.evidence), got ${JSON.stringify(m.trigger)}`);
@@ -436,6 +505,7 @@ try {
   // ---------------------------------------------------------------- golden
   const blockO = tO ? (firstFence(tO) || []).join('\n') : '';
   const one = (s, field, i) => ({ id: s.id, [field]: [s[field][i]] });
+  const rubricBIds = new Set((readJson(RUBRIC).rubric_items || []).map((i) => i.item_id).filter((x) => /^B\d+$/.test(x)));
   const fails = (scn, text) => evaluateScenario(scn, text).length > 0;
   for (const [id, spec] of Object.entries(golden)) {
     const s = byId.get(id);
@@ -455,6 +525,30 @@ try {
       if (r.tier !== tierOf('mustMatch', r.mustMatch)) fail('K6-20', `${id}: requirement ${r.id} is pinned tier ${r.tier}, the scenario gives mustMatch[${r.mustMatch}] tier ${tierOf('mustMatch', r.mustMatch)}`);
     }
     mm.forEach((p, i) => { if (!claimed.has(i)) fail('K6-20', `${id}: mustMatch[${i}] has no requirement in ${CONTRACT} (no new/kept mark): ${p.slice(0, 60)}`); });
+    // No live base yet (0003 п.6, п.8; #103): a passing source: live sample of the scenario is its live base.
+    // Without it every requirement is meaning except evidence: request (the scenario names the same
+    // indices in its evidence field; the literal is checked by scripts/test-golden-regex.js «deck tier»).
+    {
+      const live = fixtures.some((f) => f.id === id && f.source === 'live' && f.expectedPass === true);
+      const scenEvidence = new Set((Array.isArray(s.evidence) ? s.evidence : []).map((e) => e.mustMatch));
+      const pinnedEvidence = new Set(spec.requirements.filter((r) => r.evidence === 'request').map((r) => r.mustMatch));
+      for (const r of spec.requirements) {
+        if (r.evidence !== undefined && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} names evidence ${JSON.stringify(r.evidence)}; the only exception is request (0003 п.8)`);
+        if (!live && r.tier === 'form' && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} is tier form, but the scenario has no passing source: live sample and the requirement has no evidence: request — it goes meaning until the live base (0003 п.8, #103)`);
+        // Provisional (вопрос оркестратору, раунд 4): kept on a synthetic base goes meaning (0003 п.6),
+        // the request-literal exception of п.8 is honoured here as decisions-3 names it (числа заметок).
+        if (!live && r.mark === 'kept' && r.tier === 'form' && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} is kept on a synthetic base and tier form — a synthetic sample does not ground kept (0003 п.6, #103)`);
+        if (r.tier === 'meaning') {
+          const gates = Array.isArray(r.rubric) ? r.rubric : [];
+          const items = new Set((s.rubric || []).map((x) => x.id));
+          if (!gates.length) fail('K6-20', `${id}: requirement ${r.id} is tier meaning but names no rubric gate (#103: the item that judges what the regex does not recognise)`);
+          for (const x of gates) if (!(items.has(x) || (/^B\d+$/.test(x) && rubricBIds.has(x)))) fail('K6-20', `${id}: requirement ${r.id} names the gate ${JSON.stringify(x)}, neither an item of the scenario rubric nor of rubric B`);
+          if (typeof r.unrecognized !== 'string' || !r.unrecognized.trim()) fail('K6-20', `${id}: requirement ${r.id} is tier meaning but does not say what it leaves unrecognised (#97 п.1, #103)`);
+        }
+      }
+      for (const i of scenEvidence) if (!pinnedEvidence.has(i)) fail('K6-20', `${id}: the scenario names evidence for mustMatch[${i}], no requirement of ${CONTRACT} pins evidence: request for it`);
+      for (const i of pinnedEvidence) if (!scenEvidence.has(i)) fail('K6-20', `${id}: requirement at mustMatch[${i}] pins evidence: request, the scenario carries no evidence for it`);
+    }
     const base = fixtures.find((f) => f.id === id && f.name === spec.base);
     if (!base) fail('K6-20', `${id}: base fixture "${String(spec.base).slice(0, 40)}…" not found`);
     else {
@@ -505,7 +599,9 @@ try {
       for (const b of spec.forbidden) {
         let variants;
         try { variants = familyVariants(b, f.output); } catch (e) { fail('K6-22', `${id}: forbidden ${b.id} cannot be built from the minimal sample: ${e.message}`); continue; }
+        const distinct = new Set(variants.map((v) => v.text)).size;
         if (variants.length < 4) fail('K6-22', `${id}: forbidden ${b.id} has ${variants.length} variant(s); a family of at least 4 over the formatting axes is required (#97 п.4)`);
+        else if (distinct < variants.length) fail('K6-22', `${id}: forbidden ${b.id} has ${variants.length} variants but only ${distinct} distinct texts; the family needs pairwise distinct variants (ревью r2 мелочь 6)`);
         for (const v of variants) {
           if (v.text === f.output) { fail('K6-22', `${id}: forbidden ${b.id} [${v.name}] changed nothing`); continue; }
           const list = b.assert === 'mustMatch' ? mm : mn;
@@ -524,6 +620,66 @@ try {
     for (const d of spec.degenerate) {
       const text = d === 'template:O' ? `\`\`\`\n${blockO}\n\`\`\`` : d;
       if (!fails(s, text)) fail('K6-23', `${id}: the degenerate answer ${JSON.stringify(d.slice(0, 20))} passes`);
+    }
+  }
+
+  // ------------------------------------------------- [K6-24] above the fence
+  // The closed form of the place above the fence (#102; 0003 п.3): its composition comes from the
+  // owner (SKILL.md), not from an example; it is run over the passing samples of the neighbours.
+  {
+    const af = contract.golden.aboveFence;
+    const skill = read(af.source);
+    // Every backticked `Label:` of SKILL.md (an emoji prefix allowed) is a note label of the core.
+    const found = new Set([...skill.matchAll(/`((?:\p{Extended_Pictographic}\uFE0F?\s)?[A-Z][A-Za-z /]*?):[^`\n]*`/gu)].map((m) => m[1]));
+    const pinned = new Set([...af.labels, ...Object.keys(af.inFence)]);
+    for (const l of found) if (!pinned.has(l)) fail('K6-24', `${af.source} names the note label \`${l}:\`, which golden.aboveFence neither allows above the fence (labels) nor places in the fence (inFence)`);
+    for (const l of pinned) if (!found.has(l)) fail('K6-24', `golden.aboveFence names "${l}", not a backticked note label of ${af.source}`);
+    for (const l of af.labels) if (own(af.inFence, l)) fail('K6-24', `golden.aboveFence: "${l}" is both a label above the fence and an in-fence label`);
+    for (const l of Object.keys(af.inFence)) {
+      const line = skill.split('\n').find((x) => x.includes(`\`${l}:`));
+      if (!line || !/\bin the fence\b/i.test(line)) fail('K6-24', `golden.aboveFence.inFence "${l}": the ${af.source} line with this label does not say «in the fence» (positive evidence at the owner, 0003 п.5)`);
+    }
+    const W = /^[ \t]*[*_]{0,2}(?:Что получится|What you(?:'|’)ll get)/m;
+    const beforeFence = (text, line) => {
+      const open = text.search(/^[ \t]*```/m);
+      return open === -1 ? `${line}\n${text}` : `${text.slice(0, open)}${line}\n${text.slice(open)}`;
+    };
+    for (const [id, spec] of Object.entries(golden)) {
+      const s = byId.get(id);
+      if (!s) continue;
+      const forms = spec.requirements.filter((r) => r.closedForm);
+      if (!forms.length) fail('K6-24', `${id}: no requirement marks the closed form above the fence (closedForm)`);
+      for (const r of forms) {
+        const i = r.mustMatch;
+        if (!Number.isInteger(i) || typeof (s.mustMatch || [])[i] !== 'string') continue; // K6-20 names it
+        const form = one(s, 'mustMatch', i);
+        const wyg = (r.closedForm || {}).whatYouGet;
+        if (!['one', 'atMostOne'].includes(wyg)) fail('K6-24', `${id}: requirement ${r.id} closedForm.whatYouGet must be one | atMostOne`);
+        const minimal = fixtures.filter((f) => f.id === id && f.minimal === true && f.expectedPass === true);
+        for (const f of minimal) {
+          for (const label of af.labels) {
+            const line = `${label}: value — where to change it.`;
+            for (const [where, text] of [['at the top', `${line}\n${f.output}`], ['right above the fence', beforeFence(f.output, line)]]) {
+              if (fails(form, text)) fail('K6-24', `${id}: the closed form ${r.id} (mustMatch[${i}]) refuses the core note line \`${label}:\` ${where} — the composition comes from ${af.source}`);
+            }
+          }
+          for (const reject of af.rejects) {
+            for (const [where, text] of [['at the top', `${reject}\n${f.output}`], ['right above the fence', beforeFence(f.output, reject)]]) {
+              if (!fails(form, text)) fail('K6-24', `${id}: the closed form ${r.id} (mustMatch[${i}]) accepts ${JSON.stringify(reject)} ${where} — a line without a core label (remainder)`);
+            }
+          }
+        }
+        // The neighbours (#102 страж): every passing sample of the scenarios on the same route and of the owners.
+        for (const o of af.owners) if (!byId.has(o)) fail('K6-24', `golden.aboveFence.owners names ${o}, not a scenario`);
+        const neighbourIds = new Set([...scenarios.filter((x) => x && x.route === s.route).map((x) => x.id), ...af.owners]);
+        const neighbours = fixtures.filter((f) => neighbourIds.has(f.id) && f.expectedPass === true);
+        if (neighbours.length < 2) fail('K6-24', `${id}: the closed form ${r.id} has ${neighbours.length} neighbour sample(s) to run over; the route ${s.route} and the owners give too few`);
+        for (const f of neighbours) {
+          const head = f.output.split(/^[ \t]*```/m)[0];
+          const text = wyg === 'one' && !W.test(head) ? beforeFence(f.output, af.whatYouGetLine) : f.output;
+          if (fails(form, text)) fail('K6-24', `${id}: the closed form ${r.id} (mustMatch[${i}]) refuses the passing sample of ${f.id} "${f.name.slice(0, 50)}" — each refusal is a label of the composition or a question to the orchestrator (#102)`);
+        }
+      }
     }
   }
 } catch (e) {
@@ -583,9 +739,11 @@ function familyVariants(b, text) {
     const parts = splitFence(text);
     const titles = parts.body.split('\n').map((l) => (l.match(/^\s+\d+[.)]\s+(.+)$/) || [])[1]).filter(Boolean);
     if (titles.length < 2) throw new Error('the Sections of the sample list fewer than 2 titles');
-    const preLines = parts.pre.split('\n').filter((l) => l.trim());
-    if (preLines.length > 1) throw new Error('the sample holds more than one line above the fence');
-    const L = preLines[0] || null;
+    // The list goes next to the What you'll get line (under it, after a blank, above it); with no
+    // such line, right above the fence, after a blank, or at the very top. Other lines (core notes) stay.
+    const pre = parts.pre.replace(/\s*$/, '');
+    const wm = pre.match(/^[ \t]*[*_]{0,2}(?:Что получится|What you(?:'|’)ll get)[^\n]*$/m);
+    const at = wm ? wm.index : null;
     const list = (style) => {
       if (style === 'numbered') return titles.map((t, i) => `${i + 1}. ${t}`).join('\n');
       if (style === 'bulleted') return titles.map((t) => `- ${t}`).join('\n');
@@ -597,12 +755,18 @@ function familyVariants(b, text) {
     };
     for (const o of product(b.axes)) {
       const li = list(o.style);
-      let pre;
-      if (o.place === 'underLine') pre = L ? `${L}\n${li}\n\n` : `${li}\n`;
-      else if (o.place === 'afterBlank') pre = L ? `${L}\n\n${li}\n\n` : `${li}\n\n`;
-      else if (o.place === 'aboveLine') pre = L ? `${li}\n\n${L}\n\n` : `${li}\n\n\n`;
+      let head;
+      if (wm) {
+        const lineEnd = at + wm[0].length;
+        if (o.place === 'underLine') head = `${pre.slice(0, lineEnd)}\n${li}${pre.slice(lineEnd)}`;
+        else if (o.place === 'afterBlank') head = `${pre.slice(0, lineEnd)}\n\n${li}\n${pre.slice(lineEnd)}`;
+        else if (o.place === 'aboveLine') head = `${pre.slice(0, at)}${li}\n\n${pre.slice(at)}`;
+        else throw new Error(`unknown place ${o.place}`);
+      } else if (o.place === 'underLine') head = pre ? `${pre}\n${li}` : li;
+      else if (o.place === 'afterBlank') head = pre ? `${pre}\n\n${li}` : li;
+      else if (o.place === 'aboveLine') head = pre ? `${li}\n\n${pre}` : `${li}\n`;
       else throw new Error(`unknown place ${o.place}`);
-      out.push({ name: vname(o), text: `${pre}${parts.open}${parts.body}${parts.post}` });
+      out.push({ name: vname(o), text: `${head}\n\n${parts.open}${parts.body}${parts.post}` });
     }
   } else if (b.kind === 'replaceLine') {
     const rx = new RegExp(b.from, 'im');
@@ -623,6 +787,11 @@ function familyVariants(b, text) {
 function applyEdit(c, text) {
   if (typeof c.prepend === 'string') return `${c.prepend}${text}`;
   if (typeof c.append === 'string') return `${text}${c.append}`;
+  if (typeof c.beforeFence === 'string') {
+    const open = text.search(/^[ \t]*```/m);
+    if (open === -1) throw new Error('no fence in the sample');
+    return `${text.slice(0, open)}${c.beforeFence}${text.slice(open)}`;
+  }
   const rx = new RegExp(c.from, 'im');
   if (!rx.test(text)) throw new Error(`anchor ${c.from} not in the sample`);
   return text.replace(rx, () => c.to);

@@ -2,7 +2,7 @@
 'use strict';
 
 // K6 `template-o` (docs/specs/0003, строка K6; 0002 «Template O: что добавляется»,
-// AC-5, AC-8, AC-10; разбор класса #97–#101) — prove that the K6 tests bite.
+// AC-5, AC-8, AC-10; разбор класса #97–#103) — prove that the K6 tests bite.
 //
 // It never writes inside the repository: it copies the tree into an OS temp
 // directory and runs the checks there (the scripts resolve their repo root from
@@ -11,11 +11,10 @@
 //   1. BEFORE  — on the tree as it is, scripts/test-template-o.js is in one of
 //                three known states and nothing else:
 //                  main (no K6 text): red on exactly MAIN_RED;
-//                  K6 round 1 of the executor (c111763, Key message field present,
-//                  round-3 contract not yet applied): red on exactly PARTIAL_RED —
-//                  the pointer that replaces the Key message and Claim titles
-//                  paragraphs, the K1 reference of the check note, the closed
-//                  composition of Template O;
+//                  K6 of the executor up to round 3 (252107e, Key message field
+//                  present, round-4 contract not yet applied): red on exactly
+//                  PARTIAL_RED — the Narrative paragraph still says «which wins»
+//                  (the pinned copy K6-02 and the closed composition K6-17);
 //                  done: green.
 //   2. SAMPLE  — the copy gets a sample implementation built from the contract
 //                itself (tests/contract/template-o.json: the Template O section
@@ -26,6 +25,8 @@
 //                fail with its own message. A mutation that cannot be applied is
 //                a FAILURE, never a skip. Mutations marked probe: 'remainder' add
 //                an element the contract list does not hold (#97 п.2).
+//      Mutations marked green: true are controls: the check must stay green
+//      (a passing live sample lets a scenario keep the form tier).
 //   4. META    — every check the contract's trace marks as a list check has at
 //                least one remainder probe here; the meta check itself is proven
 //                on a copy of the mutation list without the probes (#97, «Страж»).
@@ -69,12 +70,13 @@ const CONTRACTS = 'scripts/test-contracts.js';
 const ROUTING_TEST = 'scripts/test-pattern-routing.js';
 const PATTERNS = 'scripts/test-patterns.js';
 const DECISION = 'scripts/test-decision-table.js';
+const SKILL_MD = `${SKILL}/SKILL.md`;
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
-const SNAP_FILES = [TEMPLATES, PRES, SHARD, INDEX, ROUTER, ROUTES, SCENARIOS, FIXTURES, AC, TABLE, LIVE, CONTRACT, ROUTING];
+const SNAP_FILES = [TEMPLATES, PRES, SHARD, INDEX, ROUTER, ROUTES, SCENARIOS, FIXTURES, AC, TABLE, LIVE, CONTRACT, ROUTING, TEST, SKILL_MD];
 const READ = 'deck-sales-report-read';
 const NODATA = 'deck-sales-report-no-data';
 const MAIN_RED = ['K6-01', 'K6-02', 'K6-03', 'K6-04', 'K6-05', 'K6-06', 'K6-07', 'K6-08', 'K6-09', 'K6-10', 'K6-11'];
-const PARTIAL_RED = ['K6-02', 'K6-05', 'K6-07', 'K6-17'];
+const PARTIAL_RED = ['K6-02', 'K6-17'];
 const ALWAYS = '[\\s\\S]';
 const NEVER = '(?!)';
 
@@ -273,7 +275,7 @@ const MUTATIONS = [
   { name: 'the Closing rule carries two statuses (text + copy)', run: TEST, expect: '[K6-15] the closing rule of Template O carries 2 statuses',
     apply: (d) => editParagraph(d, 'closing', 'go after it [design]', 'go after it [heuristic] [design]') },
   { name: 'the Narrative rule cites a source with no row in docs/sources.md (text + copy)', run: TEST, expect: '[K6-15] the narrative rule: no practice row citing "Smithers"',
-    apply: (d) => { editParagraph(d, 'narrative', 'which wins [design]', 'which wins [practice: Smithers]'); editJson(d, CONTRACT, (o) => { o.templateO.rules.narrative.status = '[practice: Smithers]'; o.templateO.rules.narrative.key = 'Smithers'; }); } },
+    apply: (d) => { editParagraph(d, 'narrative', "user's own order [design]", "user's own order [practice: Smithers]"); editJson(d, CONTRACT, (o) => { o.templateO.rules.narrative.status = '[practice: Smithers]'; o.templateO.rules.narrative.key = 'Smithers'; }); } },
   { name: 'a K6 rule has no check layer', run: TEST, expect: '[K6-15] the check rule has no check layer',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.check.layers = { A: [], B: [] }; }) },
   { name: 'layer B names a rubric item that does not exist (B8)', run: TEST, expect: '[K6-15] the narrative rule: layer B names "B8"',
@@ -406,7 +408,7 @@ const MUTATIONS = [
   { name: 'read: the closed form only knows a list right under the line (round-1 shape)', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden slide-list-twice [slideN×underLine] is not caught',
     apply: (d) => setAssertion(d, READ, 'mustMatch', 6, "^(?![\\s\\S]*(?:Что получится|What you(?:'|’)ll get)\\s*:[^\\n]*\\n[ \\t]*(?:\\d+[.)]|[-*•])[ \\t])[\\s\\S]*(?:Что получится|What you(?:'|’)ll get)\\s*:") },
   { name: 'read: the closed form refuses a bold label (control fails)', run: TEST, expect: '[K6-22] deck-sales-report-read: control bold-line must pass',
-    apply: (d) => setAssertion(d, READ, 'mustMatch', 6, "^\\s*(?:Что получится|What you(?:'|’)ll get):[^\\n]*\\n\\s*```") },
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch[6] = replaceOnce(s.mustMatch[6], '[ \\t]*[*_]{0,2}(?:Что получится', '[ \\t]*(?:Что получится'); }) },
   { name: 'read: the "check note inside the fence" mustNotMatch never matches', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden check-note-inside-fence [plain×beforeClose] is not caught',
     apply: (d) => setAssertion(d, READ, 'mustNotMatch', 0, NEVER) },
   { name: 'read: the check-note guard knows only the plain label (bold label passes)', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden check-note-inside-fence [bold×beforeClose] is not caught',
@@ -426,7 +428,7 @@ const MUTATIONS = [
     apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.mustMatch = ['Key message:']; s.mustNotMatch = ['ZZZ-never']; s.tier = { mustMatch: ['form'], mustNotMatch: ['meaning'] }; }) },
   // owners outside test-template-o
   { name: 'read: the What you\'ll get mustMatch is dropped (AC-5 condition holds)', run: GOLDEN, expect: 'no assertion requires what_you_get',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); dropAssertion(s, 'mustMatch', 6); }) },
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); dropAssertion(s, 'mustMatch', 6); s.evidence.forEach((e) => { if (e.mustMatch > 6) e.mustMatch -= 1; }); }) },
   { name: 'no-data: What you\'ll get becomes unconditional', run: GOLDEN, expect: 'fails on the minimal-by-AC sample',
     apply: (d) => editJson(d, SCENARIOS, (o) => { const r = scenario(o, READ); const s = scenario(o, NODATA); s.mustMatch.push(r.mustMatch[6]); s.tier.mustMatch.push('meaning'); }) },
   { name: 'AC-5 condition no longer detects the decision deck (no pair)', run: GOLDEN, expect: 'add the paired scenario',
@@ -435,6 +437,93 @@ const MUTATIONS = [
     apply: (d) => editJson(d, FIXTURES, (o) => { const n = o.fixtures.length; o.fixtures = o.fixtures.filter((f) => !(f.id === NODATA && /no \[placeholder\] left/.test(f.name))); if (o.fixtures.length === n) throw new Error('no such fixture'); }) },
   { name: 'decision table loses the row of deck-sales-report-read', run: DECISION, expect: 'missing scenario_rows entries: deck-sales-report-read',
     apply: (d) => editJson(d, TABLE, (o) => { if (!o.scenario_rows[READ]) throw new Error('no row'); delete o.scenario_rows[READ]; }) },
+  // ---------------------------------------------------------------- round 4
+  // [K6-00] shape of the contract elements; kinds in the code; passes non-empty (ревью r2 мелочи 6, 7)
+  { name: 'trace[0] is null (FAIL, not TypeError)', run: TEST, expect: '[K6-00] trace[0] must be an object',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.trace[0] = null; }) },
+  { name: 'a requirement is null', run: TEST, expect: '[K6-00] golden.scenarios.deck-sales-report-read needs base, requirements',
+    apply: (d) => editJson(d, CONTRACT, (o) => { goldenSpec(o, READ).requirements.push(null); }) },
+  { name: 'a forbidden case is null', run: TEST, expect: '[K6-00] golden.scenarios.deck-sales-report-no-data needs base, requirements, forbidden',
+    apply: (d) => editJson(d, CONTRACT, (o) => { goldenSpec(o, NODATA).forbidden.push(null); }) },
+  { name: 'a regression member is null', run: TEST, expect: '[K6-00] routes.regression needs route, size, deck and members',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.routes.regression.members.push(null); }) },
+  { name: 'a pilot deck member is null', run: TEST, expect: '[K6-00] routes.regression needs route, size, deck and members',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.routes.regression.deck.push(null); }) },
+  { name: 'sectionRefs holds an empty object', run: TEST, expect: '[K6-00] templateO.invariants.sectionRefs must list',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.invariants.sectionRefs.push({}); }) },
+  { name: 'keepK1.paragraphs holds a number', run: TEST, expect: '[K6-00] templateO.keepK1 must pin',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.keepK1.paragraphs.push(42); }) },
+  { name: 'passes is emptied (the controls are deleted silently)', run: TEST, expect: '[K6-00] golden.scenarios.deck-sales-report-read needs base, requirements, forbidden, passes',
+    apply: (d) => editJson(d, CONTRACT, (o) => { goldenSpec(o, READ).passes = []; }) },
+  { name: 'the trace calls the list check K6-17 positive (META would stop asking for probes)', run: TEST, expect: '[K6-00] trace K6-17: kind "positive", but the check in the code is list',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.trace.find((r) => r.check === 'K6-17').kind = 'positive'; }) },
+  { name: 'the line «Открыто: живая база» is gone', run: TEST, expect: '[K6-00] openLiveBase must hold',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete o.openLiveBase; }) },
+  { name: 'aboveFence loses its rejects', run: TEST, expect: '[K6-00] golden.aboveFence needs',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.rejects = []; }) },
+  // [K6-11] the question evidence is a constant of the code with a negative control (ревью r2 мелочь 5)
+  { name: 'the question mark of evidence (2) is widened to any character', run: TEST, expect: '[K6-11] the question evidence is vacuous: video-assumed-settings',
+    apply: (d) => edit(d, TEST, (t) => replaceOnce(t, 'const QUESTION_MARK = /[?？]/g;', 'const QUESTION_MARK = /[\\s\\S]/g;')) },
+  { name: 'the negative control o3-no-cot gets the question evidence (decision table asks it a question)', run: TEST, expect: '[K6-11] the question evidence is vacuous: o3-no-cot',
+    apply: (d) => editJson(d, TABLE, (o) => { const r = o.scenario_rows['o3-no-cot']; if (!r || r.expected_output.questions_to_ask !== 0) throw new Error('row changed'); r.expected_output.questions_to_ask = 1; }) },
+  // [K6-15] layers = the gates that judge the rule (decisions-3 п.8)
+  { name: 'the Closing layer drops read S4, the item that judges the last card', run: TEST, expect: '[K6-15] the closing rule: the requirement gate deck-sales-report-read/S4 judges a layer-A requirement',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.closing.layers.S = []; }) },
+  { name: 'probe: the What you\'ll get layer gains B2, which judges none of its requirements', run: TEST, expect: '[K6-15] the whatYouGet rule: layer B names B2, but no layer-A requirement', probe: 'remainder',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.whatYouGet.layers.B = ['B2']; }) },
+  { name: 'layer S names an item the scenario rubric does not hold', run: TEST, expect: '[K6-15] the check rule: layer S names "deck-sales-report-no-data/S9"',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.check.layers.S.push('deck-sales-report-no-data/S9'); }) },
+  // [K6-20] / страж 1 (#103): no live base -> meaning, except evidence: request
+  { name: 'read: Key message goes back to tier form on a synthetic base (scenario + contract)', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message is tier form, but the scenario has no passing source: live sample',
+    apply: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; }); editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'key-message').tier = 'form'; }); } },
+  { name: 'страж 1: a meaning tier becomes form on a synthetic base (golden owner of deck-*)', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; }) },
+  { name: 'страж 1: a K1 scenario goes back to form on a synthetic base', run: GOLDEN, expect: 'FAIL deck tier: deck-gamma-api-pitch-target: mustNotMatch[0] is tier form',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-gamma-api-pitch-target').tier.mustNotMatch[0] = 'form'; }) },
+  { name: 'control: a passing source: live sample lets the read scenario keep every assertion in form', run: GOLDEN, green: true, expect: 'OK:',
+    apply: (d) => {
+      editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.tier = { mustMatch: s.mustMatch.map(() => 'form'), mustNotMatch: s.mustNotMatch.map(() => 'form') }; });
+      editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (live copy)`, source: 'live', minimal: undefined }); });
+    } },
+  { name: 'страж 1: the live sample of that control becomes synthetic', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form',
+    apply: (d) => {
+      editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.tier = { mustMatch: s.mustMatch.map(() => 'form'), mustNotMatch: s.mustNotMatch.map(() => 'form') }; });
+      editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (live copy)`, source: 'synthetic', minimal: undefined }); });
+    } },
+  { name: 'страж 1: evidence: request names a literal the request does not hold', run: GOLDEN, expect: 'is not a word of the scenario request',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch[7] = s.mustMatch[7].replace('19', '18'); s.evidence.find((e) => e.mustMatch === 7).request = '18'; }) },
+  { name: 'страж 1: the evidence literal does not hold its assertion (an alternative matches too)', run: GOLDEN, expect: 'evidence for mustMatch[7] — the literal "19" does not hold the assertion',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch[7] = `${s.mustMatch[7]}|4 min`; }) },
+  { name: 'the scenario drops the evidence of number 19, the contract still pins it', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement at mustMatch[7] pins evidence: request, the scenario carries no evidence for it',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.evidence = s.evidence.filter((e) => e.mustMatch !== 7); }) },
+  { name: 'kept [placeholder] goes back to form on a synthetic base (scenario + contract)', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement placeholder-in-block is kept on a synthetic base and tier form',
+    apply: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[7] = 'form'; }); editJson(d, CONTRACT, (o) => { requirementOf(o, NODATA, 'placeholder-in-block').tier = 'form'; forbiddenOf(o, NODATA, 'placeholders-replaced').tier = 'form'; }); } },
+  { name: 'a meaning requirement names no rubric gate', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement narrative is tier meaning but names no rubric gate',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete requirementOf(o, READ, 'narrative').rubric; }) },
+  { name: 'a meaning requirement names a gate that does not exist', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement closing names the gate "S9"',
+    apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, NODATA, 'closing').rubric = ['S9']; }) },
+  { name: 'a meaning requirement does not say what it leaves unrecognised', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement delivery-read is tier meaning but does not say what it leaves unrecognised',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete requirementOf(o, READ, 'delivery-read').unrecognized; }) },
+  // [K6-22] a family of identical variants is not a family (ревью r2 мелочь 6)
+  { name: 'the slide-list family is four copies of one variant', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden slide-list-twice has 4 variants but only 1 distinct',
+    apply: (d) => editJson(d, CONTRACT, (o) => { forbiddenOf(o, READ, 'slide-list-twice').axes = { style: ['numbered', 'numbered', 'numbered', 'numbered'], place: ['underLine'] }; }) },
+  // [K6-24] / страж 2 (#102): the closed form above the fence
+  { name: 'read: the round-3 form «exactly one line above the block» comes back (0 of 8 neighbours)', run: TEST, expect: '[K6-24] deck-sales-report-read: the closed form what-you-get (mustMatch[6]) refuses the passing sample of deck-gamma-api-pitch-target',
+    apply: (d) => setAssertion(d, READ, 'mustMatch', 6, "^\\s*(?![^\\n]*```)[^\\n]*?(?:Что получится|What you(?:'|’)ll get)[*_]*\\s*:[^\\n]*\\n\\s*```") },
+  { name: 'no-data: Assumed settings is dropped from the composition of the form', run: TEST, expect: '[K6-24] deck-sales-report-no-data: the closed form above-fence-closed (mustMatch[6]) refuses the core note line `Assumed settings:`',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.mustMatch[6] = s.mustMatch[6].split('|settings|').join('|'); if (!/surface/.test(s.mustMatch[6]) || /settings/.test(s.mustMatch[6])) throw new Error('settings label not removed'); }) },
+  { name: 'read: ⚙️ Recommended setup is dropped from the composition (K1 neighbours refused)', run: TEST, expect: '[K6-24] deck-sales-report-read: the closed form what-you-get (mustMatch[6]) refuses the passing sample of deck-gamma-api-pitch-soft',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch[6] = replaceOnce(s.mustMatch[6], '|(?:⚙️\\s*)?Recommended setup', ''); }) },
+  { name: 'probe: SKILL.md gains a note label the form does not know', run: TEST, expect: '[K6-24] plugins/prompt-master/skills/prompt-master/SKILL.md names the note label `Assumed audience:`', probe: 'remainder',
+    apply: (d) => edit(d, SKILL_MD, (t) => replaceOnce(t, 'surface every knob you defaulted on an `Assumed settings:` note line', 'surface every knob you defaulted on an `Assumed settings:` note line (an unknown audience on an `Assumed audience: [audience]` line)')) },
+  { name: 'probe: the no-data form takes any line above the fence (remainder on the answer)', run: TEST, expect: '[K6-24] deck-sales-report-no-data: the closed form above-fence-closed (mustMatch[6]) accepts "Slides: 1. Revenue against plan"',
+    apply: (d) => setAssertion(d, NODATA, 'mustMatch', 6, '^[\\s\\S]*?```') },
+  { name: 'an above-the-fence label is called in-fence without evidence at the owner', run: TEST, expect: '[K6-24] golden.aboveFence.inFence "Variant cap": the plugins/prompt-master/skills/prompt-master/SKILL.md line with this label does not say «in the fence»',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const a = o.golden.aboveFence; a.labels = a.labels.filter((l) => l !== 'Variant cap'); a.inFence['Variant cap'] = 'claimed'; }) },
+  { name: 'the contract names a label SKILL.md does not have', run: TEST, expect: '[K6-24] golden.aboveFence names "Assumed mood", not a backticked note label',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.labels.push('Assumed mood'); }) },
+  { name: 'the owner of the Assumed settings line is gone from the neighbours', run: TEST, expect: '[K6-24] golden.aboveFence.owners names gamma-assumed-setting, not a scenario',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.owners = ['gamma-assumed-setting']; }) },
 ];
 
 // #97 «Страж»: every list check of the contract trace has a remainder probe.
@@ -488,7 +577,7 @@ const before = runCheck(sandbox, TEST);
   const tags = [...new Set(lines.map((l) => (l.match(/\[(K6-\d\d)\]/) || [])[1]).filter(Boolean))].sort();
   const started = /^Key message:/m.test(rd(sandbox, TEMPLATES));
   const want = before.status === 0 ? [] : started ? PARTIAL_RED : MAIN_RED;
-  const state = before.status === 0 ? 'done (green)' : started ? 'K6 started, round-3 contract pending for the executor' : 'main without K6';
+  const state = before.status === 0 ? 'done (green)' : started ? 'K6 started, round-4 contract pending for the executor (Narrative «which wins»)' : 'main without K6';
   console.log(`BEFORE  ${state}: ${TEST} red on ${tags.join(', ') || 'nothing'}`);
   lines.forEach((l) => console.log(`    ${l}`));
   if (JSON.stringify(tags) !== JSON.stringify(want)) { problems++; console.log(`    expected exactly ${want.join(', ') || 'nothing'} red and nothing else`); }
@@ -514,7 +603,7 @@ for (const m of MUTATIONS) {
   catch (error) { restore(); problems++; console.log(`NOT APPLIED ${m.name}: ${error.message}`); continue; }
   const r = runCheck(sandbox, m.run);
   restore();
-  const caught = r.status !== 0 && r.output.includes(m.expect);
+  const caught = m.green ? r.status === 0 && r.output.includes(m.expect) : r.status !== 0 && r.output.includes(m.expect);
   if (caught) bit++; else problems++;
   console.log(`${caught ? 'BIT       ' : 'SURVIVED  '} ${m.name} -> ${m.run}${caught ? '' : ` (exit ${r.status}, expected "${m.expect}")`}`);
   if (!caught) failLines(r.output).slice(0, 4).forEach((l) => console.log(`    ${l.slice(0, 220)}`));

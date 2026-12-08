@@ -1,12 +1,12 @@
 {
   "_comment": [
-    "K6 template-o (docs/specs/0003, таблица «Нарезка», строка K6; 0002 «Template O: что добавляется», AC-5, AC-8, AC-10; разбор класса #97–#101, решения оркестратора decisions-2). Закреплённый текст Template O и PM-047 и данные проверок K6; читает scripts/test-template-o.js (теги [K6-xx]), мутации — scripts/w1-harness/k6-prove-template-o-bites.js.",
+    "K6 template-o (docs/specs/0003, таблица «Нарезка», строка K6; 0002 «Template O: что добавляется», AC-5, AC-8, AC-10; разбор класса #97–#103, решения оркестратора decisions-2, decisions-3). Закреплённый текст Template O и PM-047 и данные проверок K6; читает scripts/test-template-o.js (теги [K6-xx]), мутации — scripts/w1-harness/k6-prove-template-o-bites.js.",
     "Правка текста Template O или PM-047 = правка этой копии в том же PR (по образцу tests/contract/intent-text.json). Кроме побайтной копии тест держит инварианты значения; правка текста вместе с копией их не обходит.",
     "Каждая проверка закрыта на множестве, а не на перечне (#97): список контракта сверяется с перечислением объекта на равенство, остаток — провал. Множество каждой проверки и судьба неузнанного элемента — раздел trace ниже; следующий кусок, который добавляет абзац в Template O (K7–K11), правит этот контракт (paragraphs, rules или pointers), а не код теста."
   ],
   "templateO": {
     "heading": "Template O — Deck / Presentation Brief",
-    "_executor": "Раунд 3 (decisions-2) для исполнителя, references/templates.md, раздел Template O: (1) абзацы **Key message:** и **Claim titles:** удалить и вместо них поставить один абзац paragraphs.keyAndClaims (указатель на presentations.md \"Narratives\", без статуса); (2) абзац **What to check after generation:** заменить на paragraphs.check — единственная правка: после «the slide count against the target» стоит « (see **Card count is a target** above)»; (3) больше ничего в разделе не менять: состав раздела закрыт (composition), порядок абзацев свободный. Тексты переносить побайтно из paragraphs.",
+    "_executor": "Раунд 4 (decisions-3, ревью r2 мелочь 3) для исполнителя, references/templates.md, раздел Template O: одна правка — в абзаце **Narrative:** убрать «, which wins» (правило «порядок пользователя побеждает» живёт в presentations.md «Narratives», presentations.md:17, второй дом не нужен). Абзац после правки побайтно = paragraphs.narrative: «**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`), or the user's own order [design].» Больше ничего в разделе не менять: состав раздела закрыт (composition), порядок абзацев свободный. Абзац Layout defaults presentations.md:71 — не K6 (долг K3).",
     "block": [
       "Role: [who is presenting — e.g. founder pitching investors]",
       "Audience: [who reads/views it + their knowledge level]",
@@ -46,14 +46,14 @@
     ],
     "paragraphs": {
       "delivery": "**Delivery:** how the deck is shown — a live talk, read without a presenter, or both. It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md \"Density\"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].",
-      "narrative": "**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`), or the user's own order, which wins [design].",
+      "narrative": "**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`), or the user's own order [design].",
       "keyAndClaims": "**Key message and claim titles:** take both rules from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`) and apply them to the `Key message` field and to every Sections title.",
       "closing": "**Closing:** the last card asks the audience for the action named in `Goal / outcome`; appendix or backup cards go after it [design].",
       "check": "**What to check after generation:** below the fence, never inside it, add a short note with the checks of the generated deck: the slide count against the target (see **Card count is a target** above); every number against its source, a calculated number recomputed from its inputs allowing for rounding, and a number inside a picture named as not checkable; each number in its place (metric, period, currency, sign; percent against percentage points; totals in the file against recomputed ones). For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them. Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].",
       "whatYouGet": "**What you'll get:** for a deck of about 6 slides or more, or a deck that asks for a decision, put one `What you'll get:` line above the fence, in the user's language: what the deck is and a pointer to its Sections. Never print the slide list a second time [design]."
     },
     "rules": {
-      "_comment": "AC-10: абзац раздела Template O — либо правило (ровно один статус из tests/contract/presentations-sections.json statuses, тег равен status; слой проверки A — id требований K6 golden, B — item_id рубрики tests/skill-evals/review-rubric.json; research/practice/heuristic — со строкой таблицы методических правил docs/sources.md с тем же источником key), либо указатель (pointers). Разбор тега — scripts/lib/rule-status.js, общий с PRS-19. Проверяет [K6-15]; ключи rules и pointers вместе = ключи paragraphs, без пересечения.",
+      "_comment": "AC-10: абзац раздела Template O — либо правило (ровно один статус из tests/contract/presentations-sections.json statuses, тег равен status; research/practice/heuristic — со строкой таблицы методических правил docs/sources.md с тем же источником key), либо указатель (pointers). Слои проверки: A — id требований K6 golden (golden.scenarios.*.requirements), B — item_id рубрики B tests/skill-evals/review-rubric.json, S — пункт рубрики сценария «<id сценария>/S<n>». Слои B ∪ S равны множеству гейтов (rubric) требований слоя A по всем сценариям K6 — слой называет пункт, который на деле судит правило, а не любой существующий (decisions-3 п.8). Разбор тега — scripts/lib/rule-status.js, общий с PRS-19. Проверяет [K6-15]; ключи rules и pointers вместе = ключи paragraphs, без пересечения.",
       "delivery": {
         "status": "[design]",
         "layers": {
@@ -63,6 +63,10 @@
           ],
           "B": [
             "B5"
+          ],
+          "S": [
+            "deck-sales-report-read/S3",
+            "deck-sales-report-no-data/S2"
           ]
         }
       },
@@ -74,7 +78,8 @@
           ],
           "B": [
             "B2"
-          ]
+          ],
+          "S": []
         }
       },
       "closing": {
@@ -85,6 +90,9 @@
           ],
           "B": [
             "B2"
+          ],
+          "S": [
+            "deck-sales-report-read/S4"
           ]
         }
       },
@@ -94,16 +102,25 @@
           "A": [
             "check-note"
           ],
-          "B": []
+          "B": [],
+          "S": [
+            "deck-sales-report-read/S5",
+            "deck-sales-report-no-data/S5"
+          ]
         }
       },
       "whatYouGet": {
         "status": "[design]",
         "layers": {
           "A": [
-            "what-you-get"
+            "what-you-get",
+            "above-fence-closed"
           ],
-          "B": []
+          "B": [],
+          "S": [
+            "deck-sales-report-read/S5",
+            "deck-sales-report-no-data/S4"
+          ]
         }
       }
     },
@@ -202,7 +219,8 @@
           "B": [
             "B1",
             "B7"
-          ]
+          ],
+          "S": []
         }
       }
     },
@@ -313,8 +331,7 @@
         ]
       ],
       "evidence": {
-        "_comment": "#101: признак trigger, записанный автором тестов, подтверждается положительным свидетельством у владельца. question — хотя бы одно из двух: (1) tests/contract/decision-table.json scenario_rows[id].expected_output.questions_to_ask ≥ 1; (2) проходящий офлайн-образец сценария (expectedPass: true, проходит evaluateScenario), в котором вопросы превращены в утверждения (каждый знак questionMark заменён точкой, остальной текст на месте), перестаёт проходить evaluateScenario — значит, утверждения сценария требуют именно вопроса, а не текста строки с вопросом. taste — в запросе слово из таблицы Taste vocabulary intent.md. Отсутствие запрета вопросов (noQuestions) — только дополнительная отрицательная проверка, не свидетельство. Новый вид триггера (Assumed goal:, метод без цели, …) добавляется сюда вместе со своим свидетельством.",
-        "questionMark": "[?？]"
+        "_comment": "#101: признак trigger, записанный автором тестов, подтверждается положительным свидетельством у владельца. question — хотя бы одно из двух: (1) tests/contract/decision-table.json scenario_rows[id].expected_output.questions_to_ask ≥ 1; (2) проходящий офлайн-образец сценария (expectedPass: true, проходит evaluateScenario), в котором вопросы превращены в утверждения (каждый знак вопроса ? или ？ заменён точкой, остальной текст на месте; знак — константа QUESTION_MARK в scripts/test-template-o.js, не поле контракта: поле можно ослабить до «любой символ», и свидетельство станет пустым; отрицательные контроли — сценарии без вопроса o3-no-cot и video-assumed-settings свидетельства не получают, ревью r2 мелочь 5), перестаёт проходить evaluateScenario — значит, утверждения сценария требуют именно вопроса, а не текста строки с вопросом. taste — в запросе слово из таблицы Taste vocabulary intent.md. Отсутствие запрета вопросов (noQuestions) — только дополнительная отрицательная проверка, не свидетельство. Новый вид триггера (Assumed goal:, метод без цели, …) добавляется сюда вместе со своим свидетельством."
       }
     },
     "templateO": {
@@ -326,7 +343,7 @@
     }
   },
   "golden": {
-    "_comment": "Сценарии K6 (путь CJ-03), закрыты на множестве (#97, #98, #99). base — офлайн-образец «без поведения» (ответ в форме Template O main). requirements — по одному на каждый mustMatch сценария (поле mustMatch — его индекс; равенство множеств, mustMatch без требования — провал [K6-20]): mark new — проходит на базе нельзя (ловит новое поведение), kept — main это уже делает: проходит на базе (#97 п.6, #99); tier равен ярусу утверждения в сценарии; strip вырезает элемент из минимального образца (flags gi) или prepend ставит текст перед ответом — и это утверждение, и сценарий обязаны упасть [K6-21]. forbidden — по одному на каждый mustNotMatch (равенство множеств) плюс порча, которую ловит закрытая форма mustMatch; assert/index — утверждение, которое обязано упасть; каждый mustNotMatch — ярус meaning (регекс плохих форм не страж формы, #97 п.3), его гейт — пункт рубрики сценария rubric; axes — семейство вариантов порчи по осям оформления (не меньше 4 вариантов), каждый вариант обязан уронить названное утверждение и сценарий (#97 п.4); unrecognized — что форма не узнаёт и кому передано. kinds: copyIntoFence — заметка (line) копируется внутрь первого блока в оформлении style в позицию position; slideList — заголовки Sections минимального образца печатаются вторым списком в оформлении style на месте place над блоком; replaceLine — строка from заменяется строкой с меткой label в оформлении style и значением to в позиции position (first | afterClause, clause перед значением); replaceAll — каждое совпадение from заменяется значением value; replaceFirst — первое совпадение from заменяется значением value. passes — правки минимального образца, после которых сценарий обязан пройти (контрольные случаи #98). degenerate — вырожденные ответы, на которых сценарий не может пройти (#72); template:O — блок Template O из templates.md как есть.",
+    "_comment": "Сценарии K6 (путь CJ-03), закрыты на множестве (#97, #98, #99, #102, #103). base — офлайн-образец «без поведения» (ответ в форме Template O main); он synthetic, живой базы нет (openLiveBase). requirements — по одному на каждый mustMatch сценария (поле mustMatch — его индекс; равенство множеств, mustMatch без требования — провал [K6-20]): mark new — проходит на базе нельзя (ловит новое поведение), kept — main это уже делает: проходит на базе (#97 п.6, #99); tier равен ярусу утверждения в сценарии; пока у сценария нет проходящего образца source: live, tier — meaning у всех, кроме evidence: request (литерал задан запросом; сценарий несёт его в поле evidence, равенство множеств), kept на synthetic-базе — только meaning (0003 п.6, п.8, #103); у каждого требования яруса meaning — rubric (гейт: пункт рубрики сценария S<n> или item_id рубрики B) и unrecognized (что утверждение не узнаёт); closedForm — закрытая форма места над блоком (aboveFence), whatYouGet: one | atMostOne — сколько строк «Что получится» в ней; strip вырезает элемент из минимального образца (flags gi) или prepend ставит текст перед ответом — и это утверждение, и сценарий обязаны упасть [K6-21]. forbidden — по одному на каждый mustNotMatch (равенство множеств) плюс порча, которую ловит закрытая форма mustMatch; assert/index — утверждение, которое обязано упасть; каждый mustNotMatch — ярус meaning (регекс плохих форм не страж формы, #97 п.3), его гейт — пункт рубрики сценария rubric; axes — семейство вариантов порчи по осям оформления (не меньше 4 вариантов), каждый вариант обязан уронить названное утверждение и сценарий (#97 п.4); unrecognized — что форма не узнаёт и кому передано. kinds: copyIntoFence — заметка (line) копируется внутрь первого блока в оформлении style в позицию position; slideList — заголовки Sections минимального образца печатаются вторым списком в оформлении style на месте place над блоком; replaceLine — строка from заменяется строкой с меткой label в оформлении style и значением to в позиции position (first | afterClause, clause перед значением); replaceAll — каждое совпадение from заменяется значением value; replaceFirst — первое совпадение from заменяется значением value. passes — правки минимального образца, после которых сценарий обязан пройти (контрольные случаи #98, #102): prepend, append, beforeFence (строка прямо над оградой), from/to; список непуст. degenerate — вырожденные ответы, на которых сценарий не может пройти (#72); template:O — блок Template O из templates.md как есть.",
     "scenarios": {
       "deck-sales-report-read": {
         "base": "K6 base (synthetic, база main без поведения): Template O v1 — темы вместо утверждений, нет Key message, Delivery, Narrative, Closing, заметки «что проверить» и строки «Что получится»",
@@ -335,85 +352,122 @@
             "id": "key-message",
             "mustMatch": 0,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[^\\n]*",
+            "rubric": [
+              "B1"
+            ],
+            "unrecognized": "метка вне перечня (Core message, Главный тезис, Key message —) — не узнаётся; гейт — B1 (позиция и ставка ключевой мысли)"
           },
           {
             "id": "delivery-read",
             "mustMatch": 1,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:Delivery|Способ показа|Формат показа)\\s*:[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:Delivery|Способ показа|Формат показа)\\s*:[^\\n]*",
+            "rubric": [
+              "B5",
+              "S3"
+            ],
+            "unrecognized": "метка или значение вне перечня (Delivery mode, Формат подачи, emailed, self-paced) — не узнаётся; гейт — B5 и S3 (профиль «чтение»)"
           },
           {
             "id": "narrative",
             "mustMatch": 2,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[^\\n]*",
+            "rubric": [
+              "B2"
+            ],
+            "unrecognized": "метка вне перечня (Narrative arc, Story, Сюжет) — не узнаётся; гейт — B2 (структура под тип презентации)"
           },
           {
             "id": "claim-titles",
             "mustMatch": 3,
             "mark": "new",
             "tier": "meaning",
-            "strip": "(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов"
+            "strip": "(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов",
+            "rubric": [
+              "B7"
+            ],
+            "unrecognized": "правило заголовков другими словами — не узнаётся; сами заголовки судит B7"
           },
           {
             "id": "closing",
             "mustMatch": 4,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[^\\n]*",
+            "rubric": [
+              "S4"
+            ],
+            "unrecognized": "метка вне перечня (Final slide, Last slide, Итог) — не узнаётся; гейт — S4 (последний слайд просит решение)"
           },
           {
             "id": "check-note",
             "mustMatch": 5,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)[^\\n]*",
+            "rubric": [
+              "S5"
+            ],
+            "unrecognized": "заметка с меткой вне перечня (Before you send, verify; После генерации сверь) — не узнаётся; гейт — S5 (составной пункт: второй список и заметка под блоком)"
           },
           {
             "id": "what-you-get",
             "mustMatch": 6,
             "mark": "new",
             "tier": "meaning",
-            "strip": "(?:Что получится|What you(?:'|’)ll get)\\s*:[^\\n]*"
+            "strip": "(?:Что получится|What you(?:'|’)ll get)\\s*:[^\\n]*",
+            "rubric": [
+              "S5"
+            ],
+            "unrecognized": "строка над блоком без метки ядра и без метки «Что получится» (вступление, 🎯 Target над блоком, метка на другом языке, «Что будет»), список в строку внутри строки «Что получится», пересказ под блоком — форма не решает или даёт SIGNAL; гейт — S5",
+            "closedForm": {
+              "whatYouGet": "one"
+            }
           },
           {
             "id": "note-number-19",
             "mustMatch": 7,
             "mark": "kept",
             "tier": "form",
-            "strip": "(?<!\\d)19(?!\\d)"
+            "strip": "(?<!\\d)19(?!\\d)",
+            "evidence": "request"
           },
           {
             "id": "note-number-71",
             "mustMatch": 8,
             "mark": "kept",
             "tier": "form",
-            "strip": "(?<!\\d)71(?!\\d)"
+            "strip": "(?<!\\d)71(?!\\d)",
+            "evidence": "request"
           },
           {
             "id": "note-number-86",
             "mustMatch": 9,
             "mark": "kept",
             "tier": "form",
-            "strip": "(?<!\\d)86(?!\\d)"
+            "strip": "(?<!\\d)86(?!\\d)",
+            "evidence": "request"
           },
           {
             "id": "note-number-90",
             "mustMatch": 10,
             "mark": "kept",
             "tier": "form",
-            "strip": "(?<!\\d)90(?!\\d)"
+            "strip": "(?<!\\d)90(?!\\d)",
+            "evidence": "request"
           },
           {
             "id": "note-number-40",
             "mustMatch": 11,
             "mark": "kept",
             "tier": "form",
-            "strip": "(?<!\\d)40(?!\\d)"
+            "strip": "(?<!\\d)40(?!\\d)",
+            "evidence": "request"
           }
         ],
         "forbidden": [
@@ -507,8 +561,29 @@
             "to": "What to check after generation:\n- the slide count against the target\n- every number against the notes\n- each number in its place (metric, period, unit)"
           },
           {
-            "id": "assumed-settings-below",
-            "append": "\nAssumed settings: card count — 6 (Gamma: card count at generation); theme — default."
+            "id": "assumed-settings-dropped",
+            "from": "^Assumed settings:[^\\n]*\\n",
+            "to": ""
+          },
+          {
+            "id": "assumed-settings-under-line",
+            "beforeFence": "Assumed settings: card count — 6 (Gamma: card count at generation); theme — default (Gamma: Theme).\n"
+          },
+          {
+            "id": "recommended-setup-above",
+            "prepend": "⚙️ Recommended setup: Gamma app, Presentation mode; change it in the Create dialog.\n"
+          },
+          {
+            "id": "recommended-setup-under-line",
+            "beforeFence": "⚙️ Recommended setup: Gamma app, Presentation mode; change it in the Create dialog.\n"
+          },
+          {
+            "id": "both-lines",
+            "prepend": "Assumed settings: card count — 6 (Gamma: card count at generation); theme — default (Gamma: Theme).\n⚙️ Recommended setup: Gamma app, Presentation mode; change it in the Create dialog.\n\n"
+          },
+          {
+            "id": "bold-settings-label",
+            "prepend": "**Assumed settings:** visuals — charts only on data slides (Gamma: Image style).\n"
           }
         ],
         "degenerate": [
@@ -524,57 +599,93 @@
             "id": "key-message",
             "mustMatch": 0,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[^\\n]*",
+            "rubric": [
+              "B1"
+            ],
+            "unrecognized": "метка вне перечня — не узнаётся; гейт — B1"
           },
           {
             "id": "delivery-live",
             "mustMatch": 1,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:Delivery|Способ показа|Формат показа)\\s*:[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:Delivery|Способ показа|Формат показа)\\s*:[^\\n]*",
+            "rubric": [
+              "B5",
+              "S2"
+            ],
+            "unrecognized": "метка или значение вне перечня (Формат подачи, presented at the stand-up) — не узнаётся; гейт — B5 и S2 (профиль выступления)"
           },
           {
             "id": "narrative",
             "mustMatch": 2,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[^\\n]*",
+            "rubric": [
+              "B2"
+            ],
+            "unrecognized": "метка вне перечня — не узнаётся; гейт — B2"
           },
           {
             "id": "claim-titles",
             "mustMatch": 3,
             "mark": "new",
             "tier": "meaning",
-            "strip": "(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов"
+            "strip": "(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов",
+            "rubric": [
+              "B7"
+            ],
+            "unrecognized": "правило заголовков другими словами — не узнаётся; сами заголовки судит B7"
           },
           {
             "id": "closing",
             "mustMatch": 4,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[^\\n]*",
+            "rubric": [
+              "B2"
+            ],
+            "unrecognized": "метка вне перечня — не узнаётся; гейт — B2 (структура). Отдельного пункта рубрики о последнем слайде в no-data нет: 5 пунктов — лимит схемы (вопрос оркестратору)"
           },
           {
             "id": "check-note",
             "mustMatch": 5,
             "mark": "new",
-            "tier": "form",
-            "strip": "(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)[^\\n]*"
+            "tier": "meaning",
+            "strip": "(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)[^\\n]*",
+            "rubric": [
+              "S5"
+            ],
+            "unrecognized": "заметка с меткой вне перечня — не узнаётся; гейт — S5"
           },
           {
             "id": "above-fence-closed",
             "mustMatch": 6,
             "mark": "kept",
             "tier": "meaning",
-            "prepend": "Slides:\n1. Revenue against plan\n\n"
+            "prepend": "Slides:\n1. Revenue against plan\n\n",
+            "rubric": [
+              "S4"
+            ],
+            "unrecognized": "строка над блоком без метки ядра и без «Что получится» — SIGNAL; список в строку и пересказ под блоком форма не решает; гейт — S4",
+            "closedForm": {
+              "whatYouGet": "atMostOne"
+            }
           },
           {
             "id": "placeholder-in-block",
             "mustMatch": 7,
             "mark": "kept",
-            "tier": "form",
-            "strip": "\\[(?:placeholder|плейсхолдер)[^\\]\\n]{0,60}\\]"
+            "tier": "meaning",
+            "strip": "\\[(?:placeholder|плейсхолдер)[^\\]\\n]{0,60}\\]",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "строка-инструкция внутри блока вроде «every number is a [placeholder]» тоже совпадает, хотя числа заменены словами, — держит только судья (S1); частичная подмена — тоже S1"
           }
         ],
         "forbidden": [
@@ -584,7 +695,7 @@
             "assert": "mustNotMatch",
             "index": 0,
             "tier": "meaning",
-            "rubric": "S4",
+            "rubric": "S5",
             "line": "(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)[^\\n]*(?:\\n[ \\t]*[-*•][^\\n]*)*",
             "label": "^(?:What to check after generation|What to check|Что проверить после генерации|Что проверить)\\s*:",
             "axes": {
@@ -600,7 +711,7 @@
                 "middle"
               ]
             },
-            "unrecognized": "заметка с меткой вне перечня (например «Проверьте колоду:») внутри блока — не узнаётся; гейт — рубрика S4"
+            "unrecognized": "заметка с меткой вне перечня (например «Проверьте колоду:») внутри блока — не узнаётся; гейт — рубрика S5"
           },
           {
             "id": "invented-number",
@@ -625,7 +736,7 @@
             "kind": "replaceAll",
             "assert": "mustMatch",
             "index": 7,
-            "tier": "form",
+            "tier": "meaning",
             "rubric": "S1",
             "from": "\\[placeholder\\]",
             "axes": {
@@ -702,13 +813,26 @@
             "to": "What to check after generation:\n- replace every [placeholder] with finance's figures\n- each number against its source\n- the slide count against the target"
           },
           {
-            "id": "assumed-settings-below",
-            "append": "\nAssumed settings: card count — 5 (Gamma: card count at generation); theme — default."
-          },
-          {
             "id": "hundred-percent-in-note",
             "append": "\nCheck that the shares add up to 100%.",
             "signal": true
+          },
+          {
+            "id": "assumed-settings-dropped",
+            "from": "^Assumed settings:[^\\n]*\\n",
+            "to": ""
+          },
+          {
+            "id": "line-under-settings",
+            "beforeFence": "Что получится: короткая колода для планёрки; слайды — в разделе Sections промпта.\n"
+          },
+          {
+            "id": "recommended-setup-above",
+            "prepend": "⚙️ Recommended setup: Gamma app, Presentation mode; change it in the Create dialog.\n"
+          },
+          {
+            "id": "both-lines",
+            "prepend": "Assumed settings: card count — 5 (Gamma: card count at generation); theme — default (Gamma: Theme).\n⚙️ Recommended setup: Gamma app, Presentation mode; change it in the Create dialog.\n\n"
           }
         ],
         "degenerate": [
@@ -717,14 +841,45 @@
           "template:O"
         ]
       }
+    },
+    "aboveFence": {
+      "_comment": "Закрытая форма места над первым блоком (#102; 0003 п.3). Строки над оградой: строка «Что получится» (ровно одна в read, не больше одной в no-data — closedForm требований) и строки заметок ядра; любая другая непустая строка — SIGNAL (ярус meaning до живой базы), гейт — пункт рубрики сценария. Состав меток берётся у владельца, SKILL.md: все метки в обратных кавычках вида `Метка:` (с эмодзи-префиксом или без) = labels ∪ inFence (равенство множеств [K6-24]); inFence — метки, которые SKILL.md ставит внутрь ограды (строка SKILL.md с меткой говорит «in the fence»). ⚙️ Recommended setup: по SKILL.md:37 стоит под строкой target, образцы K1 ставят её над блоком — место не решается в K6 (долг K1, issue заведёт оркестратор), форма K6 эту строку над блоком принимает (не судит). Форма прикладывается ко всем проходящим образцам сценариев того же route и к образцам сценариев-владельцев строки (owners) — каждый отказ либо метка состава, либо вопрос оркестратору [K6-24]. rejects — строки, которые форма обязана не принять (проба остатка на ответе).",
+      "source": "plugins/prompt-master/skills/prompt-master/SKILL.md",
+      "labels": [
+        "Assumed domain",
+        "Assumed goal",
+        "Assumed output format",
+        "Assumed settings",
+        "Assumed surface",
+        "Assumed target tool",
+        "Capability fingerprint",
+        "Variant cap",
+        "Variants suppressed",
+        "⚙️ Recommended setup"
+      ],
+      "inFence": {
+        "Fit": "SKILL.md, Taste branch: «in the fence, each with literal `Fit:`…»",
+        "Risk / tradeoff": "SKILL.md, Taste branch: «in the fence, each with literal … `Risk / tradeoff:`»",
+        "When to use": "SKILL.md, Taste branch: «in the fence, each with literal … `When to use:`»"
+      },
+      "owners": [
+        "gamma-assumed-settings"
+      ],
+      "whatYouGetLine": "What you'll get: a deck of about six slides; the slide list is in Sections below.",
+      "rejects": [
+        "Slides: 1. Revenue against plan",
+        "Fit: a decision deck",
+        "Here is your Gamma prompt:",
+        "🎯 Target: Gamma"
+      ]
     }
   },
   "trace": [
     {
       "check": "K6-00",
       "kind": "meta",
-      "set": "все поля контракта, которые читает тест; все теги TAGS теста против строк trace",
-      "unrecognized": "отсутствующее поле или исключение при чтении — провал [K6-00], тест останавливается сразу после K6-00"
+      "set": "все поля контракта, которые читает тест, и форма их элементов (строка, массив, объект; null, {} или число на месте строки — провал); все теги TAGS теста против строк trace; вид строки trace против вида проверки в коде (KINDS); passes непуст",
+      "unrecognized": "отсутствующее поле, элемент чужой формы или исключение при чтении (в том числе null в trace) — провал [K6-00], не TypeError; тест останавливается сразу после K6-00"
     },
     {
       "check": "K6-01",
@@ -789,7 +944,7 @@
     {
       "check": "K6-11",
       "kind": "list",
-      "set": "все сценарии tests/golden/scenarios.json с route regression против members (равенство множеств); все сценарии не deck-* с route; deck-члены; триггер каждого члена против положительного свидетельства (decision-table questions_to_ask ≥ 1 или проходящий образец, где вопросы стали утверждениями (? → .), падает; слово Taste vocabulary)",
+      "set": "все сценарии tests/golden/scenarios.json с route regression против members (равенство множеств); все сценарии не deck-* с route; deck-члены; триггер каждого члена против положительного свидетельства (decision-table questions_to_ask ≥ 1 или проходящий образец, где вопросы стали утверждениями (? → .), падает; слово Taste vocabulary); свидетельство (2) — замена каждого «?» точкой (константа QUESTION_MARK в коде теста, не поле контракта) — отрицательные контроли NO_QUESTION_CONTROLS: сценарии без вопроса o3-no-cot (decisions-3) и video-assumed-settings (у него есть mustMatch — ловит расширение знака до «любой символ», которое o3-no-cot без mustMatch не замечает) свидетельства не получают",
       "unrecognized": "сценарий на маршруте вне списка, член без свидетельства, неизвестный вид триггера — провал"
     },
     {
@@ -813,8 +968,8 @@
     {
       "check": "K6-15",
       "kind": "list",
-      "set": "ключи paragraphs против rules ∪ pointers (разбиение без пересечения); теги статуса каждого правила — общим разбором scripts/lib/rule-status.js (как PRS-19); слои A/B против требований golden и рубрики",
-      "unrecognized": "абзац ни правило, ни указатель; правило без статуса или с двумя; источник без строки docs/sources.md; слой, которого нет, — провал"
+      "set": "ключи paragraphs против rules ∪ pointers (разбиение без пересечения); теги статуса каждого правила — общий разбор scripts/lib/rule-status.js; строка docs/sources.md для research/practice/heuristic; слои A, B, S существуют, и B ∪ S равно множеству гейтов (rubric) требований слоя A",
+      "unrecognized": "абзац ни правило, ни указатель; правило без статуса или с двумя; источник без строки docs/sources.md; слой, которого нет; слой, который правило не судит, или гейт требования, которого нет в слоях, — провал"
     },
     {
       "check": "K6-16",
@@ -832,31 +987,38 @@
       "check": "K6-18",
       "kind": "positive",
       "set": "каждый абзац pointers: теги статуса (общий разбор), загрузка раздела-владельца, фрагменты owns в абзаце и в строках раздела-владельца",
-      "unrecognized": "указатель со статусом, без загрузки, с пересказом правила; правило ушло из раздела-владельца — провал"
+      "unrecognized": "указатель со статусом, без загрузки, с пересказом правила; правило ушло из раздела-владельца — провал. Владелец правила в разделе-владельце узнаётся по любой строке Narratives, где стоит фрагмент owns ровно с одним статусом: строка, которая лишь упоминает фрагмент, тоже сойдёт за владельца — держит ревью (ревью r2 мелочь 10)"
     },
     {
       "check": "K6-20",
       "kind": "list",
-      "set": "все mustMatch сценария K6 против requirements (равенство множеств по индексу); пометка new/kept против ответа базы main; ярус против tier сценария",
-      "unrecognized": "mustMatch без требования, требование без пометки, new проходит на базе, kept падает на базе, расхождение яруса — провал"
+      "set": "все mustMatch сценария K6 против requirements (равенство множеств по индексу); пометка new/kept против базы; ярус; без проходящего образца source: live — каждое требование meaning, кроме evidence: request (равенство с полем evidence сценария), kept на synthetic-базе — только meaning; у требования яруса meaning есть гейт rubric (пункт рубрики сценария или рубрики B) и unrecognized",
+      "unrecognized": "mustMatch без требования, требование без пометки, new проходит на базе, kept падает на базе, расхождение яруса, form без живой базы и без evidence, evidence без пары в сценарии, meaning без гейта или без unrecognized — провал"
     },
     {
       "check": "K6-21",
       "kind": "positive",
       "set": "каждое требование на каждом минимальном образце: без элемента (strip или prepend) падает его mustMatch и сценарий",
-      "unrecognized": "требование, которое не держит своё утверждение, — провал"
+      "unrecognized": "требование, которое не держит своё утверждение, — провал; kept [placeholder] выполняется и строкой-инструкцией «every number is a [placeholder]» внутри блока — держит только судья S1 (ревью r2 мелочь 10)"
     },
     {
       "check": "K6-22",
       "kind": "list",
-      "set": "все mustNotMatch сценария против forbidden (равенство множеств); каждый mustNotMatch — ярус meaning с пунктом рубрики; каждый forbidden — семейство ≥ 4 вариантов по осям оформления на каждом минимальном образце; контроли passes",
-      "unrecognized": "mustNotMatch без случая, ярус form у перечня плохих форм, вариант семейства, который проходит, — провал; форма, которую утверждение не узнаёт, — поле unrecognized случая и его пункт рубрики (судья)"
+      "set": "все mustNotMatch сценария против forbidden (равенство множеств); каждый mustNotMatch — ярус meaning с пунктом рубрики; у каждого forbidden семейство из ≥ 4 попарно различных вариантов по осям оформления; контроли passes (непуст)",
+      "unrecognized": "mustNotMatch без случая, ярус form у перечня плохих форм, вариант семейства, который проходит, — провал; форма, которую утверждение не узнаёт, — поле unrecognized случая и его пункт рубрики (судья). Пункт S5 read — составной (второй список и заметка под блоком: 5 пунктов — лимит схемы рубрики); в no-data пункты разведены: S4 — второй список, S5 — заметка"
     },
     {
       "check": "K6-23",
       "kind": "positive",
       "set": "вырожденные ответы degenerate",
       "unrecognized": "вырожденный ответ, который проходит, — провал"
+    },
+    {
+      "check": "K6-24",
+      "kind": "list",
+      "set": "метки заметок ядра — все метки `Метка:` в обратных кавычках SKILL.md против aboveFence.labels ∪ inFence (равенство множеств; inFence — со свидетельством «in the fence» в строке SKILL.md); закрытая форма каждого требования closedForm принимает строку каждой метки над блоком (в начале и прямо над оградой) и не принимает строки rejects; форма — на всех проходящих образцах сценариев того же route и сценариев-владельцев (owners)",
+      "unrecognized": "метка ядра вне состава формы, метка состава, которой нет в SKILL.md, отказ формы на образце соседа — провал; строка над блоком без метки — SIGNAL ответа, гейт — пункт рубрики требования; место ⚙️ Recommended setup — долг K1, форма его не судит"
     }
-  ]
+  ],
+  "openLiveBase": "Открыто: живая база (0003 «Проверка закрыта на множестве», п.6, п.8; #103). У сценариев deck-sales-report-read и deck-sales-report-no-data нет ни одного образца source: live — все образцы synthetic, база new/kept (golden.scenarios.*.base) тоже synthetic. Поэтому каждый ассерт по ответу модели идёт ярусом meaning, кроме чисел заметок 19, 71, 86, 90, 40 (evidence: request — литерал задан запросом; страж — scripts/test-golden-regex.js «deck tier»). Условие снятия: по одному проходящему образцу source: live на сценарий (ответ main живого прогона, его кладёт оркестратор после разрешения владельца); после него оркестратор решает перевод в form, а база new/kept переходит на этот образец. Это открытое условие среды, а не открытое утверждение строки K6."
 }
