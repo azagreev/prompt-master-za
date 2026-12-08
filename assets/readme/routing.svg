@@ -2,7 +2,7 @@
      width="1200" height="490" viewBox="0 0 1200 490"
      role="img" aria-labelledby="routing-title routing-desc">
   <title id="routing-title">How Prompt Master routes a request</title>
-  <desc id="routing-desc">You write a rough request naming a tool. SKILL.md resolves the receiving surface before the model, extracts nine intent dimensions and asks clarifying questions — three by default, or the budget you set. It then loads exactly one evergreen profile bundle, which carries scope, approvals, citations, media grammar and fallbacks, plus exactly one record from the fact registries, which carry model IDs, defaults, limits, channels and availability. You get one fenced prompt with a target and strategy line, plus any open forks. If a record is missing, stale or ambiguous, the route is marked unverified and a capability-safe fallback is used instead of a guess.</desc>
+  <desc id="routing-desc">You write a rough request naming a tool. SKILL.md resolves the receiving surface before the model, extracts ten intent dimensions and asks clarifying questions — three by default, or the budget you set. It then loads exactly one evergreen profile bundle, which carries scope, approvals, citations, media grammar and fallbacks, plus exactly one record from the fact registries, which carry model IDs, defaults, limits, channels and availability. You get one fenced prompt with a target and strategy line, plus any open forks. If a record is missing, stale or ambiguous, the route is marked unverified and a capability-safe fallback is used instead of a guess.</desc>
 
   <style>
     .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
@@ -32,7 +32,7 @@
     <rect x="430" y="48" width="340" height="140" rx="12" fill="#15181C" stroke="#262B31" stroke-width="1.5"/>
     <text class="mono" x="454" y="80" font-size="18" letter-spacing="1.6" fill="#868E97">SKILL.MD RESOLVES</text>
     <text class="mono" x="454" y="114" font-size="21" fill="#DAD7D1">surface before model</text>
-    <text class="mono" x="454" y="142" font-size="21" fill="#DAD7D1">9 intent dimensions</text>
+    <text class="mono" x="454" y="142" font-size="21" fill="#DAD7D1">10 intent dimensions</text>
     <text class="mono" x="454" y="170" font-size="21" fill="#DAD7D1">3 questions by default</text>
 
     <line x1="778" y1="118" x2="798" y2="118" stroke="#868E97" stroke-width="2" marker-end="url(#arrow)"/>
