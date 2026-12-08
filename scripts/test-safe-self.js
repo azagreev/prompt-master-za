@@ -40,6 +40,9 @@ function recorder() {
   return {
     write(value) { chunks.push(value); },
     text() { return chunks.join(''); },
+    // The check transcript without the per-check `TIME <label> <ms>/<budget>` lines
+    // (#88): their order is the check order too, but their values are wall time.
+    checkText() { return chunks.join('').replace(/^TIME .*\n/gm, ''); },
   };
 }
 
@@ -402,8 +405,8 @@ const cases = [
     assert(stderr.text().includes('FAIL (exit 1): fake-command-3\n'), `parallel failure line missing: ${stderr.text()}`);
     // Children finish out of order; the transcript must still be emitted in check order.
     assert(
-      stdout.text() === 'out-0\nout-1\nout-2\nout-3\n',
-      `parallel output must stay in check order: ${JSON.stringify(stdout.text())}`
+      stdout.checkText() === 'out-0\nout-1\nout-2\nout-3\n',
+      `parallel output must stay in check order: ${JSON.stringify(stdout.checkText())}`
     );
   },
 
@@ -469,8 +472,8 @@ const cases = [
     const reported = stderr.text().match(new RegExp(`FAIL \\(timeout after ${timeoutMs}ms\\)`, 'g')) || [];
     assert(reported.length === 2, `both hung checks must report the per-check timeout: ${stderr.text()}`);
     assert(
-      stdout.text() === 'fast-0\nhung-1\nfast-2\nfast-4\n',
-      `surviving checks must finish and stay in check order: ${JSON.stringify(stdout.text())}`
+      stdout.checkText() === 'fast-0\nhung-1\nfast-2\nfast-4\n',
+      `surviving checks must finish and stay in check order: ${JSON.stringify(stdout.checkText())}`
     );
   },
 ];

@@ -64,7 +64,16 @@ jobs:
           # Name each required check exactly. A scheduled run skips strict-safe on
           # purpose and leaves a "skipped" run of the same job on the commit, so a
           # prefix match plus "every run must succeed" would veto a green commit.
-          foreach ($required in @('strict-safe (ubuntu-24.04)', 'strict-safe (windows-2025)')) {
+          # #88: strict-safe is one job per test-safe.js group; every one of them on
+          # both OSes must be green. scripts/test-ci-groups.js parses this array (a
+          # name in a comment or elsewhere does not count), keeps it equal to the
+          # group jobs in ci.yml, and requires the loop below to cover all of it.
+          $requiredChecks = @(
+            'strict-safe (ubuntu-24.04)', 'strict-safe (windows-2025)',
+            'strict-safe-provers (ubuntu-24.04)', 'strict-safe-provers (windows-2025)',
+            'strict-safe-release (ubuntu-24.04)', 'strict-safe-release (windows-2025)'
+          )
+          foreach ($required in $requiredChecks) {
             $runs = @($checks.check_runs | Where-Object { $_.name -eq $required })
             if (-not @($runs | Where-Object { $_.conclusion -eq 'success' }).Count) { throw "$required has no successful run on $sha" }
             if (@($runs | Where-Object { $_.conclusion -in @('failure', 'cancelled', 'timed_out', 'action_required') }).Count) { throw "$required failed on $sha" }

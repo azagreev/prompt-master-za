@@ -24,7 +24,15 @@ const cases = [
   function scheduleRunsOnlyTheFreshnessJob() {
     const jobs = [...sources.ci.matchAll(/^  ([a-z][a-z0-9-]*):\r?\n([\s\S]*?)(?=^  [a-z][a-z0-9-]*:|$(?![\s\S]))/gm)]
       .filter((match) => /^    runs-on:|^    strategy:/m.test(match[2]));
-    assert(jobs.length === 5, 'CI must retain the four verification jobs plus registry-sources');
+    // #88: strict-safe is split into one job per test-safe.js group; the other four
+    // jobs stay as they were. scripts/test-ci-groups.js owns the group <-> job contract.
+    const fixed = ['codex-layout-portable', 'package-dry', 'registry-freshness', 'registry-sources'];
+    const groupJobs = jobs.filter(([, name]) => !fixed.includes(name));
+    assert(fixed.every((name) => jobs.some(([, jobName]) => jobName === name)), 'CI must retain codex-layout-portable, package-dry, registry-freshness and registry-sources');
+    assert(groupJobs.length === require('./test-safe.js').CHECK_GROUPS?.length, 'every other CI job must be one strict-safe group job, one per test-safe.js group');
+    for (const [, name, body] of groupJobs) {
+      assert(/run:\s*node scripts\/test-safe\.js --strict --group \S+/.test(body), `${name} must run one test-safe.js group`);
+    }
     for (const [, name, body] of jobs) {
       const condition = body.match(/^    if:\s*(.+)$/m)?.[1].trim();
       if (name === 'registry-freshness') assert(!condition, 'registry freshness must remain available on every event');
@@ -43,8 +51,11 @@ const cases = [
 
   function sameStrictGateOnUbuntuAndWindows() {
     assert(/os:\s*\[ubuntu-24\.04, windows-2025\]/.test(sources.ci), 'strict CI matrix must contain Ubuntu and Windows');
-    const runs = sources.ci.match(/run:\s*node scripts\/test-safe\.js --strict/g) || [];
-    assert(runs.length === 1, 'strict safe command must appear once inside the shared matrix job');
+    // #88: one strict-safe job per group; each runs on both OSes (test-ci-groups.js
+    // checks the matrix per job) and no CI step runs the whole gate in one job.
+    const runs = sources.ci.match(/run:\s*node scripts\/test-safe\.js[^\n]*/g) || [];
+    assert(runs.length === require('./test-safe.js').CHECK_GROUPS?.length, 'strict safe command must appear once per group job');
+    assert(runs.every((run) => /--strict --group \S+/.test(run)), 'every strict safe command must name its group');
   },
 
   function historicalTagsAreAvailableToStrictJobs() {

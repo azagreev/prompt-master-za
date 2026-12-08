@@ -443,7 +443,7 @@ const cases = [
       sources.skill,
       // K3 (docs/specs/0003): the count word is no longer pinned here; [PRS-02]
       // checks that it equals the number of files the sentence lists.
-      /files are conditional and named nowhere else:[\s\S]{0,800}\[intent\.md\]\(references\/intent\.md\) before any clarifying question, an `Assumed goal:`\/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words[.;]/,
+      /files are conditional and named nowhere else:[\s\S]{0,800}\[intent\.md\]\(references\/intent\.md\) before any clarifying question, an `Assumed goal:`\/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words, or has clashing or over 5 requirements[.;]/,
       '[INT-03] SKILL.md must load intent.md for the intent rules'
     );
     const goal = markdownSection(sources.intent, 'Goal');
@@ -493,7 +493,7 @@ const cases = [
     requireMatch(taste, /^\|\ premium,\ luxury,\ «дорого»,\ «премиально»\ \|\ elements\ per\ section,\ typeface\ class,\ palette\ saturation\ \|\ promotional\ wording\ \(yes\ or\ no\),\ exclamation\ marks\ \(yes\ or\ no\)\ \|$/m, '[INT-39] taste group row 6 is pinned whole');
     requireMatch(sources.skill, /\*\*Question-drainability check:\*\*[^\n]*A taste-based gap \("premium", "like X", "I'll know it when I see it"\) routes to the \*\*prototype-first\*\* branch/, '[INT-42] the core owns the taste branch: drainability check');
     requireMatch(sources.skill, /vague aesthetic \("write a summary" \/ "make it professional"\) → a measurable spec/, '[INT-43] the core owns the taste branch: Format');
-    requireMatch(sources.skill, /PM-056 taste\/prototype branch emits exactly 3 directions unasked, in the fence, each with literal `Fit:`, `Risk \/ tradeoff:`, and `When to use:` lines\./, '[INT-44] taste-branch labels: per direction, inside the fence');
+    requireMatch(sources.skill, /PM-056 taste\/prototype branch emits exactly 3 divergent directions unasked, in the fence, each with literal `Fit:`, `Risk \/ tradeoff:`, and `When to use:` lines\./, '[INT-44] taste-branch labels: per direction, inside the fence');
     const pm056 = sources.templates.slice(sources.templates.indexOf('**PM-056 Prototype-first**'), sources.templates.indexOf('**Blindspot pass**'));
     const directionBlocks = pm056.match(/^Direction [ABC] — \[name\]: [^\n]+\nFit: [^\n]+\nRisk \/ tradeoff: [^\n]+\nWhen to use: [^\n]+$/gm) || [];
     assert(directionBlocks.length === 3, '[INT-45] PM-056 prototype template: 3 direction blocks, each with Fit / Risk / When to use lines');
@@ -502,6 +502,20 @@ const cases = [
     assert(!/prototype-first branch (always|inside)|inside the PM-056/i.test(fragment) && /PM-056 prototype-first and blindspot branches use their own templates/.test(fragment), '[INT-45] the variant fragment does not shape the prototype branch');
     requireMatch(taste, /A taste word outside the table takes the nearest group when one fits\. A visual deliverable uses the visual axes, a text deliverable the text axes\. In the prototype branch the three directions set different values on the same visual axes\./, '[INT-40] words outside the table, deliverable axes, prototype directions');
     for (const owned of [/measurable spec/i, /routes? to|prototype-first|\bmock\b|\bexactly 3\b/i]) assert(!owned.test(taste), `[INT-41] intent.md must not decide the taste branch (${owned})`);
+    const clash = markdownSection(sources.intent, 'Contradictions and requirements');
+    requireMatch(clash, /A contradiction is two explicit requirements in the current request, a pasted prompt being fixed included, that cannot both hold/, '[INT-46a] a contradiction is two explicit requirements of the current request that cannot both hold');
+    requireMatch(clash, /Not a contradiction: a later message that revises an earlier requirement \(the later one replaces it\); a clash with a prior session decision \(SKILL\.md, Diagnostic Checklist, Context\); a pair with a vague side \("short" and "detailed", "50 words" and "detailed"\), where SKILL\.md Diagnostic Checklist, Format makes the vague side measurable within the other\./, '[INT-46b] revisions, prior decisions, and vague pairs belong to their owners');
+    requireMatch(clash, /When SKILL\.md precedence decides the side \(security, credentials, a hard incompatibility\), ask nothing and report it as SKILL\.md says\. Otherwise, with questions allowed, ask one A\/B fork per contradiction that names both sides, within the question order and budget of SKILL\.md\./, '[INT-46c] precedence decides first; otherwise one fork per contradiction within the SKILL.md budget');
+    requireMatch(clash, /Under `no questions`, when the budget is spent, or when the fork goes unanswered, follow the side that better serves the goal and write one `Contradiction:` line per contradiction outside the fence: both sides, the side followed, why, and that the user can switch\./, '[INT-46d] fallback: the goal picks the side; one Contradiction: line per contradiction');
+    requireMatch(clash, /The side not followed is an explicit instruction left unapplied, so this line is the one-line notice of SKILL\.md Output format item 5, not an assumption or an open fork of item 4, and is not repeated as either\. The label stays in English; the text is in the user's language\./, '[INT-46e] Contradiction: is the Output format item 5 notice, not item 4');
+    const refs = 'plugins/prompt-master/skills/prompt-master/';
+    const owners = [refs + 'SKILL.md', ...fs.readdirSync(refs + 'references', { recursive: true }).filter((f) => /\.md$/.test(f)).map((f) => refs + 'references/' + f)].filter((f) => /contradiction:/i.test(read(f)));
+    assert(owners.length === 1 && owners[0].endsWith('references/intent.md'), `[INT-46f] only references/intent.md may define the Contradiction: line, found in ${JSON.stringify(owners)}`);
+    requireMatch(sources.skill, /^5\. Never resolve a conflict with an explicit user instruction silently\. If anything the user explicitly asked for was capped, deferred, reinterpreted, or left unapplied, say so in one line with the reason[^\n]*a suppressed instruction is neither an assumption nor an open fork/m, '[INT-46g] SKILL.md Output format item 5 is the one-line notice intent.md points to');
+    requireMatch(clash, /A requirement is each explicit MUST or MUST NOT the user states on the result or on how it is produced \(content, format, length, tone, scope, method\), counted one per requirement\./, '[INT-47a] what counts as a requirement');
+    requireMatch(clash, /More than 5 requirements: keep every one in the deliverable, grouped under at least 2 named groups inside the prompt \(subheadings inside a template's constraints block count; the template's own sections stay\), and check the list for conflicts; a conflict is a contradiction, handled above\./, '[INT-47b] over 5 requirements: keep all, grouped, checked for conflicts');
+    requireMatch(clash, /A requirement that SKILL\.md places outside the fence \(UI control, client configuration, API field, knob\) goes where SKILL\.md puts it and counts as kept; a target profile with no section structure keeps every requirement in its own form\./, '[INT-47c] SKILL.md placement and target form bound the grouping rule');
+    requireMatch(clash, /Never drop or soften a requirement to shorten the list; merge only exact duplicates\./, '[INT-47d] requirements are never dropped; only exact duplicates merge');
     // [INT-19] Exact text: every paragraph of intent.md and of the PM-067 section
     // must equal the reviewed copy in tests/contract/intent-text.json, so a
     // reworded, flipped, or deleted sentence fails even where no regex above
@@ -531,7 +545,8 @@ const cases = [
         `[INT-19] ${label} differs from tests/contract/intent-text.json: missing ${JSON.stringify(missing.map((p) => p.slice(0, 60)))}, unexpected ${JSON.stringify(extra.map((p) => p.slice(0, 60)))}`
       );
     }
-    requireMatch(sources.skill, /Two tasks whose results are used separately → self-contained sequential `Prompt 1` and `Prompt 2`/, '[INT-32] split only when the results are used separately');
+    requireMatch(sources.skill, /Two tasks whose results are used separately → a split \(Split is not variants, above\)/, '[INT-32] split only when the results are used separately');
+    requireMatch(sources.skill, /\*\*Split is not variants:\*\* for a split \(requested or diagnosed\), output sequential/, '[INT-32] the split rule owns requested and diagnosed splits');
     requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
   },
 

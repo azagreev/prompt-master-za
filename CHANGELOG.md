@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.62.0] - 2026-12-07
+
+- Contradictions and many requirements: two explicit requirements in one
+  request that cannot both hold ("50 words" and "three pages") now get one A/B
+  question when questions are allowed; otherwise the prompt follows the side
+  that better serves the goal and a `Contradiction:` line outside the fence
+  names both sides, the side followed, and why (the Output format item 5
+  notice). A request with more than 5 requirements keeps every one, grouped
+  under named groups and checked for conflicts. Rules live in
+  `references/intent.md`, which SKILL.md now loads for clashing or over-5
+  requirements. Also removes repeated rules from the core (#79). Contracts
+  INT-46 and INT-47 (iteration 9, #87).
+
+## [1.61.0] - 2026-12-07
+
+- Taste branch: the three prototype-first directions now sit inside the one
+  fenced prompt, each with its own literal `Fit:`, `Risk / tradeoff:`, and
+  `When to use:` lines (SKILL.md). The PM-056 prototype template in
+  `references/templates.md` is the only place that shapes this branch: one mock
+  prompt with three Direction blocks; the variant fragment no longer applies to
+  it. Contracts INT-44 and INT-45 (iteration 8b, #70).
+
 ## [1.60.0] - 2026-12-07
 
 - Taste vocabulary: a request with taste words ("clean", "modern",
@@ -2458,6 +2480,8 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.62.0]: https://github.com/azagreev/prompt-master-za/compare/v1.61.0...v1.62.0
+[1.61.0]: https://github.com/azagreev/prompt-master-za/compare/v1.60.0...v1.61.0
 [1.60.0]: https://github.com/azagreev/prompt-master-za/compare/v1.59.0...v1.60.0
 [1.59.0]: https://github.com/azagreev/prompt-master-za/compare/v1.58.0...v1.59.0
 [1.58.0]: https://github.com/azagreev/prompt-master-za/compare/v1.55.0...v1.58.0

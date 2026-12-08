@@ -144,7 +144,7 @@ const invariants = [
       sentence: 'the one explicit exception to "no variants without a request"',
     },
     also_derived_from: [
-      { file: SKILL, line: 28, sentence: 'emits exactly 3 directions' },
+      { file: SKILL, line: 28, sentence: 'emits exactly 3 divergent directions' },
       PRECEDENCE_CITE,
     ],
     when: (input) =>

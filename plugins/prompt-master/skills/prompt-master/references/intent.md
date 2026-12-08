@@ -1,6 +1,6 @@
 # Intent
 
-Load this file before any clarifying question, an `Assumed goal:`/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words. It holds the detail of the intent rules; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
+Load this file before any clarifying question, an `Assumed goal:`/`Assumed domain:` line, or when the request names a method or step with no stated purpose, result, or recipient, or uses taste words, or has clashing or over 5 requirements. It holds the detail of the intent rules; SKILL.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads.
 
 ## Goal
 
@@ -54,6 +54,14 @@ SKILL.md decides which branch a taste word takes (question-drainability check; D
 | premium, luxury, «дорого», «премиально» | elements per section, typeface class, palette saturation | promotional wording (yes or no), exclamation marks (yes or no) |
 
 A taste word outside the table takes the nearest group when one fits. A visual deliverable uses the visual axes, a text deliverable the text axes. In the prototype branch the three directions set different values on the same visual axes.
+
+## Contradictions and requirements
+
+A contradiction is two explicit requirements in the current request, a pasted prompt being fixed included, that cannot both hold, such as "50 words" and "three pages", or "no tables" and "a comparison table". Not a contradiction: a later message that revises an earlier requirement (the later one replaces it); a clash with a prior session decision (SKILL.md, Diagnostic Checklist, Context); a pair with a vague side ("short" and "detailed", "50 words" and "detailed"), where SKILL.md Diagnostic Checklist, Format makes the vague side measurable within the other.
+
+When SKILL.md precedence decides the side (security, credentials, a hard incompatibility), ask nothing and report it as SKILL.md says. Otherwise, with questions allowed, ask one A/B fork per contradiction that names both sides, within the question order and budget of SKILL.md. Under `no questions`, when the budget is spent, or when the fork goes unanswered, follow the side that better serves the goal and write one `Contradiction:` line per contradiction outside the fence: both sides, the side followed, why, and that the user can switch. The side not followed is an explicit instruction left unapplied, so this line is the one-line notice of SKILL.md Output format item 5, not an assumption or an open fork of item 4, and is not repeated as either. The label stays in English; the text is in the user's language.
+
+A requirement is each explicit MUST or MUST NOT the user states on the result or on how it is produced (content, format, length, tone, scope, method), counted one per requirement. More than 5 requirements: keep every one in the deliverable, grouped under at least 2 named groups inside the prompt (subheadings inside a template's constraints block count; the template's own sections stay), and check the list for conflicts; a conflict is a contradiction, handled above. A requirement that SKILL.md places outside the fence (UI control, client configuration, API field, knob) goes where SKILL.md puts it and counts as kept; a target profile with no section structure keeps every requirement in its own form. Never drop or soften a requirement to shorten the list; merge only exact duplicates.
 
 ## Assumption lines
 
