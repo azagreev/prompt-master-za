@@ -718,7 +718,7 @@ Data: [supply real figures, OR instruct explicit [placeholder]s — do not let G
 
 **Delivery:** how the deck is shown — a live talk, read without a presenter, or both. It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md "Density"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].
 
-**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md "Narratives"`), or the user's own order, which wins [design].
+**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md "Narratives"`), or the user's own order [design].
 
 **Closing:** the last card asks the audience for the action named in `Goal / outcome`; appendix or backup cards go after it [design].
 
