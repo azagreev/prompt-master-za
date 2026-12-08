@@ -87,7 +87,8 @@ const SCENARIO_SCHEMA = {
   route: { required: false, text: 'собственный ключ scripts/live/routes.json (у deck-* обязателен, проверяет scripts/test-golden-regex.js)' },
   attachments: { required: false, text: 'массив имён файлов из tests/fixtures/attachments/ (живой прогон K4)' },
   followUp: { required: false, text: 'непустая строка: второй ход пользователя (живой прогон K4)' },
-  rubric: { required: false, text: 'массив из 3–5 объектов { id, text, data, owner } без других ключей: id — S1…S9, уникален в сценарии; text — непустая строка; data — boolean (пункт о данных критичен); owner — кусок таблицы кусков docs/specs/0003, который добавил пункт (K<n>, #107): судья рубрики считает пункт в гейте, только если owner в наборе --pieces; сценарные пункты судьи рубрики B (K5, docs/specs/0002 «Слой B»)' },
+  rubric: { required: false, text: 'массив из 3–5 объектов { id, text, data, owner } без других ключей: id — S1…S9, уникален в сценарии; text — непустая строка; data — boolean (пункт о данных критичен); owner — кусок таблицы кусков docs/specs/0003, который добавил пункт (K<n>, #107): судья рубрики считает пункт в гейте, только если owner есть в реестре tests/contract/gate-pieces.json (#115); сценарные пункты судьи рубрики B (K5, docs/specs/0002 «Слой B»)' },
+  evidence: { required: false, text: 'непустой массив объектов { mustMatch, request } без других ключей: mustMatch — индекс утверждения mustMatch (один раз), request — литерал, которым это утверждение совпадает; литерал стоит в request сценария отдельным словом и в шаблоне утверждения (исключение п.8 0003 «образец совпадения дословно задан запросом», #103; ярус по живой базе проверяет scripts/test-golden-regex.js)' },
 };
 
 // Проверка полей одного сценария по схеме: поле вне схемы и отсутствующее
@@ -150,6 +151,7 @@ function validateScenarios(scenarios) {
     if (assertionCount === 0) errors.push(`${label}: no assertions defined`);
     if ('tier' in scenario) errors.push(...tierErrors(scenario, label));
     if ('rubric' in scenario) errors.push(...rubricErrors(scenario.rubric, label));
+    if ('evidence' in scenario) errors.push(...evidenceErrors(scenario, label));
   }
   return errors;
 }
@@ -198,6 +200,45 @@ function rubricErrors(list, label) {
     if (typeof item.text !== 'string' || !item.text.trim()) errors.push(`${label}: rubric[${i}].text must be a non-empty string`);
     if (typeof item.data !== 'boolean') errors.push(`${label}: rubric[${i}].data must be boolean`);
     if (typeof item.owner !== 'string' || !/^K[1-9][0-9]*$/.test(item.owner)) errors.push(`${label}: rubric[${i}].owner must be a piece K<n>, got ${JSON.stringify(item.owner)}`);
+  });
+  return errors;
+}
+
+// Свидетельство «образец совпадения дословно задан запросом» (0003, «Проверка
+// закрыта на множестве», п.8; #103): утверждение mustMatch совпадает литералом,
+// который пользователь сам написал в запросе (число из заметок, имя функции).
+// Только такое утверждение может стоять в ярусе form, пока у сценария нет
+// живой базы; правило яруса — scripts/test-golden-regex.js. Литерал стоит в
+// request отдельным словом (не частью другого числа или слова) и в шаблоне.
+const EVIDENCE_KEYS = ['mustMatch', 'request'];
+
+// Литерал как отдельное слово: число не продолжается цифрой (90 в «90k» и
+// «90 тыс» — да, 19 в «2019» — нет), слово — ни буквой, ни цифрой.
+function literalRegex(literal, flags = 'u') {
+  const esc = literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const edge = (ch) => (/\p{N}/u.test(ch) ? '\\p{N}' : '\\p{L}\\p{N}_');
+  return new RegExp(`(?<![${edge(literal[0])}])${esc}(?![${edge(literal[literal.length - 1])}])`, flags.includes('u') ? flags : `${flags}u`);
+}
+
+function literalInText(literal, text) {
+  return literalRegex(literal).test(normalizeOutput(text));
+}
+
+function evidenceErrors(scenario, label) {
+  const list = scenario.evidence;
+  if (!Array.isArray(list) || list.length === 0) return [`${label}: evidence must be a non-empty array of { mustMatch, request }`];
+  const errors = [];
+  const seen = new Set();
+  const mm = Array.isArray(scenario.mustMatch) ? scenario.mustMatch : [];
+  list.forEach((item, i) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) { errors.push(`${label}: evidence[${i}] must be an object { mustMatch, request }`); return; }
+    for (const key of Object.keys(item)) if (!EVIDENCE_KEYS.includes(key)) errors.push(`${label}: evidence[${i}] unknown key ${JSON.stringify(key)}`);
+    if (!Number.isInteger(item.mustMatch) || item.mustMatch < 0 || item.mustMatch >= mm.length) { errors.push(`${label}: evidence[${i}].mustMatch must be the index of a mustMatch assertion, got ${JSON.stringify(item.mustMatch)}`); return; }
+    if (seen.has(item.mustMatch)) errors.push(`${label}: evidence names mustMatch[${item.mustMatch}] twice`);
+    seen.add(item.mustMatch);
+    if (typeof item.request !== 'string' || !item.request.trim()) { errors.push(`${label}: evidence[${i}].request must be the literal the assertion matches`); return; }
+    if (!literalInText(item.request, scenario.request || '')) errors.push(`${label}: evidence[${i}].request ${JSON.stringify(item.request)} is not a word of the scenario request — the user did not write it`);
+    if (typeof mm[item.mustMatch] === 'string' && !mm[item.mustMatch].includes(item.request)) errors.push(`${label}: evidence[${i}].request ${JSON.stringify(item.request)} is not in the pattern of mustMatch[${item.mustMatch}]`);
   });
   return errors;
 }
@@ -263,6 +304,8 @@ module.exports = {
   evaluateScenario,
   evaluateScenarioByTier,
   goldenVerdict,
+  literalInText,
+  literalRegex,
   hasForbiddenMatch,
   hasNegationBefore,
   isLocallyNegated,

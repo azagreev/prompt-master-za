@@ -1259,8 +1259,8 @@ const CASES = {
       for (const sc of scenarios) if (Array.isArray(sc.rubric)) for (const it of sc.rubric) if (!pieces.includes(it && it.owner)) out.push(`${sc.id}/${it && it.id}: ${JSON.stringify(it && it.owner)}`);
       return out;
     };
-    // On main no scenario has rubric: the check is degenerate there (#72). A
-    // substituted scenario of K6 (deck-sales-report-read of PR 94, S1–S5) proves it bites.
+    // The check must not rest on the scenarios of the tree alone (#72): a substituted
+    // scenario of K6 (deck-sales-report-read, S1–S5) under the initial registry proves it bites.
     const probe = [{ id: 'deck-sales-report-read', rubric: SI_ISSUE }];
     const merged = CONTRACT.api.gatePieces.initial;
     const r5 = residue(probe, merged);
@@ -1491,11 +1491,15 @@ const CASES = {
     if (fs.existsSync(j) || fs.existsSync(path.join(fresh.set, 'judge-meta.json'))) problems.push('--prepare with --pieces wrote the packet');
     // No environment variable is a source of the set (0003, п. 13): the code does not read process.env.
     for (const f of judgeSources()) if (/process\s*\.\s*env|process\s*\[\s*['"]env/.test(f.code)) problems.push(`${f.name} reads process.env (the gate set comes from ${REGISTRY_REL} only)`);
-    const r = runCli(['--verdict', '--set', s.set], { NO_LIVE_MODEL_CALLS: '1' });
+    // #117: the positive run is on a copy of the tree whose registry is the initial one (K1–K5):
+    // items of K6, K8, K9 stay outside the gate whatever the registry of this tree has grown to,
+    // so the observation lines and the gate line are never degenerate here.
+    const t = treeCopy(CONTRACT.api.gatePieces.initial);
+    const r = runCli(['--verdict', '--set', s.set], { NO_LIVE_MODEL_CALLS: '1' }, t.cli);
     if (r.status !== 0 || r.claudeAttempts) problems.push(`--verdict: exit ${r.status}, claude ${r.claudeAttempts}: ${r.err.trim().slice(0, 120)}`);
     else {
       const out = r.stdout.split(/\r?\n/);
-      const reg = readJson(REGISTRY).pieces;
+      const reg = readJson(path.join(t.root, REGISTRY_REL)).pieces;
       const want = expectedGateLine(reg, CONTRACT.api.rubricB.items, setScenarios(s));
       if (out[0] !== want) problems.push(`first line of --verdict ${JSON.stringify(out[0])}, expected the gate line ${JSON.stringify(want)}`);
       const gl = out.filter((l) => /^\s*гейт:/.test(l)).length;
@@ -1518,7 +1522,7 @@ const CASES = {
       // The same run with environment variables that could name a set: the same output.
       const after = snap(results(s.set));
       write(results(s.set), before);
-      const e = runCli(['--verdict', '--set', s.set], { NO_LIVE_MODEL_CALLS: '1', GATE_PIECES: ALL.join(','), JUDGE_PIECES: ALL.join(','), PIECES: ALL.join(','), PM_GATE_PIECES: ALL.join(',') });
+      const e = runCli(['--verdict', '--set', s.set], { NO_LIVE_MODEL_CALLS: '1', GATE_PIECES: ALL.join(','), JUDGE_PIECES: ALL.join(','), PIECES: ALL.join(','), PM_GATE_PIECES: ALL.join(',') }, t.cli);
       if (e.status !== 0 || e.stdout !== r.stdout || snap(results(s.set)) !== after) problems.push(`environment variables naming a set change --verdict: exit ${e.status}, ${JSON.stringify(e.stdout.split('\n')[0])}`);
     }
     assert(!problems.length, problems.slice(0, 8).join('; '));

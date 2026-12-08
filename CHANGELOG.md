@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.63.0] - 2026-12-08
+
+- Presentation brief (Template O): new `Key message`, `Delivery`, `Narrative`
+  and `Closing` fields; Sections titles are written as claims with evidence;
+  the density profile follows the delivery mode (live talk or read without a
+  presenter). A "What you'll get" line above the prompt for decks of about 6
+  slides or more and decision decks points to Sections instead of repeating the
+  slide list. A note "What to check after generation" sits under the prompt.
+  Key message and claim-title rules point to the `Narratives` section of
+  `references/presentations.md` (one owner). PM-047 now also applies to a
+  missing key message, topic titles instead of claims, a chart without a
+  message, density not matched to delivery, and an audience without an action
+  (K6, spec 0003, #94).
+- README and README.ru rewritten for the current state: a Presentations
+  section, ten intent dimensions, defaults taken from the fact registry (the
+  Midjourney example no longer pins a version), contributor notes; outdated
+  v1.54.0 and GPT-6.1 Sol blocks removed.
+- Live judge: every rubric item has an owner piece; the gate is judged only by
+  the items of pieces listed in `tests/contract/gate-pieces.json`, the rest
+  are reported as observations (#107, #114, #115). Process and CI: intent
+  checks by key phrases, `docs/PROCESS.md`, slow Windows provers nightly
+  (#112, #113).
+
 ## [1.62.0] - 2026-12-07
 
 - Contradictions and many requirements: two explicit requirements in one
@@ -2480,6 +2503,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.63.0]: https://github.com/azagreev/prompt-master-za/compare/v1.62.0...v1.63.0
 [1.62.0]: https://github.com/azagreev/prompt-master-za/compare/v1.61.0...v1.62.0
 [1.61.0]: https://github.com/azagreev/prompt-master-za/compare/v1.60.0...v1.61.0
 [1.60.0]: https://github.com/azagreev/prompt-master-za/compare/v1.59.0...v1.60.0

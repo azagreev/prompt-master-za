@@ -20,6 +20,13 @@
     ["rubric item unknown key (K5)", [{ "id": "k5r6", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "a", "data": true, "owner": "K6", "critical": true }, { "id": "S2", "text": "b", "data": false, "owner": "K6" }, { "id": "S3", "text": "c", "data": false, "owner": "K6" }] }], "rubric[0] unknown key"],
     ["rubric duplicate id (K5)", [{ "id": "k5r7", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "a", "data": true, "owner": "K6" }, { "id": "S1", "text": "b", "data": false, "owner": "K6" }, { "id": "S2", "text": "c", "data": false, "owner": "K6" }] }], "rubric duplicate id"],
     ["rubric item owner missing (#107)", [{ "id": "k5r8", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "a", "data": true }, { "id": "S2", "text": "b", "data": false, "owner": "K6" }, { "id": "S3", "text": "c", "data": false, "owner": "K6" }] }], "rubric[0].owner"],
-    ["rubric item owner not a piece name (#107)", [{ "id": "k5r9", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "a", "data": true, "owner": "k6" }, { "id": "S2", "text": "b", "data": false, "owner": "K6" }, { "id": "S3", "text": "c", "data": false, "owner": "K6" }] }], "rubric[0].owner"]
+    ["rubric item owner not a piece name (#107)", [{ "id": "k5r9", "mustMatch": ["a"], "rubric": [{ "id": "S1", "text": "a", "data": true, "owner": "k6" }, { "id": "S2", "text": "b", "data": false, "owner": "K6" }, { "id": "S3", "text": "c", "data": false, "owner": "K6" }] }], "rubric[0].owner"],
+    ["evidence is not an array (#103)", [{ "id": "ev0", "request": "rate 19", "mustMatch": ["19"], "evidence": { "mustMatch": 0, "request": "19" } }], "evidence must be a non-empty array"],
+    ["evidence names no assertion (#103)", [{ "id": "ev1", "request": "rate 19", "mustMatch": ["19"], "evidence": [{ "mustMatch": 3, "request": "19" }] }], "evidence[0].mustMatch must be the index"],
+    ["evidence literal the user did not write (#103)", [{ "id": "ev2", "request": "rate 19", "mustMatch": ["(?<!\\d)20(?!\\d)"], "evidence": [{ "mustMatch": 0, "request": "20" }] }], "is not a word of the scenario request"],
+    ["evidence literal inside a longer number (#103)", [{ "id": "ev3", "request": "since 2019", "mustMatch": ["19"], "evidence": [{ "mustMatch": 0, "request": "19" }] }], "is not a word of the scenario request"],
+    ["evidence literal outside the pattern (#103)", [{ "id": "ev4", "request": "rate 19", "mustMatch": ["rate"], "evidence": [{ "mustMatch": 0, "request": "19" }] }], "is not in the pattern of mustMatch[0]"],
+    ["evidence names one assertion twice (#103)", [{ "id": "ev5", "request": "rate 19", "mustMatch": ["19"], "evidence": [{ "mustMatch": 0, "request": "19" }, { "mustMatch": 0, "request": "19" }] }], "evidence names mustMatch[0] twice"],
+    ["evidence item unknown key (#103)", [{ "id": "ev6", "request": "rate 19", "mustMatch": ["19"], "evidence": [{ "mustMatch": 0, "request": "19", "tier": "form" }] }], "evidence[0] unknown key"]
   ]
 }

@@ -5,7 +5,6 @@
 
 <p align="center">
   <a href="https://github.com/azagreev/prompt-master-za/releases/latest"><img alt="Latest release" src="https://img.shields.io/badge/release-latest-E9A63C?style=flat-square&labelColor=15181C"></a>
-  <a href="docs/release-evidence/v1.54.0/README.md"><img alt="Offline checks: 32/32" src="https://img.shields.io/badge/offline%20checks-32%2F32-E9A63C?style=flat-square&labelColor=15181C"></a>
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-868E97?style=flat-square&labelColor=15181C"></a>
 </p>
 
@@ -21,18 +20,16 @@ You know what you want. The model does not — and you usually find that out on 
 **Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Cursor,
 Perplexity, Midjourney and other text, coding, research and media tools.
 
-**New in v1.54.0:** the vendors' new flagships (GPT-6.2 Astra and Sol,
-Claude Sonnet 5.5 and Haiku 5.5, Gemini 4, Grok 4.7, GLM-5.4, Kimi K3.1 Pro,
-FLUX 3 and more), every model fact backed by a stored quote from the vendor's
-docs, and per-role model choice for multi-agent prompts.
-[Release evidence](docs/release-evidence/v1.54.0/README.md)
-· [Supported targets](#supported-targets).
+**New:** briefs for presentations and decks — key message, claim titles,
+density for a live talk or a deck read on its own, and a check list for the
+generated slides. See [Presentations](#presentations); every release is in the
+[changelog](CHANGELOG.md).
 
 ---
 
 ## Six modes
 
-Below are the six things it does. The requests are what you would type; the outputs are reconstructed from the skill's own output contract in `SKILL.md` — faithful to what it emits, not transcripts of one specific run. The Midjourney and Claude Code examples ship with the project.
+Below are the six things it does. The requests are what you would type; the outputs are reconstructed from the skill's own output contract in `SKILL.md` — faithful to what it emits, not transcripts of one specific run.
 
 ### 1. It asks before it writes
 
@@ -102,12 +99,12 @@ Write me a Midjourney prompt for a realistic samurai standing in the rain at nig
 lone samurai standing in heavy rain at night, traditional armor,
 neon reflections on wet cobblestone street, cinematic lighting,
 dramatic shadows, fog, ultra detailed, photorealistic,
-shallow depth of field --ar 16:9 --v 8.1 --raw
+shallow depth of field --ar 16:9
 --no blurry, low quality, watermark, cartoon, anime, extra limbs
 ```
 
-🎯 **Target:** Midjourney · 💡 comma-separated descriptors instead of prose, lighting and mood anchored early, aspect ratio and version locked, banned terms in the `--no` flag the model actually reads instead of a prose negative block.
-**Assumed settings:** aspect ratio 16:9 and version 8.1 — change either in the prompt suffix.
+🎯 **Target:** Midjourney · 💡 comma-separated descriptors instead of prose, lighting and mood anchored early, aspect ratio locked, banned terms in the `--no` flag the model actually reads instead of a prose negative block.
+**Assumed settings:** aspect ratio 16:9 — change it in the prompt suffix. No `--v` flag: the fact registry has no current default Midjourney version, so the skill does not pick one.
 
 <details>
 <summary><b>A longer one — turning "make it look like Notion" into something buildable</b></summary>
@@ -345,11 +342,11 @@ Or call it explicitly: `$prompt-master` in Codex, `/prompt-master:prompt-master`
 
 <p align="center">
   <img src="./assets/readme/routing.svg" width="100%"
-       alt="A request naming a tool goes into SKILL.md, which resolves the receiving surface before the model, extracts nine intent dimensions and asks three questions by default. It loads one evergreen profile bundle and one record from the fact registries, and returns one fenced prompt with a target and strategy line. A missing or stale record is marked unverified and falls back to verified capabilities.">
+       alt="A request naming a tool goes into SKILL.md, which resolves the receiving surface before the model, extracts ten intent dimensions and asks three questions by default. It loads one evergreen profile bundle and one record from the fact registries, and returns one fenced prompt with a target and strategy line. A missing or stale record is marked unverified and falls back to verified capabilities.">
 </p>
 
 1. **The target surface is resolved first.** A model family spread across several products is not yet an answer — ChatGPT Chat, ChatGPT Work, Codex and the Responses API each need a different prompt.
-2. **Nine dimensions of intent get extracted** — task, target surface, output format, constraints, input, context, audience, success criteria, examples.
+2. **Ten dimensions of intent get extracted** — goal, task, target surface, output format, constraints, success criteria, input, context, audience, examples. The goal is the outcome the task serves, so a request that names only a step still gets a prompt aimed at the result.
 3. **The gaps are closed deterministically.** Three questions by default, and only the ones whose answers change the output. Tell it to keep asking until it is sure and it will; say `no questions` and it asks none.
 4. **One architecture is chosen, silently.** One template, one tool profile. You never see a framework name.
 5. **Techniques are applied only where they earn it.** A role only when expertise or voice changes the result; examples only when format consistency beats instructions.
@@ -372,43 +369,52 @@ Prompt Master in Claude Code and ask it to write a prompt for Gemini or Midjourn
 | Code and repository work | Codex, Claude Code, Cursor, Windsurf, Kimi Code | File scope, permissions, stop conditions and runnable checks |
 | Research and browser tasks | Perplexity, Sonar, Manus, browser agents | Source contracts, retrieval scope and action boundaries |
 | Images, video, voice and 3D | Midjourney, FLUX, Stable Diffusion, Veo, Kling, Runway, ElevenLabs, Meshy | Media grammar, references, parameters and output constraints |
-| Interfaces, slides and automation | Bolt, v0, Lovable, Gamma, Zapier, Make, n8n | Deliverable structure, settings and field mapping |
+| Presentations | Gamma, or any text model you ask for slides | Key message, claim titles, density, settings versus prompt text |
+| Interfaces and automation | Bolt, v0, Lovable, Zapier, Make, n8n | Deliverable structure, settings and field mapping |
 | Local models | Ollama, Llama, Mistral and local Qwen | Compact prompts and locally verified capabilities |
 
 These are prompt destinations, not claims of a native skill integration or live
-testing in every product. See the [full routing reference](docs/reference.md).
+testing in every product. Model IDs, defaults and limits come from the fact
+registry ([`references/facts/`](plugins/prompt-master/skills/prompt-master/references/facts/index.json)),
+taken from the vendors' own docs ([sources](docs/sources.md)).
+The full routing table is in the [reference](docs/reference.md).
 
-### OpenAI: Chat, Work, Codex and API
+**One family, several products.** ChatGPT Chat, ChatGPT Work, Codex and the
+OpenAI API each get their own prompt and their own default model from the
+registry; the model name alone does not decide the prompt.
 
-The receiving product decides the prompt; the model name alone does not.
+## Presentations
 
-| Target | Prompt and acceptance | Current guidance |
-| --- | --- | --- |
-| ChatGPT Chat | A compact goal, context and requested output | Keep the Chat route separate from Work models |
-| ChatGPT Work | Check the requested document, research, data or code artifact | GPT-6.1 Sol by default; explicit Luna targets are preserved |
-| Codex | Define scope, stop conditions and meaningful runnable checks | GPT-6.1 Sol by default; `ultra` only where the client enables it |
-| OpenAI API | Use the selected endpoint's tool and output contracts | Resolve effort values from its own record; do not copy app controls |
+Ask for a presentation, deck, slides, pitch deck or `.pptx` and the skill writes a
+deck brief, whatever tool will build it. Gamma is chosen only when you name it;
+"make me a deck for the board" gets the usual question about the tool, and a deck
+for Claude stays a Claude prompt.
 
-**Template P** assigns bounded work to native subagents and requires their results
-before one final synthesis. Work normally needs an explicit delegation request;
-enabled Ultra can delegate proactively. Codex follows an explicit request or
-applicable `AGENTS.md`/skill instructions. Sol 6.1 supports Ultra where enabled;
-Luna's lack of Ultra does not prevent authorized native delegation. Model choice
-never grants additional access or permissions.
+The brief carries:
 
-Guidance was checked against official sources on **2026-10-15**, including the
-remaining 13 stale records across Anthropic, Google, Kimi, Stability AI and xAI.
-See [sources](docs/sources.md) and the
-[requirement-to-test plan](docs/PLAN_chatgpt-multiagent-refresh_2026-10-15.md).
-The release's 29-check gate uses offline fixtures and isolated fake-Claude tests.
-[Independent Astra/Max review](docs/release-evidence/v1.53.0/chatgpt-multiagent-p2-astra-review.md)
-closed the Codex Ultra regression; these checks do not measure live-model quality.
+- **Key message** — one sentence with your position and the stake.
+- **Claim titles** — each slide title is a full-sentence claim ("Q3 revenue grew 18% on the Pro plan", not "Q3 revenue") with the evidence below it.
+- **Narrative** — a structure for the deck type (decision, status report, investor pitch, sales, training, research results, strategy), or your own order.
+- **Delivery** — a live talk, read without a presenter, or both; it sets how much text goes on a slide.
+- **Closing** — the last slide asks for the action the deck is for.
+- **Data** — your real figures, or explicit `[placeholder]`s instead of invented numbers.
+
+Above the prompt, a deck of about six slides or more, or one that asks for a
+decision, gets a one-line `What you'll get:`. Under the prompt sits a short
+*what to check after generation*: the slide count against the target, every
+number against its source, and each number in its place (metric, period,
+currency, percent against percentage points). The skill does not render the deck.
+
+For the Gamma 5 API, settings such as the card count, format and theme go to the
+request and the rest goes to the prompt text; the card count is a target, not a
+guarantee. Other tools get the same brief as text. Rules and their sources:
+[`references/presentations.md`](plugins/prompt-master/skills/prompt-master/references/presentations.md).
 
 ## Limits
 
-- **Multi-agent work needs a real split.** Template P requires at least two independent, bounded workstreams and an authorized native runtime. Overlapping edits and final integration stay serial; when native delegation is unavailable, use one agent.
-- **It does not invent capabilities.** For a tool it has no profile for, it builds a capability fingerprint — modality, side effects, tool support, retrieval, input, output constraints, risk tier — and marks anything unverifiable rather than borrowing it from a similar tool.
-- **It excludes unreliable techniques by default.** Tree of Thought, Graph of Thought, Universal Self-Consistency and layered chaining are applied only on explicit request to a target that supports them.
+- **Multi-agent work needs a real split.** Template P requires at least two independent, bounded workstreams and an authorized native runtime. Overlapping edits and final integration stay serial; when native delegation is unavailable, use one agent. Model choice never grants extra access or permissions.
+- **It does not invent capabilities.** For a tool it has no profile for, it builds a capability fingerprint — inputs and interfaces, output and schema, tools, actions and network, constraints and knobs — and marks anything unverifiable `[unverified]` rather than borrowing it from a similar tool.
+- **It excludes unreliable techniques by default.** Mixture of Experts, Tree of Thought, Graph of Thought, Universal Self-Consistency and layered chaining are applied only on explicit request to a target that supports them.
 - **It is not a model.** It writes the prompt; whatever you paste it into does the work. A precise prompt to a weak model is still a weak result.
 
 ---
@@ -419,3 +425,10 @@ closed the Codex Ultra regression; these checks do not measure live-model qualit
 - **Install and update, every host:** [docs/installation.md](docs/installation.md)
 - **Changes:** [CHANGELOG.md](CHANGELOG.md) · **Licence:** MIT, see [LICENSE](LICENSE)
 - **Issues and ideas:** [open an issue](https://github.com/azagreev/prompt-master-za/issues). The useful ones name the target tool, what you asked for, and what came back.
+
+### For contributors
+
+- The skill is [`SKILL.md`](plugins/prompt-master/skills/prompt-master/SKILL.md) plus [`references/`](plugins/prompt-master/skills/prompt-master/references/) (profiles, templates, failure patterns, the fact registry); every host entry point resolves to these files. Checks live in `scripts/`, their fixtures in `tests/`.
+- Offline checks: `node scripts/test-safe.js --strict` runs all of them; CI splits them into the groups `fast`, `provers` and `release` on Ubuntu and Windows; the two slowest Windows provers run nightly ([ci.yml](.github/workflows/ci.yml)). No check calls a live model.
+- A feature PR bumps the version itself. After CI is green on `main`, [release.yml](.github/workflows/release.yml) tags and publishes the release if that version has no tag yet.
+- Risk levels, reviews and the rest of the process: [docs/PROCESS.md](docs/PROCESS.md) (in Russian).
