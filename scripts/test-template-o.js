@@ -535,8 +535,8 @@ try {
       for (const r of spec.requirements) {
         if (r.evidence !== undefined && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} names evidence ${JSON.stringify(r.evidence)}; the only exception is request (0003 п.8)`);
         if (!live && r.tier === 'form' && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} is tier form, but the scenario has no passing source: live sample and the requirement has no evidence: request — it goes meaning until the live base (0003 п.8, #103)`);
-        // Provisional (вопрос оркестратору, раунд 4): kept on a synthetic base goes meaning (0003 п.6),
-        // the request-literal exception of п.8 is honoured here as decisions-3 names it (числа заметок).
+        // kept on a synthetic base goes meaning (0003 п.6); the request-literal exception of п.8
+        // (evidence: request) does not depend on the base and stays form (0003 п.6, the clause on п.8).
         if (!live && r.mark === 'kept' && r.tier === 'form' && r.evidence !== 'request') fail('K6-20', `${id}: requirement ${r.id} is kept on a synthetic base and tier form — a synthetic sample does not ground kept (0003 п.6, #103)`);
         if (r.tier === 'meaning') {
           const gates = Array.isArray(r.rubric) ? r.rubric : [];
