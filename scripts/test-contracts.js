@@ -516,35 +516,41 @@ const cases = [
     requireMatch(clash, /More than 5 requirements: keep every one in the deliverable, grouped under at least 2 named groups inside the prompt \(subheadings inside a template's constraints block count; the template's own sections stay\), and check the list for conflicts; a conflict is a contradiction, handled above\./, '[INT-47b] over 5 requirements: keep all, grouped, checked for conflicts');
     requireMatch(clash, /A requirement that SKILL\.md places outside the fence \(UI control, client configuration, API field, knob\) goes where SKILL\.md puts it and counts as kept; a target profile with no section structure keeps every requirement in its own form\./, '[INT-47c] SKILL.md placement and target form bound the grouping rule');
     requireMatch(clash, /Never drop or soften a requirement to shorten the list; merge only exact duplicates\./, '[INT-47d] requirements are never dropped; only exact duplicates merge');
-    // [INT-19] Exact text: every paragraph of intent.md and of the PM-067 section
-    // must equal the reviewed copy in tests/contract/intent-text.json, so a
-    // reworded, flipped, or deleted sentence fails even where no regex above
-    // looks. Changing the rule text means updating that file in the same PR.
-    const pinned = JSON.parse(read('tests/contract/intent-text.json'));
-    const paragraphsOf = (text) => text.replace(/\r\n?/g, '\n').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-    const design = read('plugins/prompt-master/skills/prompt-master/references/patterns/prompt-design.md').replace(/\r\n?/g, '\n');
-    const pm067Start = design.indexOf('<a id="pm-067-');
-    assert(pm067Start !== -1, '[INT-19] missing PM-067 section');
-    const pm067Next = design.indexOf('\n<a id="', pm067Start + 1);
-    const linesOf = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean);
-    const pm067 = design.slice(pm067Start, pm067Next === -1 ? design.length : pm067Next);
-    const evidence = read('plugins/prompt-master/skills/prompt-master/references/patterns/research-evidence.md').replace(/\r\n?/g, '\n');
-    const pm068Start = evidence.indexOf('<a id="pm-068-');
-    assert(pm068Start !== -1, '[INT-19] missing PM-068 section');
-    const pm068Next = evidence.indexOf('\n<a id="', pm068Start + 1);
-    const pm068 = evidence.slice(pm068Start, pm068Next === -1 ? evidence.length : pm068Next);
-    for (const [label, actual, expected] of [
-      ['references/intent.md', paragraphsOf(sources.intent), pinned.intent],
-      ['PM-067', linesOf(pm067), pinned.pm067],
-      ['PM-068', linesOf(pm068), pinned.pm068],
-    ]) {
-      const missing = expected.filter((p) => !actual.includes(p));
-      const extra = actual.filter((p) => !expected.includes(p));
-      assert(
-        missing.length === 0 && extra.length === 0 && actual.length === expected.length,
-        `[INT-19] ${label} differs from tests/contract/intent-text.json: missing ${JSON.stringify(missing.map((p) => p.slice(0, 60)))}, unexpected ${JSON.stringify(extra.map((p) => p.slice(0, 60)))}`
-      );
-    }
+    // [INT-19] Key phrases, not the whole text (owner, 2026-12-08, process audit
+    // answer 11): the [INT-*] checks above pin the sentences intent.md is about;
+    // here the section outline of intent.md and the phrases PM-067 and PM-068
+    // cannot lose. A rewording elsewhere needs no change in this file; deleting
+    // or flipping one of these phrases fails.
+    const outline = sources.intent.replace(/\r\n?/g, '\n').split('\n').filter((l) => /^#{1,6} /.test(l)).map((l) => l.trim());
+    const wantOutline = ['# Intent', '## Goal', '## Domain', '## Subtasks', '## Grounded options', '## Taste vocabulary', '## Contradictions and requirements', '## Assumption lines'];
+    assert(JSON.stringify(outline) === JSON.stringify(wantOutline), `[INT-19] references/intent.md sections ${JSON.stringify(outline)}, expected ${JSON.stringify(wantOutline)}`);
+    const patternSection = (file, anchor) => {
+      const text = read(file).replace(/\r\n?/g, '\n');
+      const start = text.indexOf(`<a id="${anchor}"></a>`);
+      assert(start !== -1, `[INT-19] missing ${anchor} in ${file}`);
+      const next = text.indexOf('\n<a id="', start + 1);
+      return text.slice(start, next === -1 ? text.length : next);
+    };
+    const pm067 = patternSection('plugins/prompt-master/skills/prompt-master/references/patterns/prompt-design.md', 'pm-067-goal-unstated-step-or-method-instead-of-outcome');
+    const pm068 = patternSection('plugins/prompt-master/skills/prompt-master/references/patterns/research-evidence.md', 'pm-068-ungrounded-options-or-misnamed-domain');
+    for (const [section, label, pattern] of [
+      [pm067, 'title', /^## PM-067 — Goal unstated: step or method instead of outcome$/m],
+      [pm067, 'applies: a step with no outcome, result, or recipient', /^\*\*Applies when:\*\* the request names an operation or a method [^\n]*but not the outcome it serves, its result, or its recipient\./m],
+      [pm067, 'failure: the step is optimised, the outcome missed', /^\*\*Failure:\*\* the prompt optimises the step and misses the outcome/m],
+      [pm067, 'repair: goal first as "X so that Y"', /^\*\*Repair:\*\* state the goal before any instruction as "X so that Y"/m],
+      [pm067, 'repair: Assumed goal: only under no questions, an outcome', /under `no questions` add one `Assumed goal:` line outside the fence whose value names the outcome rather than restating the step/],
+      [pm067, 'repair: keep the method, name the mismatch', /keep the user's method and tell the executor to name a mismatch with the goal and the alternative/],
+      [pm067, 'not when: purpose, result, or recipient given', /^\*\*Do not apply when:\*\* the request already gives a purpose, a result \(a new artifact together with what it does\), or a recipient/m],
+      [pm067, 'not when: an operation on what exists stays a step', /an operation on something that already exists is a step even when it is the whole request/],
+      [pm067, 'owner', /^\*\*Canonical owner:\*\* patterns\.$/m],
+      [pm068, 'title', /^## PM-068 — Ungrounded options or misnamed domain$/m],
+      [pm068, 'applies: options or field from memory or the user label', /^\*\*Applies when:\*\* [^\n]*rests on memory or on the user's own label rather than on the situation\./m],
+      [pm068, 'failure: unchecked options, wrong field', /^\*\*Failure:\*\* plausible but unchecked options steer the user toward a wrong fork, and a mislabelled field brings the wrong role/m],
+      [pm068, 'repair: field from the situation, confirmed as a hypothesis', /^\*\*Repair:\*\* derive the field from the described situation and confirm it as a hypothesis with A\) B\) options/m],
+      [pm068, 'repair: the Grounded options rule of intent.md', /ground or tag the options by the Grounded options rule in references\/intent\.md/],
+      [pm068, 'not when: the user states the field and the situation agrees', /^\*\*Do not apply when:\*\* the user states the field and the situation agrees\.$/m],
+      [pm068, 'owner', /^\*\*Canonical owner:\*\* patterns\.$/m],
+    ]) requireMatch(section, pattern, `[INT-19] ${section === pm067 ? 'PM-067' : 'PM-068'} ${label}`);
     requireMatch(sources.skill, /Two tasks whose results are used separately → a split \(Split is not variants, above\)/, '[INT-32] split only when the results are used separately');
     requireMatch(sources.skill, /\*\*Split is not variants:\*\* for a split \(requested or diagnosed\), output sequential/, '[INT-32] the split rule owns requested and diagnosed splits');
     requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');

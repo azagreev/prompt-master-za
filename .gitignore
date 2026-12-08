@@ -10,3 +10,4 @@ dist/
 
 # Local third-party research clones; do not vendor into the skill package or lint scope
 external/
+plugins/prompt-master/evals/
