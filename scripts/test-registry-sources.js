@@ -103,6 +103,27 @@ const goodEvidence = {
   },
 };
 
+// Issue #93: the DOM text must read like the page. Inline tags and React's
+// <!-- --> markers add no space; block elements still separate their text.
+check('htmlToText: inline tags add no space before punctuation (#93)', () => {
+  const cases = [
+    ['<p>Not supported on Gemini 4 models or <code>gemini-3.8-flash</code>.</p>', 'Not supported on Gemini 4 models or gemini-3.8-flash.'],
+    ['<p>Required range: <!-- --><code>1 &lt;= x &lt;= 10</code></p>', 'Required range: 1 <= x <= 10'],
+    ['<p><code>temperature</code>, <code>presence_penalty</code>, and <strong>n</strong> are fixed.</p>', 'temperature, presence_penalty, and n are fixed.'],
+    ['<p>Weights are on <a href="https://hf.co">Hugging Face</a>.</p>', 'Weights are on Hugging Face.'],
+  ];
+  for (const [html, quote] of cases) {
+    const text = normalize(htmlToText(html));
+    assert(text.includes(normalize(quote)), `"${quote}" not found in "${text}"`);
+  }
+});
+
+check('htmlToText: block elements still separate their text (#93)', () => {
+  const text = normalize(htmlToText('<table><tr><td>alpha</td><td>beta</td></tr></table><p>one</p><p>two</p><ul><li>x</li><li>y</li></ul><h2>Title</h2><div>body</div>a<br>b'));
+  for (const glued of ['alphabeta', 'onetwo', 'xy', 'Titlebody', 'ab']) assert(!text.includes(glued), `"${glued}" glued in "${text}"`);
+  assert(text.includes('alpha beta') && text.includes('one two'), text);
+});
+
 check('normalize folds markdown, curly quotes, dashes and whitespace', () => {
   assert(normalize('**Alpha** `1` — “GA”\n\n[docs](https://x)') === 'Alpha 1 - "GA" docs', normalize('**Alpha** `1` — “GA”\n\n[docs](https://x)'));
 });

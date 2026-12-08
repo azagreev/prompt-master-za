@@ -108,11 +108,19 @@ function normalize(text) {
     .trim();
 }
 
+// Text as a reader sees it (issue #93). Block elements start and end lines;
+// inline tags (code, a, strong, span) and comments vanish without a space,
+// as they do on screen: "<code>x</code>." reads "x.", not "x .". Whitespace
+// that is in the source stays, so words never merge across it.
+const BLOCK_TAGS = 'address|article|aside|blockquote|br|caption|dd|details|dialog|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|option|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul';
+const BLOCK_TAG_RE = new RegExp(`<\\/?(?:${BLOCK_TAGS})\\b[^>]*>`, 'gi');
+
 function htmlToText(html) {
   return html
-    .replace(/<(script|style|noscript|svg)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|td|th|section|article)>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(BLOCK_TAG_RE, '\n')
+    .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
