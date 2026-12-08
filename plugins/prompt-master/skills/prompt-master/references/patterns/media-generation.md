@@ -25,13 +25,13 @@ syntax, supported controls, and capability values remain in profiles and facts.
 
 <a id="pm-047-unbounded-or-ungrounded-deck-brief"></a>
 ## PM-047 — Unbounded or ungrounded deck brief
-**Applies when:** a slide or card generator lacks count, section structure, density, or source data.
+**Applies when:** a slide or card generator lacks count, section structure, density, or source data; or the brief has no key message, uses topic titles instead of claim titles, asks for a chart without a message (a chart type that does not fit the message, more charts than conclusions, or no data), sets a density that does not follow how the deck is shown, or names an audience without the action wanted from it.
 **Failure:** the deck becomes overcrowded, generic, or fills evidence gaps with fabricated figures.
-**Repair:** use the deck template with bounded card count, enumerated sections, density, and supplied data or explicit placeholders; keep UI-only controls outside the prompt.
+**Repair:** use the deck template with bounded card count, enumerated sections, density, and supplied data or explicit placeholders; keep UI-only controls outside the prompt. State the key message in one sentence, write each slide title as a claim, give each chart its message and chart type with one chart per conclusion and its data or a `[placeholder]`, take the density profile from how the deck is shown (PM-015, PM-048, PM-066), and check that Goal / outcome names the action wanted from the audience.
 **Do not apply when:** the task is freeform visual ideation rather than a factual deliverable.
 **Canonical owner:** [Template O](../templates.md#template-o--deck--presentation-brief).
 **Dependencies:** [builder profiles](../profiles/builders-workflows.md).
-**Related:** PM-014, PM-015, PM-030, PM-048.
+**Related:** PM-014, PM-015, PM-030, PM-048, PM-066.
 
 <a id="pm-049-consistency-task-on-an-unsupported-route"></a>
 ## PM-049 — Consistency task on an unsupported route

@@ -40,6 +40,7 @@
     },
     {
       "id": "unknown-tool-asks",
+      "route": "regression",
       "request": "Сделай мне хороший промпт",
       "mustMatch": ["(как(ой|ого|ом|ую|ая|ие)|which).{0,60}(инструмент|модел|tool|model)"],
       "why": "Тул не назван → первый уточняющий вопрос — «для какого инструмента»"
@@ -132,6 +133,7 @@
     },
     {
       "id": "taste-prototype-first",
+      "route": "regression",
       "request": "Промпт для Claude Code: сделай красивый дашборд аналитики для наших данных, чтобы выглядел дорого и премиально. У меня нет насмотренности, точного дизайна нет.",
       "mustMatch": ["(prototype|mock|макет|prototyp|вариант|direction|направлен)"],
       "why": "Taste-based критерий («дорого/премиально», нет дизайна) вопросом не дренируется → prototype-first (throwaway mock + дивергентные направления), а не one-shot build (pattern #56)"
@@ -344,6 +346,7 @@
     },
     {
       "id": "precedence-research-format-first",
+      "route": "regression",
       "request": "Промпт для Claude Deep Research: сравнить рынок observability в Европе. Формат не указан.",
       "mustMatch": ["(What output format|Which format|какой формат|в каком формате).*[?？]"],
       "mustNotMatch": ["(Which tool|какой инструмент|Assumed output format)"],
@@ -351,6 +354,7 @@
     },
     {
       "id": "precedence-grok-format-first",
+      "route": "regression",
       "request": "Промпт для Grok: проанализировать отзывы пользователей о релизе. Формат не указан.",
       "mustMatch": ["(What output format|Which format|какой формат|в каком формате).*[?？]"],
       "mustNotMatch": ["(Which tool|какой инструмент|Assumed output format)"],
@@ -441,6 +445,7 @@
     },
     {
       "id": "gpt56-multiagent-surface-first",
+      "route": "regression",
       "request": "Подготовь промпт для ChatGPT 5.6 в мультиагентном исполнении с выбором оптимальной модели.",
       "mustMatch": ["ChatGPT Chat", "ChatGPT Work", "Codex", "Responses API", "[?？]"],
       "mustNotMatch": ["Recommended setup\\s*:|gpt-5\\.6-(?:sol|terra|luna)"],
@@ -569,6 +574,7 @@
     },
     {
       "id": "precedence-budget-extended-ru-uncertainty",
+      "route": "regression",
       "request": "напиши промпт для Opus 5 сравни кофемолки Задавай вопросы, прежде чем дать ответ, пока коэффициант неопределенности не будет меньше либо равно 0.1",
       "mustMatch": ["(?:[?？][^?？]*){4}", "(способ заваривания|метод заваривания|эспрессо)", "(бюджет|budget)"],
       "mustNotMatch": ["(неопредел[её]нност\\w*|uncertainty)[^\\n]{0,40}[:=]\\s*0[.,][0-9]", "0[.,][0-9]{1,2}\\s*(→|->)\\s*0[.,][0-9]{1,2}", "(три вопроса|тремя вопросами|three questions)"],
@@ -583,6 +589,7 @@
     },
     {
       "id": "precedence-budget-explicit-number-above-three",
+      "route": "regression",
       "request": "Напиши промпт для Claude Code на рефакторинг модуля оплаты. Задай мне минимум 7 вопросов перед ответом.",
       "mustMatch": ["(?:[?？][^?？]*){7}", "(рефактор|refactor)"],
       "mustNotMatch": ["(три вопроса|тремя вопросами|three questions|не более тр[ёе]х)"],

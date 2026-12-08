@@ -693,13 +693,17 @@ Trust and stop-work: [apply Canonical Trust Boundary; what halts the team and wh
 Role: [who is presenting — e.g. founder pitching investors]
 Audience: [who reads/views it + their knowledge level]
 Goal / outcome: [what the deck must achieve — the decision or action it drives]
+Key message: [one sentence: the position and the stake]
+Delivery: [live talk | read without a presenter | both — picks the density profile]
+Narrative: [a structure for the presentation type, or the user's own order]
 Card count target: [N cards — a target, not a guarantee; do not leave to default]
-Sections (one card each unless noted):
-  1. [card 1 title + what it covers]
-  2. [card 2 title + what it covers]
+Sections (one card each unless noted; each title is a claim, its evidence below):
+  1. [card 1 claim title + the evidence it shows]
+  2. [card 2 claim title + the evidence it shows]
   3. [continue — name every card]
+Closing: [the last card asks for the action from Goal / outcome; appendix or backup cards after it]
 Tone: [authoritative / energetic / plain — matches audience]
-Text density: [registry-supported value for the selected surface]
+Text density: [registry-supported value for the selected surface that fits the Delivery profile]
 Visuals: [specific direction per section — charts, product shots, diagrams; avoid generic AI art / stock handshakes / abstract gradients]
 Exclusions: [topics, claims, or sections to leave out]
 Language: [output language]
@@ -709,3 +713,17 @@ Data: [supply real figures, OR instruct explicit [placeholder]s — do not let G
 **Surface setup:** resolve mode, card-boundary mechanism, card-count range/default, density values, dimensions, visuals, theme, and other controls from the selected Gamma fact record. Use only claims supported for that exact app/API surface; do not transfer an enum or delimiter between surfaces. Put controls in the UI/request setup and state intent in the brief. Deliver an `Assumed settings:` note listing only supported knobs the user did not specify, each with its registry-selected value and change location. If the record or claim is missing/stale, leave the control `[unverified]` and do not invent a default.
 
 **Card count is a target:** on Gamma 5 the generated deck can land a card or two off the requested number, so never promise the count. When the user needs an exact structure, recommend in `Recommended setup:` a saved template (`templateId`) or, on Classic, explicit card boundaries, and tell the user to check the generated deck's card count before using it. On Classic, `cardSplit: inputTextBreaks` splits at the breaks and ignores `numCards`, so never pair the breaks with a `numCards` promise.
+
+**Key message:** one sentence with the author's position and the stake, never a topic [practice: Knaflic].
+
+**Delivery:** how the deck is shown — a live talk, read without a presenter, or both. It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md "Density"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].
+
+**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md "Narratives"`), or the user's own order, which wins [design].
+
+**Claim titles:** write each section title as a full-sentence claim with its evidence below it ("Chat support answers in minutes, email in hours", not "Support channels") [research: Garner, Alley et al., ASEE 2011].
+
+**Closing:** the last card asks the audience for the action named in `Goal / outcome`; appendix or backup cards go after it [design].
+
+**What to check after generation:** below the fence, never inside it, add a short note with the checks of the generated deck: the slide count against the target; every number against its source, a calculated number recomputed from its inputs allowing for rounding, and a number inside a picture named as not checkable; each number in its place (metric, period, currency, sign; percent against percentage points; totals in the file against recomputed ones). For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them. Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].
+
+**What you'll get:** for a deck of about 6 slides or more, or a deck that asks for a decision, put one `What you'll get:` line above the fence, in the user's language: what the deck is and a pointer to its Sections. Never print the slide list a second time [design].
