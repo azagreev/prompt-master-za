@@ -27,7 +27,7 @@
         {"key":"unsupported_parameters","value":["reasoning.effort none","reasoning.effort minimal","temperature, top_p, top_logprobs when reasoning effort is not none","logprobs in Chat Completions when reasoning effort is not none","message.output_text.logprobs in Responses include when reasoning effort is not none","Tool calling on Chat Completions; use Responses"]},
         {"key":"knobs","value":{"reasoning.effort":"Responses; reasoning_effort in Chat Completions. Use only this record's supported levels and compare on representative tasks.","text.verbosity":["low","medium","high"],"prompt_cache_options.ttl":"30m; replaces prompt_cache_retention when migrating from GPT-5.5 or earlier"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://developers.openai.com/api/docs/models/gpt-6.1-sol","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.context_window_tokens","claims.max_output_tokens","claims.modalities","claims.knowledge_cutoff","claims.endpoint","claims.reasoning_effort_values","claims.default_reasoning_effort","claims.structured_output","claims.pricing_snapshot","claims.builtin_tools","claims.preferred_api","claims.unsupported_parameters"]},
         {"url":"https://developers.openai.com/api/docs/guides/deployment-checklist","kind":"official_docs","supports":["claims.preferred_api","claims.unsupported_parameters","claims.knobs"]}
@@ -111,7 +111,7 @@
         {"key":"unsupported_parameters","value":["reasoning.effort minimal","temperature, top_p, top_logprobs when reasoning effort is not none","logprobs in Chat Completions when reasoning effort is not none","message.output_text.logprobs in Responses include when reasoning effort is not none","Chat Completions function calling with reasoning effort other than none; use Responses for reasoning with tools"]},
         {"key":"knobs","value":{"reasoning.effort":"Responses; reasoning_effort in Chat Completions. Use only this record's supported levels and compare on representative tasks.","text.verbosity":["low","medium","high"],"prompt_cache_options.ttl":"30m; replaces prompt_cache_retention when migrating from GPT-5.5 or earlier"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://developers.openai.com/api/docs/models/gpt-6-sol","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.context_window_tokens","claims.max_output_tokens","claims.modalities","claims.knowledge_cutoff","claims.endpoint","claims.reasoning_effort_values","claims.default_reasoning_effort","claims.structured_output","claims.pricing_snapshot","claims.builtin_tools","claims.preferred_api","claims.unsupported_parameters"]},
         {"url":"https://developers.openai.com/api/docs/guides/deployment-checklist","kind":"official_docs","supports":["claims.preferred_api","claims.unsupported_parameters","claims.knobs"]}
@@ -191,7 +191,7 @@
         {"key":"unsupported_parameters","value":["reasoning.effort minimal","temperature, top_p, top_logprobs when reasoning effort is not none","logprobs in Chat Completions when reasoning effort is not none","message.output_text.logprobs in Responses include when reasoning effort is not none","Chat Completions function calling with reasoning effort other than none; use Responses for reasoning with tools"]},
         {"key":"knobs","value":{"reasoning.effort":"Responses; reasoning_effort in Chat Completions. Use only this record's supported levels and compare on representative tasks.","text.verbosity":["low","medium","high"],"prompt_cache_options.ttl":"30m; replaces prompt_cache_retention when migrating from GPT-5.5 or earlier"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://developers.openai.com/api/docs/models/gpt-6-luna","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.context_window_tokens","claims.max_output_tokens","claims.modalities","claims.knowledge_cutoff","claims.endpoint","claims.reasoning_effort_values","claims.default_reasoning_effort","claims.structured_output","claims.pricing_snapshot","claims.builtin_tools","claims.preferred_api","claims.unsupported_parameters"]},
         {"url":"https://developers.openai.com/api/docs/guides/deployment-checklist","kind":"official_docs","supports":["claims.preferred_api","claims.unsupported_parameters","claims.knobs"]}
@@ -212,7 +212,7 @@
         {"key":"platforms_supported","value":["ChatGPT Work in desktop app","ChatGPT Work on the web"]},
         {"key":"eligibility","value":{"requires":"Model access in the signed-in account, current client, and workspace; selection never grants access"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/subagents","kind":"official_docs","supports":["claims.app_modes"]},
@@ -236,7 +236,7 @@
         {"key":"platforms_supported","value":["Codex in desktop app","Codex CLI","Codex IDE extension"]},
         {"key":"eligibility","value":{"requires":"Choose from the models available to your account; availability depends on supported plans and clients"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/subagents","kind":"official_docs","supports":["recommended_for","claims.app_modes"]},
@@ -258,7 +258,7 @@
         {"key":"mode_values","value":{"goal_activation":"/goal in desktop app, interactive CLI, or IDE extension; verify current availability","plan_activation":"/plan for an unclear goal","goal_scope":"Persisted current-thread state; no additional permissions"}},
         {"key":"knobs","value":{"instruction_discovery":"At run/session start: global Codex home guidance, then project root through CWD; one non-empty file per directory; AGENTS.override.md before AGENTS.md before configured fallbacks","project_doc_max_bytes":"32768 by default; combined instruction-chain budget","instruction_refresh":"Restart the session or run a new command after changing discovery configuration"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/subagents","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","prompting_constraints","claims.agent_tools"]},
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/agents-md","kind":"official_docs","supports":["claims.knobs"]},
@@ -278,7 +278,7 @@
         {"key":"agent_tools","value":{"delegation_trigger":"Ask explicitly at most intelligence levels; Ultra permits proactive delegation for eligible accounts and supported models","execution":"Hosted subagent workflows; do not assume local custom-agent configuration or heterogeneous worker model controls"}},
         {"key":"mode_values","value":{"long_running":"For hosted Work on the web, put outcome, constraints, and review criteria in the same chat. Do not assume desktop Goal controls exist there.","goal_activation":"Desktop app /goal where available; activation is a user action, not task-body text","permissions":"Starting a goal does not grant broader access; it keeps the same sandbox and approval policy"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/subagents","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","prompting_constraints","claims.agent_tools"]},
         {"url":"https://learn.chatgpt.com/docs/long-running-work","kind":"official_docs","supports":["claims.mode_values"]}
@@ -307,7 +307,7 @@
         { "key": "builtin_tools", "value": ["web_search", "file_search", "image_generation", "code_interpreter", "hosted_shell", "apply_patch", "skills", "computer_use", "mcp", "tool_search"] },
         { "key": "pricing_snapshot", "value": "input $5 / 1M, cached input $0.5 / 1M, cache writes $6.25 / 1M (30-minute lifetime; 2.5x input for 12-hour), output $30 / 1M; prompts over 272K input tokens billed at 2x input and 1.5x output" }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://developers.openai.com/api/docs/models/gpt-5.6-sol", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot", "claims.reasoning_effort_values", "claims.default_reasoning_effort"] },
         { "url": "https://developers.openai.com/api/docs/guides/reasoning", "kind": "official_docs", "supports": ["claims.preferred_api", "claims.knobs"] },
@@ -337,7 +337,7 @@
         { "key": "unsupported_parameters", "value": ["reasoning.effort none", "temperature", "top_p", "top_logprobs", "logprobs (Chat Completions)", "message.output_text.logprobs in include (Responses)", "tool calling on Chat Completions (the model accepts Chat Completions, but tool calling requires Responses)"] },
         { "key": "knobs", "value": { "reasoning.effort": "Responses; reasoning_effort in Chat Completions. Use only this record's supported levels and compare on representative tasks.", "prompt_cache_options.ttl": "\"30m\"; replaces prompt_cache_retention when migrating from GPT-5.5 or earlier", "configuration_update": "items between responses to raise or lower reasoning effort; keep request-level reasoning.effort unchanged to preserve the prompt prefix for caching" } }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://developers.openai.com/api/docs/models/gpt-6-astra", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.reasoning_effort_values", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot", "claims.unsupported_parameters"] },
         { "url": "https://developers.openai.com/api/docs/changelog", "kind": "official_docs", "supports": ["claims.preferred_api", "claims.unsupported_parameters"] },
@@ -368,7 +368,7 @@
         { "key": "builtin_tools", "value": ["web_search", "file_search", "image_generation", "code_interpreter", "hosted_shell", "apply_patch", "skills", "computer_use", "mcp", "tool_search"] },
         { "key": "pricing_snapshot", "value": "input $2 / 1M, cached input $0.2 / 1M, output $12 / 1M" }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://developers.openai.com/api/docs/models/gpt-5.6-terra", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot", "claims.reasoning_effort_values", "claims.default_reasoning_effort"] },
         { "url": "https://developers.openai.com/api/docs/guides/reasoning", "kind": "official_docs", "supports": ["claims.preferred_api", "claims.knobs"] },
@@ -398,7 +398,7 @@
         { "key": "builtin_tools", "value": ["web_search", "file_search", "image_generation", "code_interpreter", "hosted_shell", "apply_patch", "skills", "computer_use", "mcp", "tool_search"] },
         { "key": "pricing_snapshot", "value": "input $0.2 / 1M, cached input $0.02 / 1M, output $1.2 / 1M" }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://developers.openai.com/api/docs/models/gpt-5.6-luna", "kind": "official_model_card", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot", "claims.reasoning_effort_values", "claims.default_reasoning_effort"] },
         { "url": "https://developers.openai.com/api/docs/guides/reasoning", "kind": "official_docs", "supports": ["claims.preferred_api", "claims.knobs"] },
@@ -420,7 +420,7 @@
         {"key":"platforms_supported","value":["ChatGPT desktop app","ChatGPT web"]},
         {"key":"eligibility","value":{"requires":"Choose from the models available to your account; availability depends on supported plans and clients"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/subagents","kind":"official_docs","supports":["claims.app_modes"]},
@@ -508,7 +508,7 @@
         {"key":"platforms_supported","value":["Codex CLI","Codex IDE extension"]},
         {"key":"eligibility","value":{"requires":"Choose from the models available to your account; availability depends on supported plans and clients"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/subagents","kind":"official_docs","supports":["claims.app_modes"]},
@@ -531,7 +531,7 @@
         { "key": "shutdown_on", "value": "removed from the Codex model picker for most users on 2026-12-02; affected threads switch models automatically starting 2026-12-23; remains available after 2026-12-23 through Daybreak Blue" },
         { "key": "platforms_supported", "value": ["Codex CLI", "Codex IDE extension", "Codex cloud"] }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://learn.chatgpt.com/docs/models", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.app_modes", "claims.platforms_supported", "claims.shutdown_on"] },
         { "url": "https://help.openai.com/en/articles/9624314-model-release-notes", "kind": "official_docs", "supports": ["channel", "availability", "claims.shutdown_on"] }
@@ -551,7 +551,7 @@
         { "key": "shutdown_on", "value": "removed from the Codex model picker for most users on 2026-12-02; affected threads switch models automatically starting 2026-12-23; workspaces with UAE inference residency keep access for now" },
         { "key": "platforms_supported", "value": ["Codex CLI", "Codex IDE extension"] }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://learn.chatgpt.com/docs/models", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.app_modes", "claims.platforms_supported", "claims.shutdown_on"] },
         { "url": "https://help.openai.com/en/articles/9624314-model-release-notes", "kind": "official_docs", "supports": ["channel", "availability", "claims.shutdown_on"] }
@@ -594,7 +594,7 @@
         { "key": "endpoint", "value": "Responses API — client.beta.responses.create (HTTP) or client.beta.responses.connect (WebSocket)" },
         { "key": "platforms_supported", "value": ["Responses API beta"] }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [{ "url": "https://developers.openai.com/api/docs/guides/responses-multi-agent", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.beta_header", "claims.supported_model_family", "claims.agent_tools", "claims.knobs", "claims.endpoint", "claims.platforms_supported"] }]
     },
     {
@@ -619,7 +619,7 @@
         { "key": "builtin_tools", "value": ["function_calling", "web_search", "file_search", "tool_search", "image_generation", "code_interpreter", "hosted_shell", "apply_patch", "skills", "computer_use", "mcp"] },
         { "key": "pricing_snapshot", "value": "input $5 / 1M, cached input $0.5 / 1M, output $30 / 1M" }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://developers.openai.com/api/docs/models/gpt-5.5", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.effort_levels", "claims.default_reasoning_effort", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.knowledge_cutoff", "claims.endpoint", "claims.structured_output", "claims.builtin_tools", "claims.pricing_snapshot"] },
         { "url": "https://developers.openai.com/api/docs/guides/deployment-checklist", "kind": "official_docs", "supports": ["claims.knobs"] }
@@ -673,7 +673,7 @@
         { "key": "knobs", "value": ["size", "quality", "n", "background", "output_compression", "moderation"] },
         { "key": "shutdown_on", "value": "2027-02-10" }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [{ "url": "https://developers.openai.com/api/docs/guides/image-generation", "kind": "official_docs", "supports": ["model_id", "recommended_for", "claims.output_delivery", "claims.size_constraints", "claims.quality_values", "claims.knobs"] }, { "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -686,7 +686,7 @@
       "recommended_for": ["legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-12-01" }],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [{ "url": "https://developers.openai.com/api/docs/guides/image-generation", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -699,7 +699,7 @@
       "recommended_for": ["legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-12-01" }],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [{ "url": "https://developers.openai.com/api/docs/guides/image-generation", "kind": "official_docs", "supports": ["model_id"] }, { "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -712,7 +712,7 @@
       "recommended_for": ["legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-12-01" }],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [{ "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -725,7 +725,7 @@
       "recommended_for": ["legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default", "surface_specific"],
       "claims": [{ "key": "shutdown_on", "value": "primary DALL-E service retired 2026-05-12; variations endpoint no longer documented in the image-generation guide as of 2026-08-04" }],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [{ "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -740,7 +740,7 @@
       "claims": [
         { "key": "shutdown_on", "value": "2026-09-24" }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [{ "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -755,7 +755,7 @@
       "claims": [
         { "key": "shutdown_on", "value": "2026-09-24" }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [{ "url": "https://developers.openai.com/api/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -780,7 +780,7 @@
         {"key":"unsupported_parameters","value":["reasoning.effort none (the API rejects it)","temperature","top_p","top_logprobs","logprobs (Chat Completions)","message.output_text.logprobs in include (Responses)","tool calling on Chat Completions (the model accepts Chat Completions, but tool calling requires Responses)","Flex processing (service_tier: flex)"]},
         {"key":"knobs","value":{"reasoning.effort":"Responses; reasoning_effort in Chat Completions. The model page documents only that none is rejected (no full level list); start with medium for a new integration, and use low where you used none or minimal.","configuration_update":"items before the next user message to change reasoning effort or switch to structured output in standard, single-agent mode; keep request-level settings unchanged to preserve reasoning and the cached prefix","instructions":"GPT-6.2 appends top-level instructions after input; put reusable instructions in a developer message as the first input item to make them cacheable","prompt_cache_options.ttl":"\"30m\"; replaces prompt_cache_retention when migrating from GPT-5.5 or earlier","background":"two-hour or eight-hour discounted completion windows in background mode (Responses API, public beta)"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://developers.openai.com/api/docs/models/gpt-6.2-astra","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.context_window_tokens","claims.max_output_tokens","claims.modalities","claims.knowledge_cutoff","claims.endpoint","claims.structured_output","claims.builtin_tools","claims.pricing_snapshot","claims.unsupported_parameters","claims.knobs"]},
         {"url":"https://developers.openai.com/api/docs/guides/latest-model","kind":"official_docs","supports":["prompting_constraints","claims.preferred_api","claims.unsupported_parameters","claims.knobs"]},
@@ -810,7 +810,7 @@
         {"key":"unsupported_parameters","value":["reasoning.effort none (the API rejects it)","temperature","top_p","top_logprobs","logprobs (Chat Completions)","message.output_text.logprobs in include (Responses)","tool calling on Chat Completions (the model accepts Chat Completions, but tool calling requires Responses)","Flex processing (service_tier: flex)"]},
         {"key":"knobs","value":{"reasoning.effort":"Responses; reasoning_effort in Chat Completions. The model page documents only that none is rejected (no full level list); start with medium for a new integration, and use low where you used none or minimal.","configuration_update":"items before the next user message to change reasoning effort or switch to structured output in standard, single-agent mode; keep request-level settings unchanged to preserve reasoning and the cached prefix","instructions":"GPT-6.2 appends top-level instructions after input; put reusable instructions in a developer message as the first input item to make them cacheable","prompt_cache_options.ttl":"\"30m\"; replaces prompt_cache_retention when migrating from GPT-5.5 or earlier","background":"two-hour or eight-hour discounted completion windows in background mode (Responses API, public beta)"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://developers.openai.com/api/docs/models/gpt-6.2-sol","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.context_window_tokens","claims.max_output_tokens","claims.modalities","claims.knowledge_cutoff","claims.endpoint","claims.structured_output","claims.builtin_tools","claims.pricing_snapshot","claims.unsupported_parameters","claims.knobs"]},
         {"url":"https://developers.openai.com/api/docs/guides/latest-model","kind":"official_docs","supports":["prompting_constraints","claims.preferred_api","claims.unsupported_parameters","claims.knobs"]},
@@ -842,7 +842,7 @@
         {"key":"unsupported_parameters","value":["temperature, top_p, top_logprobs when reasoning effort is not none","logprobs in Chat Completions when reasoning effort is not none","message.output_text.logprobs in Responses include when reasoning effort is not none","Tool calling on Chat Completions; use Responses"]},
         {"key":"knobs","value":{"reasoning.effort":"Responses; reasoning_effort in Chat Completions. Terra supports none; moving from GPT-5.6 Terra, compare both models at the same reasoning effort.","configuration_update":"items between responses to raise or lower reasoning effort in standard, single-agent requests; keep request-level reasoning.effort unchanged to preserve the prompt prefix for caching","prompt_cache_options.ttl":"\"30m\"; replaces prompt_cache_retention when migrating from GPT-5.5 or earlier"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://developers.openai.com/api/docs/models/gpt-6.1-terra","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.context_window_tokens","claims.max_output_tokens","claims.modalities","claims.knowledge_cutoff","claims.endpoint","claims.preferred_api","claims.reasoning_effort_values","claims.default_reasoning_effort","claims.structured_output","claims.builtin_tools","claims.pricing_snapshot","claims.unsupported_parameters"]},
         {"url":"https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra","kind":"official_docs","supports":["claims.preferred_api","claims.unsupported_parameters","claims.knobs"]},
@@ -864,7 +864,7 @@
         {"key":"platforms_supported","value":["ChatGPT Work on the web","ChatGPT Work on mobile","ChatGPT Work in desktop app"]},
         {"key":"eligibility","value":{"requires":"Choose from the models available to your plan, seat, and workspace settings; a starting default does not grant access","rollout":"Plus, Pro, Business, Enterprise and Edu; off by default in Enterprise and Edu until an administrator enables it"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol","kind":"official_docs","supports":["claims.app_modes"]},
@@ -890,7 +890,7 @@
         {"key":"platforms_supported","value":["ChatGPT Work on the web","ChatGPT Work on mobile","ChatGPT Work in desktop app"]},
         {"key":"eligibility","value":{"requires":"Choose from the models available to your plan, seat, and workspace settings; a starting default does not grant access","rollout":"Plus, Pro, Business, Enterprise and Edu; off by default in Enterprise and Edu until an administrator enables it"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol","kind":"official_docs","supports":["claims.app_modes"]},
@@ -917,7 +917,7 @@
         {"key":"minimum_client_version","value":"Codex CLI 0.166.0"},
         {"key":"eligibility","value":{"requires":"Choose from the models available to your plan, seat, and workspace settings; a starting default does not grant access","rollout":"Plus, Pro, Business, Enterprise and Edu; off by default in Enterprise and Edu until an administrator enables it"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/model-selection","kind":"official_docs","supports":["recommended_for","claims.effort_levels"]},
@@ -943,7 +943,7 @@
         {"key":"minimum_client_version","value":"Codex CLI 0.166.0"},
         {"key":"eligibility","value":{"requires":"Choose from the models available to your plan, seat, and workspace settings; a starting default does not grant access","rollout":"Plus, Pro, Business, Enterprise and Edu; off by default in Enterprise and Edu until an administrator enables it"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/model-selection","kind":"official_docs","supports":["recommended_for","claims.effort_levels"]},
@@ -968,7 +968,7 @@
         {"key":"platforms_supported","value":["Work in desktop app","ChatGPT Work on the web"]},
         {"key":"eligibility","value":{"requires":"Access to the Work surface; Enterprise access also depends on workspace availability and administrator controls","rollout":"Plus, Pro, Business, Enterprise and Edu; not in Chat; no UAE inference residency"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt","kind":"official_docs","supports":["surface","claims.app_modes"]},
@@ -993,7 +993,7 @@
         {"key":"minimum_client_version","value":"Codex CLI 0.159.0"},
         {"key":"eligibility","value":{"requires":"Access to the Codex surface; Enterprise access also depends on workspace availability and administrator controls","rollout":"Plus, Pro, Business, Enterprise and Edu; no UAE inference residency"}}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported","claims.minimum_client_version"]},
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/subagents","kind":"official_docs","supports":["claims.app_modes"]},
@@ -1019,7 +1019,7 @@
         {"key":"knobs","value":["size","quality","n","background","output_format","output_compression","moderation","complexity (low, medium, high; default high; no separate fee)","frame_count (gif: 2-16, default 9)","frame_duration_ms (gif: 20-2000, default 200)"]},
         {"key":"pricing_snapshot","value":"USD per 1M tokens: text input 5, cached text input 1.25; image input 8, cached image input 2, image output 30."}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.modalities","claims.endpoint","claims.pricing_snapshot"]},
         {"url":"https://developers.openai.com/api/docs/guides/image-generation","kind":"official_docs","supports":["recommended_for","claims.output_delivery","claims.size_constraints","claims.quality_values","claims.knobs"]}
@@ -1043,7 +1043,7 @@
         {"key":"knobs","value":["size","quality","n","background","output_format","output_compression","moderation","complexity (low, medium, high; default high; no separate fee)","frame_count (gif: 2-16, default 9)","frame_duration_ms (gif: 20-2000, default 200)"]},
         {"key":"pricing_snapshot","value":"USD per 1M tokens: text input 5, cached text input 1.25; image input 8, cached image input 2, image output 30."}
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         {"url":"https://developers.openai.com/api/docs/models/gpt-image-2.6-flare","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.modalities","claims.endpoint","claims.pricing_snapshot"]},
         {"url":"https://developers.openai.com/api/docs/guides/image-generation","kind":"official_docs","supports":["recommended_for","claims.output_delivery","claims.size_constraints","claims.quality_values","claims.knobs"]}

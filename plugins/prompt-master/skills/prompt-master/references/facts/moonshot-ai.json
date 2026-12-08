@@ -22,7 +22,7 @@
         { "key": "subscription_gated", "value": true },
         { "key": "platforms_supported", "value": ["Kimi Code Desktop", "Kimi Code CLI", "Kimi Code for VS Code", "Claude Code", "OpenCode", "Codex"] }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://www.kimi.com/code/docs/en/kimi-code/models.html", "kind": "official_docs", "supports": ["model_id", "channel", "recommended_for", "prompting_constraints", "claims.model_variants", "claims.endpoint", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.eligibility", "claims.platforms_supported"] },
         { "url": "https://platform.kimi.ai/docs/guide/product-plans", "kind": "official_docs", "supports": ["availability", "claims.subscription_gated"] },
@@ -54,7 +54,7 @@
         { "key": "unsupported_parameters", "value": ["thinking (K2.x only)", "public image URLs for vision input"] },
         { "key": "base_url", "value": "https://api.moonshot.ai/v1" }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://platform.kimi.ai/docs/guide/kimi-k3-quickstart", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.default_max_tokens", "claims.max_output_tokens", "claims.architecture", "claims.modalities", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.unsupported_parameters", "claims.base_url"] },
         { "url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["claims.thinking_mode", "claims.unsupported_parameters", "claims.default_temperature", "claims.default_top_p", "claims.default_n", "claims.tool_choice_values"] },
@@ -131,7 +131,7 @@
       "recommended_for": ["coding", "fast", "long_context"],
       "prompting_constraints": ["no_cot", "thinking_required", "temperature_fixed", "preserve_reasoning_content", "deprecated_do_not_default"],
       "claims": [{ "key": "context_window_tokens", "value": 256000 }, { "key": "thinking_mode", "value": "forced thinking and forced preserved thinking" }],
-      "last_verified": "2026-08-25",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://platform.kimi.ai/docs/models.md", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
         { "url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["prompting_constraints", "claims.context_window_tokens", "claims.thinking_mode"] }
@@ -202,7 +202,7 @@
         { "key": "agent_swarm_limits", "value": { "current_model": "kimi-k3", "subagents_up_to": 300, "tool_calls_more_than": 4000, "historical_kimi_k2.5": { "subagents_up_to": 100, "tool_calls_more_than": 1500 }, "limit_history": "The official help page says K2.6 introduced the 300-subagent / 4,000+-tool-call upgrade; it currently identifies K3 as the powered model. The original K2.5 launch post reports up to 100 sub-agents and over 1,500 tool calls." } },
         { "key": "subscription_gated", "value": true }
       ],
-      "last_verified": "2026-12-05",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://www.kimi.ai/blog/agent-swarm", "kind": "official_announcement", "supports": ["model_id", "channel", "availability", "claims.agent_swarm_limits", "claims.subscription_gated"] },
         { "url": "https://www.kimi.com/en/help/agent/agent-swarm", "kind": "official_docs", "supports": ["model_id", "recommended_for", "claims.agent_swarm_limits"] },
@@ -219,7 +219,7 @@
       "recommended_for": ["research", "deep_research"],
       "prompting_constraints": ["surface_specific"],
       "claims": [],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://moonshotai.github.io/Kimi-Researcher/", "kind": "official_docs", "supports": ["model_id", "recommended_for"] },
         { "url": "https://www.kimi.com/help/deep-research/deep-research-overview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
@@ -251,7 +251,7 @@
         {"key": "unsupported_parameters", "value": ["thinking (K2.x only)", "public image URLs for vision input"]},
         {"key": "base_url", "value": "https://api.moonshot.ai/v1"}
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-08",
       "source": [
         {"url": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.default_max_tokens", "claims.max_output_tokens", "claims.modalities", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.unsupported_parameters", "claims.base_url"]},
         {"url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["claims.thinking_mode", "claims.unsupported_parameters", "claims.default_temperature", "claims.default_top_p", "claims.default_n", "claims.tool_choice_values"]},
@@ -283,7 +283,7 @@
         {"key": "unsupported_parameters", "value": ["thinking (K2.x only)", "public image URLs for vision input"]},
         {"key": "base_url", "value": "https://api.moonshot.ai/v1"}
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-08",
       "source": [
         {"url": "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.default_max_tokens", "claims.max_output_tokens", "claims.modalities", "claims.thinking_mode", "claims.reasoning_effort_values", "claims.default_reasoning_effort", "claims.unsupported_parameters", "claims.base_url"]},
         {"url": "https://platform.kimi.ai/docs/api/models-overview", "kind": "official_docs", "supports": ["claims.thinking_mode", "claims.unsupported_parameters", "claims.default_temperature", "claims.default_top_p", "claims.default_n", "claims.tool_choice_values"]},
