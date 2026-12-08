@@ -68,18 +68,7 @@
       ],
       "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
         "Start a Gamma 5 agent generation from a `prompt`. This is the recommended endpoint for new presentations, documents, and social posts",
-        "\"/v1.0/agent/generations\":{\"post\":{",
-        "\"numCards\":{\"type\":\"integer\"",
-        "\"minimum\":1,\"maximum\":100",
         "capped at your plan's maximum (10 on Free, 100 on paid plans)",
-        "\"enum\":[\"document\",\"presentation\",\"social\",\"webpage\"]",
-        "\"enum\":[\"lite\",\"max\",\"standard\"]",
-        "\"additionalInstructions\":{\"type\":\"string\"",
-        "\"themeId\":{\"type\":\"string\"",
-        "\"templateId\":{\"type\":\"string\"",
-        "\"exportAs\":{\"type\":\"string\"",
-        "\"sourceUrls\":{\"maxItems\":10",
-        "\"files\":{\"maxItems\":50",
         "Optional `pace` sets how long the agent may work: `standard` (the default, up to 20 minutes) or `relaxed`",
         "Guidance fields (`numCards`, `additionalInstructions`) are soft targets",
         "it is a soft target: the agent may deviate by a card or two, and the",
@@ -88,14 +77,25 @@
         "Do not send `themeId` with `templateId`",
         "the request fails with `400`",
         "Output format. Defaults to \"presentation\" when omitted.",
-        "\"quality\":{\"type\":\"string\"",
         "Quality preset: \"lite\", \"standard\", or \"max\"",
         "The brief: what to generate. The only required field.",
-        "Treated as guidance the agent aims to follow, not a constraint the output is validated against."
+        "Treated as guidance the agent aims to follow, not a constraint the output is validated against.",
+        "https://public-api.gamma.app/v1.0/agent/generations",
+        "numCards integer · min: 1 · max: 100",
+        "Possible values: `document` `presentation` `social` `webpage`",
+        "Possible values: `lite` `max` `standard`",
+        "additionalInstructions string · max: 5000",
+        "themeId string · min: 1 · max: 128",
+        "templateId string · min: 1 · max: 128",
+        "exportAs string · enum",
+        "sourceUrls string · uri[] · max: 10",
+        "files object · AgentGenerationFile[] · max: 50",
+        "quality string · enum"
       ],
       "https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5": [
         "numCards is a soft target. Branding needs an explicit themeId or templateId",
-        "Close to numCards; adjust downstream code that expects an exact count."
+        "Close to numCards; adjust downstream code that expects an exact count.",
+        "The agent may land a card or two off, and the result is not validated against it."
       ]
     }
   }
