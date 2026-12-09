@@ -33,7 +33,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its own while the subagents page names only the request/instruction trigger
   (both quotes in the registry). Responses Multi-agent profile: developer
   instructions are additive to the injected ones, no restated spawn/wait
-  mechanics, no "helper" framing, unwanted nesting stated in words. Golden:
+  mechanics, no "helper" framing, unwanted nesting stated in words, and one
+  developer-message line choosing proactive or explicit-only delegation. Codex
+  profile: under Ultra subagents may delegate further; limits go in words,
+  since the injected mode text yields to user requests. Golden:
   `codex-ultra-parts-not-agents`, `api-multiagent-additive-instructions`.
 
 ## [1.63.2] - 2026-12-09

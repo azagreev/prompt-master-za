@@ -232,6 +232,9 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   task's independent parts, not an agent count or roles (Template P fill rules).
 - Subagent tree depth has no fixed limit; when nested delegation is unwanted,
   say so in the prompt, since no request field caps depth.
+- The developer message sets when the root spawns: include one line choosing
+  proactive delegation for work with independent parts, or delegation only on
+  explicit request, per the guide's examples.
 - Mode: `multi-agent root` only; write the root developer message with Template P
   in [templates.md](../templates.md), resolved after the surface per
   `## Execution Mode` in [agentic.md](../agentic.md).

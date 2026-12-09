@@ -70,7 +70,9 @@ Load it with
   direct request or applicable `AGENTS.md`/skill instructions. With `Ultra` or a
   `use subagents as needed` instruction, Codex decides when and how to split the
   work: give the task's independent parts per Template P, not an agent count or
-  roles. A generated prompt
+  roles. Under Ultra, subagents may delegate further; the injected mode text
+  yields to user requests, so state limits in words when nesting or delegation
+  is unwanted (for example, "subagents do not spawn their own"). A generated prompt
   cannot override governing instructions or grant a capability. Check the
   selected runtime record for inheritance and configuration behavior; do not
   copy ChatGPT Work's intelligence setting into Codex configuration.

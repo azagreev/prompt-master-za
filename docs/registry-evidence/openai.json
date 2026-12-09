@@ -285,7 +285,10 @@
         "| `interrupt_agent` | Interrupt another agent's active turn without deleting its context. |",
         "| `list_agents` | Return the current agent tree, statuses, and each agent's `last_task_message`. |",
         "- `multi_agent_call_output`: contains the result from execution of a hosted action.",
-        "- `agent_message`: carries an encrypted message from one agent to another."
+        "- `agent_message`: carries an encrypted message from one agent to another.",
+        "Add a developer message to tune when the root model should spawn subagents.",
+        "This developer message is additive to the instructions injected for the root agent and subagents.",
+        "Multi-agent imposes no fixed limit on the total number of subagents or tree depth."
       ]
     },
     "openai.codex-runtime.codex": {
