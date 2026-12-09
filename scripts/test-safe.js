@@ -127,6 +127,16 @@ const DEFAULT_CHECKS = [
   // fail; an unapplied mutation fails, never skips. Linux: ~0.3s and ~5s.
   { command: process.execPath, args: ['scripts/test-template-o.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/w1-harness/k6-prove-template-o-bites.js'], group: 'fast' },
+  // Added for K8 charts (spec 0003, row K8; 0002 AC-5, AC-10, rubric B3, B4, B6, B9):
+  // the pinned Charts section of presentations.md, the K8 lines of Template O
+  // and docs/sources.md (tests/contract/charts.json) and the
+  // deck-sales-report-sources golden (fails on the main-shaped base answer, every
+  // requirement enforced, every corruption family caught, degenerate answers
+  // never pass). The harness copies the tree, damages one thing at a time and
+  // requires the named check to fail; an unapplied mutation fails, never skips.
+  // Linux: ~0.3s and ~5s.
+  { command: process.execPath, args: ['scripts/test-charts.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/k8-prove-charts-bites.js'], group: 'fast' },
   // Added for K10 adapters-a (spec 0003, row K10; 0002 AC-7, AC-10; #65): the
   // Adapters rows of Copilot in PowerPoint, Gemini in Slides and Gamma app, the
   // pinned no-adapter rule, the Gemini language record, the K10 live routes and

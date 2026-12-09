@@ -5,7 +5,7 @@
   "sections": [
     { "heading": "Questions", "owner": "K7", "status": "stub" },
     { "heading": "Narratives", "owner": "K3", "status": "filled" },
-    { "heading": "Charts", "owner": "K8", "status": "stub" },
+    { "heading": "Charts", "owner": "K8", "status": "filled" },
     { "heading": "Density", "owner": "K3", "status": "filled" },
     { "heading": "Data grounding", "owner": "K9", "status": "stub" },
     { "heading": "Layout defaults", "owner": "K3", "status": "filled" },

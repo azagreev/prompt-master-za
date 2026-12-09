@@ -1687,6 +1687,14 @@ is gone from the reference fails. Whether a quote supports the claim in meaning 
 | Training deck: one idea per block (Narratives) | research | B (B2) | Mayer (2023), segmenting: https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-research-based-principles-for-designing-multimedia-instruction-mayer.pdf |
 | Research results: one slide per claim with evidence (Narratives) | research | B (B2) | assertion–evidence, Garner, Alley et al. 2011 (above) |
 | Status report and strategy structures (Narratives) | heuristic | B (B2) | this skill's working default |
+| Pick the chart from the message; message → chart table (Charts) | practice | B (B3) | FT Visual Vocabulary: https://github.com/Financial-Times/chart-doctor/blob/main/visual-vocabulary/README.md |
+| Process, stages, schedule: a diagram, not a chart (Charts) | heuristic | B (B3) | this skill's working default |
+| Chart capacity: about 6–8 categories (Charts) | heuristic | B (B3) | lieflat-charts (principles only, text not copied): https://github.com/larashero3-dotcom/lieflat-charts/blob/main/SKILL.md |
+| Line chart capacity: 4–5 lines (Charts) | heuristic | B (B3) | this skill's working default, after the presentations research, message → chart table, Change over time: more than 4–5 lines — split or highlight one |
+| One chart per conclusion; no chart on a slide without numbers (Charts) | heuristic | B (B4) | lieflat-charts (above) |
+| Each chart under its claim, with its data source (Charts) | research | B (B3) | UniPPTBench (2026), Figure-Claim Alignment and Chart Translation Fidelity: https://arxiv.org/html/2605.17356 |
+| Several sources make one storyline (Charts) | research | B (B6) | UniPPTBench (2026), multi-source mode (above) |
+| Layout stays out of the slide text (Charts) | practice | B (B9) | presenton, outline prompt: https://github.com/presenton/presenton/blob/main/servers/fastapi/utils/llm_calls/generate_presentation_outlines.py |
 | Density follows how the deck is shown; redundancy effect limits (Density) | research | A (A5), B (B5) | Mayer (2023), above |
 | Read-without-presenter deck is a slidedoc (Density) | practice | A (A5), B (B5) | Duarte, Slidedocs: https://www.duarte.com/resources/guides-tools/how-to-improve-dense-slides-with-slidedocs/ |
 | Numeric density limits per profile (Density) | heuristic | A (A5) | this skill's working default |

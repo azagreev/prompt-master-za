@@ -298,8 +298,8 @@ function evaluateScenario(scenario, rawOutput) {
 }
 
 // Перечень формулировок (docs/PROCESS.md, раздел 7): две и больше альтернатив
-// шаблона со словом. Такой шаблон по ответу модели идёт только ярусом meaning
-// (страж deckLiveBaseProblems, scripts/test-golden-regex.js).
+// шаблона со словами. Владелец стража — deckLiveBaseProblems в
+// scripts/test-golden-regex.js; здесь функция общая, чтобы ею пользовались и тесты кусков.
 function isWordList(pattern) {
   // Альтернативы верхнего и вложенных уровней: '|' вне класса [...] и не после
   // экранирующего '\\'. Перед поиском слов снимаются escape-последовательности
@@ -323,7 +323,6 @@ function isWordList(pattern) {
     .replace(/\(\?<[A-Za-z_]\w*>/g, '('));
   return parts.filter(words).length >= 2;
 }
-
 module.exports = {
   isWordList,
   SCENARIO_SCHEMA,

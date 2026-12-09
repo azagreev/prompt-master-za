@@ -197,8 +197,9 @@ const MUTATIONS = [
   // Each `expect` quotes the injected text, so a mutation counts as caught only
   // by its own violation, even while the baseline has other violations.
   // #53 PRS-17: the piece boundary is the map in tests/contract.
-  { name: '#53 a stub section (Charts) gets a rule', file: PRES, run: CONTRACTS, expect: '"## Charts" is a stub until',
-    find: /^(## Charts\n\n)[^\n]+\n/m, replace: '$1Use one chart per conclusion [heuristic].\n' },
+  // K8 fills Charts (0003, строка K8): the stub probe moves to Data grounding (stub until K9).
+  { name: '#53 a stub section (Data grounding) gets a rule', file: PRES, run: CONTRACTS, expect: '"## Data grounding" is a stub until',
+    find: /^(## Data grounding\n\n)[^\n]+\n/m, replace: '$1Use only the numbers in the file [design].\n' },
   { name: '#53 a stub section (Questions) grows a second line', file: PRES, run: CONTRACTS, expect: '"## Questions" is a stub until',
     find: /^(## Questions\n\n[^\n]+\n)/m, replace: '$1\nDeck count stays a knob [design].\n' },
   { name: '#53 the map loses a section of the reference', file: MAP, run: CONTRACTS, expect: 'must match, in order',

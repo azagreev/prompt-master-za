@@ -453,7 +453,6 @@ const isRegression = (s) => s.route === 'regression';
 // ответу модели идёт только ярусом meaning. Ярус form остаётся структуре
 // (ограда, знак вопроса, число вопросов, число из запроса) и одиночным
 // литералам (имя поля API, продукта). См. docs/PROCESS.md, раздел 7.
-// Определение — scripts/golden-assertions.js (его же зовёт K10-07 scripts/test-adapters-a.js).
 const { isWordList } = require('./golden-assertions');
 function deckLiveBaseProblems(list, allFixtures) {
   const { literalInText, literalRegex } = require('./golden-assertions');
