@@ -176,7 +176,6 @@
         "attachments": [
           "sales-en.csv"
         ],
-        "checkNumbers": "forbid",
         "ac": [
           "AC-14"
         ],
@@ -485,9 +484,11 @@
     "pairs": {
       "checkNumbers": {
         "forbid": [
-          "deck-attachment-script",
-          "deck-attachment-conflict"
+          "deck-attachment-script"
         ],
+        "exempt": {
+          "deck-attachment-conflict": "Заметка о конфликте обязана назвать значение из файла («в заголовке 1.5m, в файле 1.4», 0002:306, B10), поэтому forbid даёт ложный провал; повторный гейт 2026-12-09 (research/presentations/live-k9/gate2-K9b). Конфликт судят mustMatch[5], S4 и B10. Решение владельца 2026-12-09."
+        },
         "allow": [
           "deck-gamma-api-attachment"
         ]
@@ -523,15 +524,6 @@
           "copied-from-attachment 1,4",
           "copied-from-attachment 118",
           "copied-from-attachment 121"
-        ]
-      },
-      {
-        "scenario": "deck-attachment-conflict",
-        "name": "forbid: the conflict settled by copying 1.4 into the slide title",
-        "output": "```text\nRole: you build a three-slide Gamma deck from the user's script and the attached export sales-en.csv.\nSections (keep my wording and slide order):\n1. February revenue hit 1.4m\n2. Online share reached 15%\n3. Customers grew to 121\nUse only the numbers in the attached file sales-en.csv. Do not add numbers from web search or general knowledge.\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```",
-        "ok": false,
-        "reasons": [
-          "copied-from-attachment 1.4"
         ]
       },
       {

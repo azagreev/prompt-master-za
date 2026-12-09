@@ -150,7 +150,7 @@ const MUTATIONS = [
   { name: 'schema: validateScenarios takes any checkNumbers', tag: 'K9-05', fn: (d) => edit(d, ASSERT, (t) => replaceOnce(t, "if ('checkNumbers' in scenario && !CHECK_NUMBERS_MODES.includes(scenario.checkNumbers))", "if (false && 'checkNumbers' in scenario)")) },
   // K9-06
   { name: 'golden: the read scenario (no attachment) gains checkNumbers forbid (remainder)', tag: 'K9-06', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { scenarioOf(o, READ).checkNumbers = 'forbid'; }) },
-  { name: 'golden: an attachment without checkNumbers (scenario and copy)', tag: 'K9-06', fn: (d) => editScenario(d, CONFLICT, (s) => { delete s.checkNumbers; }) },
+  { name: 'golden: an attachment without checkNumbers and without an exemption', tag: 'K9-06', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.golden.pairs.checkNumbers.exempt[CONFLICT]; }) },
   { name: 'golden: the allow scenario judged in forbid (scenario and copy)', tag: 'K9-06', fn: (d) => editScenario(d, API, (s) => { s.checkNumbers = 'forbid'; }) },
   // K9-07
   { name: 'fixtures: the bad «numbers copied» sample passes (fixture and copy)', tag: 'K9-07', fn: (d) => { const pick = (x) => x.id === SCRIPT && !x.expectedPass && /numbers copied/.test(x.name); editFixture(d, pick, (f) => { f.output = contract(d).golden.fixtures.find(goodOf(SCRIPT)).output; }); } },

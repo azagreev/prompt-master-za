@@ -182,7 +182,8 @@ const pinnedIds = new Set(g.scenarios.map((x) => x.id));
     const mode = g.pairs.checkNumbers.forbid.includes(id) ? 'forbid' : 'allow';
     if (x.checkNumbers !== mode) fail('K9-06', `${id}: checkNumbers ${JSON.stringify(x.checkNumbers)}, the contract pins ${mode}`);
   }
-  for (const x of scenarios) if (Array.isArray(x.attachments) && x.attachments.length && x.checkNumbers === undefined) fail('K9-06', `${x.id} attaches a file without checkNumbers: A4 would not judge its answer`);
+  const exempt = g.pairs.checkNumbers.exempt || {};
+  for (const x of scenarios) if (Array.isArray(x.attachments) && x.attachments.length && x.checkNumbers === undefined && !exempt[x.id]) fail('K9-06', `${x.id} attaches a file without checkNumbers: A4 would not judge its answer`);
   if (!g.pairs.checkNumbers.forbid.length || !g.pairs.checkNumbers.allow.length) fail('K9-06', 'the pair forbid / allow needs a scenario on each side');
 }
 
