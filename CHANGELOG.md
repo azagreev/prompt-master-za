@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.69.0] - 2026-12-09
+## [1.71.0] - 2026-12-09
 
 - Early stops in unattended runs (spec 0006): new registry tag
   `early_stop_guard` on the Fable 5.2, Opus 5.5 and GPT-6.2 Astra/Sol API
@@ -2677,7 +2677,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
-[1.69.0]: https://github.com/azagreev/prompt-master-za/compare/v1.68.0...v1.69.0
+[1.71.0]: https://github.com/azagreev/prompt-master-za/compare/v1.70.0...v1.71.0
 [1.68.0]: https://github.com/azagreev/prompt-master-za/compare/v1.67.0...v1.68.0
 [1.67.0]: https://github.com/azagreev/prompt-master-za/compare/v1.66.0...v1.67.0
 [1.66.0]: https://github.com/azagreev/prompt-master-za/compare/v1.65.1...v1.66.0
