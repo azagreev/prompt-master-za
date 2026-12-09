@@ -14,8 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Claude API records) and attach the beta tool record
   `anthropic.advisor-tool-2026-03-01.api` as a capability. Before, both routes
   returned no selected record, so the prompt shipped without a model and could
-  drop the `Recommended setup:` line. The default follows the Advisor Tool docs:
-  a Sonnet executor with a higher-tier advisor.
+  drop the `Recommended setup:` line. The default is the owner's choice,
+  consistent with the Advisor Tool docs' Sonnet-executor configuration (a
+  Sonnet executor with a higher-tier advisor).
 
 ## [1.73.0] - 2026-12-09
 

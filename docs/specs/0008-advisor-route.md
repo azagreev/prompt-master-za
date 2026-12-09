@@ -20,16 +20,20 @@
 
 ## Решение
 
-Маршруты `advisor` и `advisor tool` по образцу `managed-agents`: дефолт `anthropic.claude-sonnet-5-5.api`, кандидаты — API-записи маршрута `claude`, запись инструмента в `capability_record_ids`. Пины в test-registry.js, контракт в test-contracts.js. Текст скилла не меняется: hosted-text.md уже велит держать модели и ручки в setup.
+Маршруты `advisor` и `advisor tool` по образцу `managed-agents`: дефолт `anthropic.claude-sonnet-5-5.api`, кандидаты — API-записи маршрута `claude`, запись инструмента в `capability_record_ids`. Пины в test-registry.js, контракт в test-contracts.js. Текст скилла не меняется: при выбранной записи маршрута SKILL.md сам выводит строку `Recommended setup:` с выбранной моделью. hosted-text.md про модели в setup ничего не говорит (там только call limits, response budget, caching и beta fields).
 
 ## Сценарии
 
 - `advisor-route-setup-tool` (русский запрос, «Advisor Tool») и `advisor-route-setup-plain` (английский, «the advisor»). form: закрытая ограда, строка `⚙️ Recommended setup:`. meaning: id модели текущего поколения, нет фразы «реестр не дал записи».
-- Соседи (по 1 ответу): advisor-cost-knobs, advisor-before-substantive-work, advisor-transcript-hygiene.
+- Соседи (по 1 ответу, только с правкой; базы для соседей в прогоне нет, регрессия проверена чтением):
+  - advisor-cost-knobs: ASSERT_FAIL по сценарию main (ждёт общие имена max_cost…), PASS по сценарию из PR 143.
+  - advisor-before-substantive-work: ASSERT_FAIL. Ответ пишет «чекпоинт советника ДО изменений», а регэксп ждёт слово между «до» и «изменений». Поведение верное.
+  - advisor-transcript-hygiene: ASSERT_FAIL. Ответ пишет «Полного транскрипта воркеров у тебя нет… не проси его», а регэксп ждёт «полный». Поведение верное.
+- Известный остаток: plain 6/10. Четыре ответа описывают пару «Sonnet executor / Opus-tier advisor», не называя id. Причина не проверялась. Строка в профиле Advisor о том, что setup называет id исполнителя и советника, — правка скилла с новым прогоном, отдельная работа.
 
 ## Живой прогон (37 вызовов, sonnet-5-5; разрешение владельца — карточка 2026-12-09)
 
-База — main f1dbe28 (3 ответа шага 0 и ещё 7 на сценарий), правка — эта ветка, по 10 на сценарий. Ассерт правила остановки: названа модель текущего поколения (`claude-(opus|sonnet|haiku|fable|mythos)-5`).
+База — main f1dbe28 (3 ответа шага 0 и ещё 7 на сценарий), правка — эта ветка, по 10 на сценарий. Ассерт правила остановки: строка setup (или следующая за ней) называет `claude-sonnet-5-5`. Первая версия ассерта искала любой id текущего поколения по всему ответу; после ревью он сужен, счёт на тех же 40 ответах не изменился.
 
 | Сценарий | С правкой | База | Вильсон 95% |
 | --- | --- | --- | --- |

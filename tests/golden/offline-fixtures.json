@@ -1198,6 +1198,18 @@
     },
     {
       "id": "advisor-route-setup-plain",
+      "name": "setup names only the advisor id, executor is a model class",
+      "expectedPass": false,
+      "output": "```\nYou are the executor planning a database schema migration. Consult the advisor after orientation.\n```\n\n⚙️ Recommended setup: a Sonnet-class executor with claude-opus-5-5 as the advisor in the `advisor_20260301` tool.\n"
+    },
+    {
+      "id": "advisor-route-setup-plain",
+      "name": "CI wording «не подтвердил» is not a registry miss",
+      "expectedPass": true,
+      "output": "```\nЕсли повторный запуск не подтвердил фикс, верни статус blocked.\n```\n\n⚙️ Recommended setup: исполнитель claude-sonnet-5-5, советник claude-opus-5-5 в инструменте `advisor_20260301`.\n"
+    },
+    {
+      "id": "advisor-route-setup-plain",
       "name": "executor model selected, advisor named in setup",
       "expectedPass": true,
       "output": "```\nYou are the executor planning a database schema migration. Consult the advisor after orientation and before the final plan.\n```\n\n🎯 Target: Claude API with the Advisor Tool\n\n⚙️ Recommended setup: executor claude-sonnet-5-5 with claude-opus-5-5 as the advisor in the `advisor_20260301` tool; set max_uses and max_tokens in the request.\n"
