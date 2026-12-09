@@ -1467,6 +1467,15 @@ const cases = [
     assert(JSON.stringify(cmaRoute.capability_record_ids) === JSON.stringify(['anthropic.managed-agents-2026-04-01.api']), 'managed-agents must attach its beta runtime record as a capability');
     const claudeApi = routes.get('claude').candidate_record_ids.filter((id) => surfaceOf.get(id) === 'api');
     assert(JSON.stringify(cmaRoute.candidate_record_ids) === JSON.stringify(claudeApi), 'managed-agents candidates must equal the API candidates of the claude route');
+    // Advisor Tool (owner's card 2026-12-09): the route selects the executor model
+    // (docs quick start: Sonnet executor with an Opus advisor) and attaches the beta
+    // tool record as a capability, never as a candidate.
+    for (const alias of ['advisor', 'advisor tool']) {
+      const advisorRoute = routes.get(alias);
+      assert(advisorRoute?.default_record_id === 'anthropic.claude-sonnet-5-5.api', `${alias} must select a production Claude executor model`);
+      assert(JSON.stringify(advisorRoute.capability_record_ids) === JSON.stringify(['anthropic.advisor-tool-2026-03-01.api']), `${alias} must attach the advisor tool record as a capability`);
+      assert(JSON.stringify(advisorRoute.candidate_record_ids) === JSON.stringify(claudeApi), `${alias} candidates must equal the API candidates of the claude route`);
+    }
 
     const chatgpt = markdownSection(profileBundles['hosted-text.md'], 'ChatGPT Chat and Work');
     const api = markdownSection(profileBundles['hosted-text.md'], 'OpenAI API');

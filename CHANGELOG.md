@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.74.0] - 2026-12-09
+## [1.75.0] - 2026-12-09
 
 - Ask the caller, not the target: a request sent by an agent or a script,
   not a person, is handled as `no questions` (SKILL.md hard rule on the
@@ -19,6 +19,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   are that person's to answer. Contracts [INT-48a–d], golden
   `caller-pipeline`, `caller-asked-to-ask` and the guard
   `caller-target-unattended`. README: how to delegate to the skill.
+
+## [1.74.0] - 2026-12-09
+
+- Claude Advisor Tool (spec 0008): the `advisor` and `advisor tool` routes now
+  select the executor model (Claude Sonnet 5.5 by default, candidates are the
+  Claude API records) and attach the beta tool record
+  `anthropic.advisor-tool-2026-03-01.api` as a capability. Before, both routes
+  returned no selected record, so the prompt shipped without a model and could
+  drop the `Recommended setup:` line. The default is the owner's choice,
+  consistent with the Advisor Tool docs' Sonnet-executor configuration (a
+  Sonnet executor with a higher-tier advisor).
 
 ## [1.73.0] - 2026-12-09
 
@@ -2756,6 +2767,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.74.0...v1.75.0
 [1.74.0]: https://github.com/azagreev/prompt-master-za/compare/v1.73.0...v1.74.0
 [1.73.0]: https://github.com/azagreev/prompt-master-za/compare/v1.72.0...v1.73.0
 [1.72.0]: https://github.com/azagreev/prompt-master-za/compare/v1.71.0...v1.72.0
