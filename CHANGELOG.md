@@ -7,7 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.66.0] - 2026-12-09
+## [1.67.0] - 2026-12-09
+
+- Presentation charts (K8): the `Charts` section of the presentation reference
+  picks the chart from the message (message → relation → chart table), one
+  chart per conclusion with numbers, chart capacity, several sources as one
+  storyline, and layout kept out of the slide text. Template O gains a
+  `Data and charts` field after `Sections`, and `Data` asks for one storyline
+  across several sources. Seven Charts rows in the method rules of
+  docs/sources.md; new golden scenario `deck-sales-report-sources` (AC-5).
 
 - Claude Code profile (coding-agents.md): dynamic workflows. For a large
   fan-out task the prompt may ask Claude Code to "use a workflow", with the
@@ -2627,7 +2635,10 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.67.0]: https://github.com/azagreev/prompt-master-za/compare/v1.66.0...v1.67.0
 [1.66.0]: https://github.com/azagreev/prompt-master-za/compare/v1.65.1...v1.66.0
+
+
 [1.65.1]: https://github.com/azagreev/prompt-master-za/compare/v1.65.0...v1.65.1
 [1.65.0]: https://github.com/azagreev/prompt-master-za/compare/v1.64.0...v1.65.0
 [1.64.0]: https://github.com/azagreev/prompt-master-za/compare/v1.63.2...v1.64.0
