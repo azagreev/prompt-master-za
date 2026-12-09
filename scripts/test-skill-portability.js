@@ -39,18 +39,23 @@ function skillErrors(folder, content) {
   return validateSkillFile(file);
 }
 check('good fixture passes', skillErrors('my-skill', GOOD).length === 0);
+check(`body of exactly ${BODY_MAX_LINES} lines passes`, skillErrors('my-skill', `${GOOD.split('---\n\n')[0]}---\n${'x\n'.repeat(BODY_MAX_LINES)}`).length === 0);
 const fileMutations = [
   ['uppercase name', 'my-skill', GOOD.replace('name: my-skill', 'name: My-Skill'), /must match/],
   ['double hyphen in name', 'my--skill', GOOD.replace('name: my-skill', 'name: my--skill'), /must match/],
   [`name over ${NAME_MAX_CHARS} chars`, 'a'.repeat(65), GOOD.replace('name: my-skill', `name: ${'a'.repeat(65)}`), /max 64/],
   ['name differs from folder', 'other-skill', GOOD, /must equal its folder/],
-  ['reserved word in name', 'claude-helper', GOOD.replace('name: my-skill', 'name: claude-helper'), /reserved word "claude"/],
+  ['reserved word claude in name', 'claude-helper', GOOD.replace('name: my-skill', 'name: claude-helper'), /reserved word "claude"/],
+  ['reserved word anthropic in name', 'anthropic-helper', GOOD.replace('name: my-skill', 'name: anthropic-helper'), /reserved word "anthropic"/],
+  ['second name key', 'my-skill', GOOD.replace('name: my-skill', 'name: my-skill\nname: my-skill'), /exactly one name/],
+  ['empty quoted description', 'my-skill', GOOD.replace(/description: .*/, 'description: ""'), /one-line/],
+  ['CRLF line endings', 'my-skill', GOOD.replace(/\n/g, '\r\n'), /CRLF/],
   ['folded description', 'my-skill', GOOD.replace(/description: .*/, 'description: >\n  Does one thing.'), /one-line/],
   ['description continued on next line', 'my-skill', GOOD.replace(/description: (.*)/, 'description: $1\n  more text'), /one-line/],
   ['angle brackets in description', 'my-skill', GOOD.replace('one thing', 'one <thing>'), /< or >/],
-  ['BOM before frontmatter', 'my-skill', `﻿${GOOD}`, /BOM/],
+  ['BOM before frontmatter', 'my-skill', `\uFEFF${GOOD}`, /BOM/],
   ['blank line before frontmatter', 'my-skill', `\n${GOOD}`, /line 1/],
-  [`body over ${BODY_MAX_LINES} lines`, 'my-skill', GOOD + 'x\n'.repeat(BODY_MAX_LINES), /lines \(max/],
+  [`body of ${BODY_MAX_LINES + 1} lines`, 'my-skill', `${GOOD.split('---\n\n')[0]}---\n${'x\n'.repeat(BODY_MAX_LINES + 1)}`, /501 lines \(max/],
 ];
 for (const [label, folder, content, expected] of fileMutations) {
   const errors = skillErrors(folder, content);
@@ -76,7 +81,8 @@ const packageMutations = [
   [`more than ${SKILL_MAX_FILES} files`, many, /files \(max/],
   ['hidden file', { 'SKILL.md': GOOD, 'r/.hidden': 'x' }, /hidden entries/],
   ['__MACOSX folder', { 'SKILL.md': GOOD, '__MACOSX/a.md': 'x' }, /hidden entries/],
-  ['binary file', { 'SKILL.md': GOOD, 'r/a.bin': Buffer.from([0xff, 0xfe, 0x00]) }, /UTF-8 text/],
+  ['invalid UTF-8', { 'SKILL.md': GOOD, 'r/a.bin': Buffer.from([0xff, 0xfe]) }, /UTF-8 text/],
+  ['NUL byte in UTF-8', { 'SKILL.md': GOOD, 'r/a.bin': Buffer.from([0x61, 0x00]) }, /UTF-8 text/],
 ];
 for (const [label, files, expected] of packageMutations) {
   const errors = packageErrors(label.replace(/\W+/g, '-'), files);

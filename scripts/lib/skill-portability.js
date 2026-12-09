@@ -3,8 +3,9 @@
 // Portability checks: the common set of skill requirements that every target
 // platform accepts (research/skill-requirements/report.md, 2026-12-09). Each
 // limit is the strictest one a platform enforces, with the platform named next
-// to it. The description length cap (500) lives in scripts/test-codex-layout.js
-// and is not repeated here.
+// to it. The description length cap (500, for the ChatGPT skill editor and the
+// DeepSeek Harness catalog) comes with PR #152 in scripts/test-codex-layout.js
+// and is not repeated here; until then that file checks 1024.
 
 const fs = require('fs');
 const path = require('path');
@@ -23,8 +24,9 @@ const FILE_MAX_BYTES = 100000;
 const SKILL_MAX_BYTES = 1000000;
 // OpenAI API Skills: at most 500 files.
 const SKILL_MAX_FILES = 500;
-// Claude plugin directory pre-submission checklist blocks these.
-const FORBIDDEN_ENTRY_NAMES = new Set(['.DS_Store', '__MACOSX']);
+// Claude plugin directory pre-submission checklist blocks these (.DS_Store and
+// other dot entries are caught as hidden).
+const FORBIDDEN_ENTRY_NAMES = new Set(['__MACOSX']);
 
 function decodeUtf8(buffer) {
   try {
@@ -50,7 +52,12 @@ function validateSkillFile(skillFile, label = skillFile) {
     fail('SKILL.md must be valid UTF-8');
     return errors;
   }
-  const source = text.replace(/^﻿/, '');
+  if (text.includes('\r')) {
+    fail('SKILL.md must use LF line endings, not CRLF');
+    return errors;
+  }
+  // TextDecoder already drops a leading BOM; the BOM itself is reported above.
+  const source = text;
   if (!source.startsWith('---\n')) fail('SKILL.md must start with "---" on line 1');
   const frontmatter = frontmatterOf(source);
   if (!frontmatter) {
@@ -59,6 +66,8 @@ function validateSkillFile(skillFile, label = skillFile) {
   }
   const lines = frontmatter.block.split('\n');
 
+  if (lines.filter((line) => /^name:/.test(line)).length !== 1) fail('frontmatter must have exactly one name');
+  if (lines.filter((line) => /^description:/.test(line)).length > 1) fail('frontmatter must have exactly one description');
   const name = ((frontmatter.block.match(/^name:[ \t]*(.*)$/m) || [])[1] || '').trim();
   if (!NAME_PATTERN.test(name)) fail(`name "${name}" must match ${NAME_PATTERN} (lowercase letters, digits, single hyphens)`);
   if ([...name].length > NAME_MAX_CHARS) fail(`name is ${[...name].length} chars (max ${NAME_MAX_CHARS})`);
@@ -74,13 +83,15 @@ function validateSkillFile(skillFile, label = skillFile) {
   } else {
     const value = lines[index].replace(/^description:[ \t]*/, '');
     const continued = index + 1 < lines.length && /^[ \t]/.test(lines[index + 1]);
-    if (!value.trim() || /^[>|]/.test(value.trim()) || continued) {
+    const unquoted = value.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+    if (!unquoted || /^[>|]/.test(value.trim()) || continued) {
       fail('description must be a one-line YAML value (Gemini validate_skill.cjs refuses > and | blocks)');
     }
     if (/[<>]/.test(value)) fail('description must not contain < or > (Anthropic quick_validate.py)');
   }
 
-  const bodyLines = source.slice(frontmatter.length).split('\n').length;
+  const body = source.slice(frontmatter.length).replace(/\n$/, '');
+  const bodyLines = body ? body.split('\n').length : 0;
   if (bodyLines > BODY_MAX_LINES) fail(`SKILL.md body is ${bodyLines} lines (max ${BODY_MAX_LINES})`);
   return errors;
 }
@@ -96,7 +107,13 @@ function validateSkillPackage(rootDir, relativeFiles, label = rootDir) {
     if (segments.some((segment) => segment.startsWith('.') || FORBIDDEN_ENTRY_NAMES.has(segment))) {
       fail(`${relativeFile}: hidden entries, .DS_Store and __MACOSX are refused`);
     }
-    const buffer = fs.readFileSync(path.join(rootDir, ...segments));
+    let buffer;
+    try {
+      buffer = fs.readFileSync(path.join(rootDir, ...segments));
+    } catch (error) {
+      fail(`${relativeFile}: cannot read (${error.code || error.message})`);
+      continue;
+    }
     total += buffer.length;
     if (buffer.length > FILE_MAX_BYTES) fail(`${relativeFile} is ${buffer.length} bytes (max ${FILE_MAX_BYTES} a file)`);
     const text = decodeUtf8(buffer);
