@@ -3,7 +3,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { evaluateScenario, goldenVerdict, validateScenarios } = require('./golden-assertions');
+const { deckConditionErrors, deckConditionHolds, evaluateScenario, goldenVerdict, validateScenarios } = require('./golden-assertions');
 
 const repoRoot = path.join(__dirname, '..');
 const scenariosPath = path.join(repoRoot, 'tests/golden/scenarios.json');
@@ -157,10 +157,110 @@ for (const [name, definitions, expectedFragment] of validatorProbes) {
   }
 }
 
+// Условия AC по полю deck (#137, решение владельца 2026-12-09 «Поля в сценарии
+// вместо regex»). Условие с fields (tests/golden/ac-conditions.json) читается не из
+// текста запроса, а из поля deck { slides, decision, ownPlan }, которое объявляет
+// автор сценария (ревью сверяет поле с запросом). Здесь:
+//   - у каждого deck-* сценария есть поле deck (форму значения проверяет
+//     validateScenarios); без поля — провал (проба остатка);
+//   - у условия ровно одно из detect | fields; fields — корректная формула; у
+//     условия по полю нет exceptions (вывод из поля, а не перечень автора);
+//   - вывод ac в обе стороны на каждом deck-* сценарии, выдающем промпт: условие
+//     выполнено → клауза в ac; клауза в ac → выполнено её условие по полю или другое
+//     условие той же клаузы (AC без условия — провал); у сценария без промпта
+//     (вопросы) — только второе направление;
+//   - условие не выполнено → минимальные образцы сценария без условного элемента;
+//   - пара: условие где-то выполнено и где-то нет (на сценариях с промптом).
+function acFieldProblems(deckScenarios, allFixtures, acData) {
+  const problems = [];
+  let walked = 0;
+  const prompting = new Set(deckScenarios.filter((s) => givesPrompt(s, allFixtures)).map((s) => s.id));
+  for (const s of deckScenarios) {
+    if (!('deck' in s)) problems.push(`${s.id}: deck-* scenarios declare the field deck { slides, decision, ownPlan } (#137: AC-5 and AC-5-split are derived from it, not from the request text)`);
+  }
+  for (const [clauseId, clause] of Object.entries(acData.clauses || {})) {
+    const conds = Object.entries((clause && clause.conditions) || {});
+    for (const [condId, cond] of conds) {
+      const key = `${clauseId}/${condId}`;
+      const hasD = cond && 'detect' in cond;
+      const hasF = cond && 'fields' in cond;
+      if (hasD === hasF) { problems.push(`${key}: a condition carries exactly one of detect | fields`); continue; }
+      if (!hasF) continue;
+      const formErrors = deckConditionErrors(cond.fields, key);
+      if (formErrors.length) { problems.push(...formErrors); continue; }
+      if ('exceptions' in cond) problems.push(`${key}: a field condition takes no exceptions — the field decides (#137)`);
+      const seen = new Set();
+      for (const s of deckScenarios) {
+        const holds = conditionHolds(cond, s);
+        const inAc = Array.isArray(s.ac) && s.ac.includes(clauseId);
+        const gives = prompting.has(s.id);
+        if (gives) { walked++; seen.add(holds); }
+        if (holds && gives && !inAc) problems.push(`${s.id}: ${key} holds by the deck field ${JSON.stringify(s.deck)}, but ${clauseId} is not in "ac" (condition without AC, #137)`);
+        if (inAc && !holds) {
+          const other = conds.some(([id, c]) => id !== condId && conditionHolds(c, s));
+          if (!other) problems.push(`${s.id}: ${clauseId} is in "ac", but ${key} does not hold by the deck field ${JSON.stringify(s.deck)} and no other condition of ${clauseId} holds (AC without condition, #137)`);
+        }
+        if (!holds && gives && !inAc) {
+          for (const f of allFixtures.filter((x) => x.id === s.id && x.minimal === true && x.expectedPass === true)) {
+            for (const [element, spec] of Object.entries(cond.elements || {})) {
+              for (const [name, pattern] of Object.entries(elementPaths(element, spec))) {
+                if (new RegExp(pattern, 'i').test(f.output)) problems.push(`${s.id}: ${key} does not hold by the deck field, so the minimal-by-AC sample [${f.name}] must not carry the conditional ${name}`);
+              }
+            }
+          }
+        }
+      }
+      if (seen.size !== 2) problems.push(`${key}: prompt-giving deck-* scenarios cover only the case where the field condition ${seen.has(true) ? 'holds' : 'does not hold'}; add the paired scenario`);
+    }
+  }
+  return { problems, walked };
+}
+
+{
+  const acData = JSON.parse(fs.readFileSync(path.join(repoRoot, 'tests/golden/ac-conditions.json'), 'utf8'));
+  // Самопроверки на синтетике: пара по полю проходит; сценарий без поля, условие без
+  // AC, AC без условия, исключение у условия по полю, условие с detect и fields,
+  // noneOf снимает AC ловятся; AC держится другим условием клаузы.
+  const data = (extra = {}) => ({ clauses: { 'AC-X': { conditions: { f: { fields: { anyOf: { decision: true, slidesOver: 12 }, noneOf: { ownPlan: true } }, elements: { line: 'two-step' }, ...extra }, r: { detect: 'three sources', elements: {} } } } } });
+  const fence = '```\nKey message: x\n```';
+  const fx = (id, output) => ({ id, name: id, minimal: true, expectedPass: true, output });
+  const big = { id: 'deck-fld-a', request: 'a deck', ac: ['AC-X'], deck: { slides: 20, decision: false, ownPlan: false } };
+  const small = { id: 'deck-fld-b', request: 'a deck', ac: ['AC-1'], deck: { slides: 5, decision: false, ownPlan: false } };
+  const fxs = [fx('deck-fld-a', `${fence}\ntwo-step`), fx('deck-fld-b', fence)];
+  for (const [name, list, d, want] of [
+    ['a correct pair', [big, small], data(), ''],
+    ['a deck-* scenario without the field', [big, (({ deck, ...x }) => x)(small)], data(), 'declare the field deck'],
+    ['condition without AC (slides over the threshold)', [big, { ...small, deck: { ...small.deck, slides: 13 } }], data(), 'deck-fld-b: AC-X/f holds by the deck field'],
+    ['condition without AC (decision)', [big, { ...small, deck: { ...small.deck, decision: true } }], data(), 'deck-fld-b: AC-X/f holds by the deck field'],
+    ['AC without condition', [big, { ...small, ac: ['AC-X'] }], data(), 'deck-fld-b: AC-X is in "ac", but AC-X/f does not hold'],
+    ['AC held by another condition of the clause', [big, { ...small, ac: ['AC-X'], request: 'three sources' }], data(), ''],
+    ['ownPlan takes the AC away', [{ ...big, deck: { ...big.deck, ownPlan: true } }, small], data(), 'deck-fld-a: AC-X is in "ac", but AC-X/f does not hold'],
+    ['an exception on a field condition', [big, small], data({ exceptions: [] }), 'takes no exceptions'],
+    ['detect and fields together', [big, small], data({ detect: 'x' }), 'exactly one of detect | fields'],
+    ['a malformed formula', [big, small], data({ fields: { anyOf: { slidesOver: '12' } } }), 'fields.anyOf.slidesOver must be'],
+    ['no pair', [big], data(), 'add the paired scenario'],
+  ]) {
+    const got = acFieldProblems(list, fxs, d).problems;
+    const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
+    if (!ok) {
+      console.error(`FAIL ac-fields probe ${name}: ${got.join('; ') || 'no problem reported'}`);
+      process.exit(1);
+    }
+  }
+  const deckList = scenarioList.filter((x) => x.id.startsWith('deck-'));
+  const res = acFieldProblems(deckList, fixtures, acData);
+  if (res.problems.length) {
+    for (const problem of res.problems) console.error(`FAIL deck AC fields: ${problem}`);
+    process.exit(1);
+  }
+  console.log(`deck AC fields: ${deckList.length} deck-* scenarios declare deck; ${res.walked} prompt-giving scenario × field-condition pairs derived both ways`);
+}
+
 // Тест сверен с требованием (issue #52, класс B; 0003 шаг 1). Проверка «кусается»
 // выше не видит теста, который требует больше, чем AC. Правило, а не текст
 // сценария: условия AC — данные в tests/golden/ac-conditions.json, выполнено ли
-// условие — решает запрос сценария (detect), а не автор.
+// условие — решает запрос сценария (detect) или поле deck сценария (fields, #137:
+// AC-5 и AC-5-split; поле объявляет автор, сверяет ревью).
 //   - у каждого deck-* сценария есть поле ac и хотя бы один хороший образец
 //     "minimal": true (минимальный по AC); каждый проходит все утверждения;
 //   - элемент условия — либо один regex, либо {"anyOf": {путь: regex, ...}}, когда
@@ -180,6 +280,13 @@ function elementPaths(element, spec) {
   if (typeof spec === 'string') return { [element]: spec };
   if (spec && typeof spec === 'object' && spec.anyOf && Object.keys(spec.anyOf).length) return spec.anyOf;
   throw new Error(`ac-conditions: element ${element} is neither a regex nor {"anyOf": {...}}`);
+}
+
+// Выполнено ли условие на сценарии: detect — regex по запросу; fields — формула по полю
+// deck сценария (#137, решение владельца 2026-12-09 «Поля в сценарии вместо regex»).
+function conditionHolds(cond, s) {
+  if (cond && cond.fields) return deckConditionHolds(cond.fields, s.deck);
+  return new RegExp(cond.detect, 'i').test(s.request || '');
 }
 
 function acConditionProblems(deckScenarios, allFixtures, acData) {
@@ -204,10 +311,13 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
       const clause = clauses[clauseId];
       if (!clause) { problems.push(`${s.id}: unknown AC clause ${clauseId}`); continue; }
       for (const [condId, cond] of Object.entries(clause.conditions || {})) {
-        const holds = new RegExp(cond.detect, 'i').test(s.request || '');
+        const holds = conditionHolds(cond, s);
+        const by = cond.fields ? 'deck field' : 'request';
         const key = `${clauseId}/${condId}`;
-        if (!usage.has(key)) usage.set(key, new Set());
-        usage.get(key).add(holds);
+        if (!cond.fields) {
+          if (!usage.has(key)) usage.set(key, new Set());
+          usage.get(key).add(holds);
+        }
         for (const [element, spec] of Object.entries(cond.elements || {})) {
           const paths = Object.entries(elementPaths(element, spec));
           const soleCovered = new Set();
@@ -217,9 +327,9 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
               if (present.length === 0) { problems.push(`${s.id}: ${key} holds, but the minimal-by-AC sample${tag(sample)} lacks ${element}`); continue; }
               if (present.length === 1) soleCovered.add(present[0]);
               const stripped = paths.reduce((text, [, pattern]) => text.replace(new RegExp(pattern, 'gi'), ''), sample.text);
-              if (passes(s, stripped)) problems.push(`${s.id}: ${key} holds (request), but no assertion requires ${element}: the minimal sample${tag(sample)} without it still passes`);
+              if (passes(s, stripped)) problems.push(`${s.id}: ${key} holds (${by}), but no assertion requires ${element}: the minimal sample${tag(sample)} without it still passes`);
             } else {
-              for (const name of present) problems.push(`${s.id}: ${key} does not hold (request), so the minimal-by-AC sample${tag(sample)} must not carry the conditional ${name}`);
+              for (const name of present) problems.push(`${s.id}: ${key} does not hold (${by}), so the minimal-by-AC sample${tag(sample)} must not carry the conditional ${name}`);
             }
           }
           if (holds && paths.length > 1) {
@@ -232,7 +342,7 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
         if (!holds) {
           for (const extra of optional) {
             for (const sample of samples) {
-              if (!passes(s, `${sample.text}\n\n${extra}`)) problems.push(`${s.id}: ${key} does not hold, yet adding the optional conditional element fails the scenario — a mustNotMatch forbids what the AC leaves optional (${extra.slice(0, 60)}…)`);
+              if (!passes(s, `${sample.text}\n\n${extra}`)) problems.push(`${s.id}: ${key} does not hold (${by}), yet adding the optional conditional element fails the scenario — a mustNotMatch forbids what the AC leaves optional (${extra.slice(0, 60)}…)`);
             }
           }
         }
@@ -308,6 +418,7 @@ function acCoverageProblems(deckScenarios, allFixtures, acData) {
   for (const [clauseId, clause] of Object.entries(acData.clauses || {})) {
     for (const [condId, cond] of Object.entries((clause && clause.conditions) || {})) {
       const key = `${clauseId}/${condId}`;
+      if (cond && cond.fields) continue; // условие по полю deck: вывод ac в обе стороны — acFieldProblems (#137)
       const rx = new RegExp(cond.detect, 'i');
       const exceptions = cond.exceptions === undefined ? [] : cond.exceptions;
       if (!Array.isArray(exceptions)) { problems.push(`${key}: exceptions must be an array of { scenario, reason, decided_by }`); continue; }

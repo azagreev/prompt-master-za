@@ -60,7 +60,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { evaluateScenario, goldenVerdict, validateScenarios } = require('./golden-assertions');
+const { deckConditionHolds, evaluateScenario, goldenVerdict, validateScenarios } = require('./golden-assertions');
 const { loadRoutes, buildTask } = require('./live/lib');
 const { statusTags, methodRuleRows } = require('./lib/rule-status');
 
@@ -533,7 +533,16 @@ try {
   for (const [id, spec] of Object.entries(golden)) {
     const s = byId.get(id);
     if (!s) { fail('K6-20', `scenario ${id} is missing from tests/golden/scenarios.json`); continue; }
-    if (!Array.isArray(s.ac) || !s.ac.includes('AC-5')) fail('K6-20', `${id} must name AC-5 in "ac"`);
+    // AC-5 in ac follows the deck field of the scenario (#137 r2, owner decision 2026-12-09 «Поля в
+    // сценарии вместо regex»): where the AC-5 field condition holds, the scenario names AC-5; where it
+    // does not (deck-sales-report-no-data: no decision, no slide count), it is the pair side and the
+    // field guard of scripts/test-golden-regex.js refuses AC-5 in its ac.
+    {
+      const cond = ((((JSON.parse(read('tests/golden/ac-conditions.json')).clauses || {})['AC-5']) || {}).conditions || {}).decision_or_large_deck;
+      const holds = Boolean(cond && cond.fields && deckConditionHolds(cond.fields, s.deck));
+      if (!cond || !cond.fields) fail('K6-20', 'tests/golden/ac-conditions.json: AC-5/decision_or_large_deck has no fields formula (#137)');
+      else if (holds && (!Array.isArray(s.ac) || !s.ac.includes('AC-5'))) fail('K6-20', `${id} must name AC-5 in "ac" (the deck field ${JSON.stringify(s.deck)} gives the AC-5 condition)`);
+    }
     const mm = s.mustMatch || [];
     const mn = s.mustNotMatch || [];
     const tierOf = (field, i) => ((s.tier || {})[field] || [])[i] || 'form';

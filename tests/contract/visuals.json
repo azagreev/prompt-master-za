@@ -45,6 +45,11 @@
           "AC-5",
           "AC-7"
         ],
+        "deck": {
+          "slides": 6,
+          "decision": false,
+          "ownPlan": false
+        },
         "mustMatch": [
           "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
           "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S"
@@ -98,6 +103,11 @@
           "AC-7",
           "AC-12"
         ],
+        "deck": {
+          "slides": 8,
+          "decision": false,
+          "ownPlan": false
+        },
         "mustMatch": [
           "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
           "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",

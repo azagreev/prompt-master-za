@@ -90,6 +90,7 @@ const SCENARIO_SCHEMA = {
   followUp: { required: false, text: 'непустая строка: второй ход пользователя (живой прогон K4)' },
   rubric: { required: false, text: 'массив из 3–5 объектов { id, text, data, owner } без других ключей: id — S1…S9, уникален в сценарии; text — непустая строка; data — boolean (пункт о данных критичен); owner — кусок таблицы кусков docs/specs/0003, который добавил пункт (K<n>, #107): судья рубрики считает пункт в гейте, только если owner есть в реестре tests/contract/gate-pieces.json (#115); сценарные пункты судьи рубрики B (K5, docs/specs/0002 «Слой B»)' },
   evidence: { required: false, text: 'непустой массив объектов { mustMatch, request } без других ключей: mustMatch — индекс утверждения mustMatch (один раз), request — литерал, которым это утверждение совпадает; литерал стоит в request сценария отдельным словом и в шаблоне утверждения (исключение п.8 0003 «образец совпадения дословно задан запросом», #103; ярус по живой базе проверяет scripts/test-golden-regex.js)' },
+  deck: { required: false, text: 'объект { slides, decision, ownPlan } без других ключей (у deck-* обязателен, #137, решение владельца 2026-12-09 «Поля в сценарии вместо regex»): slides — целое ≥ 1, число слайдов или карточек из запроса, или null, если запрос его не называет; decision — boolean: вся цель колоды — решение аудитории (утвердить, одобрить, выбрать); ownPlan — boolean: пользователь дал свой план или текст слайдов. Заполняет автор сценария, ревью сверяет с запросом; условия AC-5 и AC-5-split выводятся из поля (fields в tests/golden/ac-conditions.json, deckConditionHolds), а не из текста запроса; обязательность у deck-* и вывод ac проверяет scripts/test-golden-regex.js' },
   rule_clauses: { required: false, text: 'непустой массив объектов { source, section, lead, clauses } без других ключей: source — путь файла-владельца правила от корня репозитория, section — заголовок «## …» в нём, lead — начало абзаца правила (ровно один абзац раздела); clauses — непустой массив { text, witness } или { text, not_in_answer }: text — предложение абзаца, witness — корректный regex яруса meaning (проходит на каждом проходящем образце сценария), not_in_answer — непустая строка: слой, который держит клаузу вне ответа (0003 п.12, #120; множество предложений и свидетелей проверяет scripts/test-golden-regex.js)' },
 };
 
@@ -160,8 +161,56 @@ function validateScenarios(scenarios) {
     if ('evidence' in scenario) errors.push(...evidenceErrors(scenario, label));
     if ('checkNumbers' in scenario && !CHECK_NUMBERS_MODES.includes(scenario.checkNumbers)) errors.push(`${label}: checkNumbers must be one of ${CHECK_NUMBERS_MODES.join(' | ')}, got ${JSON.stringify(scenario.checkNumbers)}`);
     if ('rule_clauses' in scenario) errors.push(...ruleClauseErrors(scenario.rule_clauses, label));
+    if ('deck' in scenario) errors.push(...deckFieldErrors(scenario.deck, label));
   }
   return errors;
+}
+
+// Поле deck (#137): форма значения. Обязательность у deck-* и вывод ac из поля
+// проверяет scripts/test-golden-regex.js.
+const DECK_KEYS = ['slides', 'decision', 'ownPlan'];
+function deckFieldErrors(deck, label) {
+  if (!deck || typeof deck !== 'object' || Array.isArray(deck)) return [`${label}: deck must be an object { slides, decision, ownPlan }`];
+  const errors = [];
+  for (const key of Object.keys(deck)) if (!DECK_KEYS.includes(key)) errors.push(`${label}: deck unknown key ${JSON.stringify(key)}`);
+  for (const key of DECK_KEYS) if (!(key in deck)) errors.push(`${label}: deck.${key} is missing`);
+  if ('slides' in deck && deck.slides !== null && !(Number.isInteger(deck.slides) && deck.slides >= 1)) errors.push(`${label}: deck.slides must be an integer ≥ 1 or null, got ${JSON.stringify(deck.slides)}`);
+  for (const key of ['decision', 'ownPlan']) if (key in deck && typeof deck[key] !== 'boolean') errors.push(`${label}: deck.${key} must be boolean, got ${JSON.stringify(deck[key])}`);
+  return errors;
+}
+
+// Условие AC по полю deck (#137): fields = { anyOf: { decision?: true, slidesAtLeast?: n,
+// slidesOver?: n }, noneOf?: { ownPlan?: true } }. Выполнено, когда выполнен хоть один член
+// anyOf и ни один член noneOf. Без поля deck условие не выполнено (отсутствие поля ловит
+// scripts/test-golden-regex.js).
+const DECK_ANY_KEYS = ['decision', 'slidesAtLeast', 'slidesOver'];
+const DECK_NONE_KEYS = ['ownPlan'];
+function deckConditionErrors(fields, label) {
+  const errors = [];
+  if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return [`${label}: fields must be an object { anyOf, noneOf? }`];
+  for (const key of Object.keys(fields)) if (!['anyOf', 'noneOf'].includes(key)) errors.push(`${label}: fields unknown key ${JSON.stringify(key)}`);
+  const any = fields.anyOf;
+  if (!any || typeof any !== 'object' || Array.isArray(any) || !Object.keys(any).length) errors.push(`${label}: fields.anyOf must be a non-empty object`);
+  else for (const [k, v] of Object.entries(any)) {
+    if (!DECK_ANY_KEYS.includes(k)) errors.push(`${label}: fields.anyOf unknown key ${JSON.stringify(k)}`);
+    else if (k === 'decision' ? v !== true : !(Number.isInteger(v) && v >= 1)) errors.push(`${label}: fields.anyOf.${k} must be ${k === 'decision' ? 'true' : 'an integer ≥ 1'}, got ${JSON.stringify(v)}`);
+  }
+  if ('noneOf' in fields) {
+    const none = fields.noneOf;
+    if (!none || typeof none !== 'object' || Array.isArray(none) || !Object.keys(none).length) errors.push(`${label}: fields.noneOf must be a non-empty object`);
+    else for (const [k, v] of Object.entries(none)) if (!DECK_NONE_KEYS.includes(k) || v !== true) errors.push(`${label}: fields.noneOf.${k} must be one of ${DECK_NONE_KEYS.join(', ')} set to true`);
+  }
+  return errors;
+}
+function deckConditionHolds(fields, deck) {
+  if (!deck || typeof deck !== 'object') return false;
+  const any = fields.anyOf || {};
+  const slides = Number.isInteger(deck.slides) ? deck.slides : null;
+  const anyHolds = (any.decision === true && deck.decision === true)
+    || (any.slidesAtLeast !== undefined && slides !== null && slides >= any.slidesAtLeast)
+    || (any.slidesOver !== undefined && slides !== null && slides > any.slidesOver);
+  const noneHolds = Object.keys(fields.noneOf || {}).some((k) => deck[k] === true);
+  return anyHolds && !noneHolds;
 }
 
 // Сверка образцов с правилом (0003 п.12, класс B волны 2, #120): форма поля
@@ -363,6 +412,10 @@ function isWordList(pattern) {
 }
 module.exports = {
   CHECK_NUMBERS_MODES,
+  DECK_KEYS,
+  deckConditionErrors,
+  deckConditionHolds,
+  deckFieldErrors,
   isWordList,
   SCENARIO_SCHEMA,
   TIERS,
