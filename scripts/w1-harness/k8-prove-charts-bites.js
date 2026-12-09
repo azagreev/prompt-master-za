@@ -41,10 +41,11 @@ const AC = 'tests/golden/ac-conditions.json';
 const MAP = 'tests/contract/presentations-sections.json';
 const K6 = 'tests/contract/template-o.json';
 const CONTRACT = 'tests/contract/charts.json';
+const GATE = 'tests/contract/gate-pieces.json';
 
 const TEST = 'scripts/test-charts.js';
 const BASELINE = [TEST, 'scripts/test-template-o.js', 'scripts/test-contracts.js', 'scripts/test-golden-regex.js'];
-const SNAP = [TEMPLATES, PRES, SOURCES, SCENARIOS, FIXTURES, AC, MAP, K6, CONTRACT, 'tests/contract/rubric-b-text.json'];
+const SNAP = [TEMPLATES, PRES, SOURCES, SCENARIOS, FIXTURES, AC, MAP, K6, CONTRACT, GATE, 'tests/contract/rubric-b-text.json'];
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
 const MAIN_RED = ['K8-01', 'K8-03', 'K8-04', 'K8-05', 'K8-06'];
 const ID = 'deck-sales-report-sources';
@@ -157,7 +158,8 @@ const MUTATIONS = [
   { name: 'a forbidden entry goes form', expect: `[K8-09] ${ID}: forbidden layout-in-sections must be tier meaning`, apply: editS((s) => { s.tier.mustNotMatch[1] = 'form'; }) },
   // K8-10 rubric
   { name: 'a rubric item is reworded in the scenario only', expect: `[K8-10] ${ID}: rubric item S4 differs from its pinned copy`, apply: editS((s) => { s.rubric[3].text = 'Вёрстка отдельно.'; }) },
-  { name: 'probe: the scenario rubric gains an item that is not pinned', probe: 'remainder', expect: `[K8-10] ${ID}: rubric item S5 differs from its pinned copy or is not pinned`, apply: editS((s) => { s.rubric[4] = { id: 'S5', text: 'Графики красивые.', data: false }; }) },
+  { name: 'probe: the scenario rubric gains an item that is not pinned', probe: 'remainder', expect: `[K8-10] ${ID}: rubric item S5 differs from its pinned copy or is not pinned`, apply: editS((s) => { s.rubric[4] = { id: 'S5', text: 'Графики красивые.', data: false, owner: 'K8' }; }) },
+  { name: 'a rubric item changes its owner in the scenario only', expect: `[K8-10] ${ID}: rubric item S2 differs from its pinned copy`, apply: editS((s) => { s.rubric[1].owner = 'K6'; }) },
   { name: 'a forbidden entry is gated by a missing item', expect: `[K8-10] ${ID}: layout-in-sections is gated by S9`, apply: editC((c) => { c.golden.forbidden[1].rubric = ['B9', 'S9']; }) },
   // K8-11 degenerate
   { name: 'every assertion matches anything (Template O as is passes)', expect: `[K8-11] ${ID}: the degenerate answer "template:O" passes`, apply: editS((s) => { s.mustMatch = s.mustMatch.map(() => ALWAYS); }) },
@@ -165,13 +167,17 @@ const MUTATIONS = [
   { name: 'the AC-5 condition detects nothing', expect: '[K8-12] tests/golden/ac-conditions.json: AC-5/several_sources detect differs', apply: (d) => editJson(d, AC, (o) => { o.clauses['AC-5'].conditions.several_sources.detect = 'zzz'; }) },
   { name: 'the AC-5 condition holds for a one-source scenario too (text and copy)', expect: '[K8-12] AC-5/several_sources must not hold for deck-sales-report-read', apply: (d) => { const det = 'источник|заметк'; editJson(d, AC, (o) => { o.clauses['AC-5'].conditions.several_sources.detect = det; }); editC((c) => { c.golden.acCondition.detect = det; })(d); } },
   { name: 'the AC-5 element drifts from the one-storyline mustMatch', expect: '[K8-12] tests/golden/ac-conditions.json: AC-5/several_sources must have one element', apply: (d) => editJson(d, AC, (o) => { o.clauses['AC-5'].conditions.several_sources.elements.one_storyline = 'storyline'; }) },
-  // K8-13 pending (Q1)
-  { name: 'a K6 scenario has room: the pending K8 item must go in', expect: '[K8-13] deck-sales-report-read: the rubric has 4 item(s), under the cap 5', apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-read').rubric.pop(); }) },
-  { name: 'a pending item already sits in a K6 rubric', expect: '[K8-13] deck-sales-report-no-data: the pending item is in the scenario rubric now', apply: (d) => { const c = rdJson(d, CONTRACT); const p = c.pending.items.find((x) => x.scenario === 'deck-sales-report-no-data'); editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-no-data').rubric[4].text = p.text; }); } },
+  // K8-13 owner (Q1 decision: K8 items only in the K8 scenario; registry of the tree, built explicitly here, #117)
+  { name: 'probe: a K6 scenario item is given to K8', probe: 'remainder', expect: '[K8-13] deck-sales-report-read/S3 is owned by K8 outside the K8 scenario', apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-read').rubric[2].owner = 'K8'; }) },
+  { name: 'a K8 scenario item is owned by another piece (scenario and copy)', expect: `[K8-13] ${ID}/S4 is owned by "K6", not K8`, apply: (d) => { editS((s) => { s.rubric[3].owner = 'K6'; })(d); editC((c) => { c.golden.rubric[3].owner = 'K6'; })(d); } },
+  { name: 'the gate registry of the copy lacks K8', expect: '[K8-13] tests/contract/gate-pieces.json does not list K8', apply: (d) => wr(d, GATE, `${JSON.stringify({ pieces: ['K1', 'K2', 'K3', 'K4', 'K5', 'K6'] })}\n`) },
+  { name: 'owner.scenario points at a K6 scenario', expect: '[K8-13] owner.scenario is deck-sales-report-read', apply: editC((c) => { c.owner.scenario = 'deck-sales-report-read'; }) },
   // K8-00 meta
   { name: 'a trace row is gone', expect: '[K8-00] trace has no row for K8-09', apply: editC((c) => { c.trace = c.trace.filter((r) => r.check !== 'K8-09'); }) },
   { name: 'a trace row has the wrong kind', expect: '[K8-00] trace row K8-05 is kind positive', apply: editC((c) => { c.trace.find((r) => r.check === 'K8-05').kind = 'positive'; }) },
   { name: 'the contract loses golden.rubric', expect: '[K8-00] golden.rubric must be the pinned items', apply: editC((c) => { c.golden.rubric = null; }) },
+  { name: 'the pinned rubric loses its owner', expect: '[K8-00] golden.rubric must be the pinned items { id, text, data, owner }', apply: editC((c) => { delete c.golden.rubric[0].owner; }) },
+  { name: 'the contract loses owner', expect: '[K8-00] owner needs piece, scenario and registry', apply: editC((c) => { delete c.owner; }) },
 ];
 
 // Rebuild the Charts section from the (edited) contract copy.

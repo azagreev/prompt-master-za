@@ -26,10 +26,11 @@
 //   [K8-08] each requirement is enforced on every minimal sample; passes stay passing
 //   [K8-09] forbidden = mustNotMatch (set); every variant of every family fails its
 //           assertion and the scenario on every minimal sample
-//   [K8-10] the scenario rubric = its pinned copy; gates name scenario items or K8 B items
+//   [K8-10] the scenario rubric = its pinned copy (with owner); gates name scenario items or K8 B items
 //   [K8-11] degenerate answers never pass
 //   [K8-12] the AC-5 condition several_sources = acCondition; detect holds exactly for holdsFor
-//   [K8-13] OPEN Q1: pending items wait while the K6 scenarios have no room
+//   [K8-13] the items owned by K8 in all scenarios = the items of the K8 scenario; each of them
+//           is owned by K8; K8 is in the gate registry of the tree (Q1 decision, #107, #115)
 
 const fs = require('fs');
 const path = require('path');
@@ -47,7 +48,7 @@ const MAP = 'tests/contract/presentations-sections.json';
 const TAGS = {
   'K8-00': 'meta', 'K8-01': 'list', 'K8-02': 'positive', 'K8-03': 'list', 'K8-04': 'list', 'K8-05': 'list',
   'K8-06': 'list', 'K8-07': 'list', 'K8-08': 'positive', 'K8-09': 'list', 'K8-10': 'list', 'K8-11': 'positive',
-  'K8-12': 'positive', 'K8-13': 'open',
+  'K8-12': 'positive', 'K8-13': 'list',
 };
 
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n?/g, '\n');
@@ -59,10 +60,8 @@ const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const problems = [];
-const opens = [];
 const fail = (tag, msg) => problems.push(`[${tag}] ${msg}`);
 function finish() {
-  for (const o of opens) console.log(`OPEN ${o}`);
   if (problems.length) {
     for (const p of problems) console.error(`FAIL ${p}`);
     console.error(`\n${problems.length} K8 charts problem(s)`);
@@ -102,12 +101,12 @@ try { c = readJson(CONTRACT); } catch (e) { fail('K8-00', `${CONTRACT} is not re
   need(obj(g) && str(g.scenario) && str(g.route) && str(g.base), 'golden needs scenario, route and base');
   need(Array.isArray(g && g.requirements) && g.requirements.length > 0 && g.requirements.every((r) => obj(r) && str(r.id) && Number.isInteger(r.mustMatch) && str(r.mark) && str(r.tier) && str(r.strip)), 'golden.requirements: every requirement needs id, mustMatch (index), mark, tier and strip');
   need(Array.isArray(g && g.forbidden) && g.forbidden.length > 0 && g.forbidden.every((f) => obj(f) && str(f.id) && Number.isInteger(f.mustNotMatch) && str(f.tier) && obj(f.family) && str(f.family.kind) && obj(f.family.axes)), 'golden.forbidden: every entry needs id, mustNotMatch (index), tier and family { kind, axes }');
-  need(Array.isArray(g && g.rubric) && g.rubric.every((x) => obj(x) && str(x.id) && str(x.text) && typeof x.data === 'boolean'), 'golden.rubric must be the pinned items { id, text, data }');
+  need(Array.isArray(g && g.rubric) && g.rubric.every((x) => obj(x) && str(x.id) && str(x.text) && typeof x.data === 'boolean' && str(x.owner)), 'golden.rubric must be the pinned items { id, text, data, owner }');
   need(Array.isArray(g && g.passes) && g.passes.length > 0 && g.passes.every((p) => obj(p) && str(p.name)), 'golden.passes must list control edits (non-empty)');
   need(Array.isArray(g && g.degenerate) && g.degenerate.length > 0 && g.degenerate.every((d) => typeof d === 'string'), 'golden.degenerate must list degenerate answers');
   const a = g && g.acCondition;
   need(obj(a) && str(a.clause) && str(a.id) && str(a.detect) && str(a.element) && strs(a.holdsFor) && strs(a.absentFor) && strs(a.optional_samples), 'golden.acCondition needs clause, id, detect, element, holdsFor, absentFor and optional_samples');
-  need(obj(c.pending) && Number.isInteger(c.pending.cap) && Array.isArray(c.pending.items) && c.pending.items.every((x) => obj(x) && str(x.scenario) && str(x.text) && typeof x.data === 'boolean' && str(x.gate)), 'pending needs cap and items { scenario, text, data, gate }');
+  need(obj(c.owner) && str(c.owner.piece) && str(c.owner.scenario) && str(c.owner.registry), 'owner needs piece, scenario and registry');
   need(Array.isArray(c.trace) && c.trace.every((r) => obj(r) && str(r.check) && str(r.kind) && str(r.set) && str(r.unrecognized)), 'trace: every row needs check, kind, set and unrecognized');
   if (Array.isArray(c.trace)) {
     const rows = new Map(c.trace.filter(obj).map((r) => [r.check, r.kind]));
@@ -384,8 +383,8 @@ function editItem(text, index, fn) {
 
 // ------------------------------------------------------------------ [K8-10]
 {
-  const items = (scenario.rubric || []).map((x) => ({ id: x.id, text: x.text, data: x.data }));
-  const pinned = g.rubric.map((x) => ({ id: x.id, text: x.text, data: x.data }));
+  const items = (scenario.rubric || []).map((x) => ({ id: x.id, text: x.text, data: x.data, owner: x.owner }));
+  const pinned = g.rubric.map((x) => ({ id: x.id, text: x.text, data: x.data, owner: x.owner }));
   for (const x of items) if (!pinned.some((p) => same(p, x))) fail('K8-10', `${g.scenario}: rubric item ${x.id} differs from its pinned copy or is not pinned: ${String(x.text).slice(0, 60)}`);
   for (const p of pinned) if (!items.some((x) => same(p, x))) fail('K8-10', `${g.scenario}: the pinned rubric item ${p.id} is not in the scenario`);
   const ids = new Set(items.map((x) => x.id));
@@ -422,16 +421,22 @@ for (const d of g.degenerate) {
 }
 
 // ------------------------------------------------------------------ [K8-13]
+// Q1 decision (round 2): K8 items live only in the K8 scenario; the K6 scenarios
+// are not touched. The registry is read from the tree, never from a copy (#117).
 {
+  const o = c.owner;
   const all = readJson(SCENARIOS).scenarios || [];
-  for (const p of c.pending.items) {
-    const s = all.find((x) => x.id === p.scenario);
-    if (!s) { fail('K8-13', `pending item names ${p.scenario}, not a scenario`); continue; }
-    const rub = Array.isArray(s.rubric) ? s.rubric : [];
-    if (rub.some((x) => x.text === p.text)) fail('K8-13', `${p.scenario}: the pending item is in the scenario rubric now — move it from pending to the K8 items: ${p.text.slice(0, 60)}`);
-    else if (rub.length < c.pending.cap) fail('K8-13', `${p.scenario}: the rubric has ${rub.length} item(s), under the cap ${c.pending.cap} — the pending K8 item goes in now: ${p.text.slice(0, 60)}`);
-    else opens.push(`[K8-13] Q1: ${p.scenario} — K8 item (${p.gate}) waits for room in the rubric (cap ${c.pending.cap}): ${p.text.slice(0, 70)}…`);
-  }
+  const mine = [];
+  for (const s of all) for (const x of (Array.isArray(s && s.rubric) ? s.rubric : [])) if (x && x.owner === o.piece) mine.push(`${s.id}/${x.id}`);
+  const home = all.find((s) => s && s.id === o.scenario);
+  const want = home && Array.isArray(home.rubric) ? home.rubric.map((x) => `${home.id}/${x.id}`) : [];
+  if (o.scenario !== g.scenario) fail('K8-13', `owner.scenario is ${o.scenario}, the K8 golden scenario is ${g.scenario}`);
+  if (!home) fail('K8-13', `owner.scenario ${o.scenario} is not a scenario of ${SCENARIOS}`);
+  for (const k of mine) if (!want.includes(k)) fail('K8-13', `${k} is owned by ${o.piece} outside the ${o.piece} scenario ${o.scenario} (Q1: the K6 scenarios are not touched)`);
+  for (const x of (home && Array.isArray(home.rubric) ? home.rubric : [])) if (x.owner !== o.piece) fail('K8-13', `${o.scenario}/${x.id} is owned by ${JSON.stringify(x.owner)}, not ${o.piece}`);
+  let pieces = null;
+  try { pieces = readJson(o.registry).pieces; } catch (e) { fail('K8-13', `${o.registry} is not readable JSON: ${e.message}`); }
+  if (pieces !== null && !(Array.isArray(pieces) && pieces.includes(o.piece))) fail('K8-13', `${o.registry} does not list ${o.piece}, yet ${o.piece} owns scenario items (0003 DoD «живой гейт», #115)`);
 }
 
 finish();
