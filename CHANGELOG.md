@@ -30,6 +30,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the `grok build` and `agents window` markers; new baseline
   `docs/release-evidence/v1.65.0/binding-audit.json`.
 
+## [1.63.2] - 2026-12-09
+
+- Fact registry: `anthropic.claude-code-model-effort.claude-code` gains
+  `subagent_caps` — the Claude Code environment variables that cap subagents
+  (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, default 3 layers, `1` turns nesting
+  off; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, default at least 20, Claude Code
+  v2.1.217+), with verbatim quotes from the sub-agents page. The concurrency
+  cap limits simultaneous runs only; the page sets no limit on total spawns per
+  session, and the claim says so.
+- Fact registry: `openai.codex-runtime.codex` gains `subagent_concurrency_cap`
+  (`agents.max_concurrent_threads_per_session` in config.toml, excluding the
+  primary thread; unset, Codex chooses the default; `agents.max_threads` is a
+  legacy alias), quoted from the Codex subagents page.
+- Process (docs/PROCESS.md): an R2 live run adds one regression answer per
+  neighbouring-rule scenario to the rule arm (the stopping rule still counts
+  only the new rule's scenarios), and the R2 report records mean answer length
+  in characters and reference loads per arm next to the pass rate.
+
 ## [1.63.1] - 2026-12-09
 
 - Fact registry: Gemini Nano Banana 3 (`gemini-nano-banana-3`, GA and Stable
@@ -2540,6 +2558,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
 [1.65.0]: https://github.com/azagreev/prompt-master-za/compare/v1.64.0...v1.65.0
+[1.63.2]: https://github.com/azagreev/prompt-master-za/compare/v1.63.1...v1.63.2
 [1.63.1]: https://github.com/azagreev/prompt-master-za/compare/v1.63.0...v1.63.1
 [1.63.0]: https://github.com/azagreev/prompt-master-za/compare/v1.62.0...v1.63.0
 [1.62.0]: https://github.com/azagreev/prompt-master-za/compare/v1.61.0...v1.62.0
