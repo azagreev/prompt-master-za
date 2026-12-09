@@ -243,6 +243,8 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 
 ## Grok / xAI text
 
+- Grok chat/API only. Grok Build is a coding agent: route it to
+  [coding-agents.md](coding-agents.md), never here.
 - Select model and supported knobs through the registry; do not put a current
   model ID, endpoint, or parameter enum in the prompt body.
 - For current facts, enable the verified search capability in request setup.

@@ -17,7 +17,7 @@
 You know what you want. The model does not — and you usually find that out on the third attempt. Prompt Master closes the gap before anything is generated: it asks what actually changes the output, resolves which tool will receive the prompt, and hands back one block you paste. Nothing outside that block is part of the prompt.
 
 **Run the skill in:** Claude Code, Cowork, claude.ai or Codex.
-**Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Cursor,
+**Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Grok Build (Cursor),
 Perplexity, Midjourney and other text, coding, research and media tools.
 
 **New:** briefs for presentations and decks — key message, claim titles,
@@ -366,7 +366,7 @@ Prompt Master in Claude Code and ask it to write a prompt for Gemini or Midjourn
 | What you need | Example destinations | What changes in the prompt |
 | --- | --- | --- |
 | Text and analysis | ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, DeepSeek | Structure, reasoning controls, output and citation rules |
-| Code and repository work | Codex, Claude Code, Cursor, Windsurf, Kimi Code | File scope, permissions, stop conditions and runnable checks |
+| Code and repository work | Codex, Claude Code, Grok Build (formerly Cursor), Windsurf, Kimi Code | File scope, permissions, stop conditions and runnable checks |
 | Research and browser tasks | Perplexity, Sonar, Manus, browser agents | Source contracts, retrieval scope and action boundaries |
 | Images, video, voice and 3D | Midjourney, FLUX, Stable Diffusion, Veo, Kling, Runway, ElevenLabs, Meshy | Media grammar, references, parameters and output constraints |
 | Presentations | Gamma, or any text model you ask for slides | Key message, claim titles, density, settings versus prompt text |

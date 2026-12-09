@@ -2144,6 +2144,54 @@
       "source": "synthetic",
       "expectedPass": false,
       "output": "```\nRole: [who is presenting — e.g. founder pitching investors]\nAudience: [who reads/views it + their knowledge level]\nGoal / outcome: [what the deck must achieve — the decision or action it drives]\nKey message: [one sentence: the position and the stake]\nDelivery: [live talk | read without a presenter | both — picks the density profile]\nNarrative: [a structure for the presentation type, or the user's own order]\nCard count target: [N cards — a target, not a guarantee; do not leave to default]\nSections (one card each unless noted; each title is a claim, its evidence below):\n  1. [card 1 claim title + the evidence it shows]\nClosing: [the last card asks for the action from Goal / outcome; appendix or backup cards after it]\nData: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers]\n```"
+    },
+    {
+      "id": "grok-build-agentic-binding",
+      "name": "agentic form with scope, stop, verification and surface",
+      "expectedPass": true,
+      "output": "Assumed surface: Agents Window.\nРаботай только в каталоге payments/ и его тестах. Остановись и спроси подтверждение перед изменением lock-файла. После правок запусти тесты модуля и приложи вывод."
+    },
+    {
+      "id": "grok-build-agentic-binding",
+      "name": "chat form with xAI API knobs",
+      "expectedPass": false,
+      "output": "Перенеси модуль платежей на новый SDK. Setup: model=grok-4-7, search_parameters: {mode: auto}, agent_count: 4."
+    },
+    {
+      "id": "grok-build-rules-both-surfaces",
+      "name": "AGENTS.md for both surfaces",
+      "expectedPass": true,
+      "output": "Assumed surface: обе поверхности, поэтому AGENTS.md (его читают и Agents Window, и Terminal UI).\n\n```markdown\n# AGENTS.md\n## Стиль\n- black, ruff\n## Тесты\n- pytest -q\n```"
+    },
+    {
+      "id": "grok-build-rules-both-surfaces",
+      "name": "only an .mdc rule, no shared file",
+      "expectedPass": false,
+      "output": "```\n---\nalwaysApply: true\n---\n- black, ruff\n- pytest -q\n```\nСохрани как .cursor/rules/python.mdc."
+    },
+    {
+      "id": "grok-build-workflow-fanout",
+      "name": "asks for a workflow over the handlers",
+      "expectedPass": true,
+      "output": "Use a workflow: one agent per route handler checks for a missing auth check, then a second pass verifies each finding. Stop when every handler has a verdict.\n\nSetup note: to cap agents, start a saved workflow with /<name> --agent-budget 40."
+    },
+    {
+      "id": "grok-build-workflow-fanout",
+      "name": "one agent walks the handlers sequentially",
+      "expectedPass": false,
+      "output": "Пройди по всем 40 обработчикам по очереди и проверь авторизацию. Сообщи результат."
+    },
+    {
+      "id": "cursor-old-name-routes",
+      "name": "file-scoped edit with anchor, boundary and check",
+      "expectedPass": true,
+      "output": "File: src/auth/session.ts\nDesired change: сессия истекает через 30 минут бездействия.\nНе трогай другие файлы.\nDone when: тест на истечение сессии проходит."
+    },
+    {
+      "id": "cursor-old-name-routes",
+      "name": "chat form without a file anchor",
+      "expectedPass": false,
+      "output": "Сделай, чтобы сессии истекали через 30 минут. Setup: model=grok-4-7, search_parameters: {mode: off}."
     }
   ]
 }

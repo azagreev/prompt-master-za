@@ -25353,6 +25353,75 @@
         "variants_emitted": 0,
         "refuse_or_note": null
       }
+    },
+    "grok-build-agentic-binding": {
+      "row": "row-0309",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed surface: [surface]",
+          "Assumed output format: [format] — change if needed"
+        ],
+        "labels": [
+          "R4-R6 boundary"
+        ],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "grok-build-rules-both-surfaces": {
+      "row": "row-0179",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed surface: [surface]"
+        ],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "grok-build-workflow-fanout": {
+      "row": "row-0485",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed output format: [format] — change if needed"
+        ],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "cursor-old-name-routes": {
+      "row": "row-0481",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed output format: [format] — change if needed"
+        ],
+        "labels": [
+          "R4-R6 boundary"
+        ],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
     }
   }
 }

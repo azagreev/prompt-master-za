@@ -136,7 +136,7 @@ maintain a model list here.
 
 ## Agentic Output Warning
 
-For prompts targeting agentic tools (Claude Code, Devin, Cursor, Windsurf, Cline,
+For prompts targeting agentic tools (Claude Code, Devin, Grok Build / Cursor, Windsurf, Cline,
 Bolt, SWE-agent, Manus, or anything that executes commands or edits files —
 mandatory for Templates G, H, M and any prompt referencing filesystem, terminal,
 dependency, or database operations), append this notice below the fenced prompt:

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.65.0] - 2026-12-09
+
+- Routing: Cursor is now Grok Build (renamed 2026-11-30). The row
+  **Grok Build (formerly Cursor)** recognises Grok Build, its Terminal UI
+  (`grok`), the Agents Window, and the old names Cursor, Cursor CLI and
+  `cursor-agent`; the **Grok / xAI** row is now chat and API use only, so a
+  request that says "Grok Build" is no longer read as a Grok chat prompt. The
+  format-first rule and the settings-as-knobs note apply to Grok chat/API only.
+- Coding-agents profile: the Grok Build section resolves the surface first.
+  Agents Window delegates to subagents on its own; in the Terminal UI a prompt
+  may ask for a workflow over independent pieces, and `--agent-budget` stays in a
+  setup note. Windsurf (now Devin Desktop) keeps the file-scope rules for now.
+- Context files: `### Grok Build (formerly Cursor)` describes both surfaces —
+  `.cursor/rules/*.mdc` for the Agents Window, `AGENTS.md` and `.grok/rules/*.md`
+  for the Terminal UI, which does not load `.mdc` — and defaults to `AGENTS.md`,
+  which both read. Quotes in `docs/sources.md`.
+- Tests: four golden scenarios (`grok-build-agentic-binding`,
+  `grok-build-rules-both-surfaces`, `grok-build-workflow-fanout`,
+  `cursor-old-name-routes`) with decision-table rows and offline fixtures; the
+  context-files contract checks the Grok Build section; the binding audit knows
+  the `grok build` and `agents window` markers; new baseline
+  `docs/release-evidence/v1.65.0/binding-audit.json`.
+
 ## [1.63.1] - 2026-12-09
 
 - Fact registry: Gemini Nano Banana 3 (`gemini-nano-banana-3`, GA and Stable
@@ -2516,6 +2539,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.65.0]: https://github.com/azagreev/prompt-master-za/compare/v1.64.0...v1.65.0
 [1.63.1]: https://github.com/azagreev/prompt-master-za/compare/v1.63.0...v1.63.1
 [1.63.0]: https://github.com/azagreev/prompt-master-za/compare/v1.62.0...v1.63.0
 [1.62.0]: https://github.com/azagreev/prompt-master-za/compare/v1.61.0...v1.62.0

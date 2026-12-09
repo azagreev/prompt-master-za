@@ -1743,8 +1743,21 @@ const cases = [
     const file = sources.contextFiles;
     const claudeSection = requireSection(file, 'Claude Code', 3, tag);
     const codexSection = requireSection(file, 'Codex', 3, tag);
-    requireSection(file, 'Cursor', 3, tag);
+    // Cursor was renamed Grok Build on 2026-11-30 (docs.x.ai). Its two
+    // surfaces read rules differently, and a section that hides that sends a
+    // `.mdc` rule set to a terminal that never loads it.
+    const grokBuild = collapseWs(requireSection(file, 'Grok Build (formerly Cursor)', 3, tag));
+    for (const token of ['Agents Window', 'Terminal UI', '.grok/rules', 'AGENTS.md', '.cursor/rules']) {
+      assert(grokBuild.includes(token), `${tag} '### Grok Build (formerly Cursor)' must name ${token}`);
+    }
+    assert(
+      /does not load `\.mdc` files/.test(grokBuild),
+      `${tag} '### Grok Build (formerly Cursor)' must say the Terminal UI does not load .mdc rules`
+    );
 
+    // The tokens below are treated as Claude-only. Grok Build's Terminal UI also
+    // reads CLAUDE.local.md and .claude/rules/*.md for compatibility, with caveats
+    // (.gitignore, top level only), so its section deliberately does not name them.
     const outsideClaude = file.replace(claudeSection, '');
     for (const token of ['CLAUDE.local.md', '@path', '.claude/rules']) {
       assert(
@@ -1777,7 +1790,7 @@ const cases = [
     const hostForContextFile = {
       'CLAUDE.md': 'Claude Code',
       'AGENTS.md': 'Codex',
-      'CURSOR.md': 'Cursor',
+      'CURSOR.md': 'Grok Build (formerly Cursor)',
     };
     for (const [contextFile, heading] of Object.entries(hostForContextFile)) {
       if (!description.includes(contextFile)) continue;

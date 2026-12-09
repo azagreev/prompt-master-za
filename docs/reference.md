@@ -43,7 +43,7 @@ Ten templates, plus the Canonical Prompt Structure skeleton for any text-LLM pro
 | Template | Best for |
 |---|---|
 | Canonical Prompt Structure | Default skeleton for any text-LLM prompt |
-| G — File-Scope | Cursor, Windsurf, Copilot — any code-editing AI |
+| G — File-Scope | Grok Build (formerly Cursor), Windsurf / Devin Desktop, Copilot — any code-editing AI |
 | H — ReAct + Stop Conditions | Claude Code, Devin — any autonomous agent |
 | I — Visual Descriptor | Midjourney, GPT-image, Stable Diffusion, FLUX.2 and other image or video generators |
 | J — Reference Image Editing | Editing an existing image, with edit-versus-generate detection |

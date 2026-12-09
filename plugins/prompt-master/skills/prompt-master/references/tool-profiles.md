@@ -51,7 +51,7 @@ by themselves.
 | **OpenAI API** | Explicit OpenAI API, Responses API, SDK/client request, endpoint, or request-field prompt | [hosted-text](profiles/hosted-text.md) | [route: `openai-api`](facts/index.json) | — |
 | **OpenAI Responses Multi-agent** | Explicit Responses Multi-agent or OpenAI API multi-agent request | [hosted-text](profiles/hosted-text.md) | [route: `responses-multi-agent`](facts/index.json) | — |
 | **OpenAI reasoning API** | Named OpenAI reasoning API record | [hosted-text](profiles/hosted-text.md) | [route: `openai-reasoning`](facts/index.json) | — |
-| **Grok / xAI** | Grok, xAI; named models resolve in registry | [hosted-text](profiles/hosted-text.md) | [route: `grok`](facts/index.json) | [research-browser](profiles/research-browser.md), research only |
+| **Grok / xAI** | Grok, xAI — chat and API use, not Grok Build; named models resolve in registry | [hosted-text](profiles/hosted-text.md) | [route: `grok`](facts/index.json) | [research-browser](profiles/research-browser.md), research only |
 | **Gemini / Google** | Gemini, Google AI Studio, Vertex; named models resolve in registry | [hosted-text](profiles/hosted-text.md) | [route: `gemini`](facts/index.json) | [research-browser](profiles/research-browser.md), grounded research only |
 | **Kimi / Moonshot AI** | Kimi, Moonshot — chat and API use, not Kimi Code | [hosted-text](profiles/hosted-text.md) | [route: `kimi`](facts/index.json) | [research-browser](profiles/research-browser.md), research/swarm only |
 | **Z.AI / BigModel GLM** | GLM, Z.AI, Z.ai, Zhipu, BigModel, chat.z.ai — chat and API use, not the Coding Plan | [hosted-text](profiles/hosted-text.md) | [route: `glm`](facts/index.json) | — |
@@ -66,12 +66,12 @@ by themselves.
 | **Kimi Code / Kimi Code CLI** | Kimi Code, Kimi Code CLI, Kimi For Coding, kimi-for-coding, agentic repository work on a Kimi subscription | [coding-agents](profiles/coding-agents.md) | [route: `kimi code`](facts/index.json) | — |
 | **Cortex Code** | Cortex Code, Snowflake Cortex | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Antigravity** | Antigravity, Google agentic IDE | [coding-agents](profiles/coding-agents.md) | [route: `antigravity`](facts/index.json) | — |
-| **Cursor / Windsurf** | Cursor or Windsurf | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
+| **Grok Build (formerly Cursor)** | Grok Build, Grok Build TUI, grok CLI, Agents Window, Cursor, Cursor CLI, cursor-agent; Windsurf / Devin Desktop editing | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Cline** | Cline, Claude Dev | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **GitHub Copilot** | GitHub Copilot inline completion | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Bolt / v0 / Lovable / Figma Make / Google Stitch** | Named no-code/low-code or UI generator | [builders-workflows](profiles/builders-workflows.md) | `none (evergreen-only)` | — |
 | **Gamma / AI presentations** | Gamma, Gamma app, Gamma API | [builders-workflows](profiles/builders-workflows.md) | [route: `gamma`](facts/index.json) | — |
-| **Devin / SWE-agent** | Devin, SWE-agent | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
+| **Devin / SWE-agent** | Devin, SWE-agent — autonomous agent, not Devin Desktop | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Perplexity** | Perplexity, Sonar, research/search Comet question | [research-browser](profiles/research-browser.md) | [route: `perplexity`](facts/index.json) | — |
 | **Manus / multi-agent orchestrators** | Manus, web-research orchestrator, Comet mission | [research-browser](profiles/research-browser.md) | `none (evergreen-only)` | — |
 | **Computer-Use / Browser agents** | Comet, Atlas, Claude in Chrome, browser agent | [research-browser](profiles/research-browser.md) | `none (evergreen-only)` | — |
@@ -90,7 +90,7 @@ by themselves.
 A harness that works a repository routes to
 [coding-agents](profiles/coding-agents.md), never to a text profile, even when the
 model behind it is the same one a chat row would select: Codex, Claude Code,
-Cortex Code, Antigravity, Cursor/Windsurf, Cline, GitHub Copilot, Devin/SWE-agent,
+Cortex Code, Antigravity, Grok Build (formerly Cursor), Cline, GitHub Copilot, Devin/SWE-agent,
 GLM Coding Plan / ZCode, and Kimi Code / Kimi Code CLI. A plan or subscription
 name is a binding, not a model.
 

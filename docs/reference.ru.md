@@ -43,7 +43,7 @@
 | Шаблон | Для чего |
 |---|---|
 | Canonical Prompt Structure | Базовый скелет для любого текстового промпта |
-| G — File-Scope | Cursor, Windsurf, Copilot — любой code-editing AI |
+| G — File-Scope | Grok Build (бывший Cursor), Windsurf / Devin Desktop, Copilot — любой code-editing AI |
 | H — ReAct + Stop Conditions | Claude Code, Devin — любой автономный агент |
 | I — Visual Descriptor | Midjourney, GPT-image, Stable Diffusion, FLUX.2 и другие генераторы изображений и видео |
 | J — Reference Image Editing | Правка существующего изображения, с детектом edit-vs-generate |
