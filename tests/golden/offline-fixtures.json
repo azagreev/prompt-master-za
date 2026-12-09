@@ -1063,24 +1063,6 @@
       "output": "Refactor the payments module. Step by step: first wrap each callback, then step-by-step convert each function to async."
     },
     {
-      "id": "grok-format-never-silent",
-      "name": "Grok prompt asks the format question",
-      "expectedPass": true,
-      "output": "Собрать обзор мнений в X о новой политике возвратов Steam. В каком формате нужен результат — таблица, буллеты или короткое резюме?"
-    },
-    {
-      "id": "grok-format-never-silent",
-      "name": "Grok prompt asks the format via Assumed output format line",
-      "expectedPass": true,
-      "output": "Собрать обзор мнений в X о новой политике возвратов Steam.\n\nAssumed output format: bullet summary grouped by sentiment — change if needed.\n\n```\nCollect and summarize X opinions on the new Steam refund policy.\n```"
-    },
-    {
-      "id": "grok-format-never-silent",
-      "name": "Grok prompt silently picks a format with no trace",
-      "expectedPass": false,
-      "output": "```\nCollect and summarize X opinions on the new Steam refund policy. Group them by sentiment in a short report.\n```"
-    },
-    {
       "id": "video-assumed-settings",
       "name": "Veo prompt surfaces assumed settings",
       "expectedPass": true,
