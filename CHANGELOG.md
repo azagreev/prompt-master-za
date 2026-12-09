@@ -23,6 +23,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Enterprise with Space access; short window) on the `chatgpt` and
   `chatgpt work` routes. Claim, decision and method rows in `docs/sources.md`;
   quotes in `docs/registry-evidence` (openai, anthropic, deepseek).
+- A4 (`scripts/lib/prompt-numbers.js`) reads `86.5` and `86,5` as one value and
+  the numbers of a tabular attachment's header row (`показатель;2023;2024`) as
+  column names, not copied values, unless the file also holds them as values
+  (#147). Data grounding gains one `[design]` line: for a target that reads the
+  file, gaps in the data are named by metric and period, with no values (#148).
 
 ## [1.74.0] - 2026-12-09
 
