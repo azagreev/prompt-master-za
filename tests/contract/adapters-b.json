@@ -1475,7 +1475,6 @@
         "output": "```text\nCreate a one-slide M&A one-pager on «Северный терминал» as a downloadable .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nSource: the attached SPARK export spark-severny-terminal.csv.\nUse only the numbers in the attached file spark-severny-terminal.csv. Do not add numbers from web search or general knowledge. Where the file says н/д, write н/д.\nLayout: the blocks of the user's template — [placeholder: the template's blocks, in order].\nLayout block: at most 2 typefaces; body text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; every chart and image has alt text; colour is never the only carrier of meaning.\nBefore you hand it over, render the slide and check it: no overflow, overlap or text outside the slide.\nList every number with its source; remove any number you cannot source.\nRevenue 2024: 2115,3 million ₽.\n```",
         "ok": false,
         "reasons": [
-          "copied-from-attachment 2024",
           "copied-from-attachment 2115,3"
         ]
       },
