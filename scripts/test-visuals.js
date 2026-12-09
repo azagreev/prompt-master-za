@@ -4,6 +4,9 @@
 // K11 visuals (spec 0003, row K11 — the Visuals slice, owner decision 2026-12-09;
 // brief research/nano-banana-parallax/proposals-brief-v3.md, option B).
 // Reads tests/contract/visuals.json; bites: scripts/w1-harness/k11-prove-visuals-bites.js.
+//   [K11-00] the trace rows = the checks of this test, each with set and unrecognized; the
+//            kind of each row is the kind of the check in this code (KINDS), so the trace
+//            cannot turn a list check into another kind and off the remainder META (#139)
 //   [K11-01] «## Visuals» of presentations.md = the pinned lines, in order, nothing else;
 //            the section stands right before «## Adapters»; the map row is K11, filled
 //   [K11-02] AC-10: each line carries exactly one status, the pinned one
@@ -40,6 +43,10 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\
 const readJson = (rel) => JSON.parse(read(rel));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const problems = [];
+// The kind of each check, in the code (as in test-template-o.js, test-questions.js, test-charts.js,
+// test-adapters-a.js, test-adapters-b.js): the trace says it again and must agree.
+const KINDS = { 'K11-00': 'meta', 'K11-01': 'list', 'K11-02': 'list', 'K11-03': 'list', 'K11-04': 'list', 'K11-05': 'positive' };
+const TAGS = Object.keys(KINDS);
 const fail = (tag, msg) => problems.push(`[${tag}] ${msg}`);
 
 function section(text, heading) {
@@ -54,6 +61,22 @@ const c = readJson(CONTRACT);
 const s = c.section;
 const map = readJson(MAP);
 const pres = read(s.reference);
+
+// [K11-00]
+if (!Array.isArray(c.trace)) fail('K11-00', 'trace must be an array');
+else {
+  const rows = new Map();
+  for (const t of c.trace) {
+    if (!t || typeof t !== 'object' || typeof t.check !== 'string' || !t.set || !t.unrecognized) { fail('K11-00', `trace row ${JSON.stringify(t).slice(0, 60)} needs check, kind, set and unrecognized (0003 п.1)`); continue; }
+    if (rows.has(t.check)) fail('K11-00', `trace names ${t.check} twice`);
+    rows.set(t.check, t);
+  }
+  for (const tag of TAGS) {
+    if (!rows.has(tag)) fail('K11-00', `trace has no row for ${tag}`);
+    else if (rows.get(tag).kind !== KINDS[tag]) fail('K11-00', `trace row ${tag} says kind ${JSON.stringify(rows.get(tag).kind)}, the check in the code is ${KINDS[tag]} (KINDS)`);
+  }
+  for (const k of rows.keys()) if (!TAGS.includes(k)) fail('K11-00', `trace row ${k} is not a check of this test (remainder)`);
+}
 
 // [K11-01]
 const body = section(pres, s.heading);

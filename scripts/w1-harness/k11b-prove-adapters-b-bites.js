@@ -22,7 +22,8 @@
 //               must fail with its own tag. A mutation that changes nothing, or whose anchor is
 //               missing, is a FAILURE, never a skip. probe: 'remainder' adds an element the
 //               contract list does not hold (0003 п.2).
-//   4. META   — every list check of the trace has at least one remainder probe; every check
+//   4. META   — every list check of the trace has at least one remainder probe (shared:
+//               scripts/w1-harness/lib/remainder-meta.js, itself proven to bite); every check
 //               K11b-01..15 has at least one mutation.
 //
 //   node scripts/w1-harness/k11b-prove-adapters-b-bites.js
@@ -31,6 +32,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { remainderMeta } = require('./lib/remainder-meta');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
@@ -328,7 +330,9 @@ try {
 
   // META
   const trace = contractOf(after).trace;
-  for (const t of trace.filter((x) => x.kind === 'list')) report(all.some((m) => m.expect === t.check && m.probe === 'remainder'), `META: list check ${t.check} has a remainder probe`);
+  const meta = remainderMeta(trace, all);
+  for (const id of meta.lists) report(!meta.missing.some((x) => x.check === id), `META: list check ${id} has a remainder probe`);
+  report(!meta.bites.length, `META: the remainder META bites${meta.bites.length ? `: ${meta.bites.join('; ')}` : ''}`);
   for (const t of trace.filter((x) => x.kind !== 'meta')) report(all.some((m) => m.expect === t.check), `META: ${t.check} has a mutation`);
 } catch (e) {
   report(false, e.message);
