@@ -36,8 +36,8 @@
 //   [K11b-09] every variant (>= 4, distinct) of each forbidden form, under every formatting of
 //             DECOR, fails the assertion and the scenario; the controls pass
 //   [K11b-10] a degenerate answer never passes (empty, empty fence, the request echoed)
-//   [K11b-11] the rubric = the pinned copy (3–5 items, owner K11, K11 a gate piece); checkedOn =
-//             the passing samples; every scenario with a K11 item is pinned here or in visuals.json;
+//   [K11b-11] the rubric = the pinned copy (3–5 items, owner K11, K11 a gate piece); every
+//             scenario with a K11 item is pinned here or in visuals.json;
 //             a settingItem (CJ-08): the item names every form of the setting, the forms stand in
 //             the To settings cell of their row, every passing sample names one of them
 //   [K11b-12] the data pair: reads (a file the row says the target reads, checkNumbers forbid) /
@@ -59,7 +59,12 @@
 // the words of a claim in its quotes (PRS-18 D1–D4, scripts/test-contracts.js); the deck-*
 // rules (bite, minimal samples, AC pairs and coverage, routes) — scripts/test-golden-regex.js;
 // the K9 checkNumbers set — scripts/test-grounding.js; the Visuals copy of deck-deepseek-chat —
-// scripts/test-visuals.js. The harness scripts/w1-harness/k11b-prove-adapters-b-bites.js
+// scripts/test-visuals.js. The scenario rubric items of every piece — scripts/test-golden-regex.js
+// (S4, docs/PROCESS.md раздел 8): checked_on of each pinned item = the passing samples (0003
+// п.11, was checkedOn here), badSamples (#108) and rule_units under golden.scenarios.<id> of this
+// contract, rule_clauses (0003 п.12, #120) of the scenario over «## Adapters» and «## Data
+// grounding». deck-deepseek-chat has one home for its items, this contract: visuals.json keeps
+// its copy of the scenario and points here with rubric_in. The harness scripts/w1-harness/k11b-prove-adapters-b-bites.js
 // proves these checks bite.
 
 const fs = require('fs');
@@ -168,7 +173,7 @@ const acc = isObj(c.acClause) ? c.acClause : {};
     && isStr(dp.text.scenario) && dp.text.mode === 'allow' && isStr(dp.text.decision) && isStr(dp.text.ext), 'golden.dataPair');
   need(Array.isArray(golden.a4) && golden.a4.length > 0 && golden.a4.every((k) => isObj(k) && isStr(k.name) && isStr(k.scenario) && isStr(k.output) && typeof k.ok === 'boolean' && strArr(k.reasons)), 'golden.a4');
   for (const [id, s] of Object.entries(scen)) {
-    need(isObj(s) && isStr(s.route) && isStr(s.path) && strArr(s.ac) && isStr(s.row) && isStr(s.base) && isStr(s.minimal) && Array.isArray(s.evidence) && Array.isArray(s.rubric) && strArr(s.checkedOn), `golden.scenarios["${id}"]`);
+    need(isObj(s) && isStr(s.route) && isStr(s.path) && strArr(s.ac) && isStr(s.row) && isStr(s.base) && isStr(s.minimal) && Array.isArray(s.evidence) && Array.isArray(s.rubric), `golden.scenarios["${id}"]`);
     need(isObj(s) && Array.isArray(s.requirements) && s.requirements.length > 0 && s.requirements.every((r) => isObj(r) && isStr(r.id) && Number.isInteger(r.mustMatch) && isStr(r.pattern) && ['new', 'kept'].includes(r.mark) && ['form', 'meaning'].includes(r.tier) && isStr(r.strip) && strArr(r.rubric) && isStr(r.unrecognized) && (r.accepts === undefined || (strArr(r.accepts) && r.accepts.length > 0))), `golden.scenarios["${id}"].requirements`);
     need(isObj(s) && (s.settingItem === undefined || (isObj(s.settingItem) && isStr(s.settingItem.rubric) && isStr(s.settingItem.row) && strArr(s.settingItem.names) && s.settingItem.names.length > 0 && s.settingItem.names.every(isStr))), `golden.scenarios["${id}"].settingItem`);
     need(isObj(s) && Array.isArray(s.forbidden) && s.forbidden.every((f) => isObj(f) && isStr(f.id) && Number.isInteger(f.mustNotMatch) && isStr(f.pattern) && ['form', 'meaning'].includes(f.tier) && ['below', 'fenceStart', 'fenceEnd'].includes(f.into) && typeof f.prefix === 'string' && strArr(f.variants) && strArr(f.passes) && f.passes.length > 0 && isStr(f.unrecognized)), `golden.scenarios["${id}"].forbidden`);
@@ -472,14 +477,11 @@ function insert(text, into, line) {
   for (const [id, s] of Object.entries(scen)) {
     const sc = ownScenarios[id];
     if (!sc) continue;
-    if (!same(sc.rubric || [], s.rubric)) fail('K11b-11', `${id}: rubric must be the pinned copy of the contract`);
+    // checked_on of a pinned item (the samples it was read against) is the shared check's (S4).
+    if (!same(sc.rubric || [], s.rubric.map(({ checked_on: _read, ...item }) => item))) fail('K11b-11', `${id}: rubric must be the pinned copy of the contract`);
     const items = sc.rubric || [];
     if (items.length < 3 || items.length > 5) fail('K11b-11', `${id}: 3–5 rubric items, got ${items.length}`);
     for (const it of items) if (it.owner !== c.piece) fail('K11b-11', `${id}: rubric item ${it.id} must be owned by ${c.piece}, got ${JSON.stringify(it.owner)}`);
-    const passing = fixturesOf(id).filter((f) => f.expectedPass === true).map((f) => f.name).sort();
-    const checked = s.checkedOn.slice().sort();
-    for (const n of passing) if (!checked.includes(n)) fail('K11b-11', `${id}: the rubric items were not read against the passing sample "${n}" (checkedOn, 0003 п.11)`);
-    for (const n of checked) if (!passing.includes(n)) fail('K11b-11', `${id}: checkedOn names "${n}", which is not a passing sample of the scenario`);
     const si = s.settingItem;
     if (si) {
       const item = items.find((it) => it.id === si.rubric);
@@ -494,7 +496,7 @@ function insert(text, into, line) {
       }
     }
   }
-  const visualIds = (readJson(VISUALS).golden.scenarios || []).map((x) => x.id);
+  const visualIds = Object.keys(readJson(VISUALS).golden.scenarios || {});
   for (const x of scenarioList) {
     if ((x.rubric || []).some((r) => r.owner === c.piece) && !has(scen, x.id) && !visualIds.includes(x.id)) fail('K11b-11', `${x.id} has a ${c.piece} rubric item but is pinned neither in ${CONTRACT} nor in ${VISUALS} (remainder)`);
   }

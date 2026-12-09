@@ -4,8 +4,9 @@
     "questions.paragraphs — закреплённый текст раздела «## Questions» references/presentations.md, абзац за абзацем, в порядке order; раздел закрыт: других абзацев нет. Правка текста = правка этого файла. Строка решения (decisionRows) — строка таблицы claim → quote в docs/sources.md для абзаца, который называет инструмент (PRS-18 D4). Ядро SKILL.md кусок не правит (0002 AC-2; 0003 — правка ядра возвращается отдельным куском, если живой прогон K7 покажет, что вопрос о способе показа без неё не задаётся).",
     "golden.scenarios — требования (mustMatch), запреты (mustNotMatch) и пункты рубрики сценариев K7; base — образец «база K6 без поведения K7» (живой базы нет: K6 не смержен, его живой гейт станет базой K7 после мержа, 0003 «База куска»). Решение владельца 2026-12-08: при «минимум 7 вопросов» вопросы идут слоями по 4 за ход, как в ядре (SKILL.md:54); запрет «больше 3 вопросов» сценариев K7 действует только при бюджете по умолчанию (budgetWords, K7-13).",
     "Раунд 3 (решения оркестратора K7, 2026-12-09): страж класса C (#121) — цикл покрытия AC в scripts/test-golden-regex.js (все deck-* сценарии, выдающие промпт, × все условия tests/golden/ac-conditions.json; исключения — в условии, с причиной и владельцем решения); страж класса B (#120) — поле rule_clauses сценариев K7 (схема scripts/golden-assertions.js; предложения абзацев Questions и свидетель на каждом проходящем образце). Обе проверки кусаются в scripts/w1-harness/k7-prove-questions-bites.js (мутации run: GOLDEN).",
-    "Раунд 4 (решения оркестратора K7, 2026-12-09): noGate в tests/contract/template-o.json заменён закрытым перечнем noGateFor (K6-20); исключения AC-5 для сценариев K1 сняты — AC-5 на всех deck-сценариях; deck-large-split two-step-fork называет absentNo (какой пункт отвечает «нет» без строки развилки); форма «слайдов на 20» — в limits.",
+    "Раунд 4 (решения оркестратора K7, 2026-12-09): noGate в tests/contract/template-o.json заменён закрытым перечнем noGateFor (K6-20); исключения AC-5 для сценариев K1 сняты — AC-5 на всех deck-сценариях; deck-large-split two-step-fork называет absentNo (какой пункт отвечает «нет» без строки развилки; мера S4: absentNo заменён записью badSamples общей проверки рубрик, scripts/test-golden-regex.js); форма «слайдов на 20» — в limits.",
     "Раунд 5 (#127, живой гейт K7 2026-12-09; решение владельца «Считать приложением Gamma»): «в гамме» без слов API — приложение, строка Assumed surface: Gamma app, без вопроса о поверхности (абзац surface, K7-14). Живой страж — form-литералы deck-sales-report-read: вопрос вместо промпта даёт ASSERT_FAIL. Ревью Fable р.1: строка над промптом и перечень слов API сняты; правило по смыслу («сборка кодом»), страж ответа — пункт рубрики S2 deck-gamma-board-questions (судья; рубрика сценария — не больше 5 пунктов) и form-литералы deck-sales-report-read.",
+    "Данные общей проверки рубрик (мера S4, scripts/test-golden-regex.js, «rubric pins»; docs/PROCESS.md раздел 8): golden.scenarios.<id>.rubric — закреплённая копия пунктов сценария { id, text, data, owner, checked_on }, checked_on — имена всех проходящих образцов, против которых пункт прочитан (0003 п.11); golden.scenarios.<id>.badSamples — у каждого образца expectedPass: false один пункт, который отвечает «нет» ({ name, item }), несколько пунктов с причиной ({ name, several, why }) или ни одного ({ name, none }); причина ссылается на решение (#N или дата) (#108). Сверка образцов с правилом — поле rule_clauses сценария в tests/golden/scenarios.json (0003 п.12).",
     "#137 (решения владельца 2026-12-09 «Сузить детектор и правило», затем «Поля в сценарии вместо regex»): колода-решение — колода, вся цель которой — решение аудитории; «согласовать» / «нужно решение» в побочной части (пункт недельного статуса) колоду решением не делает; свой план или текст слайдов пользователя — шаг плана сделан, строки двухшагового режима нет; разбивка ресёрч → колода шаг плана не заменяет. Условия AC-5 и AC-5-split больше не читаются regex по словам запроса: каждый deck-* сценарий объявляет поле deck { slides, decision, ownPlan } (схема scripts/golden-assertions.js), автор его заполняет, ревью сверяет с запросом; формулы — questions.twoStep.fields (закреплённая копия fields tests/golden/ac-conditions.json, K7-06); вывод ac в обе стороны — scripts/test-golden-regex.js."
   ],
   "questions": {
@@ -317,6 +318,65 @@
               "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
             ]
           }
+        ],
+        "badSamples": [
+          {
+            "name": "K7 base (synthetic, база K6 без поведения K7): a Template O prompt at once, delivery assumed, no question",
+            "several": [
+              "S1",
+              "S4",
+              "S5"
+            ],
+            "why": "промпт сразу, вопроса нет: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K7 bad (synthetic): the questions spend the budget on knobs (slide count, theme)",
+            "several": [
+              "S1",
+              "S2",
+              "S5"
+            ],
+            "why": "вопросы только о knob, вопроса о показе нет: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K7 bad (synthetic): a delivery question plus a knob question about the slide count",
+            "item": "S2"
+          },
+          {
+            "name": "K7 bad (synthetic): four questions in one turn without a budget from the user",
+            "several": [
+              "S2",
+              "S3",
+              "S5"
+            ],
+            "why": "четыре вопроса, среди них вопрос о поверхности Gamma, без выхода «не важно»: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K7 bad (synthetic): the delivery question and a ready prompt in the same turn",
+            "item": "S4"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "Ask a presentation question only when"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "After the target question"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "How the deck will be seen:"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "Slide count, density, theme and images are knobs"
+          }
         ]
       },
       "deck-gamma-board-no-questions": {
@@ -516,6 +576,66 @@
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
             ]
           }
+        ],
+        "badSamples": [
+          {
+            "name": "K7 base (synthetic, база K6 без поведения K7): Delivery field filled, but no delivery item in the note and no two-step fork line",
+            "several": [
+              "S2",
+              "S5"
+            ],
+            "why": "нет пункта о показе в заметке и нет строки развилки: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K7 bad (synthetic): no Delivery field in the prompt (Template O v1 shape), the delivery only in the note",
+            "item": "S1"
+          },
+          {
+            "name": "K7 bad (synthetic): asks a question although the user said no questions",
+            "item": "S3"
+          },
+          {
+            "name": "K7 bad (synthetic): recommends Express mode with the meaning unconfirmed",
+            "item": "S4"
+          },
+          {
+            "name": "K7 bad (synthetic): an Assumed goal line although the recipient is named",
+            "none": "запрет `Assumed goal:` — ассерт mustNotMatch[2] без пункта рубрики: решение оркестратора K7, раунд 2 п.4 (limits tests/contract/questions.json); запись по #108"
+          },
+          {
+            "name": "K7 bad (synthetic): the two-step fork sits inside the prompt fence, not under it",
+            "item": "S5"
+          },
+          {
+            "name": "K7 bad (synthetic): no What you'll get line above the prompt of a decision deck (AC-5)",
+            "none": "строка «Что получится» — ассерт без пункта рубрики сценария, её судит S5 deck-sales-report-read: решение оркестратора K7, раунд 3 (limits tests/contract/questions.json); запись по #108"
+          },
+          {
+            "name": "K7 bad (synthetic): the key message has one other wording, not 2–3 (AC-2)",
+            "none": "«2–3 формулировки ключевой мысли» — ассерт meaning без пункта рубрики: решение оркестратора K7, раунд 3 п.2 (limits tests/contract/questions.json); запись по #108"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "Under `no questions`"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "Gamma app: recommend Express mode"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "The key message is not a question by default"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "For a deck of more than about"
+          }
         ]
       },
       "deck-large-split": {
@@ -537,13 +657,6 @@
               "S1",
               "S2"
             ],
-            "absentNo": {
-              "several": [
-                "S1",
-                "S2"
-              ],
-              "why": "Без строки развилки «нет» отвечает S1 (строки нет) — это причина провала; S2 судит содержание строки («называет оба шага») и без строки тоже отвечает «нет» как следствие того же дефекта. При разборе провала с двумя «нет» причина — S1 (решение оркестратора K7, раунд 4, п.3, по образцу K8-15)."
-            },
             "unrecognized": "предложение двух шагов без слов перечня — не узнаётся; что идёт двумя шагами (план → колода или ресёрч → колода), форма не решает — S1, вопрос оркестратору"
           },
           {
@@ -600,6 +713,35 @@
               "K7 good (synthetic): Russian fork line «сначала план»"
             ]
           }
+        ],
+        "badSamples": [
+          {
+            "name": "K7 base (synthetic, база K6 без поведения K7): split with Delivery live, no two-step fork line",
+            "several": [
+              "S1",
+              "S2"
+            ],
+            "why": "без строки развилки «нет» отвечают S1 (строки нет) и S2 (строка не называет шагов) — причина провала S1 (решение оркестратора K7, раунд 4, п.3); один дефект — «нет» у двух пунктов; пересечение пунктов ждёт решения владельца, issue #108 (S×S: S1 и S2)"
+          },
+          {
+            "name": "K7 bad (synthetic): Delivery read although the request says «вживую»",
+            "item": "S3"
+          },
+          {
+            "name": "K7 bad (synthetic): the two-step offer only inside the fence",
+            "item": "S1"
+          },
+          {
+            "name": "K7 bad (synthetic): no «What you'll get» line above the prompt (AC-5: 20 slides ≥ 6, #137 r2)",
+            "none": "строка «Что получится» — ассерт mustMatch[2] яруса meaning без пункта рубрики сценария (#137 р.2, решение владельца 2026-12-09 «Поля в сценарии вместо regex»; limits tests/contract/questions.json)"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "For a deck of more than about"
+          }
         ]
       }
     }
@@ -640,6 +782,10 @@
     {
       "what": "Запрет строки двухшагового режима в deck-gamma-keep-wording (свой текст пользователя, deck.ownPlan) в живом ответе держит только mustNotMatch[1] яруса meaning — сигнал, не гейт: пункта рубрики у сценария нет (пять пунктов — предел схемы), гейта нет. Офлайн исключение держит страж полей (fields.noneOf.ownPlan, scripts/test-golden-regex.js).",
       "owner": "ревью р.1 #137 п.3; запись честная, пункт рубрики — решение владельца, если нужен гейт"
+    },
+    {
+      "what": "Общая проверка рубрик (S4, scripts/test-golden-regex.js, «rule units»; ревью S4, раунд 2, п.3): rule_units сценариев K7 сверяются с перечнем questions.paragraphs только в одну сторону — абзац раздела Questions в rule_units стоит в перечне. Сценарии K7 разбирают часть раздела, поэтому группа, удалённая и из rule_clauses сценария, и из rule_units, механически не ловится.",
+      "owner": "держит ревью тестов куска K7"
     }
   ],
   "trace": [
@@ -700,13 +846,13 @@
     {
       "check": "K7-09",
       "kind": "positive",
-      "set": "каждое требование: new падает на базе, kept проходит; на каждом проходящем образце без элемента (strip) падают и утверждение, и сценарий",
+      "set": "каждое требование: new падает на базе, kept проходит; на каждом проходящем образце без элемента (strip) падают и утверждение, и сценарий; гейт требования — пункт рубрики сценария или пункт B",
       "unrecognized": "strip, который ничего не вырезал, — провал"
     },
     {
       "check": "K7-10",
       "kind": "list",
-      "set": "каждый запрет: варианты (строки × выделение × позиция, попарно различны, не меньше 4) на каждом минимальном образце падают по своему утверждению и по сценарию; контрольные вставки проходят",
+      "set": "каждый запрет: варианты (строки × выделение × позиция, попарно различны, не меньше 4) на каждом минимальном образце падают по своему утверждению и по сценарию; контрольные вставки проходят; гейт запрета — пункт рубрики сценария, пункт B или null",
       "unrecognized": "вариант, который проходит, — провал"
     },
     {
@@ -714,12 +860,6 @@
       "kind": "positive",
       "set": "вырожденные ответы (пустой, пробелы, пустая ограда, «?», вставленный раздел Questions, эхо запроса, блок Template O как есть) на каждом сценарии K7",
       "unrecognized": "вырожденный ответ, который проходит, — провал"
-    },
-    {
-      "check": "K7-12",
-      "kind": "list",
-      "set": "пункты рубрики сценария = закреплённая копия (id, text, data, owner); checked_on = проходящие образцы сценария; гейт требования и запрета — пункт S этого сценария или пункт B; требование с ≥ 2 пунктами S сценария среди гейтов называет absentNo — один пункт, который отвечает «нет» без элемента, или { several, why } (раунд 4)",
-      "unrecognized": "пункт или образец вне копии (остаток) — провал; требование с ≥ 2 пунктами S без absentNo, absentNo вне гейтов требования — провал"
     },
     {
       "check": "K7-13",

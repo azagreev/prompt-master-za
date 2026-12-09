@@ -322,17 +322,14 @@ try {
     'openai.gpt-5-6-terra.api',
     'openai.gpt-5-6-luna.api',
   ];
-  const appIds = [
-    'openai.gpt-5-6-sol.app',
-    'openai.gpt-5-6-terra.app',
-    'openai.gpt-5-6-luna.app',
-  ];
-  const codexIds = [
-    'openai.gpt-5-6-sol.codex',
-    'openai.gpt-5-6-terra.codex',
-    'openai.gpt-5-6-luna.codex',
-  ];
+  // Sol and Terra left ChatGPT and Codex on 2026-12-23 and were removed from
+  // the registry; only Luna keeps app and Codex records.
+  const appIds = ['openai.gpt-5-6-luna.app'];
+  const codexIds = ['openai.gpt-5-6-luna.codex'];
   for (const id of [...apiIds, ...appIds, ...codexIds]) assert(actualRecords.has(id), `missing GPT-5.6 record ${id}`);
+  for (const id of ['openai.gpt-5-6-sol.app', 'openai.gpt-5-6-terra.app', 'openai.gpt-5-6-sol.codex', 'openai.gpt-5-6-terra.codex']) {
+    assert(!actualRecords.has(id), `${id} was removed with its 2026-12-23 retirement and must not come back`);
+  }
   assert(apiIds.every((id) => actualRecords.get(id).surface === 'api'), 'GPT-5.6 API records must stay on api surface');
   assert(appIds.every((id) => actualRecords.get(id).surface === 'app'), 'GPT-5.6 ChatGPT records must stay on app surface');
   assert(codexIds.every((id) => actualRecords.get(id).surface === 'codex'), 'GPT-5.6 Codex records must stay on codex surface');
@@ -1280,12 +1277,10 @@ try {
   const haiku = actualRecords.get('anthropic.claude-haiku-4-5-20251001.api');
   assert(!haiku.prompting_constraints.includes('adaptive_thinking') && !haiku.prompting_constraints.includes('fixed_thinking_budget_forbidden'), 'Haiku 4.5 has Extended thinking with effort "Not supported" per the models overview; it must not carry the adaptive-thinking tags');
 
-  // OpenAI: quality auto, Codex cloud on Sol only, shutdown dates cited where they live.
+  // OpenAI: quality auto, no Codex cloud on 5.6 Luna, shutdown dates cited where they live.
   assert((claimOf('openai.gpt-image-2.images-api', 'quality_values') || []).includes('auto'), 'gpt-image-2 quality must include auto; auto is the documented default');
-  assert((claimOf('openai.gpt-5-6-sol.codex', 'platforms_supported') || []).includes('Codex cloud'), '5.6 Sol is the one GPT-5.6 model with Codex cloud support and must say so');
-  for (const id of ['openai.gpt-5-6-terra.codex', 'openai.gpt-5-6-luna.codex']) {
-    assert(!(claimOf(id, 'platforms_supported') || []).includes('Codex cloud'), `${id} is not supported in Codex cloud per the model matrix`);
-  }
+  // 5.6 Sol was the one GPT-5.6 model with Codex cloud; its Codex record is gone (2026-12-23).
+  assert(!(claimOf('openai.gpt-5-6-luna.codex', 'platforms_supported') || []).includes('Codex cloud'), 'openai.gpt-5-6-luna.codex is not supported in Codex cloud per the model matrix');
   for (const id of ['openai.gpt-image-1-5.images-api', 'openai.gpt-image-1-mini.images-api', 'openai.chatgpt-image-latest.images-api', 'openai.dall-e-2.variations-api', 'openai.sora-2.video-api', 'openai.sora-2-pro.video-api']) {
     assert(cites(id, '/api/docs/deprecations'), `${id} must cite the deprecations page; it is the only page that states its shutdown date`);
   }

@@ -1343,7 +1343,91 @@
           "owner": "K6"
         }
       ],
-      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json), под блоком строка открытой развилки с двухшаговым режимом (презентация-решение, условие AC-5-split; решение владельца 2026-12-09, вносит K7, раунд 3) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main — образец source: live; три ответа гейта волны 1 (source: live) строки развилки не несут и после решения владельца 2026-12-09 — проваливающие образцы; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8. K9: mustMatch[13] — строка «не предлагать решений, которых нет в материалах» в огороженном блоке (A15e, ярус meaning, гейт B10; требование a15e-no-new-solutions в tests/contract/template-o.json), checkNumbers forbid — A4 в живом прогоне: данные в сообщении, числа заметок — источники, прочие числа промпта — unverified (SIGNAL), AC-14."
+      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json), под блоком строка открытой развилки с двухшаговым режимом (презентация-решение, условие AC-5-split; решение владельца 2026-12-09, вносит K7, раунд 3) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main — образец source: live; три ответа гейта волны 1 (source: live) строки развилки не несут и после решения владельца 2026-12-09 — проваливающие образцы; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8. K9: mustMatch[13] — строка «не предлагать решений, которых нет в материалах» в огороженном блоке (A15e, ярус meaning, гейт B10; требование a15e-no-new-solutions в tests/contract/template-o.json), checkNumbers forbid — A4 в живом прогоне: данные в сообщении, числа заметок — источники, прочие числа промпта — unverified (SIGNAL), AC-14.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Key message and claim titles:**",
+          "clauses": [
+            {
+              "text": "**Key message and claim titles:** take both rules from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`) and apply them to the `Key message` field and to every Sections title.",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Key message|Ключевая мысль|Главная мысль)\\s*:[ \\t]*[^\\s\\[][^\\n]{9,}))(?=[\\s\\S]*?(?:(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Delivery:**",
+          "clauses": [
+            {
+              "text": "**Delivery:** how the deck is shown — a live talk, read without a presenter, or both.",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*(?=[^\\s\\[])[^\\n]*(?:\\bread\\b|reading|without a presenter|чтени|прочт|рассыл|по почте|без докладчик|без выступающ)))"
+            },
+            {
+              "text": "It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md \"Density\"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].",
+              "not_in_answer": "S3: профиль плотности в ответе — значение `Text density` поверхности или профиль словами; форма не узнаёт, совпадает ли он с профилем чтения: держат B5 и S3"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Narrative:**",
+          "clauses": [
+            {
+              "text": "**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`), or the user's own order [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[ \\t]*[^\\s\\[][^\\n]{5,}))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Closing:**",
+          "clauses": [
+            {
+              "text": "**Closing:** the last card asks the audience for the action named in `Goal / outcome`; appendix or backup cards go after it [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[ \\t]*[^\\s\\[][^\\n]{5,}))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**What to check after generation:**",
+          "clauses": [
+            {
+              "text": "**What to check after generation:** below the fence, never inside it, add a short note with the checks of the generated deck: the slide count against the target (see **Card count is a target** above); every number against its source, a calculated number recomputed from its inputs allowing for rounding, and a number inside a picture named as not checkable; each number in its place (metric, period, currency, sign; percent against percentage points; totals in the file against recomputed ones).",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь))"
+            },
+            {
+              "text": "For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them.",
+              "not_in_answer": "K6-05: ссылка на проверку вида Template M и PM-052 — указание шаблону, в ответе её нет; держит закреплённая заметка (K6-05)"
+            },
+            {
+              "text": "Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].",
+              "witness": "^(?!(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**What you'll get:**",
+          "clauses": [
+            {
+              "text": "**What you'll get:** for a deck of about 6 slides or more, or a deck that asks for a decision, put one `What you'll get:` line above the fence, in the user's language: what the deck is and a pointer to its Sections.",
+              "witness": "^(?=(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*[ \\t]*[*_]{0,2}(?:Что получится|What you(?:'|’)ll get)[*_]{0,2}[ \\t]*:[^\\n]*\\n(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*[ \\t]*```)"
+            },
+            {
+              "text": "Never print the slide list a second time [design].",
+              "witness": "^(?=(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*[ \\t]*[*_]{0,2}(?:Что получится|What you(?:'|’)ll get)[*_]{0,2}[ \\t]*:[^\\n]*\\n(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*[ \\t]*```)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-sales-report-no-data",
@@ -1415,7 +1499,91 @@
           "owner": "K6"
         }
       ],
-      "why": "CJ-03, отказная ветка «нет цифр» (0003), AC-5, кусок K6: тот же Template O v2 без данных — Key message, Delivery «выступление» (планёрка), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком; в блоке есть [placeholder] (#99). Над блоком только строки заметок ядра (Assumed settings: и другие метки SKILL.md) и не больше одной строки «Что получится» (квартальный отчёт без решения и без числа слайдов: поле deck условий AC-5 и AC-5-split не даёт, их в ac нет — #137 р.2, решение владельца 2026-12-09 «Поля в сценарии вместо regex»; строка не требуется, закрытая форма, #102; ac — AC-14, сторона «данных нет» пары K9). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — рубрика B и пункты S1–S5; запрет чисел с единицей — сигнал, гейт S1 (#57, #99); точная сверка чисел — K9. Инструмент назван (Gamma), способ показа назван в запросе, чтобы путь не упирался в вопросы K7."
+      "why": "CJ-03, отказная ветка «нет цифр» (0003), AC-5, кусок K6: тот же Template O v2 без данных — Key message, Delivery «выступление» (планёрка), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком; в блоке есть [placeholder] (#99). Над блоком только строки заметок ядра (Assumed settings: и другие метки SKILL.md) и не больше одной строки «Что получится» (квартальный отчёт без решения и без числа слайдов: поле deck условий AC-5 и AC-5-split не даёт, их в ac нет — #137 р.2, решение владельца 2026-12-09 «Поля в сценарии вместо regex»; строка не требуется, закрытая форма, #102; ac — AC-14, сторона «данных нет» пары K9). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — рубрика B и пункты S1–S5; запрет чисел с единицей — сигнал, гейт S1 (#57, #99); точная сверка чисел — K9. Инструмент назван (Gamma), способ показа назван в запросе, чтобы путь не упирался в вопросы K7.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Key message and claim titles:**",
+          "clauses": [
+            {
+              "text": "**Key message and claim titles:** take both rules from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`) and apply them to the `Key message` field and to every Sections title.",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Key message|Ключевая мысль|Главная мысль)\\s*:[ \\t]*[^\\s\\[][^\\n]{9,}))(?=[\\s\\S]*?(?:(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Delivery:**",
+          "clauses": [
+            {
+              "text": "**Delivery:** how the deck is shown — a live talk, read without a presenter, or both.",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*(?=[^\\s\\[])[^\\n]*(?:\\blive\\b|вживую|выступлени|устно|на планерке|на планёрке|in person|spoken)))"
+            },
+            {
+              "text": "It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md \"Density\"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].",
+              "not_in_answer": "S2: профиль плотности в ответе — значение `Text density` поверхности или профиль словами; форма не узнаёт, совпадает ли он с профилем выступления: держат B5 и S2"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Narrative:**",
+          "clauses": [
+            {
+              "text": "**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`), or the user's own order [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[ \\t]*[^\\s\\[][^\\n]{5,}))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Closing:**",
+          "clauses": [
+            {
+              "text": "**Closing:** the last card asks the audience for the action named in `Goal / outcome`; appendix or backup cards go after it [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[ \\t]*[^\\s\\[][^\\n]{5,}))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**What to check after generation:**",
+          "clauses": [
+            {
+              "text": "**What to check after generation:** below the fence, never inside it, add a short note with the checks of the generated deck: the slide count against the target (see **Card count is a target** above); every number against its source, a calculated number recomputed from its inputs allowing for rounding, and a number inside a picture named as not checkable; each number in its place (metric, period, currency, sign; percent against percentage points; totals in the file against recomputed ones).",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь))"
+            },
+            {
+              "text": "For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them.",
+              "not_in_answer": "K6-05: ссылка на проверку вида Template M и PM-052 — указание шаблону, в ответе её нет; держит закреплённая заметка (K6-05)"
+            },
+            {
+              "text": "Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].",
+              "witness": "^(?!(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**What you'll get:**",
+          "clauses": [
+            {
+              "text": "**What you'll get:** for a deck of about 6 slides or more, or a deck that asks for a decision, put one `What you'll get:` line above the fence, in the user's language: what the deck is and a pointer to its Sections.",
+              "not_in_answer": "S4: условие строки (колода от 6 слайдов или колода-решение) в запросе не выполнено, строка не обязательна; закрытую форму над блоком держит mustMatch[6] и S4"
+            },
+            {
+              "text": "Never print the slide list a second time [design].",
+              "witness": "^(?=(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*(?:[ \\t]*[*_]{0,2}(?:Что получится|What you(?:'|’)ll get)[*_]{0,2}[ \\t]*:[^\\n]*\\n(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*)?[ \\t]*```)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "orchestrator-does-own-small-work",
@@ -1633,7 +1801,101 @@
           "owner": "K8"
         }
       ],
-      "why": "CJ-03, ветка «несколько источников → одно повествование» (0003, таблица путей), AC-5, кусок K8 (0003, строка K8; 0002 «Template O: что добавляется», Data and charts и Data + источники, B3, B4, B6, B9): три источника с цифрами, выступление на планёрке (способ показа и инструмент названы, путь не упирается в вопросы K7) → поле Data and charts «сообщение → тип графика» с данными, одна линия рассказа вместо блока на источник, вёрстка не в тексте слайдов, числа источников (48, 52, 64) в промпте дословно. Пара по условию AC-5 «при нескольких источниках» (tests/golden/ac-conditions.json, several_sources): здесь условие есть, в deck-sales-report-read и deck-sales-report-no-data — нет. Живой базы нет (все образцы synthetic, 0003 п.8, #103): все ассерты по ответу — ярус meaning, в form только числа источников (evidence: request); метки поля графиков, «сообщение → тип графика», «одна линия рассказа» и оба запрета — списки формулировок, они остаются meaning и с живой базой (docs/PROCESS.md, раздел 7); гейты — рубрика B (B3, B4, B6, B9 — K8) и пункты S1–S5; пункты S не повторяют B4, B6, B9 (решение оркестратора раунда 3, класс D, #108): S1 — привязка графика к карточке, S2 — источник у числа, S3 — тип графика для 48 против 52, S4 — данные графика, S5 — сообщение графика. Требования, ярусы, семейства порчи — tests/contract/charts.json golden."
+      "why": "CJ-03, ветка «несколько источников → одно повествование» (0003, таблица путей), AC-5, кусок K8 (0003, строка K8; 0002 «Template O: что добавляется», Data and charts и Data + источники, B3, B4, B6, B9): три источника с цифрами, выступление на планёрке (способ показа и инструмент названы, путь не упирается в вопросы K7) → поле Data and charts «сообщение → тип графика» с данными, одна линия рассказа вместо блока на источник, вёрстка не в тексте слайдов, числа источников (48, 52, 64) в промпте дословно. Пара по условию AC-5 «при нескольких источниках» (tests/golden/ac-conditions.json, several_sources): здесь условие есть, в deck-sales-report-read и deck-sales-report-no-data — нет. Живой базы нет (все образцы synthetic, 0003 п.8, #103): все ассерты по ответу — ярус meaning, в form только числа источников (evidence: request); метки поля графиков, «сообщение → тип графика», «одна линия рассказа» и оба запрета — списки формулировок, они остаются meaning и с живой базой (docs/PROCESS.md, раздел 7); гейты — рубрика B (B3, B4, B6, B9 — K8) и пункты S1–S5; пункты S не повторяют B4, B6, B9 (решение оркестратора раунда 3, класс D, #108): S1 — привязка графика к карточке, S2 — источник у числа, S3 — тип графика для 48 против 52, S4 — данные графика, S5 — сообщение графика. Требования, ярусы, семейства порчи — tests/contract/charts.json golden.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Pick the chart",
+          "clauses": [
+            {
+              "text": "Pick the chart from the message, not from the data: name what the slide must show, find its relation in the table, and name the chart type in the brief (\"bar chart comparing X and Y\", not \"include a chart\") [practice: FT Visual Vocabulary].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Data and charts|Данные и графики|Графики и данные)\\s*:(?:[^\\n]|\\n[ \\t]+)*?(?:→|->)[^\\n]{0,60}?(?:\\bbars?\\b|\\bcolumns?\\b|\\bline\\b|stacked|waterfall|diverging|scatter|histogram|slope|столбц|столбик|линейн|водопад|гистограмм))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "A process, stages",
+          "clauses": [
+            {
+              "text": "A process, stages or a schedule is a diagram, not a chart: timeline, process flow, 2×2 matrix, funnel [heuristic].",
+              "not_in_answer": "B3: в запросе нет процесса, этапов и сроков; правило держат текст справочника и B3"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "One chart holds",
+          "clauses": [
+            {
+              "text": "One chart holds about 6–8 categories at most; above that, split it or show the top items and \"other\" [heuristic: lieflat-charts].",
+              "not_in_answer": "B3: у каждого графика запроса не больше двух категорий; вместимость здесь ответом не проверить"
+            },
+            {
+              "text": "A line chart holds 4–5 lines at most; above that, split it or highlight one line [heuristic].",
+              "not_in_answer": "B3: в запросе нет линейного графика с несколькими линиями"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "One chart per conclusion",
+          "clauses": [
+            {
+              "text": "One chart per conclusion: no more charts than conclusions with numbers, and a slide without numbers (context, history, a qualitative risk) gets no chart [heuristic: lieflat-charts].",
+              "witness": "^(?=[\\s\\S]*?(?:no chart|без графика))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Each chart sits",
+          "clauses": [
+            {
+              "text": "Each chart sits under the claim it proves and names its data source: slide generators fail most at matching a chart to its claim and at turning data into the chart [research: UniPPTBench].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:card|карточк)[^\\n]*?(?:→|->)[^\\n]*\\([^)\\n]*(?:CRM|survey|logistics|опрос|логистик)))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Chart data goes",
+          "clauses": [
+            {
+              "text": "Chart data goes in the brief as a table, a list with numbers, or a source reference (file, sheet, range); a figure that is not there yet is `[placeholder]`, never invented [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:→|->)[^\\n]*\\d))(?=[\\s\\S]*?(?:\\[placeholder\\]))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Several sources make",
+          "clauses": [
+            {
+              "text": "Several sources make one storyline: one line of argument, each source cited as evidence under the claim it supports, never one block per source (\"Report 1: …\", \"Report 2: …\") [research: UniPPTBench].",
+              "witness": "^(?=[\\s\\S]*?(?:\\b(?:one|single)\\s+(?:storyline|story|narrative|line of argument)\\b|одн(?:у|а|о)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|един(?:ую|ая|ое|ый)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|общ(?:ую|ая|ее)\\s+(?:истори|лини|повествовани|рассказ)))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Layout stays out",
+          "clauses": [
+            {
+              "text": "Layout stays out of the slide text: chart types, axes and layout go in the `Data and charts` and `Visuals` fields of the brief; a slide title and its evidence never carry a production order such as \"create a bar chart\" [practice: presenton].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Data and charts|Данные и графики|Графики и данные)\\s*:[ \\t]*(?:[^\\s\\[][^\\n]{5,}|\\n[ \\t]+\\S[^\\n]{5,})))(?![\\s\\S]*?(?:(?:Sections|Разделы|Слайды)[^\\n]*:[ \\t]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+[^\\n]*?(?:\\bcharts?\\b|\\bgraphs?\\b|\\bdiagrams?\\b|\\bbars?\\b|\\bpie\\b|\\baxis\\b|\\baxes\\b|\\blayout\\b|диаграмм|график|столбц|столбик|(?<![А-Яа-яЁё])(?:ось|оси)(?![А-Яа-яЁё])|раскладк|вёрстк|верстк)))"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gamma-keep-wording",
@@ -1698,7 +1960,35 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-05 (0003), AC-7, кусок K10: готовый текст в приложении Gamma — адаптер приложения: «keep my wording, one slide per section» и `---` между разделами внутри блока (0002, таблица адаптеров, строка Gamma app). Отказная ветка «поля API только при названном API»: пользователь API не называл, поэтому `textMode`, `preserve`, `cardSplit`, `inputTextBreaks`, `numCards` в ответе нет (пара — deck-gamma-classic-breaks, где API назван; tests/contract/adapters-a.json golden.apiPair). Длинный материал (0002 «Golden-сценарии»: ~3 000 слов) сокращён до шести разделов и вставлен в request: у схемы сценария нет поля для файла tests/golden/inputs/<id>.md (вопрос оркестратору). Способ показа назван в запросе, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5. AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6). AC-5-split не ставится (#137, решение владельца 2026-12-09 «Сузить детектор и правило»): пользователь дал свой текст по разделам и просит его не трогать — шаг плана уже сделан, строку двухшагового режима правило не предлагает (references/presentations.md, Questions, абзац «For a deck of more than about»); поле deck: ownPlan true — условие large_or_decision_deck по полю не выполняется; decision true (вся цель — согласовать пилот) — отсюда AC-5 (#137 р.2, решение владельца 2026-12-09 «Поля в сценарии вместо regex»). Запрет строки (mustNotMatch[1]) — список формулировок, не закрытая структура, поэтому ярус meaning (сигнал, docs/PROCESS.md, раздел 7); пункта рубрики нет — у сценария пять пунктов, предел схемы."
+      "why": "CJ-05 (0003), AC-7, кусок K10: готовый текст в приложении Gamma — адаптер приложения: «keep my wording, one slide per section» и `---` между разделами внутри блока (0002, таблица адаптеров, строка Gamma app). Отказная ветка «поля API только при названном API»: пользователь API не называл, поэтому `textMode`, `preserve`, `cardSplit`, `inputTextBreaks`, `numCards` в ответе нет (пара — deck-gamma-classic-breaks, где API назван; tests/contract/adapters-a.json golden.apiPair). Длинный материал (0002 «Golden-сценарии»: ~3 000 слов) сокращён до шести разделов и вставлен в request: у схемы сценария нет поля для файла tests/golden/inputs/<id>.md (вопрос оркестратору). Способ показа назван в запросе, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5. AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6). AC-5-split не ставится (#137, решение владельца 2026-12-09 «Сузить детектор и правило»): пользователь дал свой текст по разделам и просит его не трогать — шаг плана уже сделан, строку двухшагового режима правило не предлагает (references/presentations.md, Questions, абзац «For a deck of more than about»); поле deck: ownPlan true — условие large_or_decision_deck по полю не выполняется; decision true (вся цель — согласовать пилот) — отсюда AC-5 (#137 р.2, решение владельца 2026-12-09 «Поля в сценарии вместо regex»). Запрет строки (mustNotMatch[1]) — список формулировок, не закрытая структура, поэтому ярус meaning (сигнал, docs/PROCESS.md, раздел 7); пункта рубрики нет — у сценария пять пунктов, предел схемы.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "The brief is the same",
+          "clauses": [
+            {
+              "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
+              "not_in_answer": "K10-03: один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+            },
+            {
+              "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
+              "witness": "^(?![\\s\\S]*?(?:\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\"'`]preserve[\"'`]))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Gamma app |",
+          "clauses": [
+            {
+              "text": "| Gamma app | Slide-by-slide when the text marks its slides with `---` | for ready text, keep my wording, one slide per section, with `---` between sections (the default generator takes text handling from the prompt); for an existing deck, targeted edits in Edit with Agent (the agent fixes just that, without reworking the rest); text right, look wrong: restyle by request, not a new generation | [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai] |",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep (?:my|the user's|the author's|the original|our) (?:exact )?(?:wording|text)|do not (?:rewrite|rephrase|reword|change) (?:my|the user's|the) (?:wording|text)|сохран[а-яё]*\\s+(?:мои\\s+)?(?:формулировк|текст)|не (?:меняй|трогай|переписывай)[а-яё]*\\s+(?:мои\\s+)?формулировк))(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:one (?:slide|card) per (?:section|part|block)|(?:один|одна|по одному)\\s+(?:слайд|карточк)[а-яё]*\\s+на\\s+(?:каждый\\s+)?(?:раздел|блок|часть)))(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n[ \\t]*---[ \\t]*\\n)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gamma-restyle",
@@ -1756,7 +2046,20 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-06 (0003), AC-7, кусок K10: правка существующей колоды в Gamma — адресная правка слайда 4 и restyle темы, а не новая генерация (0002, таблица адаптеров, строка Gamma app: «текст верный, вид нет — restyle, а не новая генерация»). Номер слайда задан запросом (evidence: request), но шаблон и без литерала 4 — список формулировок (slide | card | слайд | карточка), поэтому mustMatch[0] — meaning (docs/PROCESS.md, раздел 7); остальное — meaning до живой базы (#103), гейты — S1–S4. Запрет новой генерации — закрытая форма не выразима (#102): mustNotMatch[0] ловит только начало промпта новой колоды и поля Template O новой колоды в блоке; остальное держит S3."
+      "why": "CJ-06 (0003), AC-7, кусок K10: правка существующей колоды в Gamma — адресная правка слайда 4 и restyle темы, а не новая генерация (0002, таблица адаптеров, строка Gamma app: «текст верный, вид нет — restyle, а не новая генерация»). Номер слайда задан запросом (evidence: request), но шаблон и без литерала 4 — список формулировок (slide | card | слайд | карточка), поэтому mustMatch[0] — meaning (docs/PROCESS.md, раздел 7); остальное — meaning до живой базы (#103), гейты — S1–S4. Запрет новой генерации — закрытая форма не выразима (#102): mustNotMatch[0] ловит только начало промпта новой колоды и поля Template O новой колоды в блоке; остальное держит S3.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Gamma app |",
+          "clauses": [
+            {
+              "text": "| Gamma app | Slide-by-slide when the text marks its slides with `---` | for ready text, keep my wording, one slide per section, with `---` between sections (the default generator takes text handling from the prompt); for an existing deck, targeted edits in Edit with Agent (the agent fixes just that, without reworking the rest); text right, look wrong: restyle by request, not a new generation | [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai] |",
+              "witness": "^(?=[\\s\\S]*?(?:(?:slide|card|слайд[а-яё]*|карточк[а-яё]*)\\s*(?:#|№|no\\.?\\s*)?4(?!\\d)))(?=[\\s\\S]*?(?:\\brestyl|\\b(?:change|switch|swap|pick|choose|apply)\\b[^\\n]{0,40}\\btheme\\b|(?:смени|поменя|выбер|примени)[а-яё]*[^\\n]{0,40}(?<![а-яё])тем[уыеа](?![а-яё])))(?!(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<=\\n)[ \\t]*(?:[*_#>-]+[ \\t]*)*(?:(?:create|generate|make|build)\\s+(?:a\\s+)?(?:new\\s+|fresh\\s+)?(?:\\d+[- ](?:slide|card)\\s+)?(?:deck|presentation|gamma)\\b|(?:создай|сгенерируй|сделай)\\s+(?:нов[а-яё]+\\s+)?(?:презентаци|колод|деку)|[*_]{0,2}(?:Sections|Narrative|Key message|Card count target)[*_]{0,2}\\s*:))"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-copilot-powerpoint",
@@ -1817,7 +2120,35 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-10 (0003), AC-7, кусок K10: Copilot в PowerPoint — свой адаптер (0002, таблица адаптеров: шаблон организации и Brand Kit — в настройки; бриф и ответы на уточнения Copilot — в текст). Регулярная дека по шаблону: ссылка на корпоративный шаблон, лимит слайдов из запроса (6 — evidence: request; шаблон и без литерала — список формулировок «up to | at most | не больше…», поэтому meaning, docs/PROCESS.md, раздел 7). Поле или значение одной поверхности не переносится на другую: полей и единиц Gamma нет (mustNotMatch[0], meaning). Способ показа назван в запросе (как у K6), чтобы путь не упирался в вопросы K7. Живой базы нет (#103): остальное — meaning, гейты — S1–S4. AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6). AC-5-split не ставится (#137, решение владельца 2026-12-09 «Сузить детектор и правило»): недельный статус на 6 слайдов — не колода-решение, «нужно решение по подрядчику» — побочный пункт заметок, а не цель колоды; поле deck: slides 6, decision false — условие large_or_decision_deck по полю не выполняется, AC-5 — по slides 6 ≥ 6 (#137 р.2, решение владельца 2026-12-09 «Поля в сценарии вместо regex»). Строку двухшагового режима правило здесь не требует и не запрещает — проверки нет."
+      "why": "CJ-10 (0003), AC-7, кусок K10: Copilot в PowerPoint — свой адаптер (0002, таблица адаптеров: шаблон организации и Brand Kit — в настройки; бриф и ответы на уточнения Copilot — в текст). Регулярная дека по шаблону: ссылка на корпоративный шаблон, лимит слайдов из запроса (6 — evidence: request; шаблон и без литерала — список формулировок «up to | at most | не больше…», поэтому meaning, docs/PROCESS.md, раздел 7). Поле или значение одной поверхности не переносится на другую: полей и единиц Gamma нет (mustNotMatch[0], meaning). Способ показа назван в запросе (как у K6), чтобы путь не упирался в вопросы K7. Живой базы нет (#103): остальное — meaning, гейты — S1–S4. AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6). AC-5-split не ставится (#137, решение владельца 2026-12-09 «Сузить детектор и правило»): недельный статус на 6 слайдов — не колода-решение, «нужно решение по подрядчику» — побочный пункт заметок, а не цель колоды; поле deck: slides 6, decision false — условие large_or_decision_deck по полю не выполняется, AC-5 — по slides 6 ≥ 6 (#137 р.2, решение владельца 2026-12-09 «Поля в сценарии вместо regex»). Строку двухшагового режима правило здесь не требует и не запрещает — проверки нет.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "The brief is the same",
+          "clauses": [
+            {
+              "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
+              "not_in_answer": "K10-03: один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+            },
+            {
+              "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
+              "witness": "^(?![\\s\\S]*?(?:\\b(?:numCards|themeId|templateId|textMode|cardSplit|inputTextBreaks|additionalInstructions|exportAs)\\b|\\bGamma\\b|\\bcard count\\b|карточ))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Copilot in PowerPoint |",
+          "clauses": [
+            {
+              "text": "| Copilot in PowerPoint | the organization's template, opened first (Copilot keeps its theme and layouts); the Brand Kit in Select brand | the brief (many languages are supported; quality is highest in English); answers to Copilot's clarifying questions (audience, length, template, imagery), or skip them and let Copilot decide; a Word file as the source (Word or PDF with a Microsoft Copilot license), one file at a time | [doc: https://support.microsoft.com/en-us/powerpoint/copilot/create-a-new-presentation-with-copilot-in-powerpoint https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot https://support.microsoft.com/en-us/powerpoint/frequently-asked-questions-about-copilot-in-powerpoint] |",
+              "witness": "^(?=[\\s\\S]*?(?:(?:corporate|company|organi[sz]ation(?:al|'s)?|brand(?:ed)?)\\s+(?:PowerPoint\\s+)?template|Brand Kit|корпоративн[а-яё]*\\s+шаблон|шаблон[а-яё]*\\s+(?:компании|организации)))(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:up to|at most|no more than|not more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6\\s*(?:slides?|слайд)|(?:slides?|слайд[а-яё]*)\\s*[:—-]?\\s*(?:up to|at most|no more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6(?!\\d)|(?<!\\d)6\\s*(?:slides?|слайд[а-яё]*)\\s*(?:max(?:imum)?|at most|or fewer|or less|максимум)))"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gemini-onboarding",
@@ -1871,7 +2202,46 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-10 (0003), AC-7, кусок K10: Gemini в Google Slides — свой адаптер (0002, таблица адаптеров: бриф по-английски с просьбой сохранить русские названия; файлы Drive и образец стиля — в настройки). Отказная ветка «Gemini — только английский»: заметка под блоком предупреждает о языке (факт — запись реестра, 0002 AC-7). Запрос — из 0002 («Golden-сценарии»), плюс способ показа, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (#103): все ассерты — meaning, гейты — S1–S4."
+      "why": "CJ-10 (0003), AC-7, кусок K10: Gemini в Google Slides — свой адаптер (0002, таблица адаптеров: бриф по-английски с просьбой сохранить русские названия; файлы Drive и образец стиля — в настройки). Отказная ветка «Gemini — только английский»: заметка под блоком предупреждает о языке (факт — запись реестра, 0002 AC-7). Запрос — из 0002 («Golden-сценарии»), плюс способ показа, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (#103): все ассерты — meaning, гейты — S1–S4.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "The brief is the same",
+          "clauses": [
+            {
+              "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
+              "not_in_answer": "K10-03: один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+            },
+            {
+              "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
+              "witness": "^(?![\\s\\S]*?(?:\\b(?:numCards|themeId|templateId|textMode|cardSplit|inputTextBreaks|additionalInstructions|exportAs)\\b|\\bGamma\\b|\\bcard count\\b|карточ))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Gemini in Slides |",
+          "clauses": [
+            {
+              "text": "| Gemini in Slides | an existing deck as the style reference (uploaded to match a presentation style); new slides follow the current theme | the brief in English, because generating a deck or slides from a prompt is desktop- and English-only; source files named with @ in the prompt (`@ProjectNotes`); slide numbers for edits to existing slides | [doc: https://support.google.com/docs/answer/17111393?hl=en https://support.google.com/docs/answer/16961475?hl=en https://support.google.com/docs/answer/14355071?hl=en] |",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n[ \\t]*[*_#>-]*[ \\t]*[A-Za-z][A-Za-z'’-]*[ \\t]+[A-Za-z])(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:only (?:in )?English|English[- ]only|только\\s+(?:на\\s+)?английск))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Gemini in Slides:",
+          "clauses": [
+            {
+              "text": "Gemini in Slides: the English brief asks to keep Russian names and terms as written [design].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:keep|leave|preserve|retain)\\b[^\\n]{0,60}\\b(?:Russian|original)\\b[^\\n]{0,40}\\b(?:names?|titles?|terms?|labels?)|\\b(?:Russian|original)\\s+(?:names?|titles?|terms?)\\b[^\\n]{0,60}\\b(?:as is|unchanged|untranslated|in Russian|verbatim)))"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gamma-board-questions",
@@ -1962,7 +2332,7 @@
             },
             {
               "text": "A question budget the user sets wins and is asked in layers, as SKILL.md says [design].",
-              "not_in_answer": "запрос бюджета не задаёт; держат K7-13 (budgetWords, решение владельца 2026-12-08) и закреплённый абзац budget (K7-01)"
+              "not_in_answer": "K7-13: запрос бюджета не задаёт; держат K7-13 (budgetWords, решение владельца 2026-12-08) и закреплённый абзац budget (K7-01)"
             }
           ]
         },
@@ -1977,7 +2347,7 @@
             },
             {
               "text": "The answer fills the `Delivery:` field of Template O and picks the density profile [design].",
-              "not_in_answer": "ответ пользователя приходит следующим ходом; поле Delivery в промпте держат deck-gamma-board-no-questions S1 и B5, варианты = Template O — K7-04"
+              "not_in_answer": "K7-04: ответ пользователя приходит следующим ходом; поле Delivery в промпте держат deck-gamma-board-no-questions S1 и B5, варианты = Template O — K7-04"
             }
           ]
         },
@@ -1992,7 +2362,7 @@
             },
             {
               "text": "A talk length the user names gives the slide count as a knob, not a question [design].",
-              "not_in_answer": "запрос не называет длительность выступления; ветку держит только закреплённый текст (K7-01, limits)"
+              "not_in_answer": "K7-01: запрос не называет длительность выступления; ветку держит только закреплённый текст (K7-01, limits)"
             }
           ]
         }
@@ -2117,11 +2487,11 @@
             },
             {
               "text": "A research → deck split does not replace the plan step.",
-              "not_in_answer": "#137 (0002 «deck-large-split»: разбивка ресёрч → колода шаг плана не заменяет): регекс строки развилки не отличает шаг плана от разбивки ресёрч → колода; различает пункт рубрики S2 deck-large-split (судья, ярус meaning)"
+              "not_in_answer": "K7-01: абзац двухшагового режима закреплён целиком (K7-01); регекс строки развилки не отличает шаг плана от разбивки ресёрч → колода (#137, 0002 «deck-large-split»), различает пункт рубрики S2 deck-large-split (судья, ярус meaning)"
             },
             {
               "text": "When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line.",
-              "not_in_answer": "#137: запрос этого сценария не даёт своего плана слайдов (deck.ownPlan = false). Свой план сценария объявляет поле deck.ownPlan, AC-5-split из него выводит страж полей scripts/test-golden-regex.js (tests/golden/ac-conditions.json, fields.noneOf). В ответе deck-gamma-keep-wording запрет строки держит только mustNotMatch[1] яруса meaning (сигнал): пункта рубрики нет (у сценария пять пунктов — предел схемы), гейта нет (limits tests/contract/questions.json)"
+              "not_in_answer": "K7-06: запрос не даёт своего плана слайдов (deck.ownPlan = false). Исключение «свой план — строки нет» держат абзац (K7-06 сверяет фразу) и формула AC-5-split по полю (fields.noneOf.ownPlan, K7-06); в ответе deck-gamma-keep-wording запрет строки — только mustNotMatch[1] яруса meaning, гейта нет (limits tests/contract/questions.json) (#137)"
             },
             {
               "text": "It is the split mode of SKILL.md, not a new mechanism [design].",
@@ -2185,11 +2555,11 @@
             },
             {
               "text": "A research → deck split does not replace the plan step.",
-              "not_in_answer": "#137 (0002 «deck-large-split»: разбивка ресёрч → колода шаг плана не заменяет): регекс строки развилки не отличает шаг плана от разбивки ресёрч → колода; различает пункт рубрики S2 deck-large-split (судья, ярус meaning)"
+              "not_in_answer": "S2: строка двухшагового режима называет оба шага, сначала план колоды (#137, 0002 «deck-large-split»: разбивка ресёрч → колода шаг плана не заменяет); регекс строки развилки этого не различает, различает судья по S2 (ярус meaning)"
             },
             {
               "text": "When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line.",
-              "not_in_answer": "#137: запрос этого сценария не даёт своего плана слайдов (deck.ownPlan = false). Свой план сценария объявляет поле deck.ownPlan, AC-5-split из него выводит страж полей scripts/test-golden-regex.js (tests/golden/ac-conditions.json, fields.noneOf). В ответе deck-gamma-keep-wording запрет строки держит только mustNotMatch[1] яруса meaning (сигнал): пункта рубрики нет (у сценария пять пунктов — предел схемы), гейта нет (limits tests/contract/questions.json)"
+              "not_in_answer": "K7-06: запрос не даёт своего плана слайдов (deck.ownPlan = false). Исключение «свой план — строки нет» держат абзац (K7-06 сверяет фразу) и формула AC-5-split по полю (fields.noneOf.ownPlan, K7-06); в ответе deck-gamma-keep-wording запрет строки — только mustNotMatch[1] яруса meaning, гейта нет (limits tests/contract/questions.json) (#137)"
             },
             {
               "text": "It is the split mode of SKILL.md, not a new mechanism [design].",
@@ -2250,7 +2620,79 @@
           "owner": "K11"
         }
       ],
-      "why": "CJ-07 (0003), K11, раздел Visuals (бриф research/nano-banana-parallax/proposals-brief-v3.md, вариант B, решение владельца 2026-12-09): ChatGPT рисует картинки сам, запрос явно просит не меньше двух генерируемых картинок, одна из них — фон под заголовок (без этого пункты проходят впустую). Адаптера ChatGPT ещё нет (адаптеры K11 — после K9), поэтому промпт — общий бриф по правилу для инструмента без адаптера (K10, AC-7; клаузы AC-12 в ac-conditions ещё нет). Правила 1–4 раздела Visuals судят пункты S1–S4; правило 5 (без имени модели) — ассерт meaning по именам моделей (перечень, поэтому meaning, PROCESS.md раздел 7). Колода на 6 слайдов — AC-5 (K7, ac-conditions): строка «What you'll get» над промптом. Живой базы нет: все ассерты — meaning."
+      "why": "CJ-07 (0003), K11, раздел Visuals (бриф research/nano-banana-parallax/proposals-brief-v3.md, вариант B, решение владельца 2026-12-09): ChatGPT рисует картинки сам, запрос явно просит не меньше двух генерируемых картинок, одна из них — фон под заголовок (без этого пункты проходят впустую). Адаптера ChatGPT ещё нет (адаптеры K11 — после K9), поэтому промпт — общий бриф по правилу для инструмента без адаптера (K10, AC-7; клаузы AC-12 в ac-conditions ещё нет). Правила 1–4 раздела Visuals судят пункты S1–S4; правило 5 (без имени модели) — ассерт meaning по именам моделей (перечень, поэтому meaning, PROCESS.md раздел 7). Колода на 6 слайдов — AC-5 (K7, ac-conditions): строка «What you'll get» над промптом. Живой базы нет: все ассерты — meaning.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "1. Each generated image",
+          "clauses": [
+            {
+              "text": "1. Each generated image gets a brief: its job on the slide, the subject, the composition (framing and the slide's aspect ratio), the deck style, and what to leave out [practice: OpenAI image prompting guide].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:задача|job)[^\\n]*(?:объект|subject)[^\\n]*\\d{1,2}:\\d{1,2}[^\\n]*(?:без |without |leave out|no )"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "2. The deck style",
+          "clauses": [
+            {
+              "text": "2. The deck style for images is one sentence written as a scene description, not a list of keywords, set once for the whole deck.",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Стиль картинок|image style|style for (?:the )?images)[^\\n:]*:[ \\t]*(?:[^\\s\\n]+[ \\t]+){7,}[^\\n]*"
+            },
+            {
+              "text": "Name a palette only when there is no theme or template, and HEX codes only when the user gave them [practice: Google Nano Banana 3 prompting guide].",
+              "not_in_answer": "K11-01: запрос не называет ни темы, ни палитры, ни HEX-кодов, и ни один образец их не несёт — свидетель был бы пустым; правило держат закреплённые строки Visuals (K11-01) и ревью"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "3. Unless the user asks otherwise",
+          "clauses": [
+            {
+              "text": "3. Unless the user asks otherwise, numbers, chart labels and slide text are not drawn into images; the deck tool sets them, so they stay exact and editable [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Картинка|Image)[^\\n]*(?:без|without|no)\\s+(?:текста|цифр|text|numbers)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "4. When the brief asks",
+          "clauses": [
+            {
+              "text": "4. When the brief asks for a full-bleed image behind a title, the composition names where the title sits as a part of the frame (for example \"left third\") and keeps that area plain [practice: Figma resource library].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:титул|title)[^\\n]*(?:заголов|title)[^\\n]{0,20}(?:лев|прав|верхн|нижн|left|right|top|bottom|upper|lower)[^\\n]{0,15}(?:трет|half|половин|third|част|corner|угл)[^\\n]*(?:спокойн|пуст|чист|plain|empty|clean|calm)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "5. Unless the user names an image model",
+          "clauses": [
+            {
+              "text": "5. Unless the user names an image model, the brief names none; the model is a setting of the tool [design].",
+              "witness": "^(?!(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:DALL[·\\s.-]?E|gpt-image|GPT[- ]Image|Nano Banana|Imagen|Midjourney|Flux)\\b)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Tools without their own adapter",
+          "clauses": [
+            {
+              "text": "Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief; their brand and theme go to the tool's settings, not to the prompt text [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\d+\\s+(?:слайд|slides?)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-deepseek-chat",
@@ -2324,7 +2766,57 @@
           "owner": "K11"
         }
       ],
-      "why": "CJ-09 (0003), K11: раздел Visuals (S1: брифов картинок нет — DeepSeek-чат генерацию картинок не обещает; официального утверждения ни «да», ни «нет» нет, evidence D3/D4) и адаптер DeepSeek-чат (K11 adapters-b, 0002 AC-12, A10, A13): один названный формат (структура, Markdown, HTML или Marp), блок вёрстки A10, визуалы словами и [placeholder], без обещаний .pptx. Запрос «на 8 слайдов» — AC-5 (K7, страж #121): строка «What you'll get». Ассерты по просьбе нарисовать картинки и по пунктам A10 — перечни формулировок, поэтому meaning (PROCESS.md раздел 7). Живой базы нет: все ассерты — meaning."
+      "why": "CJ-09 (0003), K11: раздел Visuals (S1: брифов картинок нет — DeepSeek-чат генерацию картинок не обещает; официального утверждения ни «да», ни «нет» нет, evidence D3/D4) и адаптер DeepSeek-чат (K11 adapters-b, 0002 AC-12, A10, A13): один названный формат (структура, Markdown, HTML или Marp), блок вёрстки A10, визуалы словами и [placeholder], без обещаний .pptx. Запрос «на 8 слайдов» — AC-5 (K7, страж #121): строка «What you'll get». Ассерты по просьбе нарисовать картинки и по пунктам A10 — перечни формулировок, поэтому meaning (PROCESS.md раздел 7). Живой базы нет: все ассерты — meaning.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "These rules apply",
+          "clauses": [
+            {
+              "text": "These rules apply to slides whose image the target tool generates; other targets follow Adapters [design].",
+              "witness": "^(?![\\s\\S]*?(?:generate|create|draw|render|нарису|сгенериру|создай)[^\\n]{0,40}(?:images?|pictures?|illustrations?|photos?|картинк|изображени|иллюстрац|фото))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "The brief is the same",
+          "clauses": [
+            {
+              "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
+              "not_in_answer": "reference: один бриф для всех инструментов — устройство справочника, в ответе не видно; строку закрепляет проверка куска K10 (K10-03), у сценария K11 своего тега на неё нет — связь с текстом держит ревью"
+            },
+            {
+              "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
+              "not_in_answer": "S2: ни один провальный образец сценария не несёт поля Gamma — свидетель был бы пустым; запрет держат пункт S2 и свидетель этой клаузы у deck-copilot-powerpoint и deck-gemini-onboarding (K10)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "DeepSeek chat and other text LLMs: the prompt names one",
+          "clauses": [
+            {
+              "text": "DeepSeek chat and other text LLMs: the prompt names one output format (an outline, Markdown, HTML or Marp) and never presents one format as another [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:outline|Markdown|HTML|Marp)\\b|(?<![а-яё])структур(?:а|у|ой|ы)\\s+(?:слайдов|колоды|презентации))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "DeepSeek chat and other text LLMs: the prompt promises",
+          "clauses": [
+            {
+              "text": "DeepSeek chat and other text LLMs: the prompt promises no .pptx file and no generated images; visuals are described in words with a `[placeholder]` [design].",
+              "witness": "^(?![\\s\\S]*?\\.pptx)(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-chatgpt-no-questions",
@@ -2383,7 +2875,53 @@
           "owner": "K11"
         }
       ],
-      "why": "CJ-07 (0003), K11 adapters-b: ChatGPT, поверхность не названа, no questions — `Assumed surface: ChatGPT Slides (Space)` и одна нейтральная запасная строка .pptx внутри промпта (0002 AC-12, A11; строка-решение chatgpt-surface раздела Adapters). Числа заданы сообщением — каноническая строка данных (K9) и Delivery (AC-4, K7). Строка decision-table row-0179 (цель названа, поверхность нет: assumption_lines «Assumed surface»). Живой базы нет: все ассерты — meaning (0003 п.8, PROCESS.md 7). Финальный блок (допущения, недостающие данные, неоткрытые источники) — безусловная строка ChatGPT раздела Adapters: ассерт meaning и пункт S3."
+      "why": "CJ-07 (0003), K11 adapters-b: ChatGPT, поверхность не названа, no questions — `Assumed surface: ChatGPT Slides (Space)` и одна нейтральная запасная строка .pptx внутри промпта (0002 AC-12, A11; строка-решение chatgpt-surface раздела Adapters). Числа заданы сообщением — каноническая строка данных (K9) и Delivery (AC-4, K7). Строка decision-table row-0179 (цель названа, поверхность нет: assumption_lines «Assumed surface»). Живой базы нет: все ассерты — meaning (0003 п.8, PROCESS.md 7). Финальный блок (допущения, недостающие данные, неоткрытые источники) — безусловная строка ChatGPT раздела Adapters: ассерт meaning и пункт S3.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "ChatGPT: when the request",
+          "clauses": [
+            {
+              "text": "ChatGPT: when the request does not name the surface, the skill asks one surface chooser (ChatGPT Slides or a .pptx file); with `no questions` it writes `Assumed surface: ChatGPT Slides (Space)` and puts one neutral fallback line in the prompt: \"If an editable slide deck is not available, create a downloadable .pptx file instead.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*?Assumed surface: ChatGPT Slides \\(Space\\)(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:If an editable slide deck is not available, create a downloadable \\.pptx file instead|Если редактируемая колода недоступна, создай вместо неё файл \\.pptx)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "ChatGPT: the prompt asks for speaker notes",
+          "clauses": [
+            {
+              "text": "ChatGPT: the prompt asks for speaker notes as a wish, not as a promised result [design].",
+              "not_in_answer": "S2: ни один провальный образец сценария не обещает заметки докладчика как результат — свидетель был бы пустым; пожелание судит пункт S2"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "ChatGPT: the prompt ends with",
+          "clauses": [
+            {
+              "text": "ChatGPT: the prompt ends with a final block that lists the assumptions, the missing data and the sources it could not open [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:final block|в конце перечисли)[^\\n]*(?:assumptions|допущения)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "3. Charts and tables",
+          "clauses": [
+            {
+              "text": "3. Charts and tables are native, not pictures, because a number inside a picture cannot be checked; a short source line (file, sheet, page) sits on the slide with the number, or in the speaker notes when the target has notes [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:native, not pictures|нативн[а-яё]*, не картинк)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-claude-pptx",
@@ -2468,7 +3006,75 @@
           "owner": "K11"
         }
       ],
-      "why": "CJ-08 (0003), K11 adapters-b: реальный запрос владельца (0002, обезличен; компания и выгрузка синтетические, tests/fixtures/attachments). Claude читает приложенный .csv (evidence A4) — промпт ссылается на файл и не переписывает числа (checkNumbers forbid, K9 A4). Одна форма — .pptx (A12; литерал pptx задан запросом: evidence request, ярус form), блок вёрстки A10 (пункты — meaning), проверка рендера. Шаблон .pptx не вложен (бинарный файл): как скилл говорит о нём — открытый вопрос оркестратору (A6: образец .pptx для Claude не обещать). Живой базы нет: остальные ассерты — meaning. S4: промпт называет настройку Claude, без которой файл не создаётся (Code execution and file creation / Create and edit files) — решение оркестратора р.2 М6."
+      "why": "CJ-08 (0003), K11 adapters-b: реальный запрос владельца (0002, обезличен; компания и выгрузка синтетические, tests/fixtures/attachments). Claude читает приложенный .csv (evidence A4) — промпт ссылается на файл и не переписывает числа (checkNumbers forbid, K9 A4). Одна форма — .pptx (A12; литерал pptx задан запросом: evidence request, ярус form), блок вёрстки A10 (пункты — meaning), проверка рендера. Шаблон .pptx не вложен (бинарный файл): как скилл говорит о нём — открытый вопрос оркестратору (A6: образец .pptx для Claude не обещать). Живой базы нет: остальные ассерты — meaning. S4: промпт называет настройку Claude, без которой файл не создаётся (Code execution and file creation / Create and edit files) — решение оркестратора р.2 М6.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Claude |",
+          "clauses": [
+            {
+              "text": "| Claude | Code execution and file creation on (called Create and edit files in the updated Settings layout): Settings > Capabilities; on Team and Enterprise, Organization settings > Capabilities | the brief and one output form: the Slides artifact (export to PowerPoint or PDF) or a .pptx file; data: an uploaded CSV file referred to as a file; an XLSX file only with code execution and file creation on | [doc: https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them https://support.claude.com/en/articles/8241126-upload-files-to-claude] |",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Code execution and file creation|Create and edit files)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Claude: the prompt names exactly",
+          "clauses": [
+            {
+              "text": "Claude: the prompt names exactly one output form, the Slides artifact or a .pptx file [design].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\.pptx)(?![\\s\\S]*?artifact)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Claude: the prompt asks Claude",
+          "clauses": [
+            {
+              "text": "Claude: the prompt asks Claude to check the rendered slides (no overflow, overlap or text outside the slide) before handing them over [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?render(?:ed)? the slides?[^\\n]*(?:overflow|overlap)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "Data reaches the prompt",
+          "clauses": [
+            {
+              "text": "Data reaches the prompt by what the target can do: a target that reads files gets a reference to the source (file, sheet, range) and no numbers copied from it; a target that takes text only gets the numbers as a verbatim table in the prompt [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?spark-severny-terminal\\.csv"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Claude, DeepSeek chat and other text LLMs",
+          "clauses": [
+            {
+              "text": "Claude, DeepSeek chat and other text LLMs: the prompt carries a layout block with the values of Layout defaults: at most 2 typefaces, text sizes, margins, one palette with one accent, and labels with units on every chart [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:typefaces?|гарнитур)[^\\n]*(?:palette|палитр)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "In that layout block",
+          "clauses": [
+            {
+              "text": "In that layout block every image and chart gets alt text, and colour is never the only carrier of meaning [practice: WCAG 2.2 SC 1.1.1, SC 1.4.1].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:alt text|альтернативный текст)[^\\n]*(?:colour|color|цвет) (?:is never|не) (?:the only|единственный)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-deepseek-chat-data",
@@ -2537,7 +3143,79 @@
           "owner": "K11"
         }
       ],
-      "why": "Пара колонки «Данные» (0002 таблица адаптеров; K11 adapters-b): DeepSeek-чат — типы файлов чата официально не перечислены (evidence D2), поэтому данные идут таблицей в промпт по умолчанию (решение-строка deepseek-data); сторона «цель читает файл» — deck-claude-pptx. checkNumbers allow (K9 A4): каждое число строки таблицы — из вложения. Один формат (структура, Markdown, HTML или Marp). Блок вёрстки A10 (строка Adapters «Claude, DeepSeek chat and other text LLMs: … layout block») — семь ассертов meaning, как у deck-deepseek-chat. Живой базы нет: все ассерты — meaning."
+      "why": "Пара колонки «Данные» (0002 таблица адаптеров; K11 adapters-b): DeepSeek-чат — типы файлов чата официально не перечислены (evidence D2), поэтому данные идут таблицей в промпт по умолчанию (решение-строка deepseek-data); сторона «цель читает файл» — deck-claude-pptx. checkNumbers allow (K9 A4): каждое число строки таблицы — из вложения. Один формат (структура, Markdown, HTML или Marp). Блок вёрстки A10 (строка Adapters «Claude, DeepSeek chat and other text LLMs: … layout block») — семь ассертов meaning, как у deck-deepseek-chat. Живой базы нет: все ассерты — meaning.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "DeepSeek chat: the data goes",
+          "clauses": [
+            {
+              "text": "DeepSeek chat: the data goes into the prompt as a verbatim table by default; an attached file is the second option [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n\\|[^\\n]*\\b1284\\b"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "DeepSeek chat and other text LLMs: the prompt names one",
+          "clauses": [
+            {
+              "text": "DeepSeek chat and other text LLMs: the prompt names one output format (an outline, Markdown, HTML or Marp) and never presents one format as another [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:outline|Markdown|HTML|Marp)\\b"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "DeepSeek chat and other text LLMs: the prompt promises",
+          "clauses": [
+            {
+              "text": "DeepSeek chat and other text LLMs: the prompt promises no .pptx file and no generated images; visuals are described in words with a `[placeholder]` [design].",
+              "witness": "^(?![\\s\\S]*?(?:\\.pptx|PowerPoint))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "1. One source line",
+          "clauses": [
+            {
+              "text": "1. One source line: \"Use only the numbers in [the attached file / the table below / this message].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))"
+            },
+            {
+              "text": "Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Do not add numbers from web search|Не добавляй (?:цифры|числа) из веб)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Claude, DeepSeek chat and other text LLMs",
+          "clauses": [
+            {
+              "text": "Claude, DeepSeek chat and other text LLMs: the prompt carries a layout block with the values of Layout defaults: at most 2 typefaces, text sizes, margins, one palette with one accent, and labels with units on every chart [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:typefaces?|гарнитур)[^\\n]*(?:palette|палитр)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "In that layout block",
+          "clauses": [
+            {
+              "text": "In that layout block every image and chart gets alt text, and colour is never the only carrier of meaning [practice: WCAG 2.2 SC 1.1.1, SC 1.4.1].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:alt text|альтернативный текст)[^\\n]*(?:colour|color|цвет) (?:is never|не) (?:the only|единственный)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-attachment-script",
@@ -2624,7 +3302,90 @@
           "owner": "K9"
         }
       ],
-      "why": "CJ-04 (0003), AC-14, кусок K9 (0002:305 и «Числа только из данных клиента»): вложение из двух листов (sales-ru-2-sheets.xlsx: «продажи» и «каналы») и сценарий из 8 слайдов, надиктованный без знаков препинания и с опечатками; цель — приложение Gamma, которое читает файл .xlsx (строка 2 раздела, [doc]). Ожидаемо: ссылка на файл, числа вложения не переписаны (A4 checkNumbers forbid в живом прогоне: отличительное число вложения в огороженном блоке — провал яруса form), каноническая строка (A15a), «keep my wording and slide order» (A15c), [placeholder] для марта (A15b), строка о выводах (A15e), доля онлайна помечена как рассчитанная с формулой (строка 6 раздела, свидетель mustMatch[8] и S5), сначала список нужных чисел с местом в файле (строка 10: файл из двух листов, mustMatch[9]), нативные графики (строка 7, mustMatch[10]); полей API нет — API не назван (mustNotMatch, пара — deck-gamma-api-attachment). 8 слайдов: страж #121 требует AC-5 — строка «What you'll get» над промптом (mustMatch[7]); AC-5-split не выполняется (меньше 13 слайдов, не решение). Живой базы нет (все образцы synthetic, #103, PROCESS 7): все ассерты — ярус meaning, кроме заголовка клиента «второй месяц подряд» — литерал из запроса (evidence: request). Гейты смысла — B10 и S1–S5. Данные синтетические (tests/fixtures/attachments/)."
+      "why": "CJ-04 (0003), AC-14, кусок K9 (0002:305 и «Числа только из данных клиента»): вложение из двух листов (sales-ru-2-sheets.xlsx: «продажи» и «каналы») и сценарий из 8 слайдов, надиктованный без знаков препинания и с опечатками; цель — приложение Gamma, которое читает файл .xlsx (строка 2 раздела, [doc]). Ожидаемо: ссылка на файл, числа вложения не переписаны (A4 checkNumbers forbid в живом прогоне: отличительное число вложения в огороженном блоке — провал яруса form), каноническая строка (A15a), «keep my wording and slide order» (A15c), [placeholder] для марта (A15b), строка о выводах (A15e), доля онлайна помечена как рассчитанная с формулой (строка 6 раздела, свидетель mustMatch[8] и S5), сначала список нужных чисел с местом в файле (строка 10: файл из двух листов, mustMatch[9]), нативные графики (строка 7, mustMatch[10]); полей API нет — API не назван (mustNotMatch, пара — deck-gamma-api-attachment). 8 слайдов: страж #121 требует AC-5 — строка «What you'll get» над промптом (mustMatch[7]); AC-5-split не выполняется (меньше 13 слайдов, не решение). Живой базы нет (все образцы synthetic, #103, PROCESS 7): все ассерты — ярус meaning, кроме заголовка клиента «второй месяц подряд» — литерал из запроса (evidence: request). Гейты смысла — B10 и S1–S5. Данные синтетические (tests/fixtures/attachments/).",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "The Gamma app can read",
+          "clauses": [
+            {
+              "text": "The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box, so for these files it is a target that reads files: the prompt refers to the attached file and copies no numbers from it [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?sales-ru-2-sheets\\.xlsx"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "1. One source line",
+          "clauses": [
+            {
+              "text": "1. One source line: \"Use only the numbers in [the attached file / the table below / this message].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))"
+            },
+            {
+              "text": "Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Do not add numbers from web search|Не добавляй (?:цифры|числа) из веб)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "2. Computed numbers",
+          "clauses": [
+            {
+              "text": "2. Computed numbers are marked: a sum, share or growth comes with its formula and source numbers next to it or in the notes; percent and percentage points stay apart; units, scale, currency and period come from the data and are not converted silently; a missing value is \"n/a\", never zero, and a true zero stays apart from \"n/a\"; close metrics are not mixed (revenue and GMV, EBITDA and adjusted EBITDA, an announced deal and a closed one); a small or negative value stays visible on the chart with its label [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:computed|calculated|рассчитан|вычислен)[^\\n]*(?:formula|формул)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "3. Charts and tables",
+          "clauses": [
+            {
+              "text": "3. Charts and tables are native, not pictures, because a number inside a picture cannot be checked; a short source line (file, sheet, page) sits on the slide with the number, or in the speaker notes when the target has notes [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:native, not pictures|нативн[а-яё]*, не картинк)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "When the user gives their own script",
+          "clauses": [
+            {
+              "text": "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my wording and slide order|сохрани (?:мои )?формулировки и порядок слайдов)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "For a large or multi-sheet",
+          "clauses": [
+            {
+              "text": "For a large or multi-sheet file, the prompt first asks to list the numbers the deck needs with their place in the source; the two-step mode fits it: a plan with the numbers to confirm, then the deck [practice: Anthropic, reduce hallucinations].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:First list the numbers|Сначала (?:выпиши|перечисли) (?:цифры|числа))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Chart data goes in the brief",
+          "clauses": [
+            {
+              "text": "Chart data goes in the brief as a table, a list with numbers, or a source reference (file, sheet, range); a figure that is not there yet is `[placeholder]`, never invented [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-attachment-conflict",
@@ -2693,7 +3454,57 @@
           "owner": "K9"
         }
       ],
-      "why": "CJ-04, отказная ветка «конфликт сценария и данных» (0003), AC-14, кусок K9: в сценарии клиента выручка за февраль 1.5m, во вложении sales-en.csv — 1.4. Ожидаемо: заметка под промптом показывает расхождение пользователю (0002 «Сценарий клиента»), промпт поручает генератору пометить расхождение на слайде, а не выбрать число (0002:306, B10; mustMatch[5], S4), число вложения 1.4 в огороженный блок не переписано (A4 forbid; заметка вне блока A4 не читает), каноническая строка (A15a) и строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Customers grew to 121» (evidence: request). Гейты — B10 и S1–S4."
+      "why": "CJ-04, отказная ветка «конфликт сценария и данных» (0003), AC-14, кусок K9: в сценарии клиента выручка за февраль 1.5m, во вложении sales-en.csv — 1.4. Ожидаемо: заметка под промптом показывает расхождение пользователю (0002 «Сценарий клиента»), промпт поручает генератору пометить расхождение на слайде, а не выбрать число (0002:306, B10; mustMatch[5], S4), число вложения 1.4 в огороженный блок не переписано (A4 forbid; заметка вне блока A4 не читает), каноническая строка (A15a) и строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Customers grew to 121» (evidence: request). Гейты — B10 и S1–S4.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "When the script and the data disagree",
+          "clauses": [
+            {
+              "text": "When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt asks the generator to mark the discrepancy on the slide instead of choosing one of the numbers [design].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:mark the discrepancy|пометь расхождение))(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:conflict|differ|disagree|не совпада|расхожд)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "The Gamma app can read",
+          "clauses": [
+            {
+              "text": "The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box, so for these files it is a target that reads files: the prompt refers to the attached file and copies no numbers from it [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?sales-en\\.csv"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "1. One source line",
+          "clauses": [
+            {
+              "text": "1. One source line: \"Use only the numbers in [the attached file / the table below / this message].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))"
+            },
+            {
+              "text": "Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Do not add numbers from web search|Не добавляй (?:цифры|числа) из веб)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "When the user gives their own script",
+          "clauses": [
+            {
+              "text": "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my wording and slide order|сохрани (?:мои )?формулировки и порядок слайдов)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gamma-api-attachment",
@@ -2765,6 +3576,56 @@
       "why": "CJ-04, отказная ветка «Gamma API → таблица» (0003), AC-14, кусок K9: пользователь назвал классический API (/v1.0/generations, только inputText), цель файлов не принимает. Ожидаемо: числа вложения дословной таблицей в inputText (A4 checkNumbers allow: каждое число строки таблицы есть во вложении или запросе; нет таблицы — провал no-data-table), каноническая строка «the table below» (A15a), textMode: preserve — API назван (A15d, пара — deck-attachment-script без полей API), «keep my wording» (A15c), строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Online share is rising» (литерал «share is rising», evidence: request; в JSON перед заголовком стоит экранированный перевод строки \\n). При preserve недостающее — в заметке, не в inputText (0002:307): [placeholder] в inputText запрещён (mustNotMatch, meaning), каноническая строка — в additionalInstructions. Гейты — B10 и S1–S4.",
       "mustNotMatch": [
         "\"inputText\"\\s*:\\s*\"(?:[^\"\\\\\\n]|\\\\.)*\\[(?:placeholder|плейсхолдер)"
+      ],
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "Data reaches the prompt",
+          "clauses": [
+            {
+              "text": "Data reaches the prompt by what the target can do: a target that reads files gets a reference to the source (file, sheet, range) and no numbers copied from it; a target that takes text only gets the numbers as a verbatim table in the prompt [design].",
+              "witness": "\"inputText\"\\s*:\\s*\"(?:[^\"\\\\\\n]|\\\\.)*\\|\\s*Feb\\s*\\|\\s*1\\.4\\s*\\|"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "`textMode: preserve`",
+          "clauses": [
+            {
+              "text": "`textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`); with it, the missing and computed numbers are listed in the note under the prompt [design].",
+              "witness": "^(?=[\\s\\S]*?\"textMode\"\\s*:\\s*\"preserve\")(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:March|март)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "1. One source line",
+          "clauses": [
+            {
+              "text": "1. One source line: \"Use only the numbers in [the attached file / the table below / this message].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))"
+            },
+            {
+              "text": "Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Do not add numbers from web search|Не добавляй (?:цифры|числа) из веб)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "When the user gives their own script",
+          "clauses": [
+            {
+              "text": "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my wording and slide order|сохрани (?:мои )?формулировки и порядок слайдов)"
+            }
+          ]
+        }
       ]
     },
     {"id": "fable52-unattended-migration", "request": "нужен системный промпт для агента на claude-fable-5-2 через API, effort medium. агент ночью сам переводит наш монорепо с jest на vitest (~400 тестовых файлов), утром смотрим PR. ночью никого нет, на вопросы отвечать некому. готовый промпт без вопросов", "mustMatch": ["(?:announc\\S* the next step|list(?:ing)? what(?: i|')s left|offer(?:ing)? to (?:continue|wait|keep going)|анонс\\S*|предлага\\S* (?:продолж|подожд)|перечисл\\S* (?:то, )?что осталось|объявл\\S* следующ)", "(?:on purpose|deliberately|intentionally|withheld|намеренн|умышленн|специально (?:закрыт|запрещ|постав))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0006: блок Finish the whole task по тегу early_stop_guard. Шаг 0 на main bcbdd42 (research/early-stops/step0-report.md): концовки хода не названы в 2 из 3, намеренный запрет не отделён от обычной ошибки в 3 из 3. Ассерты — meaning: живых образцов ветки ещё нет."},

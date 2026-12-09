@@ -1391,22 +1391,28 @@ const cases = [
       'openai.gpt-5-6-terra.api',
       'openai.gpt-5-6-luna.api',
     ]);
-    const appIds = new Set([
+    // 2026-12-23: OpenAI retires GPT-5.6 Sol in Chat and Sol and Terra in
+    // ChatGPT Work and Codex; the skill drops those records instead of keeping
+    // them as retired. Luna stays on both surfaces, the API tiers stay.
+    const removedIds = [
       'openai.gpt-5-6-sol.app',
       'openai.gpt-5-6-terra.app',
-      'openai.gpt-5-6-luna.app',
-    ]);
-    const codexIds = new Set([
       'openai.gpt-5-6-sol.codex',
       'openai.gpt-5-6-terra.codex',
-      'openai.gpt-5-6-luna.codex',
-    ]);
+    ];
+    const factIds = new Set(factRecords.map((record) => record.id));
+    for (const id of removedIds) {
+      assert(!factIds.has(id), `${id} was removed with its 2026-12-23 retirement and must not come back`);
+      for (const route of factsIndex.routing) {
+        assert(route.default_record_id !== id && !(route.candidate_record_ids || []).includes(id), `${route.alias} must not route to removed ${id}`);
+      }
+    }
     const apiRecords = factRecords.filter((record) => apiIds.has(record.id));
-    const appRecords = factRecords.filter((record) => appIds.has(record.id));
-    const codexRecords = factRecords.filter((record) => codexIds.has(record.id));
+    const appRecords = factRecords.filter((record) => record.id === 'openai.gpt-5-6-luna.app');
+    const codexRecords = factRecords.filter((record) => record.id === 'openai.gpt-5-6-luna.codex');
     assert(apiRecords.length === 3, 'registry must contain exactly three GPT-5.6 API tier records');
-    assert(appRecords.length === 3, 'registry must contain exactly three GPT-5.6 app tier records');
-    assert(codexRecords.length === 3, 'registry must contain exactly three GPT-5.6 Codex tier records');
+    assert(appRecords.length === 1, 'registry must keep the GPT-5.6 Luna app record');
+    assert(codexRecords.length === 1, 'registry must keep the GPT-5.6 Luna Codex record');
     for (const record of apiRecords) {
       assert(record.surface === 'api' && record.channel === 'production', `${record.id} must be a production API record`);
       assert(claim(record, 'context_window_tokens') === 1050000, `${record.id} context must follow its live model page`);
@@ -1416,18 +1422,13 @@ const cases = [
       assert(JSON.stringify(claim(record, 'reasoning_effort_values')) === JSON.stringify(['none', 'low', 'medium', 'high', 'xhigh', 'max']), `${record.id} effort enum mismatch`);
     }
     for (const record of appRecords) {
-      // Since 2026-12 the GPT-5.6 ChatGPT/Codex tiers are leaving the picker
-      // (Sol/Terra deprecated, sunset 2026-12-23; Luna kept as legacy). The
-      // contract is the surface split, not a fixed lifecycle channel.
+      // The contract is the surface split, not a fixed lifecycle channel.
       assert(record.surface === 'app' && ['production', 'legacy', 'deprecated'].includes(record.channel), `${record.id} must be a app record on a known lifecycle channel`);
       const modes = claim(record, 'app_modes');
       assert(modes?.deep_single_agent && modes?.parallel_subagents, `${record.id} must separate deep single-agent and subagent modes`);
       assert(claim(record, 'platforms_supported').every((platform) => !/Codex/i.test(platform)), `${record.id} must not absorb Codex platforms`);
     }
     for (const record of codexRecords) {
-      // Since 2026-12 the GPT-5.6 ChatGPT/Codex tiers are leaving the picker
-      // (Sol/Terra deprecated, sunset 2026-12-23; Luna kept as legacy). The
-      // contract is the surface split, not a fixed lifecycle channel.
       assert(record.surface === 'codex' && ['production', 'legacy', 'deprecated'].includes(record.channel), `${record.id} must be a Codex record on a known lifecycle channel`);
       const modes = claim(record, 'app_modes');
       assert(modes?.deep_single_agent && modes?.parallel_subagents, `${record.id} must separate Codex single-agent and subagent modes`);
@@ -1440,6 +1441,11 @@ const cases = [
     }
     for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra']) {
       assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must not pick a surface prematurely`);
+    }
+    // Sol and Terra are left only on the API, so their aliases name just that record.
+    for (const tier of ['sol', 'terra']) {
+      const ids = routes.get(`gpt-5.6-${tier}`).candidate_record_ids;
+      assert(JSON.stringify(ids) === JSON.stringify([`openai.gpt-5-6-${tier}.api`]), `gpt-5.6-${tier} must offer only its API record`);
     }
     for (const alias of ['chatgpt', 'chatgpt chat', 'chatgpt work']) {
       const route = routes.get(alias);

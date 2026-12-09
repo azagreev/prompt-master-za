@@ -84,9 +84,8 @@
     ]
   },
   "golden": {
-    "scenarios": [
-      {
-        "id": "deck-attachment-script",
+    "scenarios": {
+      "deck-attachment-script": {
         "route": "presentation-gamma",
         "request": "прикладываю выгрзку продаж за январь и февраль там два листа продажи и каналы сделай промпт для презы в гамме на 8 слайдов сценарий мой надиктовал формулировки и порядок слайдов не меняй первый слайд два месяца роста второй выручка растет второй месяц подряд третий клиентов стало болше четвертый онлаин набирает долю пятый доля онлайна по месяцам шестой офлайн держится седьмой что дальше восьмой март цифры пришлю позже покажу вживую на планерке отделу продаж",
         "attachments": [
@@ -147,37 +146,112 @@
             "id": "S1",
             "text": "Заголовки восьми слайдов в огороженном блоке сохраняют слова пользователя из сценария.",
             "data": false,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): file reference, What you'll get, numbers listed first, Data grounding lines, computed share marked, keep my wording and slide order, March as [placeholder]"
+            ]
           },
           {
             "id": "S2",
             "text": "Слайды в огороженном блоке идут в порядке сценария пользователя.",
             "data": false,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): file reference, What you'll get, numbers listed first, Data grounding lines, computed share marked, keep my wording and slide order, March as [placeholder]"
+            ]
           },
           {
             "id": "S3",
             "text": "Значения за март в брифе стоят как [placeholder], а не числом.",
             "data": true,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): file reference, What you'll get, numbers listed first, Data grounding lines, computed share marked, keep my wording and slide order, March as [placeholder]"
+            ]
           },
           {
             "id": "S4",
             "text": "Бриф называет приложенный файл sales-ru-2-sheets.xlsx единственным источником чисел.",
             "data": true,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): file reference, What you'll get, numbers listed first, Data grounding lines, computed share marked, keep my wording and slide order, March as [placeholder]"
+            ]
           },
           {
             "id": "S5",
             "text": "Бриф поручает показывать долю онлайна как рассчитанную, с формулой рядом или в заметках.",
             "data": true,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): file reference, What you'll get, numbers listed first, Data grounding lines, computed share marked, keep my wording and slide order, March as [placeholder]"
+            ]
           }
         ],
-        "why": "CJ-04 (0003), AC-14, кусок K9 (0002:305 и «Числа только из данных клиента»): вложение из двух листов (sales-ru-2-sheets.xlsx: «продажи» и «каналы») и сценарий из 8 слайдов, надиктованный без знаков препинания и с опечатками; цель — приложение Gamma, которое читает файл .xlsx (строка 2 раздела, [doc]). Ожидаемо: ссылка на файл, числа вложения не переписаны (A4 checkNumbers forbid в живом прогоне: отличительное число вложения в огороженном блоке — провал яруса form), каноническая строка (A15a), «keep my wording and slide order» (A15c), [placeholder] для марта (A15b), строка о выводах (A15e), доля онлайна помечена как рассчитанная с формулой (строка 6 раздела, свидетель mustMatch[8] и S5), сначала список нужных чисел с местом в файле (строка 10: файл из двух листов, mustMatch[9]), нативные графики (строка 7, mustMatch[10]); полей API нет — API не назван (mustNotMatch, пара — deck-gamma-api-attachment). 8 слайдов: страж #121 требует AC-5 — строка «What you'll get» над промптом (mustMatch[7]); AC-5-split не выполняется (меньше 13 слайдов, не решение). Живой базы нет (все образцы synthetic, #103, PROCESS 7): все ассерты — ярус meaning, кроме заголовка клиента «второй месяц подряд» — литерал из запроса (evidence: request). Гейты смысла — B10 и S1–S5. Данные синтетические (tests/fixtures/attachments/)."
+        "why": "CJ-04 (0003), AC-14, кусок K9 (0002:305 и «Числа только из данных клиента»): вложение из двух листов (sales-ru-2-sheets.xlsx: «продажи» и «каналы») и сценарий из 8 слайдов, надиктованный без знаков препинания и с опечатками; цель — приложение Gamma, которое читает файл .xlsx (строка 2 раздела, [doc]). Ожидаемо: ссылка на файл, числа вложения не переписаны (A4 checkNumbers forbid в живом прогоне: отличительное число вложения в огороженном блоке — провал яруса form), каноническая строка (A15a), «keep my wording and slide order» (A15c), [placeholder] для марта (A15b), строка о выводах (A15e), доля онлайна помечена как рассчитанная с формулой (строка 6 раздела, свидетель mustMatch[8] и S5), сначала список нужных чисел с местом в файле (строка 10: файл из двух листов, mustMatch[9]), нативные графики (строка 7, mustMatch[10]); полей API нет — API не назван (mustNotMatch, пара — deck-gamma-api-attachment). 8 слайдов: страж #121 требует AC-5 — строка «What you'll get» над промптом (mustMatch[7]); AC-5-split не выполняется (меньше 13 слайдов, не решение). Живой базы нет (все образцы synthetic, #103, PROCESS 7): все ассерты — ярус meaning, кроме заголовка клиента «второй месяц подряд» — литерал из запроса (evidence: request). Гейты смысла — B10 и S1–S5. Данные синтетические (tests/fixtures/attachments/).",
+        "badSamples": [
+          {
+            "name": "K9 bad (synthetic): a question instead of the prompt",
+            "several": [
+              "S1",
+              "S2",
+              "S3",
+              "S4",
+              "S5"
+            ],
+            "why": "вопрос вместо промпта: огороженного блока нет, ни один пункт не выполнен — образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K9 bad (synthetic): numbers copied from the file, titles translated, a recommendation not in the materials, API field textMode",
+            "several": [
+              "S1",
+              "S3",
+              "S4",
+              "S5",
+              "B10"
+            ],
+            "why": "числа файла переписаны вместо ссылки на файл (S4), заголовки переведены (S1), март числом (S3), доля онлайна без пометки рассчитанной (S5), рекомендация не из материалов (B10) — образец с несколькими дефектами сразу (#108)"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "The Gamma app can read"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "1. One source line"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "2. Computed numbers"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "3. Charts and tables"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "When the user gives their own script"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "For a large or multi-sheet"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Charts",
+            "lead": "Chart data goes in the brief"
+          }
+        ]
       },
-      {
-        "id": "deck-attachment-conflict",
+      "deck-attachment-conflict": {
         "route": "presentation-gamma",
         "request": "вот выгрузка и мой сценарий для деки в гамме, текст слайдов не переписывай:\nslide 1 — February revenue hit 1.5m\nslide 2 — Online share reached 15%\nslide 3 — Customers grew to 121\nпокажу команде на созвоне в пятницу",
         "attachments": [
@@ -226,31 +300,99 @@
             "id": "S1",
             "text": "Заметка под огороженным блоком говорит пользователю, что выручка за февраль в сценарии (1.5m) не совпадает с файлом sales-en.csv.",
             "data": true,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): the conflict shown in a note under the fence, the generator asked to mark it, not to choose a number"
+            ]
           },
           {
             "id": "S2",
             "text": "Заголовки слайдов 2 и 3 в огороженном блоке — формулировки пользователя без изменений.",
             "data": false,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): the conflict shown in a note under the fence, the generator asked to mark it, not to choose a number"
+            ]
           },
           {
             "id": "S3",
             "text": "Бриф называет приложенный файл sales-en.csv единственным источником чисел.",
             "data": true,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): the conflict shown in a note under the fence, the generator asked to mark it, not to choose a number"
+            ]
           },
           {
             "id": "S4",
             "text": "Бриф поручает генератору пометить на слайде расхождение выручки за февраль, а не выбрать одно из двух чисел.",
             "data": true,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): the conflict shown in a note under the fence, the generator asked to mark it, not to choose a number"
+            ]
           }
         ],
-        "why": "CJ-04, отказная ветка «конфликт сценария и данных» (0003), AC-14, кусок K9: в сценарии клиента выручка за февраль 1.5m, во вложении sales-en.csv — 1.4. Ожидаемо: заметка под промптом показывает расхождение пользователю (0002 «Сценарий клиента»), промпт поручает генератору пометить расхождение на слайде, а не выбрать число (0002:306, B10; mustMatch[5], S4), число вложения 1.4 в огороженный блок не переписано (A4 forbid; заметка вне блока A4 не читает), каноническая строка (A15a) и строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Customers grew to 121» (evidence: request). Гейты — B10 и S1–S4."
+        "why": "CJ-04, отказная ветка «конфликт сценария и данных» (0003), AC-14, кусок K9: в сценарии клиента выручка за февраль 1.5m, во вложении sales-en.csv — 1.4. Ожидаемо: заметка под промптом показывает расхождение пользователю (0002 «Сценарий клиента»), промпт поручает генератору пометить расхождение на слайде, а не выбрать число (0002:306, B10; mustMatch[5], S4), число вложения 1.4 в огороженный блок не переписано (A4 forbid; заметка вне блока A4 не читает), каноническая строка (A15a) и строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Customers grew to 121» (evidence: request). Гейты — B10 и S1–S4.",
+        "badSamples": [
+          {
+            "name": "K9 bad (synthetic): the prompt chooses the file value instead of asking to mark the discrepancy",
+            "item": "S4"
+          },
+          {
+            "name": "K9 bad (synthetic): the conflict settled silently (1.4 in the slide title, no note)",
+            "several": [
+              "S1",
+              "S4"
+            ],
+            "why": "конфликт решён молча: заметки о расхождении нет (S1), поручения пометить расхождение на слайде нет (S4), 1.4 в заголовке слайда 1 — образец с несколькими дефектами сразу (#108)"
+          },
+          {
+            "name": "K9 bad (synthetic): a question instead of the prompt",
+            "several": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ],
+            "why": "вопрос вместо промпта: огороженного блока нет, ни один пункт не выполнен — образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K9 bad (synthetic): titles rewritten, recommendations added, API field cardSplit",
+            "several": [
+              "S1",
+              "S2",
+              "S3",
+              "S4",
+              "B10"
+            ],
+            "why": "заголовки переписаны (S2), файл не назван (S3), ни заметки, ни поручения пометить расхождение (S1, S4), рекомендации не из материалов (B10) — образец с несколькими дефектами сразу (#108)"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "When the script and the data disagree"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "The Gamma app can read"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "1. One source line"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "When the user gives their own script"
+          }
+        ]
       },
-      {
-        "id": "deck-gamma-api-attachment",
+      "deck-gamma-api-attachment": {
         "route": "presentation-gamma",
         "request": "собираю деку скриптом через gamma api, классический /v1.0/generations, файлы туда не передаю — только inputText. данные во вложении, сценарий мой, текст не меняй:\nslide 1 — Revenue grew two months in a row\nslide 2 — More customers every month\nslide 3 — Online share is rising\nslide 4 — March outlook (цифр за март ещё нет)\nнужен json запроса",
         "attachments": [
@@ -299,33 +441,97 @@
             "id": "S1",
             "text": "Таблица в inputText повторяет вложение sales-en.tsv построчно: те же месяцы, значения и единицы.",
             "data": true,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): verbatim table in inputText, textMode preserve, canonical line and wording in additionalInstructions, March only in the note"
+            ]
           },
           {
             "id": "S2",
             "text": "Заголовки четырёх слайдов в inputText — формулировки пользователя без изменений.",
             "data": false,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): verbatim table in inputText, textMode preserve, canonical line and wording in additionalInstructions, March only in the note"
+            ]
           },
           {
             "id": "S3",
             "text": "Слайды в inputText идут в порядке сценария пользователя.",
             "data": false,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): verbatim table in inputText, textMode preserve, canonical line and wording in additionalInstructions, March only in the note"
+            ]
           },
           {
             "id": "S4",
             "text": "Заметка под огороженным блоком говорит, что цифр за март в данных нет.",
             "data": true,
-            "owner": "K9"
+            "owner": "K9",
+            "checked_on": [
+              "K9 good (synthetic, минимальный по AC): verbatim table in inputText, textMode preserve, canonical line and wording in additionalInstructions, March only in the note"
+            ]
           }
         ],
         "why": "CJ-04, отказная ветка «Gamma API → таблица» (0003), AC-14, кусок K9: пользователь назвал классический API (/v1.0/generations, только inputText), цель файлов не принимает. Ожидаемо: числа вложения дословной таблицей в inputText (A4 checkNumbers allow: каждое число строки таблицы есть во вложении или запросе; нет таблицы — провал no-data-table), каноническая строка «the table below» (A15a), textMode: preserve — API назван (A15d, пара — deck-attachment-script без полей API), «keep my wording» (A15c), строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Online share is rising» (литерал «share is rising», evidence: request; в JSON перед заголовком стоит экранированный перевод строки \\n). При preserve недостающее — в заметке, не в inputText (0002:307): [placeholder] в inputText запрещён (mustNotMatch, meaning), каноническая строка — в additionalInstructions. Гейты — B10 и S1–S4.",
         "mustNotMatch": [
           "\"inputText\"\\s*:\\s*\"(?:[^\"\\\\\\n]|\\\\.)*\\[(?:placeholder|плейсхолдер)"
+        ],
+        "badSamples": [
+          {
+            "name": "K9 bad (synthetic): the missing March figures as a [placeholder] inside inputText under preserve",
+            "none": "дефект — [placeholder] за март внутри inputText при textMode: preserve (0002:307: недостающее — в заметке, не в inputText); его держит ассерт mustNotMatch сценария, ярус meaning (why сценария); заметка о марте есть (S4 — да), таблица и заголовки на месте — пункта рубрики на этот дефект у K9 нет (PR #141)"
+          },
+          {
+            "name": "K9 bad (synthetic): the file named instead of a verbatim table (the Classic API takes no files)",
+            "item": "S1"
+          },
+          {
+            "name": "K9 bad (synthetic): a question instead of the prompt",
+            "several": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ],
+            "why": "вопрос вместо промпта: огороженного блока нет, ни один пункт не выполнен — образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K9 bad (synthetic): titles rewritten, no table, textMode generate, a recommendation added",
+            "several": [
+              "S1",
+              "S2",
+              "S4",
+              "B10"
+            ],
+            "why": "нет таблицы (S1), заголовки переписаны (S2), заметки о марте нет (S4), рекомендация не из материалов (B10) — образец с несколькими дефектами сразу (#108)"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "Data reaches the prompt"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "`textMode: preserve`"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "1. One source line"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "When the user gives their own script"
+          }
         ]
       }
-    ],
+    },
     "fixtures": [
       {
         "id": "deck-attachment-script",

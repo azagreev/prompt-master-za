@@ -49,14 +49,15 @@
 //   [K6-24] the closed form above the fence (#102): its note labels = the backticked labels of SKILL.md
 //           (set equality, in-fence labels with their evidence); it accepts every label line and refuses
 //           the rejects; it passes every passing sample of the scenarios on the same route and of the owners
-//   [K6-25] the scenario items of the K6 rubric = their pinned copy (ids, text, data); each item was read
-//           against every passing sample of its scenario: checked_on = the passing samples (0003 п.11, #108)
 //   [K6-26] the rewritten assertions of the regression (#109, #110): every family of a «fails» case, built
 //           over the formatting axes, fails its assertion and the scenario; every «passes» control passes
 //
 // Scenario schema, regex semantics and route shape are not restated here: they
 // come from scripts/golden-assertions.js and scripts/live/lib.js. Rules by the
-// deck- prefix stay in scripts/test-golden-regex.js.
+// deck- prefix stay in scripts/test-golden-regex.js, and so does the check of the
+// scenario rubric items for every piece (S4, docs/PROCESS.md раздел 8): the pinned
+// copy with checked_on (0003 п.11) and badSamples (#108) under golden.scenarios.<id>
+// of this contract, rule_clauses (0003 п.12) in tests/golden/scenarios.json.
 
 const fs = require('fs');
 const path = require('path');
@@ -82,7 +83,7 @@ const KINDS = {
   'K6-06': 'positive', 'K6-07': 'list', 'K6-08': 'pinned', 'K6-09': 'positive', 'K6-10': 'list', 'K6-11': 'list',
   'K6-12': 'positive', 'K6-13': 'list', 'K6-14': 'pinned', 'K6-15': 'list', 'K6-16': 'meaning', 'K6-17': 'list',
   'K6-18': 'positive', 'K6-20': 'list', 'K6-21': 'positive', 'K6-22': 'list', 'K6-23': 'positive', 'K6-24': 'list',
-  'K6-25': 'list', 'K6-26': 'positive',
+  'K6-26': 'positive',
 };
 const TAGS = Object.keys(KINDS);
 const TRACE_KINDS = ['list', 'pinned', 'positive', 'form', 'meaning', 'meta'];
@@ -195,7 +196,6 @@ try {
     need(str(g.base) && objs(g.requirements) && objs(g.forbidden) && strs(g.degenerate.filter((d) => d !== '')) && Array.isArray(g.degenerate) && objs(g.passes), `golden.scenarios.${id} needs base, requirements, forbidden, passes (non-empty, ревью r2 мелочь 6) and degenerate`);
     if (objs(g.requirements)) for (const r of g.requirements) need(str(r.id) && Number.isInteger(r.mustMatch) && str(r.tier), `golden.scenarios.${id}: every requirement needs id, mustMatch (index) and tier (the mark is K6-20's), got ${JSON.stringify(r).slice(0, 60)}`);
     if (objs(g.forbidden)) for (const b of g.forbidden) need(str(b.id) && str(b.kind) && str(b.assert) && Number.isInteger(b.index) && obj(b.axes), `golden.scenarios.${id}: every forbidden case needs id, kind, assert, index and axes, got ${JSON.stringify(b).slice(0, 60)}`);
-    need(objs(g.rubric, 3) && g.rubric.every((i) => str(i.id) && str(i.text) && typeof i.data === 'boolean' && strs(i.checked_on)), `golden.scenarios.${id}.rubric must pin every scenario item { id, text, data, checked_on: [names of passing samples] } (0003 п.11, #108)`);
   }
   const af = (contract.golden || {}).aboveFence;
   need(obj(af) && str(af.source) && strs(af.labels) && obj(af.inFence) && Object.values(af.inFence).every(str) && strs(af.owners) && str(af.whatYouGetLine) && strs(af.rejects), 'golden.aboveFence needs source, labels, inFence (label: evidence), owners, whatYouGetLine and rejects (#102)');
@@ -743,31 +743,6 @@ try {
       if (!r) { fail('K6-20', `noGateFor names ${key}, not a requirement of a K6 scenario (stale entry)`); continue; }
       if (r.tier !== 'meaning') fail('K6-20', `noGateFor names ${key}, a requirement of tier ${r.tier} — the list is for meaning requirements without a gate (stale entry)`);
       if (Array.isArray(r.rubric) && r.rubric.length) fail('K6-20', `noGateFor names ${key}, but the requirement names the rubric gate ${r.rubric.join(', ')} — the entry is stale`);
-    }
-  }
-
-  // ------------------------------------------- [K6-25] scenario items, read on the samples
-  // 0003 п.11 (#108): a scenario item is one statement with a named object, read before the tests are
-  // committed against every passing sample of its scenario (a required field of the template must not
-  // fall under the item's «bad»). The pinned copy fixes the text that was read; checked_on is the set
-  // of samples it was read against and equals the passing samples of the scenario.
-  for (const [id, spec] of Object.entries(golden)) {
-    const s = byId.get(id);
-    if (!s) continue;
-    const items = Array.isArray(s.rubric) ? s.rubric : [];
-    const pinned = new Map(spec.rubric.map((i) => [i.id, i]));
-    for (const i of items) {
-      const p = pinned.get(i.id);
-      if (!p) { fail('K6-25', `${id}: the scenario item ${i.id} has no pinned copy in golden.scenarios.${id}.rubric`); continue; }
-      if (p.text !== i.text) fail('K6-25', `${id}: the scenario item ${i.id} differs from its pinned copy — the new text was not read against the passing samples (0003 п.11): ${JSON.stringify(String(i.text).slice(0, 60))}…`);
-      if (p.data !== i.data) fail('K6-25', `${id}: the scenario item ${i.id} has data ${i.data}, its pinned copy ${p.data}`);
-    }
-    for (const k of pinned.keys()) if (!items.some((i) => i.id === k)) fail('K6-25', `${id}: the pinned item ${k} is not an item of the scenario rubric`);
-    const passing = new Set(fixtures.filter((f) => f.id === id && f.expectedPass === true).map((f) => f.name));
-    for (const p of spec.rubric) {
-      const read = new Set(p.checked_on);
-      for (const n of passing) if (!read.has(n)) fail('K6-25', `${id}: the item ${p.id} was not read against the passing sample "${n.slice(0, 60)}" (checked_on, 0003 п.11)`);
-      for (const n of read) if (!passing.has(n)) fail('K6-25', `${id}: the item ${p.id} names in checked_on "${n.slice(0, 60)}", not a passing sample of the scenario`);
     }
   }
 

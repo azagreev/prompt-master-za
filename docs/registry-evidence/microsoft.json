@@ -23,5 +23,17 @@
         "Copilot primarily uses your sample slides, and secondarily your template’s structure and layouts to understand how your organization communicates visually."
       ]
     }
+  },
+  "verified_on": {
+    "reference": {
+      "presentations.copilot-in-powerpoint": {
+        "https://support.microsoft.com/en-us/powerpoint/copilot/create-a-new-presentation-with-copilot-in-powerpoint": "2026-12-09",
+        "https://support.microsoft.com/en-us/powerpoint/frequently-asked-questions-about-copilot-in-powerpoint": "2026-12-09",
+        "https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot": "2026-12-09"
+      }
+    }
+  },
+  "window_kind": {
+    "presentations.copilot-in-powerpoint": "preview"
   }
 }

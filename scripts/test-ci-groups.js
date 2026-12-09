@@ -105,6 +105,10 @@ const MIN_BUDGET_MS = {
   'scripts/test-release-tooling.js': 240000,
   'scripts/w1-harness/v151-prove-review-tests-bite.js': 580000,
   'scripts/w1-harness/k5-prove-rubric-judge-bites.js': 445000,
+  // K10 prover: 92.7s, the largest of 30 successful windows-2025 runs (CI, 2026-12-09), x3.
+  // It runs test-registry-sources.js once per registry-sources mutation, and S5 (#122) added
+  // spawned cases there, so the step went over the 120s default on PR 142.
+  'scripts/w1-harness/k10-prove-adapters-a-bites.js': 280000,
 };
 const ALWAYS_PRESENT = [
   'scripts/w1-harness/k4-prove-live-harness-bites.js',

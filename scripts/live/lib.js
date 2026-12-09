@@ -26,8 +26,12 @@
 // of scripts/golden-assertions.js (#75), not a list here. Ported from
 // research/iterations/live/live-run.js (inventory: contract portedFrom).
 //
+// The gate mode (#116): prepareSet({ repo, set, gate: true }) takes every input
+// of the gate from the repository (gateInputs); gateCheck tells at the verdict
+// whether a SET is a gate or a reconnaissance.
+//
 // Exports: LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet,
-// canonPath, samePath, insideDir.
+// gateNorm, gateCheck, splitBlock, canonPath, samePath, insideDir.
 
 const fs = require('fs');
 const path = require('path');
@@ -269,6 +273,13 @@ function treeOf(dir) {
   return { tree_sha256: sha256(out.map(([p, f]) => `${sha256(fs.readFileSync(f))}  ${p}\n`).join('')), files: out.length };
 }
 
+// Tree hash of the snapshot plan without writing it: the same lines as
+// treeOf over a written snapshot (the snapshot holds exactly the plan).
+function planTree(repo) {
+  const plan = snapshotPlan(repo).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return sha256(plan.map(([p, f]) => `${sha256(fs.readFileSync(f))}  ${p}\n`).join(''));
+}
+
 // ----------------------------------------------------------------- SET
 
 // The subagent instructions (contract api.agentTask). The skill loads its
@@ -352,7 +363,116 @@ function usedFiles(repo, rels) {
   return out;
 }
 
-function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats = 3 } = {}) {
+// ----------------------------------------------------------------- gate
+
+// The gate mode (#116; 0003, «Проверка закрыта на множестве», п. 13): every
+// input that sets the composition or the strictness of the gate comes from
+// files of the repository, never from the caller. The scenarios file and the
+// routes file are the ones of the repository; the set of scenarios is every
+// scenario with a rubric item whose owner is a piece of the gate registry
+// tests/contract/gate-pieces.json (read by its owner, judge.loadGatePieces);
+// the repeats and the model are the norm, the key gate of the routes file
+// (the harness config). A prepared SET is a gate only when its meta.json
+// matches the repository at the verdict (gateCheck); any other run is a
+// reconnaissance, and its verdict says so.
+const GATE_SCENARIOS_REL = 'tests/golden/scenarios.json';
+// The gate registry is a gate input too (Codex review of PR 142): its edits
+// make the tree dirty, and its digest is checked at the verdict.
+const GATE_PIECES_REL = 'tests/contract/gate-pieces.json';
+const GATE_ROUTES_REL = 'scripts/live/routes.json';
+// Marks the inner call of prepareSet made by the gate mode: a caller outside
+// this module cannot set meta.gate without the gate inputs.
+const GATE = Symbol('gate');
+
+// The norm of the gate: { repeats, model } from the key gate of the routes file.
+function gateNorm(routesFile) {
+  const json = readJson(routesFile);
+  const g = isPlainObject(json) ? json.gate : null;
+  if (!isPlainObject(g) || Object.keys(g).sort().join() !== 'model,repeats' || !Number.isInteger(g.repeats) || g.repeats < 1
+      || typeof g.model !== 'string' || !g.model.trim()) {
+    fail('LIVE_BAD_GATE', `${routesFile} must hold "gate": { "repeats": <integer >= 1>, "model": "<model>" } and nothing else in it`);
+  }
+  return { repeats: g.repeats, model: g.model };
+}
+
+// The ids of the gate scenarios, in the order of the file: a scenario with a
+// rubric item whose owner is one of pieces.
+function gateIds(scenarios, pieces) {
+  return scenarios.filter((s) => Array.isArray(s.rubric) && s.rubric.some((i) => isPlainObject(i) && pieces.includes(i.owner))).map((s) => s.id);
+}
+
+// Every input of the gate, from the files of repo.
+function gateInputs(repo) {
+  const scenariosFile = path.join(repo, ...GATE_SCENARIOS_REL.split('/'));
+  const routesFile = path.join(repo, ...GATE_ROUTES_REL.split('/'));
+  const scenarios = loadScenarios(scenariosFile);
+  const norm = gateNorm(routesFile);
+  // The registry has one reader, its owner K5 (#115); required here, not at
+  // the top: judge.js requires this module.
+  const pieces = require('./judge').loadGatePieces(repo);
+  return { scenariosFile, routesFile, pieces, only: gateIds(scenarios, pieces), ...norm };
+}
+
+// Whether a prepared SET is a gate: its meta.json against the files of repo
+// now. -> { gate, reasons } — reasons name everything that differs (the mode,
+// the scenarios file, the routes file, the set of scenarios, the repeats, the
+// model); gate is true only when there is none. Never throws on a repository
+// without the gate inputs: that is a reason.
+function gateCheck({ meta, repo } = {}) {
+  if (!isPlainObject(meta) || !Array.isArray(meta.tasks) || typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'gateCheck needs meta (of a prepared SET) and repo');
+  const reasons = [];
+  if (meta.gate !== true) reasons.push('без --gate');
+  let want = null;
+  try { want = gateInputs(repo); } catch (error) {
+    if (!(error instanceof LiveError)) throw error;
+    reasons.push(`вход гейта не читается (${error.message})`);
+  }
+  if (want) {
+    const inputs = isPlainObject(meta.inputs) ? meta.inputs : {};
+    for (const [key, rel, file] of [['scenarios', GATE_SCENARIOS_REL, want.scenariosFile], ['routes', GATE_ROUTES_REL, want.routesFile]]) {
+      const x = isPlainObject(inputs[key]) ? inputs[key] : {};
+      if (x.external !== false || x.path !== rel) reasons.push(`${key === 'scenarios' ? 'сценарии' : 'маршруты'} из ${x.path}, не ${rel}`);
+      else if (x.sha256 !== sha256(fs.readFileSync(file))) reasons.push(`${rel} не тот, что в репозитории`);
+    }
+    const gp = isPlainObject(inputs.gate_pieces) ? inputs.gate_pieces : {};
+    let gpNow = null;
+    try { gpNow = sha256(fs.readFileSync(path.join(repo, ...GATE_PIECES_REL.split('/')))); } catch { gpNow = null; }
+    if (meta.gate === true && (gp.path !== GATE_PIECES_REL || gp.sha256 !== gpNow)) reasons.push(`${GATE_PIECES_REL} не тот, что в репозитории`);
+    const got = meta.tasks.map((t) => (isPlainObject(t) ? t.id : t));
+    const missing = want.only.filter((id) => !got.includes(id));
+    const extra = got.filter((id) => !want.only.includes(id));
+    if (missing.length) reasons.push(`сценарии ${want.only.length - missing.length} из ${want.only.length}, нет ${missing.join(', ')}`);
+    if (extra.length) reasons.push(`сценарии вне гейта: ${extra.join(', ')}`);
+    if (meta.repeats !== want.repeats) reasons.push(`повторы ${meta.repeats}, норма ${want.repeats}`);
+    if (meta.model !== want.model) reasons.push(`модель ${meta.model}, норма ${want.model}`);
+  }
+  // The gate judges the skill: a SET prepared from a dirty tree, or whose
+  // snapshot is not the skill in the repository now, is not a gate (review S2,
+  // finding 1). meta.gate alone protects nothing: it is a field of meta.json.
+  if (meta.dirty !== false) reasons.push('дерево было грязным при подготовке');
+  const snap = isPlainObject(meta.snapshot) ? meta.snapshot.tree_sha256 : undefined;
+  let now = null;
+  try { now = planTree(repo); } catch (error) {
+    if (!(error instanceof LiveError)) throw error;
+    reasons.push(`скилл в репозитории не читается (${error.message})`);
+  }
+  if (now !== null && snap !== now) reasons.push('скилл в SET не тот, что в репозитории');
+  return { gate: !reasons.length, reasons };
+}
+
+// The gate mode of prepareSet: gate: true and nothing that the repository sets.
+function prepareGate(opts) {
+  if (opts.gate !== true) fail('LIVE_BAD_ARGS', `gate must be true or absent, got ${JSON.stringify(opts.gate)}`);
+  const given = ['scenariosFile', 'routesFile', 'model', 'only', 'repeats'].filter((k) => opts[k] !== undefined);
+  if (given.length) fail('LIVE_BAD_ARGS', `the gate takes its inputs from the repository, not from the caller: ${given.join(', ')}`);
+  if (typeof opts.repo !== 'string' || !opts.repo) fail('LIVE_BAD_ARGS', 'repo is required');
+  const g = gateInputs(opts.repo);
+  return prepareSet({ repo: opts.repo, set: opts.set, scenariosFile: g.scenariosFile, routesFile: g.routesFile, model: g.model, only: g.only, repeats: g.repeats, [GATE]: true });
+}
+
+function prepareSet(opts = {}) {
+  if (isPlainObject(opts) && own(opts, 'gate')) return prepareGate(opts);
+  const { repo, scenariosFile, routesFile, set, model, only, repeats = 3 } = isPlainObject(opts) ? opts : {};
   if (typeof model !== 'string' || !model.trim()) fail('LIVE_NO_MODEL', 'model is required (no default model)');
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
   if (typeof set !== 'string' || !set) fail('LIVE_BAD_ARGS', 'set directory is required');
@@ -371,7 +491,8 @@ function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats
   const inScenarios = inputOf(repo, scenariosFile);
   const inRoutes = inputOf(repo, routesFile);
   const ownInputs = [inScenarios, inRoutes].filter((x) => !x.external).map((x) => x.path);
-  const state = repoState(repo, [...DIRTY_REL, ...ownInputs]);
+  const isGate = opts[GATE] === true;
+  const state = repoState(repo, [...DIRTY_REL, ...ownInputs, ...(isGate ? [GATE_PIECES_REL] : [])]);
   // Every task and the snapshot plan are built before anything is written:
   // one bad scenario or skill file, no SET.
   const tasks = list.map((s) => buildTask(s, { repo, routes }));
@@ -385,6 +506,8 @@ function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats
     // The run date the wrapper pins as PM_LOAD_TODAY (api.wrapper).
     pm_load_today: started.slice(0, 10),
     mode: 'subagent',
+    // A gate only through the gate mode; gateCheck confirms it at the verdict.
+    gate: opts[GATE] === true,
     repeats,
     // Every turn is a separate subagent call (the second turn is a transcript).
     planned_calls: tasks.reduce((n, t) => n + t.turns.length * repeats, 0),
@@ -393,6 +516,7 @@ function prepareSet({ repo, scenariosFile, routesFile, set, model, only, repeats
     inputs: {
       scenarios: inScenarios,
       routes: inRoutes,
+      ...(isGate ? { gate_pieces: { path: GATE_PIECES_REL, sha256: sha256(fs.readFileSync(path.join(repo, ...GATE_PIECES_REL.split('/')))) } } : {}),
       attachments: usedFiles(repo, tasks.flatMap((t) => t.attachments.map((a) => `${ATT_REL}/${a.name}`))),
     },
     // Filled from the written snapshot (api.snapshot).
@@ -585,4 +709,4 @@ function verdictSet({ set } = {}) {
 
 // splitBlock is exported for the K5 judge (scripts/live/judge.js): the only
 // parse of the read-files blocks of an answer (tests/contract/rubric-judge.json).
-module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, splitBlock, canonPath, samePath, insideDir };
+module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, gateNorm, gateCheck, splitBlock, canonPath, samePath, insideDir };

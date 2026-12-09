@@ -246,6 +246,13 @@ function expectedGateLine(pieces, rubric, scenarios) {
   const tail = [...outside.keys()].sort((a, b) => pieceNo(a) - pieceNo(b)).map((p) => `${p} (${outside.get(p).join(', ')})`).join(', ');
   return `гейт: ${pieces.join(', ')}; вне гейта: ${tail || '—'}`;
 }
+// #116: the first line of --verdict for a SET that is not a gate: the
+// reconnaissance line with its reasons, then the gate line without «гейт: ».
+const RECON = 'разведка, не гейт: ';
+function reconProblem(first, want, label) {
+  const tail = `; куски: ${want.replace(/^гейт: /, '')}`;
+  return String(first).startsWith(`${RECON}без --gate`) && String(first).endsWith(tail) ? null : `${label}: first line ${JSON.stringify(first)}, expected «${RECON}без --gate…${tail}»`;
+}
 // The rubric scenarios of a SET in the order of meta.tasks.
 function setScenarios(s) {
   const all = readJson(s.scenariosFile).scenarios;
@@ -1501,9 +1508,11 @@ const CASES = {
       const out = r.stdout.split(/\r?\n/);
       const reg = readJson(path.join(t.root, REGISTRY_REL)).pieces;
       const want = expectedGateLine(reg, CONTRACT.api.rubricB.items, setScenarios(s));
-      if (out[0] !== want) problems.push(`first line of --verdict ${JSON.stringify(out[0])}, expected the gate line ${JSON.stringify(want)}`);
+      // #116: a SET prepared without --gate is a reconnaissance, never a gate.
+      const rp = reconProblem(out[0], want, 'first line of --verdict');
+      if (rp) problems.push(rp);
       const gl = out.filter((l) => /^\s*гейт:/.test(l)).length;
-      if (gl !== 1) problems.push(`${gl} gate lines in the output, expected 1`);
+      if (gl !== 0) problems.push(`${gl} gate lines in the output of a reconnaissance, expected 0`);
       const recs = rubricLines(s.set).filter((x) => x.rubric);
       let total = 0;
       for (const rec of recs) {
@@ -1550,7 +1559,8 @@ const CASES = {
     else {
       const out = r.stdout.split(/\r?\n/);
       const LINE = 'гейт: K1, K2, K3, K4, K5, K6; вне гейта: K8 (B3, B4, B6, B9), K9 (B10)';
-      if (out[0] !== LINE) problems.push(`first line ${JSON.stringify(out[0])}, expected ${JSON.stringify(LINE)}`);
+      const rp = reconProblem(out[0], LINE, 'registry K1–K6');
+      if (rp) problems.push(rp);
       const lns = rubricLines(s.set);
       for (const x of lns.filter((y) => y.rubric && y.id === S_DATA.id)) {
         if (x.rubric.verdict !== 'FAIL' || !eq([...x.rubric.failed].sort(), ['B1', 'B5', 'NO_CRITICAL_YES', 'S1']) || !eq(x.rubric.observations, [])) problems.push(`${x.id} r${x.rep}: ${JSON.stringify({ verdict: x.rubric.verdict, failed: x.rubric.failed, observations: x.rubric.observations })}, expected FAIL B1, B5, S1, NO_CRITICAL_YES, no observation`);
@@ -1569,11 +1579,88 @@ const CASES = {
     else {
       const out = r9.stdout.split(/\r?\n/);
       const LINE9 = `гейт: ${GATE_K9.join(', ')}; вне гейта: —`;
-      if (out[0] !== LINE9) problems.push(`registry K1–K9: first line ${JSON.stringify(out[0])}, expected ${JSON.stringify(LINE9)}`);
+      const rp = reconProblem(out[0], LINE9, 'registry K1–K9');
+      if (rp) problems.push(rp);
       const x = rubricLines(s9.set).find((y) => y.rubric && y.id === S_DATA.id && y.rep === 2);
       if (!x || x.rubric.verdict !== 'FAIL' || !eq(x.rubric.failed, ['B10']) || !eq(x.rubric.observations, [])) problems.push(`registry K1–K9, ${S_DATA.id} r2: ${JSON.stringify(x && x.rubric)}, expected FAIL [B10], no observation`);
       if (out.some((l) => /наблюдение:/.test(l))) problems.push('registry K1–K9: an observation line');
     }
+    assert(!problems.length, problems.slice(0, 8).join('; '));
+  },
+  'RJ-85'() {
+    // #116: the gate line only for a SET of the gate mode that matches the
+    // repository; any other SET is a reconnaissance, and its line says so.
+    const problems = [];
+    const SCEN = path.join(ROOT, 'tests/golden/scenarios.json');
+    const real = readJson(SCEN).scenarios;
+    const reg = readJson(REGISTRY).pieces;
+    const ids = real.filter((x) => Array.isArray(x.rubric) && x.rubric.some((i) => reg.includes(i.owner))).map((x) => x.id);
+    const norm = readJson(ROUTES_FILE).gate;
+    // A judged SET of the real tree: answers, form lines, the packet, a verdict «да» on every pair.
+    const judged = (prep) => {
+      const set = path.join(tmpDir('set'), 'set');
+      const meta = lib().prepareSet({ repo: ROOT, set, ...prep });
+      // A developer's working copy may be dirty; the dirty reason is tested in LH-100.
+      if (meta.dirty) { meta.dirty = false; write(path.join(set, 'meta.json'), `${JSON.stringify(meta, null, 2)}\n`); }
+      for (const t of meta.tasks) {
+        for (let r = 1; r <= meta.repeats; r++) {
+          write(path.join(set, `${t.id}.r${r}.txt`), ANSWER(r));
+          if (t.turns === 2) write(path.join(set, `${t.id}.r${r}.turn1.txt`), FIRST);
+        }
+      }
+      lib().verdictSet({ set });
+      const judge = freshJdir();
+      const jmeta = J().prepareJudge({ set, judge, root: ROOT });
+      for (const t of jmeta.tasks) {
+        const sc = real.find((x) => x.id === t.id);
+        write(path.join(judge, t.key, 'verdict.json'), JSON.stringify(verdictFor(sc.rubric, {}, J().hasData(sc))));
+      }
+      return { set, meta, before: snap(results(set)) };
+    };
+    const g = judged({ gate: true });
+    const recs = J().judgeVerdict({ set: g.set, root: ROOT });
+    const line = expectedGateLine(reg, CONTRACT.api.rubricB.items, ids.map((id) => real.find((x) => x.id === id)));
+    const head = `${line}; сценарии: ${ids.length}, повторы: ${norm.repeats}, модель: ${norm.model}`;
+    if (!recs.scope || recs.scope.gate !== true || !eq(recs.scope.reasons, [])) problems.push(`gate SET: scope ${JSON.stringify(recs.scope)}, expected gate true, no reason`);
+    if (recs.gate !== line) problems.push(`gate SET: records.gate ${JSON.stringify(recs.gate)}, expected ${JSON.stringify(line)}`);
+    if (J().headLine(recs) !== head) problems.push(`gate SET: headLine ${JSON.stringify(J().headLine(recs))}, expected ${JSON.stringify(head)}`);
+    write(results(g.set), g.before);
+    const c = runCli(['--verdict', '--set', g.set], { NO_LIVE_MODEL_CALLS: '1' });
+    const out = c.stdout.split(/\r?\n/);
+    if (c.status !== 0 || out[0] !== head) problems.push(`CLI, gate SET: exit ${c.status}, first line ${JSON.stringify(out[0])}, expected ${JSON.stringify(head)}; ${c.err.slice(0, 160)}`);
+    if (out.filter((l) => /^гейт:/.test(l)).length !== 1) problems.push('CLI, gate SET: not exactly one gate line');
+    // The same SET, meta.json edited after the packet: a reconnaissance with its reason.
+    const metaFile = path.join(g.set, 'meta.json');
+    const meta0 = fs.readFileSync(metaFile, 'utf8');
+    for (const [label, edit, reason] of [
+      ['another model', (m) => { m.model = 'other-model'; }, `модель other-model, норма ${norm.model}`],
+      ['meta.gate false', (m) => { m.gate = false; }, 'без --gate'],
+    ]) {
+      const m = JSON.parse(meta0);
+      edit(m);
+      write(metaFile, JSON.stringify(m));
+      write(results(g.set), g.before);
+      const r = J().judgeVerdict({ set: g.set, root: ROOT });
+      const want = `${RECON}${reason}; куски: ${line.replace(/^гейт: /, '')}`;
+      if (J().headLine(r) !== want) problems.push(`${label}: headLine ${JSON.stringify(J().headLine(r))}, expected ${JSON.stringify(want)}`);
+    }
+    write(metaFile, meta0);
+    // A reconnaissance: one gate scenario, one repeat, the model of the norm.
+    const rc = judged({ scenariosFile: SCEN, routesFile: ROUTES_FILE, model: norm.model, repeats: 1, only: [ids[0]] });
+    const rr = J().judgeVerdict({ set: rc.set, root: ROOT });
+    const rh = J().headLine(rr);
+    const need = ['без --gate', `повторы 1, норма ${norm.repeats}`, `нет ${ids.slice(1).join(', ')}`];
+    if (!rr.scope || rr.scope.gate !== false || !rh.startsWith(RECON) || need.some((x) => !rh.includes(x))) problems.push(`reconnaissance: ${JSON.stringify(rh)}, expected «${RECON}…» with ${JSON.stringify(need)}`);
+    write(results(rc.set), rc.before);
+    const rcli = runCli(['--verdict', '--set', rc.set], { NO_LIVE_MODEL_CALLS: '1' });
+    if (rcli.status !== 0 || rcli.stdout.split(/\r?\n/)[0] !== rh || /^гейт:/m.test(rcli.stdout)) problems.push(`CLI, reconnaissance: exit ${rcli.status}, ${JSON.stringify(rcli.stdout.split(/\r?\n/)[0])}`);
+    // headLine refuses records it cannot read; reasons make a reconnaissance whatever scope.gate says.
+    for (const [label, arg] of [['{}', {}], ['no scope', { gate: line }], ['no gate', { scope: { gate: true, reasons: [] } }], ['scope without reasons', { gate: line, scope: { gate: true } }]]) {
+      const e = thrown(() => J().headLine(arg));
+      if (!e || e.code !== 'JUDGE_BAD_ARGS') problems.push(`headLine ${label}: ${e ? e.code || e.message : 'accepted'}`);
+    }
+    const odd = J().headLine({ gate: line, scope: { gate: true, reasons: ['x'], scenarios: 1, repeats: 3, model: 'm' } });
+    if (!odd.startsWith(`${RECON}x;`)) problems.push(`scope.gate true with a reason: ${JSON.stringify(odd)}`);
     assert(!problems.length, problems.slice(0, 8).join('; '));
   },
 };

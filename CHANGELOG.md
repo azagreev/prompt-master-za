@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Registry evidence (S5, #122): freshness is counted per quote. Every quote source in
+  `docs/registry-evidence` (groups `records` and `reference`) carries `verified_on`; a
+  `reference` claim names its `window_kind`. `check-registry-sources.js --offline` fails on a
+  source without a date and on a date older than the window `policy.json` gives its kind;
+  `--fetch --bump` moves `verified_on` of every confirmed source. Not in the skill package.
+- Live run (S2, #116): `live-run.js --prepare --gate --set SET` takes every gate input
+  (scenarios, gate set, repeats, model) from the repository and refuses operator overrides; a run
+  without `--gate` is reported as «разведка, не гейт». Not in the skill package.
+- docs/PROCESS.md section 8: shared test tools and their single owner (S6).
+- The K10 prover gets its own step budget, 280s: 92.7s at most over 30 successful
+  windows-2025 runs, times 3 (#88 rule). With the S5 cases it went over the 120s
+  default on windows-2025.
+
 ## [1.77.0] - 2026-12-09
 
 - Two-step mode for presentations (#137, owner decision 2026-12-09 «Сузить
@@ -33,6 +46,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `deck-large-split` names the ChatGPT surface («в обычном чате») so the
   first answer gives the prompt; the expected line is the plan step for 20
   slides.
+
+## [1.76.2] - 2026-12-09
+
+- The skill description is now 445 characters (was 564), so the ChatGPT skills
+  editor takes it: the owner reports that ChatGPT caps the description at 500
+  characters, and a ChatGPT skills guide gives the editor limit as 500
+  (javiersaezhurtado.com/guia-ia/skills-chatgpt); OpenAI's own pages state only
+  the 1,024-character upload limit. Every trigger verb and memory file stays;
+  the Codex locator description is shortened the same way.
+  `test-codex-layout.js` fails when either description is over 500 characters.
+- Registry: GPT-5.6 Sol and Terra in ChatGPT and Codex (`openai.gpt-5-6-sol.app`,
+  `-terra.app`, `-sol.codex`, `-terra.codex`) are removed from the registry for
+  their 2026-12-23 retirement (OpenAI model release notes, 2026-11-23: Sol in
+  Chat, Sol and Terra in ChatGPT Work and Codex), together with their evidence
+  quotes and source-kind debt entries. The `gpt-5.6-sol` and `gpt-5.6-terra`
+  aliases now name only the API record; `chatgpt`, `chatgpt chat`,
+  `chatgpt work`, `codex`, `gpt`, `gpt-5.6` and `openai` lose these candidates.
+  Luna (app, Codex) and the three API records stay. The GPT-5.6 contract and
+  registry test now assert the four records are gone. Not in the skill package
+  rules.
 
 ## [1.76.1] - 2026-12-09
 
@@ -2840,7 +2873,8 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
-[1.77.0]: https://github.com/azagreev/prompt-master-za/compare/v1.76.1...v1.77.0
+[1.77.0]: https://github.com/azagreev/prompt-master-za/compare/v1.76.2...v1.77.0
+[1.76.2]: https://github.com/azagreev/prompt-master-za/compare/v1.76.1...v1.76.2
 [1.76.1]: https://github.com/azagreev/prompt-master-za/compare/v1.76.0...v1.76.1
 [1.76.0]: https://github.com/azagreev/prompt-master-za/compare/v1.75.0...v1.76.0
 [1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.74.0...v1.75.0

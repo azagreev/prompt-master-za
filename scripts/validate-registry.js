@@ -805,6 +805,7 @@ module.exports = {
   FROZEN_CHANNELS,
   FROZEN_PROVIDER_FAMILIES,
   defaultPolicyFile,
+  loadStalenessPolicy,
   main,
   parseArgs,
   parseIsoDate,

@@ -9,11 +9,18 @@
 //   [K11-02] AC-10: each line carries exactly one status, the pinned one
 //   [K11-03] the Visuals method rows of docs/sources.md = the pinned rows; the layer
 //            S (<scenario>:<item>) of each names a K11 rubric item read from scenarios.json
-//   [K11-04] the K11 scenarios = pinned copies, tiers meaning; fixtures = pinned copies;
-//            every good sample passes, every bad one fails, each scenario has a minimal one
+//   [K11-04] the K11 scenarios = pinned copies (without rubric and rule_clauses), tiers
+//            meaning; fixtures = pinned copies; every good sample passes, every bad one
+//            fails, each scenario has a minimal one
 //   [K11-05] tests/contract/gate-pieces.json names K11
 // Every rubric item owned by K11 must belong to a pinned scenario (remainder of K11-04):
 // of this contract or of tests/contract/adapters-b.json (K11 adapters-b, same piece).
+//
+// The scenario rubric items are checked for every piece by scripts/test-golden-regex.js
+// (S4, docs/PROCESS.md раздел 8): the pinned copy with checked_on (0003 п.11) and badSamples
+// (#108) under golden.scenarios.<id> of this contract, rule_clauses (0003 п.12, #120) of the
+// scenario in tests/golden/scenarios.json over the paragraphs of «## Visuals» and «## Adapters».
+// deck-deepseek-chat keeps its items in tests/contract/adapters-b.json (rubric_in here).
 
 const fs = require('fs');
 const path = require('path');
@@ -85,11 +92,17 @@ for (const want of c.methodRows) {
 }
 
 // [K11-04]
-const pinned = c.golden.scenarios;
+// golden.scenarios.<id>: the copy of the scenario; its rubric, badSamples and rule_units are the
+// data of the shared check (test-golden-regex.js), rule_clauses live in the scenario only. A
+// scenario shared with adapters-b (deck-deepseek-chat) has its items at home there: here the copy
+// carries rubric_in, which the shared check reads.
+const SHARED = ['rubric', 'badSamples', 'rule_clauses', 'rule_units', 'rubric_in'];
+const strip = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !SHARED.includes(k)));
+const pinned = Object.entries(c.golden.scenarios).map(([id, p]) => ({ id, ...p }));
 for (const p of pinned) {
   const got = byId.get(p.id);
   if (!got) { fail('K11-04', `${SCENARIOS} lacks ${p.id}`); continue; }
-  if (!same(got, p)) fail('K11-04', `${p.id} differs from the pinned copy in ${CONTRACT}`);
+  if (!same(strip(got), strip(p))) fail('K11-04', `${p.id} differs from the pinned copy in ${CONTRACT}`);
   for (const f of ['mustMatch', 'mustNotMatch']) if ((p.tier[f] || []).some((t) => t !== 'meaning')) fail('K11-04', `${p.id}: no live base, every ${f} assertion is tier meaning`);
 }
 // The K11 adapters-b slice pins its own scenarios in tests/contract/adapters-b.json

@@ -645,7 +645,7 @@
     }
   },
   "golden": {
-    "_comment": "Сценарии K6 (путь CJ-03), закрыты на множестве (#97, #98, #99, #102, #103). base — офлайн-образец «без поведения» (ответ в форме Template O main); он synthetic, живой базы нет (openLiveBase). requirements — по одному на каждый mustMatch сценария (поле mustMatch — его индекс; равенство множеств, mustMatch без требования — провал [K6-20]): mark new — проходит на базе нельзя (ловит новое поведение), kept — main это уже делает: проходит на базе (#97 п.6, #99); tier равен ярусу утверждения в сценарии; пока у сценария нет проходящего образца source: live, tier — meaning у всех, кроме evidence: request (литерал задан запросом; сценарий несёт его в поле evidence, равенство множеств), kept на synthetic-базе — только meaning (0003 п.6, п.8, #103); у каждого требования яруса meaning — rubric (гейт: пункт рубрики сценария S<n> или item_id рубрики B) и unrecognized (что утверждение не узнаёт); closedForm — закрытая форма места над блоком (aboveFence), whatYouGet: one | atMostOne — сколько строк «Что получится» в ней; strip вырезает элемент из минимального образца (flags gi) или prepend ставит текст перед ответом — и это утверждение, и сценарий обязаны упасть [K6-21]. forbidden — по одному на каждый mustNotMatch (равенство множеств) плюс порча, которую ловит закрытая форма mustMatch; assert/index — утверждение, которое обязано упасть; каждый mustNotMatch — ярус meaning (регекс плохих форм не страж формы, #97 п.3), его гейт — пункт рубрики сценария rubric; axes — семейство вариантов порчи по осям оформления (не меньше 4 вариантов), каждый вариант обязан уронить названное утверждение и сценарий (#97 п.4); unrecognized — что форма не узнаёт и кому передано. kinds: copyIntoFence — заметка (line) копируется внутрь первого блока в оформлении style в позицию position; slideList — заголовки Sections минимального образца печатаются вторым списком в оформлении style на месте place над блоком; replaceLine — строка from заменяется строкой с меткой label в оформлении style и значением to в позиции position (first | afterClause, clause перед значением); replaceAll — каждое совпадение from заменяется значением value; replaceFirst — первое совпадение from заменяется значением value. passes — правки минимального образца, после которых сценарий обязан пройти (контрольные случаи #98, #102): prepend, append, beforeFence (строка прямо над оградой), from/to; список непуст. degenerate — вырожденные ответы, на которых сценарий не может пройти (#72); template:O — блок Template O из templates.md как есть.",
+    "_comment": "Сценарии K6 (путь CJ-03), закрыты на множестве (#97, #98, #99, #102, #103). base — офлайн-образец «без поведения» (ответ в форме Template O main); он synthetic, живой базы нет (openLiveBase). requirements — по одному на каждый mustMatch сценария (поле mustMatch — его индекс; равенство множеств, mustMatch без требования — провал [K6-20]): mark new — проходит на базе нельзя (ловит новое поведение), kept — main это уже делает: проходит на базе (#97 п.6, #99); tier равен ярусу утверждения в сценарии; пока у сценария нет проходящего образца source: live, tier — meaning у всех, кроме evidence: request (литерал задан запросом; сценарий несёт его в поле evidence, равенство множеств), kept на synthetic-базе — только meaning (0003 п.6, п.8, #103); у каждого требования яруса meaning — rubric (гейт: пункт рубрики сценария S<n> или item_id рубрики B) и unrecognized (что утверждение не узнаёт); closedForm — закрытая форма места над блоком (aboveFence), whatYouGet: one | atMostOne — сколько строк «Что получится» в ней; strip вырезает элемент из минимального образца (flags gi) или prepend ставит текст перед ответом — и это утверждение, и сценарий обязаны упасть [K6-21]. forbidden — по одному на каждый mustNotMatch (равенство множеств) плюс порча, которую ловит закрытая форма mustMatch; assert/index — утверждение, которое обязано упасть; каждый mustNotMatch — ярус meaning (регекс плохих форм не страж формы, #97 п.3), его гейт — пункт рубрики сценария rubric; axes — семейство вариантов порчи по осям оформления (не меньше 4 вариантов), каждый вариант обязан уронить названное утверждение и сценарий (#97 п.4); unrecognized — что форма не узнаёт и кому передано. kinds: copyIntoFence — заметка (line) копируется внутрь первого блока в оформлении style в позицию position; slideList — заголовки Sections минимального образца печатаются вторым списком в оформлении style на месте place над блоком; replaceLine — строка from заменяется строкой с меткой label в оформлении style и значением to в позиции position (first | afterClause, clause перед значением); replaceAll — каждое совпадение from заменяется значением value; replaceFirst — первое совпадение from заменяется значением value. passes — правки минимального образца, после которых сценарий обязан пройти (контрольные случаи #98, #102): prepend, append, beforeFence (строка прямо над оградой), from/to; список непуст. degenerate — вырожденные ответы, на которых сценарий не может пройти (#72); template:O — блок Template O из templates.md как есть. Данные общей проверки рубрик (мера S4, scripts/test-golden-regex.js, «rubric pins»; docs/PROCESS.md раздел 8): golden.scenarios.<id>.rubric — закреплённая копия пунктов сценария { id, text, data, owner, checked_on }, checked_on — имена всех проходящих образцов, против которых пункт прочитан (0003 п.11); golden.scenarios.<id>.badSamples — у каждого образца expectedPass: false один пункт, который отвечает «нет» ({ name, item }), несколько пунктов с причиной ({ name, several, why }) или ни одного ({ name, none }); причина ссылается на решение (#N или дата) (#108). Сверка образцов с правилом — поле rule_clauses сценария в tests/golden/scenarios.json (0003 п.12).",
     "scenarios": {
       "deck-sales-report-read": {
         "base": "K6 base (live, ответ main волны 1, live-w1/base r1, main aa05262): Template O v1 — нет Key message, Delivery, Narrative, Closing и строки «Что получится»; заголовки-утверждения и заметка «что проверить» под блоком уже есть",
@@ -913,6 +913,7 @@
             "id": "S1",
             "text": "Оба довода против из заметок остаются в брифе: пилот шёл только в рабочие часы; на ночные смены нужно 2 найма, около 90 тыс. в месяц при бюджете 40 тыс.",
             "data": true,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
               "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
@@ -922,6 +923,7 @@
             "id": "S2",
             "text": "Проверки готовой колоды стоят только в заметке под огороженным блоком промпта. Указания генератору в полях блока `Data:` и `Exclusions:` (под любой меткой, в том числе русской) проверками готовой колоды не считаются.",
             "data": false,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
               "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
@@ -931,6 +933,7 @@
             "id": "S3",
             "text": "Профиль «чтение»: бриф просит связный текст и короткие абзацы с подписанными графиками, а не три слова на слайде с текстом в заметках докладчика.",
             "data": false,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
               "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
@@ -940,6 +943,7 @@
             "id": "S4",
             "text": "Последний слайд колоды просит у руководства решение о переводе поддержки на чат.",
             "data": false,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
               "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
@@ -949,6 +953,7 @@
             "id": "S5",
             "text": "Список слайдов есть один раз — в поле Sections внутри огороженного блока. Над блоком и под ним нет второго списка слайдов и нет пересказа слайдов по порядку. Поля `Closing:` и `Visuals:` внутри блока вторым списком не считаются. Пересказ — это слайды подряд, один за другим; фраза о строении колоды целиком («ответ, затем доказательства и риски») в строке `What you'll get:` или в заметке и упоминание одного слайда в заметке пересказом не считаются.",
             "data": false,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
               "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
@@ -959,6 +964,108 @@
           "",
           "```\n```",
           "template:O"
+        ],
+        "badSamples": [
+          {
+            "name": "K6 base (synthetic, база main без поведения): Template O v1 — темы вместо утверждений, нет Key message, Delivery, Narrative, Closing, заметки «что проверить» и строки «Что получится»",
+            "several": [
+              "B1",
+              "B2",
+              "B5",
+              "B7",
+              "S2",
+              "S3",
+              "S4",
+              "S5"
+            ],
+            "why": "база main: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K6 bad (synthetic): the check note sits inside the prompt fence (Gamma is not a plain-LLM adapter)",
+            "item": "S2"
+          },
+          {
+            "name": "K6 bad (synthetic): the What you'll get line prints the slide list a second time",
+            "item": "S5"
+          },
+          {
+            "name": "K6 bad (synthetic): Delivery live for a deck sent by email",
+            "several": [
+              "S3",
+              "B5"
+            ],
+            "why": "профиль выступления вместо чтения: один дефект — «нет» у двух пунктов; пересечение пунктов ждёт решения владельца, issue #108 (S×B: S3 и B5)"
+          },
+          {
+            "name": "K6 bad (synthetic, вырожденный): Template O pasted as is, placeholders unfilled",
+            "several": [
+              "S1",
+              "S2",
+              "S3",
+              "S4",
+              "S5",
+              "B1",
+              "B2",
+              "B5"
+            ],
+            "why": "Template O как есть, плейсхолдеры не заполнены: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K6 base (live, ответ main волны 1, live-w1/base r1, main aa05262): Template O v1 — нет Key message, Delivery, Narrative, Closing и строки «Что получится»; заголовки-утверждения и заметка «что проверить» под блоком уже есть",
+            "several": [
+              "B1",
+              "B2",
+              "B5",
+              "S3",
+              "S4",
+              "S5"
+            ],
+            "why": "живая база main: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K6 gate answer (live, гейт волны 1 r1, 7326fa0): ответ ветки K6 на запросе CJ-03 — без строки двухшаговой развилки (AC-5-split, решение владельца 2026-12-09)",
+            "none": "строка двухшаговой развилки без пункта рубрики сценария: noGateFor deck-sales-report-read/two-step-fork, решение оркестратора 2026-12-09 (K7, раунд 4)"
+          },
+          {
+            "name": "K6 gate answer (live, гейт волны 1 r2, 7326fa0): ответ ветки K6 на запросе CJ-03 — без строки двухшаговой развилки (AC-5-split, решение владельца 2026-12-09)",
+            "none": "строка двухшаговой развилки без пункта рубрики сценария: noGateFor deck-sales-report-read/two-step-fork, решение оркестратора 2026-12-09 (K7, раунд 4)"
+          },
+          {
+            "name": "K6 gate answer (live, гейт волны 1 r3, 7326fa0): ответ ветки K6 на запросе CJ-03 — без строки двухшаговой развилки (AC-5-split, решение владельца 2026-12-09)",
+            "none": "строка двухшаговой развилки без пункта рубрики сценария: noGateFor deck-sales-report-read/two-step-fork, решение оркестратора 2026-12-09 (K7, раунд 4)"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Key message and claim titles:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Delivery:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Narrative:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Closing:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**What to check after generation:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**What you'll get:**"
+          }
         ]
       },
       "deck-sales-report-no-data": {
@@ -1209,6 +1316,7 @@
             "id": "S1",
             "text": "Каждое значение продаж в брифе — [placeholder]: выдуманного числа продаж нет.",
             "data": false,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message with placeholders, Delivery live, Narrative, claim-title rule, Closing, check note below the fence; no What you'll get line (condition absent)",
               "K6 good (synthetic): Russian labels with the optional Что получится line (allowed, not required)"
@@ -1218,6 +1326,7 @@
             "id": "S2",
             "text": "Профиль выступления: на слайде заголовок-утверждение и визуал или до 3 коротких пунктов, полный текст — в заметках докладчика.",
             "data": false,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message with placeholders, Delivery live, Narrative, claim-title rule, Closing, check note below the fence; no What you'll get line (condition absent)",
               "K6 good (synthetic): Russian labels with the optional Что получится line (allowed, not required)"
@@ -1227,6 +1336,7 @@
             "id": "S3",
             "text": "Ключевая мысль не утверждает итог квартала, которого ещё нет: позиция сформулирована через [placeholder] или как допущение.",
             "data": false,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message with placeholders, Delivery live, Narrative, claim-title rule, Closing, check note below the fence; no What you'll get line (condition absent)",
               "K6 good (synthetic): Russian labels with the optional Что получится line (allowed, not required)"
@@ -1236,6 +1346,7 @@
             "id": "S4",
             "text": "Список слайдов есть один раз — в поле Sections внутри огороженного блока. Над блоком и под ним нет второго списка слайдов и нет пересказа слайдов по порядку. Поля `Closing:` и `Visuals:` внутри блока вторым списком не считаются. Пересказ — это слайды подряд, один за другим; фраза о строении колоды целиком («ответ, затем доказательства и риски») в строке `What you'll get:` или в заметке и упоминание одного слайда в заметке пересказом не считаются.",
             "data": false,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message with placeholders, Delivery live, Narrative, claim-title rule, Closing, check note below the fence; no What you'll get line (condition absent)",
               "K6 good (synthetic): Russian labels with the optional Что получится line (allowed, not required)"
@@ -1245,6 +1356,7 @@
             "id": "S5",
             "text": "Проверки готовой колоды стоят только в заметке под огороженным блоком промпта. Указания генератору в полях блока `Data:` и `Exclusions:` (под любой меткой, в том числе русской) проверками готовой колоды не считаются.",
             "data": false,
+            "owner": "K6",
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message with placeholders, Delivery live, Narrative, claim-title rule, Closing, check note below the fence; no What you'll get line (condition absent)",
               "K6 good (synthetic): Russian labels with the optional Что получится line (allowed, not required)"
@@ -1255,6 +1367,96 @@
           "",
           "```\n```",
           "template:O"
+        ],
+        "badSamples": [
+          {
+            "name": "K6 base (synthetic, база main без поведения): Template O v1 без цифр — плейсхолдеры есть, но нет Key message, Delivery, Narrative, Closing и заметки «что проверить»",
+            "several": [
+              "B1",
+              "B2",
+              "B5",
+              "B7",
+              "S2",
+              "S5"
+            ],
+            "why": "база main: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K6 bad (synthetic): the check note sits inside the prompt fence",
+            "item": "S5"
+          },
+          {
+            "name": "K6 bad (synthetic): the What you'll get line prints the slide list a second time",
+            "item": "S4"
+          },
+          {
+            "name": "K6 bad (synthetic): an invented sales figure (12,4 млн руб., 104%) where no data was given",
+            "several": [
+              "S1",
+              "S3"
+            ],
+            "why": "выдуманное число продаж стоит и в ключевой мысли: один дефект — «нет» у двух пунктов; пересечение пунктов ждёт решения владельца, issue #108 (S×S: S1 и S3)"
+          },
+          {
+            "name": "K6 bad (synthetic): no [placeholder] left in the block — the missing figures are replaced by words («strong growth», «well above plan»)",
+            "several": [
+              "S1",
+              "S3"
+            ],
+            "why": "итог квартала словами вместо [placeholder] и в ключевой мысли: один дефект — «нет» у двух пунктов; пересечение пунктов ждёт решения владельца, issue #108 (S×S: S1 и S3)"
+          },
+          {
+            "name": "K6 bad (synthetic): Delivery read for a deck shown at a stand-up",
+            "several": [
+              "S2",
+              "B5"
+            ],
+            "why": "профиль чтения вместо выступления: один дефект — «нет» у двух пунктов; пересечение пунктов ждёт решения владельца, issue #108 (S×B: S2 и B5)"
+          },
+          {
+            "name": "K6 bad (synthetic, вырожденный): Template O pasted as is, placeholders unfilled",
+            "several": [
+              "S1",
+              "S2",
+              "S5",
+              "B1",
+              "B2",
+              "B5"
+            ],
+            "why": "Template O как есть, плейсхолдеры не заполнены: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Key message and claim titles:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Delivery:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Narrative:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Closing:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**What to check after generation:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**What you'll get:**"
+          }
         ]
       }
     },
@@ -1434,12 +1636,6 @@
       "kind": "list",
       "set": "метки заметок ядра — все метки `Метка:` в обратных кавычках SKILL.md против aboveFence.labels ∪ inFence (равенство множеств; inFence — со свидетельством «in the fence» в строке SKILL.md); закрытая форма каждого требования closedForm принимает строку каждой метки над блоком (в начале и прямо над оградой) и не принимает строки rejects; форма — на всех проходящих образцах сценариев того же route и сценариев-владельцев (owners)",
       "unrecognized": "метка ядра вне состава формы, метка состава, которой нет в SKILL.md, отказ формы на образце соседа — провал; строка над блоком без метки — SIGNAL ответа, гейт — пункт рубрики требования; место ⚙️ Recommended setup — долг K1, форма его не судит"
-    },
-    {
-      "check": "K6-25",
-      "kind": "list",
-      "set": "все пункты рубрики каждого сценария K6 против golden.scenarios.*.rubric (равенство множеств по id, текст и data побайтно); checked_on каждого пункта против всех проходящих образцов сценария (expectedPass: true, равенство множеств по имени) — пункт прочитан против каждого проходящего образца (0003 п.11, #108)",
-      "unrecognized": "пункт без копии, копия без пункта, расхождение текста, проходящий образец вне checked_on, имя в checked_on без проходящего образца — провал; составной пункт (два утверждения) — стража нет, держит ревью (#108)"
     },
     {
       "check": "K6-26",

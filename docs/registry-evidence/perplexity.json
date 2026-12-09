@@ -126,5 +126,37 @@
         "| `sonar-deep-research` | `\"effort\": \"high\"` |"
       ]
     }
+  },
+  "verified_on": {
+    "records": {
+      "perplexity.agent-api.agent-api": {
+        "https://docs.perplexity.ai/docs/agent-api/models": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/quickstart.md": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/effort": "2026-12-08"
+      },
+      "perplexity.sonar.sonar-api": {
+        "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide": "2026-12-08",
+        "https://docs.perplexity.ai/docs/legacy/sonar/filters": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md": "2026-12-08"
+      },
+      "perplexity.sonar-pro.sonar-api": {
+        "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md": "2026-12-08"
+      },
+      "perplexity.sonar-reasoning-pro.sonar-api": {
+        "https://docs.perplexity.ai/docs/legacy/sonar/models/sonar-reasoning-pro": "2026-12-08",
+        "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md": "2026-12-08"
+      },
+      "perplexity.sonar-deep-research.sonar-api": {
+        "https://docs.perplexity.ai/docs/legacy/sonar/models/sonar-deep-research": "2026-12-08",
+        "https://docs.perplexity.ai/docs/legacy/sonar/prompt-guide": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/overview": "2026-12-08",
+        "https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to.md": "2026-12-08"
+      }
+    }
   }
 }

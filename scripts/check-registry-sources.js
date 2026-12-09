@@ -19,6 +19,9 @@
 //   --bump               with --fetch: set last_verified to today on confirmed
 //                        records. The shard is edited as text, one line per
 //                        record, never re-serialised (REFRESH_CHECKLIST lesson).
+//                        Also moves verified_on of every confirmed quote source
+//                        (records and reference); evidence files are canonical
+//                        JSON (2-space), so they are re-serialised.
 //
 // The `reference` group. Besides `records`, an evidence file may hold
 // `reference`: claim id -> URL -> [verbatim quotes] for [doc] claims of a
@@ -27,8 +30,24 @@
 // --offline checks its structure by the same rules as `records` (in a file
 // with a shard and in one without); --fetch looks for every reference quote on
 // its page too. A missing reference quote fails the run: it has no record and
-// no last_verified that would ever show it. --bump never touches it. The fetch
+// no last_verified that would ever show it. --bump moves its verified_on (S5),
+// never a record. The fetch
 // summary counts every stored quote: "quotes in files: N, checked: M".
+//
+// Quote dates (S5, issue #122). Freshness is counted per quote, not per record
+// entry: `verified_on` in the same evidence file mirrors the groups, group ->
+// id -> URL -> YYYY-MM-DD, the day every quote stored under that URL was last
+// found on its page (they are looked for together, in one read of the page).
+// The window of a quote is the one references/policy.json gives its kind: for
+// `records` the kind is the record's channel and status (stalenessWindow, the
+// rule the registry validator uses), for `reference`, which has no record,
+// `window_kind` names it per claim (a channel or a short-window status with a
+// window in policy.json). One walk, quoteSources(), reads both groups for the
+// date check, the window check and --bump. --offline fails on a quote source
+// with no date, on a date older than its window (or in the future) and on a
+// date or kind that holds no quote. --bump with --fetch moves the date of every
+// source whose quotes were all found, in either group, and still sets
+// last_verified on confirmed records as before.
 //
 // A quote that disappears is not an error to be silenced: it is the short list
 // of records a person must re-read. Nothing here decides what a changed page
@@ -40,12 +59,15 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { FROZEN_CHANNELS, loadStalenessPolicy, parseIsoDate, stalenessWindow } = require('./validate-registry');
 
 const REPO_ROOT = path.join(__dirname, '..');
 const FACTS_DIR = path.join(REPO_ROOT, 'plugins/prompt-master/skills/prompt-master/references/facts');
 const EVIDENCE_DIR = path.join(REPO_ROOT, 'docs/registry-evidence');
 const MAX_QUOTE_CHARS = 400;
 const MIN_QUOTE_CHARS = 8;
+const QUOTE_GROUPS = ['records', 'reference'];
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Hosts that publish a raw markdown twin of every page. The twin is what gets
 // quoted: rendered HTML loses tables and invites paraphrase.
@@ -66,7 +88,9 @@ function usage() {
     '  --browser <path>       headless Chrome/Chromium for pages whose quotes are not in the raw HTML',
     '                         (default: $REGISTRY_BROWSER). Without one such quotes are "unrendered", not "missing"',
     '  --report <file>        write the JSON report to <file>',
-    '  --today YYYY-MM-DD     pin the date used by --bump',
+    '  --today YYYY-MM-DD     pin the date used by --bump and by the offline quote-window check',
+    '  --no-calendar          offline: check quote dates for structure only, not against the calendar',
+    '  --policy <file>        staleness policy (default: $PM_POLICY_PATH, else references/policy.json)',
     '  --strict-coverage      offline: error (not warn) when a cited source has no quotes',
     '  --verbose              list every uncovered source instead of a count',
     '  --facts-dir <dir>      registry shards (default: the shipped references/facts)',
@@ -76,8 +100,8 @@ function usage() {
 
 function parseArgs(argv) {
   const options = {
-    mode: 'offline', bump: false, vendors: [], pageCache: null, report: null, today: null, strictCoverage: false,
-    browser: process.env.REGISTRY_BROWSER || null,
+    mode: 'offline', bump: false, vendors: [], pageCache: null, report: null, today: null, noCalendar: false, strictCoverage: false,
+    browser: process.env.REGISTRY_BROWSER || null, policyFile: null,
     factsDir: FACTS_DIR, evidenceDir: EVIDENCE_DIR,
   };
   for (let i = 0; i < argv.length; i += 1) {
@@ -92,6 +116,8 @@ function parseArgs(argv) {
     else if (arg === '--report' && argv[i + 1]) options.report = argv[++i];
     else if (arg === '--browser' && argv[i + 1]) options.browser = argv[++i];
     else if (arg === '--today' && argv[i + 1]) options.today = argv[++i];
+    else if (arg === '--no-calendar') options.noCalendar = true;
+    else if (arg === '--policy' && argv[i + 1]) options.policyFile = path.resolve(argv[++i]);
     else if (arg === '--facts-dir' && argv[i + 1]) options.factsDir = path.resolve(argv[++i]);
     else if (arg === '--evidence-dir' && argv[i + 1]) options.evidenceDir = path.resolve(argv[++i]);
     else if (arg === '--help' || arg === '-h') { console.log(usage()); process.exit(0); }
@@ -243,9 +269,9 @@ function readEvidenceFile(file, errors) {
 
 function loadEvidence(evidenceDir, vendor, errors) {
   const file = path.join(evidenceDir, `${vendor}.json`);
-  if (!fs.existsSync(file)) return { file, records: {}, reference: null };
+  if (!fs.existsSync(file)) return { file, data: null, records: {}, reference: null };
   const data = readEvidenceFile(file, errors);
-  if (!data) return { file, records: {}, reference: null };
+  if (!data) return { file, data: null, records: {}, reference: null };
   if (data.vendor !== vendor) errors.push(`${rel(file)}: vendor must be "${vendor}"`);
   // `reference` is optional next to `records`; when present it follows the
   // same rules as in a file without a shard.
@@ -256,9 +282,9 @@ function loadEvidence(evidenceDir, vendor, errors) {
   }
   if (!data.records || typeof data.records !== 'object' || Array.isArray(data.records)) {
     errors.push(`${rel(file)}: records must be an object keyed by record id`);
-    return { file, records: {}, reference };
+    return { file, data, records: {}, reference };
   }
-  return { file, records: data.records, reference };
+  return { file, data, records: data.records, reference };
 }
 
 function rel(file) {
@@ -414,8 +440,113 @@ function checkReferenceOnly(file, errors, references = []) {
   const vendor = path.basename(file, '.json');
   if (data.vendor !== vendor) errors.push(`${rel(file)}: vendor must be "${vendor}"`);
   checkReference(file, data.reference, errors);
-  references.push({ file, vendor, reference: data.reference });
+  references.push({ file, vendor, data, reference: data.reference });
   return true;
+}
+
+// The one walk over stored quotes (S5): every (group, id, URL) that holds
+// quotes, in every group of an evidence file. The date check, the window check
+// and --bump all read quotes through it, so a new group is either here or
+// nowhere.
+function quoteSources(data, groups = QUOTE_GROUPS) {
+  const out = [];
+  for (const group of groups) {
+    if (!isObject(data?.[group])) continue;
+    for (const [id, sources] of Object.entries(data[group])) {
+      if (!isObject(sources)) continue;
+      for (const [url, quotes] of Object.entries(sources)) {
+        if (Array.isArray(quotes) && quotes.length) out.push({ group, id, url, quotes });
+      }
+    }
+  }
+  return out;
+}
+
+// The window policy.json gives a quote source: the record's own for `records`,
+// the claim's window_kind for `reference`. { days } (null = unbounded) or { error }.
+function quoteWindow(staleness, data, entry, recordsById) {
+  if (entry.group === 'records') {
+    const record = recordsById && recordsById.get(entry.id);
+    if (!record) return { skip: true }; // reported by the structure check
+    const status = record.availability?.status;
+    const kind = staleness.short_window_statuses.includes(status) ? `${record.channel}, ${status}` : record.channel;
+    return { days: stalenessWindow(staleness, record), kind };
+  }
+  const kind = isObject(data.window_kind) ? data.window_kind[entry.id] : undefined;
+  const kinds = [...FROZEN_CHANNELS, ...staleness.short_window_statuses]
+    .filter((k) => stalenessWindow(staleness, staleness.short_window_statuses.includes(k) ? { availability: { status: k } } : { channel: k }) !== null);
+  if (typeof kind !== 'string') return { error: `no window_kind (one of ${kinds.join(' | ')})` };
+  if (!kinds.includes(kind)) return { error: `window_kind "${kind}" has no window in policy.json (one of ${kinds.join(' | ')})` };
+  const asRecord = staleness.short_window_statuses.includes(kind) ? { availability: { status: kind } } : { channel: kind };
+  return { days: stalenessWindow(staleness, asRecord), kind };
+}
+
+// Dates and windows of every quote source. files: [{ file, data, groups,
+// recordsById }]. Structure (a date for every source, a real date, no date or
+// kind without quotes) always; with `today` also the calendar: a date in the
+// future or older than its window is an error. Returns the nearest window end.
+function checkQuoteDates(files, staleness, today, errors) {
+  let dated = 0;
+  let nearest = null;
+  const todayMs = today ? parseIsoDate(today) : null;
+  for (const { file, data, groups, recordsById } of files) {
+    if (!data) continue;
+    const verified = data.verified_on === undefined ? {} : data.verified_on;
+    if (!isObject(verified)) { errors.push(`${rel(file)}: verified_on must be an object keyed by group`); continue; }
+    const held = new Set();
+    for (const entry of quoteSources(data, groups)) {
+      const where = `${rel(file)}: ${entry.group} ${entry.id}: ${entry.url}`;
+      held.add(JSON.stringify([entry.group, entry.id, entry.url]));
+      const date = verified[entry.group]?.[entry.id]?.[entry.url];
+      if (date === undefined) { errors.push(`${where}: no verified_on date for its quotes`); continue; }
+      const dateMs = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? parseIsoDate(date) : null;
+      if (dateMs === null) { errors.push(`${where}: verified_on is not a real YYYY-MM-DD date: ${JSON.stringify(date)}`); continue; }
+      dated += 1;
+      if (!staleness) continue;
+      const window = quoteWindow(staleness, data, entry, recordsById);
+      if (window.skip) continue;
+      if (window.error) { errors.push(`${rel(file)}: reference ${entry.id}: ${window.error}`); continue; }
+      if (todayMs === null) continue;
+      const age = Math.floor((todayMs - dateMs) / DAY_MS);
+      if (age < 0) { errors.push(`${where}: verified_on ${date} is in the future`); continue; }
+      if (window.days === null) continue;
+      if (age > window.days) errors.push(`${where}: quote verified_on ${date} is stale (${age} days; maximum ${window.days} for ${window.kind})`);
+      const ends = new Date(dateMs + window.days * DAY_MS).toISOString().slice(0, 10);
+      if (!nearest || ends < nearest.date) nearest = { date: ends, where: `${rel(file)}: ${entry.group} ${entry.id}` };
+    }
+    // A date (or a kind) that no quote holds is a leftover, never a fact.
+    for (const [group, ids] of Object.entries(verified)) {
+      if (!QUOTE_GROUPS.includes(group) || !isObject(ids)) { errors.push(`${rel(file)}: verified_on.${group} is not a quote group (${QUOTE_GROUPS.join(' | ')})`); continue; }
+      if (!groups.includes(group)) continue;
+      for (const [id, urls] of Object.entries(ids)) {
+        for (const url of Object.keys(isObject(urls) ? urls : { '': 0 })) {
+          if (!held.has(JSON.stringify([group, id, url]))) errors.push(`${rel(file)}: verified_on ${group} ${id} ${url || '(not URL -> date)'} holds no quotes`);
+        }
+      }
+    }
+    if (data.window_kind !== undefined) {
+      if (!isObject(data.window_kind)) errors.push(`${rel(file)}: window_kind must be an object keyed by reference claim id`);
+      else for (const id of Object.keys(data.window_kind)) if (!isObject(data.reference?.[id])) errors.push(`${rel(file)}: window_kind ${id} names no reference claim`);
+    }
+  }
+  return { dated, nearest };
+}
+
+// --bump for quote dates: every source of `sources` ({ group, id, url }) gets
+// verified_on = today. Only dates that exist move (a missing one is a structure
+// error that stops --fetch before this). Returns how many dates moved.
+function bumpQuoteDates(file, sources, today) {
+  if (!sources.length) return 0;
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  let moved = 0;
+  for (const { group, id, url } of sources) {
+    const dates = data.verified_on?.[group]?.[id];
+    if (!isObject(dates) || typeof dates[url] !== 'string' || dates[url] === today) continue;
+    dates[url] = today;
+    moved += 1;
+  }
+  if (moved) fs.writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+  return moved;
 }
 
 const countQuotes = (groups) => groups.reduce((n, sources) => n + Object.values(sources || {}).reduce((m, quotes) => m + (Array.isArray(quotes) ? quotes.length : 0), 0), 0);
@@ -429,11 +560,15 @@ function main(argv) {
   // The `reference` groups of every evidence file (selected shards, shards left
   // out by --vendor, files without a shard): --fetch reads them all.
   const references = [];
+  // Every evidence file with the groups whose quote dates are checked here: both
+  // groups for a selected shard, `reference` alone for the rest.
+  const dated = [];
   for (const shard of shards) {
     const ev = loadEvidence(options.evidenceDir, shard.vendor, errors);
     evidence.set(shard.vendor, ev);
     checkStructure(shard, ev, options, errors, warnings);
-    if (ev.reference) references.push({ file: ev.file, vendor: shard.vendor, reference: ev.reference });
+    if (ev.reference) references.push({ file: ev.file, vendor: shard.vendor, data: ev.data, reference: ev.reference });
+    dated.push({ file: ev.file, data: ev.data, groups: QUOTE_GROUPS, recordsById: new Map(shard.data.records.map((record) => [record.id, record])) });
   }
   if (fs.existsSync(options.evidenceDir)) {
     const known = new Set(fs.readdirSync(options.factsDir).map((name) => name.replace(/\.json$/, '')));
@@ -447,15 +582,26 @@ function main(argv) {
         // A shard left out by --vendor: its records are not checked against the
         // shard, its reference is read (and checked) all the same.
         const ev = loadEvidence(options.evidenceDir, vendor, errors);
-        if (ev.reference) references.push({ file, vendor, reference: ev.reference });
+        if (ev.reference) references.push({ file, vendor, data: ev.data, reference: ev.reference });
+        dated.push({ file, data: ev.data, groups: ['reference'], recordsById: null });
         continue;
       }
       // A vendor with no registry record (a tool that is `none (evergreen-only)`)
       // may still back [doc] claims of a reference: its file holds only the
       // `reference` group (docs/sources.md, Tool behaviour — claim → quote).
+      const before = references.length;
       if (!checkReferenceOnly(file, errors, references)) errors.push(`docs/registry-evidence/${name}: no matching facts shard`);
+      else if (references.length > before) dated.push({ file, data: references[before].data, groups: ['reference'], recordsById: null });
     }
   }
+  // Quote dates and windows (S5): structure in every mode, the calendar only
+  // offline (--fetch is the run that refreshes the dates).
+  const staleness = loadStalenessPolicy({ policyFile: options.policyFile }, errors);
+  // --no-calendar: the required fast group checks structure only; the calendar
+  // lives in the registry-freshness job, as for validate-registry (review S5,
+  // finding 2: strict-safe and the release must not turn red by date).
+  const windowToday = options.mode === 'offline' && !options.noCalendar ? (options.today || new Date().toISOString().slice(0, 10)) : null;
+  const quoteDates = checkQuoteDates(dated, staleness, windowToday, errors);
 
   let report = { mode: options.mode, errors, warnings, records: [] };
   if (options.mode === 'fetch' && !errors.length) {
@@ -478,6 +624,17 @@ function main(argv) {
         const ids = report.records.filter((r) => r.vendor === shard.vendor && r.status === 'confirmed').map((r) => r.id);
         report.bumped += bumpShard(shard, ids, today);
       }
+      // Quote dates: every confirmed source of either group, record confirmed or not.
+      report.quote_dates_moved = 0;
+      const confirmedOf = (results, group) => results.flatMap((r) => r.sources.filter((s) => s.status === 'confirmed').map((s) => ({ vendor: r.vendor, group, id: r.id, url: s.url })));
+      const confirmed = [...confirmedOf(report.records, 'records'), ...confirmedOf(report.reference, 'reference')];
+      const byFile = new Map();
+      for (const source of confirmed) {
+        const file = source.group === 'records' ? evidence.get(source.vendor).file : references.find((g) => g.vendor === source.vendor).file;
+        if (!byFile.has(file)) byFile.set(file, []);
+        byFile.get(file).push(source);
+      }
+      for (const [file, sources] of byFile) report.quote_dates_moved += bumpQuoteDates(file, sources, today);
     }
   }
 
@@ -511,7 +668,7 @@ function main(argv) {
     report.confirmed_only_rendered = viaRender;
     // The evidence for #39: pages whose quotes curl could not see.
     for (const url of new Set([...report.records, ...(report.reference || [])].flatMap((result) => result.sources).filter((source) => source.status === 'confirmed' && source.seen_by === 'rendered').map((source) => source.url))) console.log(`RENDERED: ${url}`);
-    console.log(`records: ${JSON.stringify(counts)}${report.bumped !== undefined ? `; bumped ${report.bumped}` : ''}; sources confirmed only after rendering: ${viaRender}`);
+    console.log(`records: ${JSON.stringify(counts)}${report.bumped !== undefined ? `; bumped ${report.bumped}; quote dates moved ${report.quote_dates_moved}` : ''}; sources confirmed only after rendering: ${viaRender}`);
     console.log(`reference: ${JSON.stringify(refCounts)}`);
     if (report.quotes) console.log(`quotes in files: ${report.quotes.in_files}, checked: ${report.quotes.checked}`);
   } else {
@@ -521,6 +678,7 @@ function main(argv) {
       return (record.source || []).length && record.source.every((source) => stored[source.url]);
     }).length, 0);
     console.log(`evidence coverage: ${covered}/${total} records have a quote for every cited source`);
+    console.log(`quote dates: ${quoteDates.dated} dated source(s)${quoteDates.nearest ? `; nearest window ends ${quoteDates.nearest.date} (${quoteDates.nearest.where})` : ''}`);
   }
   if (options.report) fs.writeFileSync(options.report, `${JSON.stringify(report, null, 2)}\n`);
   if (errors.length) { console.log(`FAILED registry evidence: ${errors.length} error(s)`); return 1; }
@@ -531,4 +689,4 @@ if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 2; }
 }
 
-module.exports = { normalize, htmlToText, matchKey, main, parseArgs, cacheKey, renderUrl };
+module.exports = { normalize, htmlToText, matchKey, main, parseArgs, cacheKey, renderUrl, quoteSources, checkQuoteDates, bumpQuoteDates };

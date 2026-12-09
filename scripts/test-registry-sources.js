@@ -12,6 +12,34 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { normalize, htmlToText, matchKey, renderUrl } = require('./check-registry-sources');
 
+// Quote dates (S5, #122). Every case runs on a pinned day, and every fixture
+// gets a verified_on date for each quote source (and window_kind for each
+// reference claim) unless the case says otherwise, so the older cases test what
+// they always tested. TODAY - FIX_DATE = 3 days, inside every window.
+const TODAY = '2026-12-04';
+const FIX_DATE = '2026-12-01';
+const FIX_KIND = 'production';
+function dated(evidence) {
+  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) return evidence;
+  const out = JSON.parse(JSON.stringify(evidence));
+  for (const group of ['records', 'reference']) {
+    const ids = out[group];
+    if (!ids || typeof ids !== 'object' || Array.isArray(ids)) continue;
+    for (const [id, sources] of Object.entries(ids)) {
+      if (!sources || typeof sources !== 'object' || Array.isArray(sources)) continue;
+      for (const [url, quotes] of Object.entries(sources)) {
+        if (!Array.isArray(quotes) || !quotes.length) continue;
+        out.verified_on = out.verified_on || {};
+        out.verified_on[group] = out.verified_on[group] || {};
+        out.verified_on[group][id] = out.verified_on[group][id] || {};
+        if (out.verified_on[group][id][url] === undefined) out.verified_on[group][id][url] = FIX_DATE;
+      }
+      if (group === 'reference' && !(out.window_kind && id in out.window_kind)) out.window_kind = { ...(out.window_kind || {}), [id]: FIX_KIND };
+    }
+  }
+  return out;
+}
+
 const SCRIPT = path.join(__dirname, 'check-registry-sources.js');
 const URL_A = 'https://docs.example.com/models/alpha';
 const URL_B = 'https://docs.example.com/pricing';
@@ -65,7 +93,7 @@ function shardText(lastVerified) {
 }
 
 // rendered: { [url]: text } is what a headless browser would have built (<key>.rendered.txt).
-function fixture({ evidence, pageA = PAGE_A, pageB = PAGE_B, cachePages = true, rendered = {} }) {
+function fixture({ evidence, pageA = PAGE_A, pageB = PAGE_B, cachePages = true, rendered = {}, raw = false }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-registry-sources-'));
   const facts = path.join(root, 'facts');
   const ev = path.join(root, 'evidence');
@@ -75,7 +103,7 @@ function fixture({ evidence, pageA = PAGE_A, pageB = PAGE_B, cachePages = true, 
   fs.mkdirSync(cache);
   fs.writeFileSync(path.join(facts, 'example.json'), shardText('2026-01-01'));
   fs.writeFileSync(path.join(facts, 'index.json'), '{}\n');
-  if (evidence !== undefined) fs.writeFileSync(path.join(ev, 'example.json'), `${JSON.stringify(evidence, null, 2)}\n`);
+  if (evidence !== undefined) fs.writeFileSync(path.join(ev, 'example.json'), `${JSON.stringify(raw ? evidence : dated(evidence), null, 2)}\n`);
   if (cachePages) {
     fs.writeFileSync(path.join(cache, `${key(URL_A)}.txt`), pageA);
     fs.writeFileSync(path.join(cache, `${key(URL_B)}.txt`), htmlToText(pageB));
@@ -89,7 +117,9 @@ function run(f, args) {
   // offline suite must not depend on what the machine has installed.
   const env = { ...process.env };
   delete env.REGISTRY_BROWSER;
-  const result = spawnSync(process.execPath, [SCRIPT, '--facts-dir', f.facts, '--evidence-dir', f.ev, ...args], { encoding: 'utf8', env });
+  delete env.PM_POLICY_PATH;
+  const pinned = args.includes('--today') ? [] : ['--today', TODAY];
+  const result = spawnSync(process.execPath, [SCRIPT, '--facts-dir', f.facts, '--evidence-dir', f.ev, ...pinned, ...args], { encoding: 'utf8', env });
   return { code: result.status, out: `${result.stdout}${result.stderr}` };
 }
 
@@ -259,7 +289,7 @@ const URL_R = 'https://help.example.org/tool/article';
 const refOnly = (over = {}) => ({ vendor: 'other', reference: { 'reference.other-tool': { [URL_R]: ['The tool keeps your template when you open it first.'] } }, ...over });
 function withShardless(name, content) {
   const f = fixture({ evidence: goodEvidence });
-  fs.writeFileSync(path.join(f.ev, name), typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`);
+  fs.writeFileSync(path.join(f.ev, name), typeof content === 'string' ? content : `${JSON.stringify(dated(content), null, 2)}\n`);
   return run(f, []);
 }
 
@@ -372,7 +402,7 @@ check('evidence must fail: a file that is not a JSON object (null, array, number
 // run (nothing else would ever show it); fetch_failed / unrendered stay unknown.
 function fetchFixture({ page = 'Help. The tool keeps your template when you open it first. More.', rendered = {} } = {}) {
   const f = fixture({ evidence: { ...goodEvidence, reference: { 'reference.example-tool': { [URL_R2]: [REF_QUOTE] } } }, rendered });
-  fs.writeFileSync(path.join(f.ev, 'other.json'), `${JSON.stringify(refOnly(), null, 2)}\n`);
+  fs.writeFileSync(path.join(f.ev, 'other.json'), `${JSON.stringify(dated(refOnly()), null, 2)}\n`);
   fs.writeFileSync(path.join(f.cache, `${key(URL_R)}.txt`), page);
   fs.writeFileSync(path.join(f.cache, `${key(URL_R2)}.txt`), `Other tool: ${REF_QUOTE}`);
   return f;
@@ -400,6 +430,132 @@ check('fetch reference must fail (unknown, not missing): a reference quote absen
   const f = fetchFixture({ page: SHELL });
   const r = run(f, ['--fetch', '--page-cache', f.cache]);
   assert(r.code === 0 && /UNRENDERED: reference reference\.other-tool/.test(r.out) && !/QUOTE_MISSING/.test(r.out), r.out);
+});
+
+// S5 (#122): freshness is counted per quote. verified_on mirrors the groups
+// (group -> id -> URL -> date); the window is the one references/policy.json
+// gives the kind: the record's channel/status for `records`, window_kind for a
+// `reference` claim. Mutation proof: scripts/w1-harness/s5-prove-quote-dates-bites.js.
+const POLICY = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'plugins/prompt-master/skills/prompt-master/references/policy.json'), 'utf8')).staleness;
+const daysBefore = (day, n) => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
+const refEvidence = (date, kind) => {
+  const ev = dated({ ...goodEvidence, reference: { 'reference.example-tool': { [URL_R2]: [REF_QUOTE] } } });
+  if (date === null) delete ev.verified_on.reference;
+  else ev.verified_on.reference['reference.example-tool'][URL_R2] = date;
+  if (kind === null) delete ev.window_kind;
+  else ev.window_kind['reference.example-tool'] = kind;
+  return ev;
+};
+const SHORT = POLICY.short_window_days;
+const LONG = POLICY.production_window_days;
+
+check('quote dates must pass: a reference quote dated inside the window of its kind (preview, last day; production)', () => {
+  for (const [date, kind] of [[daysBefore(TODAY, SHORT), 'preview'], [daysBefore(TODAY, SHORT + 1), 'production'], [daysBefore(TODAY, LONG), 'production']]) {
+    const r = run(fixture({ evidence: refEvidence(date, kind), raw: true }), []);
+    assert(r.code === 0 && !/ERROR/.test(r.out), `${date} ${kind}: ${r.out}`);
+    assert(/quote dates: 3 dated source\(s\)/.test(r.out), r.out);
+  }
+});
+
+check('quote dates must pass: a shardless reference-only file dated inside its window', () => {
+  const r = withShardless('other.json', { ...dated(refOnly()), window_kind: { 'reference.other-tool': 'beta' } });
+  assert(r.code === 0 && !/ERROR/.test(r.out), r.out);
+});
+
+check('quote dates must fail: a reference quote without a date', () => {
+  const r = run(fixture({ evidence: refEvidence(null, 'production'), raw: true }), []);
+  assert(r.code === 1 && new RegExp(`example\\.json: reference reference\\.example-tool: ${rxEsc(URL_R2)}: no verified_on date`).test(r.out), r.out);
+});
+
+check('quote dates must fail: a record quote without a date', () => {
+  const ev = dated(goodEvidence);
+  delete ev.verified_on.records['example.alpha-1.api'][URL_B];
+  const r = run(fixture({ evidence: ev, raw: true }), []);
+  assert(r.code === 1 && new RegExp(`records example\\.alpha-1\\.api: ${rxEsc(URL_B)}: no verified_on date`).test(r.out), r.out);
+});
+
+check('quote dates must fail: a reference date older than the window of its kind (preview), the same date passes as production', () => {
+  const old = daysBefore(TODAY, SHORT + 1);
+  const r = run(fixture({ evidence: refEvidence(old, 'preview'), raw: true }), []);
+  assert(r.code === 1 && new RegExp(`reference reference\\.example-tool: ${rxEsc(URL_R2)}: quote verified_on ${old} is stale \\(${SHORT + 1} days; maximum ${SHORT} for preview\\)`).test(r.out), r.out);
+  const ok = run(fixture({ evidence: refEvidence(old, 'production'), raw: true }), []);
+  assert(ok.code === 0, ok.out);
+});
+
+check('quote dates, --no-calendar: a stale date passes, a missing date still fails (structure only)', () => {
+  const old = daysBefore(TODAY, LONG + 1);
+  const ok = run(fixture({ evidence: refEvidence(old, 'production'), raw: true }), ['--no-calendar']);
+  assert(ok.code === 0, ok.out);
+  const ev = dated(goodEvidence);
+  delete ev.verified_on.records['example.alpha-1.api'][URL_B];
+  const r = run(fixture({ evidence: ev, raw: true }), ['--no-calendar']);
+  assert(r.code === 1 && /no verified_on date/.test(r.out), r.out);
+});
+
+check('quote dates must fail: a reference date older than the production window', () => {
+  const old = daysBefore(TODAY, LONG + 1);
+  const r = run(fixture({ evidence: refEvidence(old, 'production'), raw: true }), []);
+  assert(r.code === 1 && new RegExp(`quote verified_on ${old} is stale \\(${LONG + 1} days; maximum ${LONG} for production\\)`).test(r.out), r.out);
+});
+
+check('quote dates must fail: a record quote older than the window of its record (the record\'s channel is the kind)', () => {
+  const old = daysBefore(TODAY, LONG + 1);
+  const ev = dated(goodEvidence);
+  ev.verified_on.records['example.alpha-1.api'][URL_A] = old;
+  const r = run(fixture({ evidence: ev, raw: true }), []);
+  assert(r.code === 1 && new RegExp(`records example\\.alpha-1\\.api: ${rxEsc(URL_A)}: quote verified_on ${old} is stale \\(${LONG + 1} days; maximum ${LONG} for production\\)`).test(r.out), r.out);
+});
+
+check('quote dates must fail: a reference claim without window_kind, or with a kind policy.json gives no window', () => {
+  const none = run(fixture({ evidence: refEvidence(FIX_DATE, null), raw: true }), []);
+  assert(none.code === 1 && /reference reference\.example-tool: no window_kind/.test(none.out), none.out);
+  for (const kind of ['retired', 'evergreen']) {
+    const r = run(fixture({ evidence: refEvidence(FIX_DATE, kind), raw: true }), []);
+    assert(r.code === 1 && new RegExp(`window_kind "${kind}" has no window in policy\\.json`).test(r.out), `${kind}: ${r.out}`);
+  }
+});
+
+check('quote dates must fail: not a real date, a date in the future, a date that holds no quote', () => {
+  const bad = run(fixture({ evidence: refEvidence('2026-02-30', 'production'), raw: true }), []);
+  assert(bad.code === 1 && /verified_on is not a real YYYY-MM-DD date/.test(bad.out), bad.out);
+  const future = run(fixture({ evidence: refEvidence('2026-12-05', 'production'), raw: true }), []);
+  assert(future.code === 1 && /verified_on 2026-12-05 is in the future/.test(future.out), future.out);
+  const ev = refEvidence(FIX_DATE, 'production');
+  ev.verified_on.reference['reference.example-tool']['https://help.example.org/gone'] = FIX_DATE;
+  const orphan = run(fixture({ evidence: ev, raw: true }), []);
+  assert(orphan.code === 1 && /verified_on reference reference\.example-tool https:\/\/help\.example\.org\/gone holds no quotes/.test(orphan.out), orphan.out);
+});
+
+check('quote dates: --fetch refreshes, so an old date does not stop it (calendar is offline only)', () => {
+  const f = fixture({ evidence: refEvidence(daysBefore(TODAY, LONG + 1), 'production'), raw: true });
+  fs.writeFileSync(path.join(f.cache, `${key(URL_R2)}.txt`), `Other tool: ${REF_QUOTE}`);
+  const r = run(f, ['--fetch', '--page-cache', f.cache]);
+  assert(r.code === 0 && /quotes in files: 4, checked: 4/.test(r.out), r.out);
+});
+
+check('quote dates must fail: --bump moves verified_on of a confirmed reference quote (and of confirmed record quotes), never of an unconfirmed one', () => {
+  const ev = refEvidence('2026-11-01', 'preview');
+  ev.verified_on.records['example.alpha-1.api'][URL_A] = '2026-11-01';
+  const changed = PAGE_A.replace('1M tokens', '2M tokens');
+  const f = fixture({ evidence: ev, raw: true, pageA: changed, rendered: { [URL_A]: changed } });
+  fs.writeFileSync(path.join(f.cache, `${key(URL_R2)}.txt`), `Other tool: ${REF_QUOTE}`);
+  const r = run(f, ['--fetch', '--bump', '--page-cache', f.cache, '--today', '2026-12-08']);
+  assert(r.code === 0 && /bumped 0; quote dates moved 2/.test(r.out), r.out);
+  const after = JSON.parse(fs.readFileSync(path.join(f.ev, 'example.json'), 'utf8')).verified_on;
+  assert(after.reference['reference.example-tool'][URL_R2] === '2026-12-08', `reference date not moved: ${JSON.stringify(after.reference)}`);
+  assert(after.records['example.alpha-1.api'][URL_B] === '2026-12-08', `confirmed record source not moved: ${JSON.stringify(after.records)}`);
+  assert(after.records['example.alpha-1.api'][URL_A] === '2026-11-01', `a source with a missing quote moved: ${JSON.stringify(after.records)}`);
+  assert(fs.readFileSync(path.join(f.facts, 'example.json'), 'utf8').includes('"last_verified": "2026-01-01"'), 'the record with a missing quote keeps last_verified');
+  const back = run(f, ['--today', '2026-12-20']);
+  assert(back.code === 0, `the moved reference date is inside the preview window again: ${back.out}`);
+});
+
+check('quote dates: --bump on a shardless reference-only file moves its date too', () => {
+  const f = fetchFixture();
+  const r = run(f, ['--fetch', '--bump', '--page-cache', f.cache, '--today', '2026-12-08']);
+  assert(r.code === 0 && /quote dates moved 4/.test(r.out), r.out);
+  const other = JSON.parse(fs.readFileSync(path.join(f.ev, 'other.json'), 'utf8'));
+  assert(other.verified_on.reference['reference.other-tool'][URL_R] === '2026-12-08', JSON.stringify(other.verified_on));
 });
 
 check('header: the script says what it does with the `reference` group', () => {
