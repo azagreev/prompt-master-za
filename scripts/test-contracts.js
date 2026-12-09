@@ -1652,6 +1652,12 @@ const cases = [
     requireMatch(sources.packagePs1, /ZIP\/source parity mismatch/i, 'package must compare every ZIP entry with its source');
     requireMatch(sources.packagePs1, /ComputeHash\(\$entryStream\)[\s\S]{0,200}ComputeHash\(\$sourceStream\)/i, 'package parity must hash entry and source bytes');
     requireMatch(sources.packagePs1, /gh release upload \$tag \$zipPath \$shaPath/i, 'release upload must include ZIP and SHA-256 sidecar');
+    // #149 follow-up: claude.ai's "Update" form took the .skill and refused the
+    // .zip, so the release carries prompt-master-<version>.skill = the ZIP bytes.
+    requireMatch(sources.packagePs1, /\$skillName\s*=\s*"prompt-master-\$version\.skill"/, 'package must name the .skill twin prompt-master-$version.skill');
+    requireMatch(sources.packagePs1, /\$skillSha256 -ne \$sha256[\s\S]{0,160}Fail/, 'package must refuse a .skill whose bytes differ from the ZIP');
+    requireMatch(sources.packagePs1, /\$provenanceJs --tag \$tag --asset \$zipPath --twin \$skillPath/, '-Upload must check the .skill twin against the ZIP in the tag check');
+    requireMatch(sources.packagePs1, /gh release upload \$tag \$zipPath \$shaPath \$skillPath \$skillShaPath/, 'release upload must include the .skill twin and its SHA-256 sidecar');
     assert(!/codex\s+plugin\s+add/i.test(sources.packagePs1), 'Claude ZIP packaging must not claim Codex plugin installation');
 
     const codexManifest = JSON.parse(sources.codexManifest);

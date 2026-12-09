@@ -36,6 +36,7 @@ process.on('uncaughtException', (error) => { cleanup(); throw error; });
 
 const VERSION = '9.9.9';
 const ZIP = `prompt-master-${VERSION}.zip`;
+const SKILL = `prompt-master-${VERSION}.skill`;
 
 const SKILL_MD = '---\nname: prompt-master\ndescription: fixture\n---\n\nBody.\n';
 // #149: the delivered archive holds the skill folder prompt-master/ as its root.
@@ -47,7 +48,17 @@ const LAYOUTS = {
 
 // Build a fixture repo root. `zip` writes the archive; `sidecar` is either
 // 'correct', 'wrong', 'garbage', or null for absent; `layout` picks the bytes.
-function fixture({ zip = true, sidecar = 'correct', layout = 'folder' } = {}) {
+// `skill` is the .skill twin (#149 follow-up): 'same' copies the ZIP bytes,
+// 'differs' writes other bytes, null leaves it out; `skillSidecar` as `sidecar`.
+function writeSidecar(file, bytes, kind) {
+  const real = crypto.createHash('sha256').update(bytes).digest('hex');
+  const digest = kind === 'correct' ? real
+    : kind === 'wrong' ? 'f'.repeat(64)
+      : 'this is not a digest';
+  fs.writeFileSync(`${file}.sha256`, `${digest}  ${path.basename(file)}\n`);
+}
+
+function fixture({ zip = true, sidecar = 'correct', layout = 'folder', skill = 'same', skillSidecar = 'correct' } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-dist-'));
   temps.push(root);
   const dist = path.join(root, 'dist');
@@ -55,12 +66,11 @@ function fixture({ zip = true, sidecar = 'correct', layout = 'folder' } = {}) {
   if (zip) {
     const bytes = LAYOUTS[layout]();
     fs.writeFileSync(path.join(dist, ZIP), bytes);
-    if (sidecar) {
-      const real = crypto.createHash('sha256').update(bytes).digest('hex');
-      const digest = sidecar === 'correct' ? real
-        : sidecar === 'wrong' ? 'f'.repeat(64)
-          : 'this is not a digest';
-      fs.writeFileSync(path.join(dist, `${ZIP}.sha256`), `${digest}  ${ZIP}\n`);
+    if (sidecar) writeSidecar(path.join(dist, ZIP), bytes, sidecar);
+    if (skill) {
+      const skillBytes = skill === 'same' ? bytes : Buffer.concat([bytes, Buffer.from('x')]);
+      fs.writeFileSync(path.join(dist, SKILL), skillBytes);
+      if (skillSidecar) writeSidecar(path.join(dist, SKILL), skillBytes, skillSidecar);
     }
   }
   return root;
@@ -106,6 +116,26 @@ const CASES = [
     name: 'pair agrees, but the bytes are not a ZIP — error',
     opts: () => ({ root: fixture({ layout: 'notzip' }), version: VERSION, hasReleaseTag: true, inCI: false }),
     expect: { errors: 1, warnings: 0, errorIncludes: 'is not a skill ZIP claude.ai accepts' },
+  },
+  {
+    name: '#149: ZIP pair delivered, but no .skill next to it — error',
+    opts: () => ({ root: fixture({ skill: null }), version: VERSION, hasReleaseTag: true, inCI: false }),
+    expect: { errors: 1, warnings: 0, errorIncludes: `no ${SKILL}` },
+  },
+  {
+    name: '#149: .skill is not byte for byte the ZIP — error',
+    opts: () => ({ root: fixture({ skill: 'differs' }), version: VERSION, hasReleaseTag: true, inCI: false }),
+    expect: { errors: 1, warnings: 0, errorIncludes: `${SKILL} differs from ${ZIP}` },
+  },
+  {
+    name: '#149: .skill without its sidecar — error',
+    opts: () => ({ root: fixture({ skillSidecar: null }), version: VERSION, hasReleaseTag: true, inCI: false }),
+    expect: { errors: 1, warnings: 0, errorIncludes: `no ${SKILL}.sha256 sidecar` },
+  },
+  {
+    name: '#149: .skill sidecar records a different build — error',
+    opts: () => ({ root: fixture({ skillSidecar: 'wrong' }), version: VERSION, hasReleaseTag: true, inCI: false }),
+    expect: { errors: 1, warnings: 0, errorIncludes: `${SKILL} does not match its sidecar` },
   },
   {
     name: 'delivered and verifiable — silent',

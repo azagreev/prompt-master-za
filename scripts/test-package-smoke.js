@@ -49,6 +49,11 @@ function verifyArtifact(zipPath, manifest) {
   }
   const digest = sha256(bytes);
   assert.equal(fs.readFileSync(`${zipPath}.sha256`, 'utf8'), `${digest}  ${path.basename(zipPath)}\n`, 'SHA-256 sidecar must describe the actual ZIP');
+  // #149 follow-up: the .skill twin is the ZIP's own bytes under another name.
+  const skillPath = zipPath.replace(/\.zip$/, '.skill');
+  assert(fs.existsSync(skillPath), `the packager must write ${path.basename(skillPath)} next to the ZIP`);
+  assert(fs.readFileSync(skillPath).equals(bytes), `${path.basename(skillPath)} must be byte for byte the ZIP`);
+  assert.equal(fs.readFileSync(`${skillPath}.sha256`, 'utf8'), `${digest}  ${path.basename(skillPath)}\n`, 'SHA-256 sidecar must describe the actual .skill');
   return digest;
 }
 
@@ -82,7 +87,7 @@ try {
   build();
   assert.equal(verifyArtifact(zipPath, manifest), firstDigest, 'repeated ZIP builds must have the same digest');
   assert.equal(git(checkout, ['status', '--porcelain=v1', '--untracked-files=all']).trim(), '', 'packaging must not alter source files');
-  console.log(`OK: package smoke entries=${manifest.files.length}; exact inventory, bytes, sidecar and reproducible ZIP verified`);
+  console.log(`OK: package smoke entries=${manifest.files.length}; exact inventory, bytes, sidecars, the .skill twin and reproducible ZIP verified`);
 } catch (error) {
   console.error(`FAIL package smoke: ${error.message}`);
   process.exitCode = 1;

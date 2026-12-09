@@ -307,6 +307,63 @@ run('rejectsFolderWithoutSkillMd', () => {
   assert(/prompt-master\/SKILL\.md/.test(message), `a folder without SKILL.md must be refused, got: ${message || 'accepted'}`);
 });
 
+// #149 follow-up: the release also carries prompt-master-<version>.skill. The
+// owner's claude.ai "Update" form took a .skill and refused the .zip; the help
+// page lists both for a new skill ("You can also add a `.skill` file"). The
+// .skill is not a second build: it is the ZIP's own bytes under another name,
+// and -Upload passes it to the tag check as --twin.
+const TWIN_ZIP = 'prompt-master-9.9.9.zip';
+const TWIN_SKILL = 'prompt-master-9.9.9.skill';
+const TWIN_ENTRIES = SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, body, 8]);
+
+function verifyWithTwin(label, twin) {
+  const fixture = tagFixture(label);
+  try {
+    const assetPath = path.join(fixture.dir, TWIN_ZIP);
+    const zipBytes = buildZip(TWIN_ENTRIES);
+    fs.writeFileSync(assetPath, zipBytes);
+    let twinPath = null;
+    if (twin) {
+      twinPath = path.join(fixture.dir, twin.name || TWIN_SKILL);
+      if (twin.bytes !== null) fs.writeFileSync(twinPath, twin.bytes ? twin.bytes(zipBytes) : zipBytes);
+    }
+    return provenance.verifyAssetAgainstTag({
+      tag: 'v9.9.9', assetPath, twinPath, repoRoot: fixture.dir, manifestPath: fixture.manifestPath,
+    });
+  } finally {
+    fs.rmSync(fixture.dir, { recursive: true, force: true });
+  }
+}
+
+function rejectsTwin(name, twin, expected) {
+  run(name, () => {
+    let message = '';
+    try { verifyWithTwin(name, twin); } catch (error) { message = error.message; }
+    assert(message, `${name}: the .skill twin must be refused`);
+    assert(expected.test(message), `${name}: wrong refusal: ${message}`);
+  });
+}
+
+run('skillTwinWithTheZipBytesIsAccepted', () => {
+  const result = verifyWithTwin('twin-control', {});
+  assert(result.twin === TWIN_SKILL, `control: the result must name the verified .skill twin, got ${result.twin}`);
+});
+
+run('cliTakesTwinPath', () => {
+  const options = provenance.parseArgs(['--tag', 'v9.9.9', '--asset', 'a.zip', '--twin', 'a.skill']);
+  assert(options.twinPath === path.resolve('a.skill'), `--twin must set twinPath, got ${options.twinPath}`);
+});
+
+rejectsTwin('rejectsMissingSkillTwin', { bytes: null }, /\.skill/);
+rejectsTwin('rejectsSkillTwinThatDiffersFromZip',
+  { bytes: (zip) => Buffer.concat([zip, Buffer.from('x')]) },
+  /differ/);
+rejectsTwin('rejectsSkillTwinWithOneFlippedByte',
+  { bytes: (zip) => { const copy = Buffer.from(zip); copy[copy.length - 1] ^= 1; return copy; } },
+  /differ/);
+rejectsTwin('rejectsSkillTwinWithAnotherName', { name: 'prompt-master-9.9.8.skill' }, /prompt-master-9\.9\.9\.skill/);
+rejectsTwin('rejectsTwinThatIsNotASkillFile', { name: 'prompt-master-9.9.9.zip.bak' }, /\.skill/);
+
 if (failed) {
   console.error(`\n${failed}/${passed + failed} provenance tests failed`);
   process.exitCode = 1;
