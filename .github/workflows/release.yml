@@ -17,7 +17,8 @@ name: release
 #      the requested version is the committed one, no tag exists yet;
 #   3. release-tag.ps1 tags HEAD; the tag is pushed;
 #   4. the GitHub Release takes its notes from the CHANGELOG section;
-#   5. package-skill.ps1 -Upload attaches the ZIP only if every entry equals
+#   5. package-skill.ps1 -Upload attaches the ZIP only if every entry sits
+#      under prompt-master/ (the skill folder is the ZIP root, #149) and equals
 #      the tag's tree (validate-provenance.js).
 # A tag pushed with GITHUB_TOKEN does not start ci.yml, so the tag/version
 # check that the tag-push run would do is step 2 here.

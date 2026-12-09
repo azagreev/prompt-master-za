@@ -25,7 +25,8 @@
 //     and that is a chore rather than a broken tree.
 //
 // An ERROR is reserved for an artefact that is present but disagrees with its
-// own sidecar, because a wrong artefact is worse than an absent one.
+// own sidecar, or whose entries are not under prompt-master/ (#149), because a
+// wrong artefact is worse than an absent one.
 //
 // Kept out of lint.js proper so it can be exercised directly against fixture
 // directories in milliseconds. A guard that is expensive to test is a guard
@@ -35,6 +36,10 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { resolveTag } = require('./lib/release-state');
+const { assertSkillFolderLayout, parseZipEntries } = require('./validate-provenance');
+
+// #149: claude.ai takes the skill folder as the ZIP root, named as the skill.
+const SKILL_FOLDER = 'prompt-master';
 
 function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -73,6 +78,14 @@ function checkDistDelivery({ root, version, hasReleaseTag, inCI }) {
         `dist/${zipName} does not match its sidecar: file is ${actual}, ${shaName} records ${recorded}. ` +
         'One of them is from a different build',
       );
+    } else {
+      // A self-consistent pair can still be an archive claude.ai refuses: a
+      // build from before #149 kept SKILL.md at the ZIP root.
+      try {
+        assertSkillFolderLayout(parseZipEntries(fs.readFileSync(zipPath)), SKILL_FOLDER);
+      } catch (error) {
+        errors.push(`dist/${zipName} is not a skill ZIP claude.ai accepts: ${error.message}. Rebuild it with pwsh scripts/package-skill.ps1`);
+      }
     }
   } else if (zipHere) {
     errors.push(`dist/${zipName} has no ${shaName} sidecar; an artefact nobody can verify is not a delivered artefact`);

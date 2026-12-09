@@ -56,7 +56,9 @@ Claude Code CLI and the desktop app are separate installations with separate plu
 ## claude.ai — ZIP upload
 
 1. Take the ready bundle `prompt-master-<version>.zip` from the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest), or [build it yourself](#building-the-bundle-yourself) from a clone.
-2. Go to **claude.ai → Customize → Skills → Upload a Skill** and upload the ZIP.
+2. In claude.ai, click **Plugins** in the sidebar, click **Add**, then select **Upload plugin**, and upload the ZIP. If you still see **Customize** instead, go to **Customize → Skills**, click **+**, click **+ Create skill**, then select **Upload a skill**. (Source: [Use Skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude), checked 2026-12-09.)
+
+The archive holds one folder, `prompt-master/`, with `SKILL.md` and `references/` inside it. Claude's help requires this: "The ZIP should contain the skill folder as its root (not a subfolder)" and "Ensure the folder name matches your skill's name"; files directly in the ZIP root are marked "Incorrect structure" ([How to create custom skills](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills)). Release archives before v1.76.1 kept `SKILL.md` at the ZIP root — the incorrect structure; take v1.76.1 or later.
 
 Each release also carries a `prompt-master-<version>.zip.sha256` checksum next to the bundle. Verify it before uploading if you care where the file came from:
 
@@ -64,7 +66,7 @@ Each release also carries a `prompt-master-<version>.zip.sha256` checksum next t
 sha256sum -c prompt-master-<version>.zip.sha256
 ```
 
-This upload path is also a way around marketplace caching: the ZIP is built directly from the tagged runtime tree — `package-skill.ps1 -Upload` refuses to publish unless HEAD is the commit the tag names and every archive entry is the blob that tag's tree carries — so it never depends on a stale marketplace clone.
+This upload path is also a way around marketplace caching: the ZIP is built directly from the tagged runtime tree — `package-skill.ps1 -Upload` refuses to publish unless HEAD is the commit the tag names and every archive entry `prompt-master/<file>` is the blob that tag's tree carries — so it never depends on a stale marketplace clone.
 
 ---
 
@@ -211,7 +213,7 @@ cd prompt-master-za
 pwsh ./scripts/package-skill.ps1
 ```
 
-The script reads the version from `plugins/prompt-master/.claude-plugin/plugin.json`, archives the canonical skill directory `plugins/prompt-master/skills/prompt-master` so that `SKILL.md` and `references/` sit at the **root** of the archive — the layout claude.ai "Upload a Skill" and manual installation expect — and writes:
+The script reads the version from `plugins/prompt-master/.claude-plugin/plugin.json`, archives the canonical skill directory `plugins/prompt-master/skills/prompt-master` as the folder `prompt-master/` at the root of the archive (every entry is `prompt-master/...`, including `prompt-master/SKILL.md`; the folder name equals `name` in `SKILL.md`) — the structure claude.ai's skill upload requires, see [above](#claudeai--zip-upload) — and writes:
 
 ```text
 dist/prompt-master-<version>.zip

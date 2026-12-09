@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.76.1] - 2026-12-09
+
+- Release ZIP for claude.ai (#149): every entry now sits under the folder
+  `prompt-master/` (`prompt-master/SKILL.md`, `prompt-master/references/...`)
+  instead of the ZIP root. Claude's help: "The ZIP should contain the skill
+  folder as its root (not a subfolder)" and "Ensure the folder name matches
+  your skill's name"; files directly in the ZIP root are "Incorrect structure".
+  `package-skill.ps1` builds the folder (name = `name` in `SKILL.md`),
+  `validate-provenance.js --tag` and `check-dist-delivery.js` refuse an archive
+  with entries outside `prompt-master/`, and `docs/installation.md` (and `.ru`)
+  give the current upload path (Plugins → Add → Upload plugin, or
+  Customize → Skills → + → + Create skill → Upload a skill). Skill behaviour
+  is unchanged.
+
 ## [1.76.0] - 2026-12-09
 
 - The SKILL.md description opens with the release version (`v1.76.0. Generates ...`), because the claude.ai skill card shows only the description; `lint.js` fails when the prefix does not match the plugin version.
@@ -2790,6 +2804,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.76.1]: https://github.com/azagreev/prompt-master-za/compare/v1.76.0...v1.76.1
 [1.76.0]: https://github.com/azagreev/prompt-master-za/compare/v1.75.0...v1.76.0
 [1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.74.0...v1.75.0
 [1.74.0]: https://github.com/azagreev/prompt-master-za/compare/v1.73.0...v1.74.0

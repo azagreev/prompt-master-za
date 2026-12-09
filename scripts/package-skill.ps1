@@ -4,9 +4,12 @@
 
 .DESCRIPTION
     Берёт версию из plugin.json (канон) и архивирует папку навыка
-    plugins/prompt-master/skills/prompt-master так, что в КОРНЕ архива
-    лежат SKILL.md и references/ — именно этот layout ждёт Claude.ai
-    «Upload a Skill» и ручная установка в каталог скиллов.
+    plugins/prompt-master/skills/prompt-master так, что корень архива —
+    папка prompt-master/ (SKILL.md и references/ внутри неё). Справка Claude
+    (How to create custom skills): "The ZIP should contain the skill folder as
+    its root (not a subfolder)" и "Ensure the folder name matches your skill's
+    name"; файлы прямо в корне ZIP — "Incorrect structure" (#149). Имя папки =
+    последний сегмент root из runtime manifest = name из SKILL.md.
 
     Артефакт: dist/prompt-master-<version>.zip (dist/ в .gitignore — в репо не коммитим).
 
@@ -91,6 +94,13 @@ if ($manifest.schema_version -ne '1.0.0') { Fail "Неподдерживаема
 if ($manifest.root -ne 'plugins/prompt-master/skills/prompt-master') { Fail "Runtime manifest содержит неверный root" }
 $runtimeFiles = @($manifest.files)
 if ($runtimeFiles.Count -eq 0) { Fail "Runtime manifest не содержит files" }
+# #149: все записи ZIP лежат под папкой скилла; её имя обязано совпадать с name в SKILL.md.
+$skillFolder = Split-Path -Leaf $manifest.root
+$skillMdText = Get-Content -Raw -LiteralPath (Join-Path $skillDir 'SKILL.md') -Encoding UTF8
+if ($skillMdText -notmatch '(?s)^\uFEFF?---\r?\n(.*?)\r?\n---' -or $Matches[1] -notmatch '(?m)^name:\s*(\S+)\s*$') {
+    Fail "SKILL.md не содержит name во frontmatter"
+}
+if ($Matches[1] -cne $skillFolder) { Fail "Папка ZIP '$skillFolder' не совпадает с name '$($Matches[1])' в SKILL.md" }
 $safeRelativePath = '^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$'
 foreach ($relativePath in $runtimeFiles) {
     if ($relativePath -isnot [string] -or $relativePath -notmatch $safeRelativePath -or
@@ -183,7 +193,7 @@ $archive = [System.IO.Compression.ZipArchive]::new(
 try {
     foreach ($relativePath in $runtimeFiles) {
         $sourcePath = Join-Path $skillDir ($relativePath -replace '/', [System.IO.Path]::DirectorySeparatorChar)
-        $entry = $archive.CreateEntry($relativePath, [System.IO.Compression.CompressionLevel]::Optimal)
+        $entry = $archive.CreateEntry("$skillFolder/$relativePath", [System.IO.Compression.CompressionLevel]::Optimal)
         $entry.LastWriteTime = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
         $source = [System.IO.File]::OpenRead($sourcePath)
         $destination = $entry.Open()
@@ -200,18 +210,21 @@ finally {
 }
 Write-Host "  ok $zipPath" -ForegroundColor Green
 
-# --- Санити-проверка: ZIP содержит ровно manifest и byte-identical sources ---
+# --- Санити-проверка: ZIP содержит ровно manifest под $skillFolder/ и byte-identical sources ---
 # ZipArchive обязательно закрываем, иначе открытый handle живёт до конца
 # сессии и повторный запуск падает на Remove-Item ("file in use").
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
 try {
     $entries = @($zip.Entries.FullName | Sort-Object)
-    if (@(Compare-Object -ReferenceObject $expectedFiles -DifferenceObject $entries).Count -gt 0) {
+    $outside = @($entries | Where-Object { -not $_.StartsWith("$skillFolder/", [System.StringComparison]::Ordinal) })
+    if ($outside.Count -gt 0) { Fail "Записи ZIP вне папки $skillFolder/: $($outside -join ', ')" }
+    $expectedEntries = @($expectedFiles | ForEach-Object { "$skillFolder/$_" })
+    if (@(Compare-Object -ReferenceObject $expectedEntries -DifferenceObject $entries).Count -gt 0) {
         Fail "Содержимое ZIP не совпадает с runtime manifest"
     }
     foreach ($relativePath in $runtimeFiles) {
-        $entry = $zip.GetEntry($relativePath)
+        $entry = $zip.GetEntry("$skillFolder/$relativePath")
         if ($null -eq $entry) { Fail "ZIP entry не найден для parity check: $relativePath" }
         $entryStream = $entry.Open()
         $sourceStream = [System.IO.File]::OpenRead((Join-Path $skillDir ($relativePath -replace '/', [System.IO.Path]::DirectorySeparatorChar)))
@@ -231,7 +244,7 @@ try {
 } finally {
     $zip.Dispose()
 }
-Write-Host "  верх архива: $(( $entries | Where-Object { $_ -notmatch '/' } ) -join ', ')" -ForegroundColor DarkGray
+Write-Host "  корень архива: $(( $entries | ForEach-Object { ($_ -split '/')[0] + '/' } | Sort-Object -Unique ) -join ', ')" -ForegroundColor DarkGray
 
 $shaAlgorithm = [System.Security.Cryptography.SHA256]::Create()
 $shaStream = [System.IO.File]::OpenRead($zipPath)

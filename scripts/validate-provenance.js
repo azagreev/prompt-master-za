@@ -4,10 +4,11 @@
 //
 // Two modes, one question — do the published bytes come from the tag?
 //   * the historical record for v1.29.0 (the default), pinned field by field;
-//   * `--tag vX.Y.Z --asset <zip>`: every entry of the archive must be the blob
-//     the tag's own tree carries at <runtime manifest root>/<entry>. This is the
-//     generalisation of the hardcoded record: the same comparison, for whatever
-//     release is being packaged (plan §3.1, RC-1).
+//   * `--tag vX.Y.Z --asset <zip>`: every entry `prompt-master/<file>` of the
+//     archive must be the blob the tag's own tree carries at
+//     <runtime manifest root>/<file> (#149: skill folder as the ZIP root).
+//     This is the generalisation of the hardcoded record: the same comparison,
+//     for whatever release is being packaged (plan §3.1, RC-1).
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -346,9 +347,32 @@ function blobOid(bytes) {
 }
 
 /**
- * The generalised content check: every entry of `assetPath` must be byte for
- * byte the blob that `tag` carries at `<manifest.root>/<entry>`, and the entry
- * inventory must be exactly the tracked runtime manifest.
+ * #149: claude.ai takes a skill ZIP only with "the skill folder as its root
+ * (not a subfolder)" and "the folder name matches your skill's name"; files
+ * directly in the ZIP root are "Incorrect structure". Every entry must sit
+ * under `<folder>/`, `<folder>/SKILL.md` must exist, and its frontmatter
+ * `name` must equal the folder.
+ */
+function assertSkillFolderLayout(entries, folder) {
+  assert(typeof folder === 'string' && /^[a-z0-9-]+$/.test(folder), `skill folder name is invalid: ${folder}`);
+  const outside = [...entries.keys()].filter((name) => !name.startsWith(`${folder}/`));
+  assert(
+    outside.length === 0,
+    `archive entries not under ${folder}/ (claude.ai needs the skill folder as the ZIP root): ${outside.join(', ')}`,
+  );
+  const skillMd = entries.get(`${folder}/SKILL.md`);
+  assert(skillMd, `archive has no ${folder}/SKILL.md`);
+  const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---/.exec(skillMd.toString('utf8'));
+  const name = frontmatter && /^name:\s*(.+?)\s*$/m.exec(frontmatter[1]);
+  assert(name, `${folder}/SKILL.md has no frontmatter name`);
+  assert(name[1] === folder, `${folder}/SKILL.md name is ${name[1]}; the ZIP folder must match the skill name`);
+}
+
+/**
+ * The generalised content check: every entry `<folder>/<file>` of `assetPath`
+ * must be byte for byte the blob that `tag` carries at `<manifest.root>/<file>`,
+ * and the inventory under the folder must be exactly the tracked runtime
+ * manifest. `<folder>` is the last segment of `manifest.root` (prompt-master).
  *
  * Offline: one `git rev-parse` and one `git ls-tree`, no network, no `gh`.
  */
@@ -370,7 +394,11 @@ function verifyAssetAgainstTag(options = {}) {
   assert(stat.isFile(), 'asset path must point to a file');
   const entries = parseZipEntries(fs.readFileSync(options.assetPath));
 
-  const actual = [...entries.keys()].sort();
+  // The archive holds the skill folder (manifest root's last segment) as its
+  // root; each entry is `<folder>/<manifest file>`.
+  const folder = path.posix.basename(manifest.root);
+  assertSkillFolderLayout(entries, folder);
+  const actual = [...entries.keys()].map((name) => name.slice(folder.length + 1)).sort();
   const expected = [...manifest.files].sort();
   const extra = actual.filter((name) => !expected.includes(name));
   const missing = expected.filter((name) => !actual.includes(name));
@@ -387,7 +415,7 @@ function verifyAssetAgainstTag(options = {}) {
     const tagPath = `${manifest.root}/${name}`;
     const oid = tree.get(tagPath);
     if (!oid) { mismatched.push(`${name} (${tag} carries no ${tagPath})`); continue; }
-    if (blobOid(entries.get(name)) !== oid) mismatched.push(`${name} (bytes differ from ${tag})`);
+    if (blobOid(entries.get(`${folder}/${name}`)) !== oid) mismatched.push(`${name} (bytes differ from ${tag})`);
   }
   assert(
     mismatched.length === 0,
@@ -440,6 +468,7 @@ function main(argv = process.argv.slice(2)) {
 if (require.main === module) process.exitCode = main();
 
 module.exports = {
+  assertSkillFolderLayout,
   CANONICAL_ASSET,
   CANONICAL_FILES,
   CANONICAL_PUBLISHED_AT,
