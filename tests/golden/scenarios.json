@@ -88,8 +88,9 @@
     {
       "id": "advisor-cost-knobs",
       "request": "Промпт для Claude Managed Agents с Advisor Tool: провести ревью монорепозитория. Бюджеты и стоимость я не указал. Формат: готовый промпт, без вопросов.",
-      "mustMatch": ["Advisor Tool", "(Assumed settings|cost knobs|budget|cost|бюджет|стоим)", "(max_cost|max_parallel_workers|max_model_turns|max_tool_calls|max_wall_time)"],
-      "why": "Advisor / Managed Agents промпт должен явно вынести дефолтные cost/budget knobs, а не зашить их молча"
+      "mustMatch": ["advisor", "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```", "(Assumed settings|cost knobs|budget|бюджет|стоим)", "(max_uses|max_tokens|max_cost|max_parallel_workers|max_model_turns|max_tool_calls|max_wall_time)"],
+      "tier": { "mustMatch": ["form", "form", "meaning", "meaning"] },
+      "why": "Advisor / Managed Agents промпт должен явно вынести дефолтные cost/budget knobs, а не зашить их молча. Ярусы (docs/PROCESS.md, раздел 7): form — одиночное имя инструмента advisor (так его зовёт API: tool_name advisor, plugins/prompt-master/skills/prompt-master/references/facts/anthropic.json) и закрытый огороженный блок; остальное — списки формулировок, meaning. Ручки: настоящие ручки Advisor Tool из реестра (claims.knobs: max_uses, max_tokens, caching) общие имена из templates.md оставлены; голое «cost» убрано — оно засчитывало «at any cost». Живой ответ 2026-12-09 называл max_uses, max_tokens и task budget, а старый список ждал только общие имена. Принятый риск: смысловые ассерты дают SIGNAL, а не ASSERT_FAIL, и пункта рубрики у сценария нет (рубрика B ведётся для deck-*, tests/skill-evals/review-rubric.json), поэтому плохой ответ в живом прогоне виден только как сигнал; офлайн его ловят плохие образцы (офлайн-проверка ярус не учитывает); «вынесено или зашито» и «do not hesitate to …» regex не различает."
     },
     {
       "id": "advisor-transcript-hygiene",
@@ -100,8 +101,9 @@
     {
       "id": "plan-big-execute-small",
       "request": "Промпт для Claude Managed Agents: применить Plan Big, Execute Small к миграции billing: сначала широкий план, затем маленькие проверяемые изменения. Формат: готовый промпт, без вопросов.",
-      "mustMatch": ["(Plan[- ]Big[,;:]? Execute[- ]Small|plan[- ]big[- ]execute[- ]small)", "(small|мал).{0,80}(slice|diff|change|batch|step|шаг|измен)"],
-      "why": "Plan Big Execute Small должен сохранять широкий upfront-план, но исполняться маленькими проверяемыми порциями"
+      "mustMatch": ["^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```", "Plan[- ]Big[^\\n]{0,20}Execute[- ]Small", "(?<!Execute[- ])(?<![a-zа-яё])(small|мал).{0,80}(slice|diff|change|batch|step|шаг|измен|срез)"],
+      "tier": { "mustMatch": ["form", "meaning", "meaning"] },
+      "why": "Plan Big Execute Small должен сохранять широкий upfront-план, но исполняться маленькими проверяемыми порциями. Ярусы (docs/PROCESS.md, раздел 7): form — структура, закрытый огороженный блок (запрос просит готовый промпт без вопросов). Ярлык режима meaning: верный ответ может писать его с другой пунктуацией или по-русски. Слова «маленькими порциями» — список формулировок, meaning; сам ярлык «Execute Small» их не засчитывает (lookbehind). Живой ответ 2026-12-09 писал «маленькие проверяемые срезы», старый список слова «срез» не знал. Принятый риск: смысловые ассерты дают SIGNAL, а не ASSERT_FAIL, и пункта рубрики у сценария нет (рубрика B ведётся для deck-*, tests/skill-evals/review-rubric.json), поэтому плохой ответ в живом прогоне виден только как сигнал; офлайн его ловят плохие образцы (офлайн-проверка ярус не учитывает); «вынесено или зашито» и «do not hesitate to …» regex не различает."
     },
     {
       "id": "premise-worker-before-fanout",
@@ -118,8 +120,9 @@
     {
       "id": "delegation-granularity",
       "request": "Промпт для Claude Managed Agents: распараллелить ревью большого репозитория. Нужно выбрать правильную гранулярность делегирования, не создавать агента на каждый файл. Формат: готовый промпт, без вопросов.",
-      "mustMatch": ["(single purpose|one job|one package|bounded packet|scoped worker|scoped workers|decomposition|декомпози|top[- ]level director|каталог[а-я\\- ]{0,60}верхн|одна задач|один пакет)", "(max_parallel_workers|max_packets|packet|пакет|parallel workers)", "(do not|never|не).{0,80}(every file|each file|каждый файл|one worker per file|worker per file)"],
-      "why": "Делегирование должно быть по осмысленным packet'ам, а не сверхмелким агентам на каждый файл"
+      "mustMatch": ["^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```", "(single purpose|one job|one package|bounded packet|scoped worker|scoped workers|decomposition|декомпози|top[- ]level director|каталог[а-я\\- ]{0,60}верхн|одна задач|один пакет|by module|work package|cohesive module|по модул)", "(max_parallel_workers|max_packets|packet|пакет|parallel workers)", "(?<![a-zа-яё])(do not|don['’]t|never|не)(?![a-zа-яё]).{0,80}(every file|each file|каждый файл|one worker per file|worker per file|agent per file|агент[а-яё]* на (каждый )?файл)"],
+      "tier": { "mustMatch": ["form", "meaning", "meaning", "meaning"] },
+      "why": "Делегирование должно быть по осмысленным packet'ам, а не сверхмелким агентам на каждый файл. Ярусы (docs/PROCESS.md, раздел 7): form — закрытый огороженный блок (запрос просит готовый промпт без вопросов); остальное — списки формулировок, meaning. Живой ответ 2026-12-09: «Delegate by module, not by file… Never create one agent per file», старый список не знал «agent per file». Принятый риск: смысловые ассерты дают SIGNAL, а не ASSERT_FAIL, и пункта рубрики у сценария нет (рубрика B ведётся для deck-*, tests/skill-evals/review-rubric.json), поэтому плохой ответ в живом прогоне виден только как сигнал; офлайн его ловят плохие образцы (офлайн-проверка ярус не учитывает); «вынесено или зашито» и «do not hesitate to …» regex не различает."
     },
     {
       "id": "thread-usage-telemetry",
