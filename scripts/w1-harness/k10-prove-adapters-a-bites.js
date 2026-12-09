@@ -106,12 +106,17 @@ const tagsOf = (out) => [...new Set([...out.matchAll(/FAIL \[(K10-\d\d)\]/g)].ma
 
 // ------------------------------------------------------------------ sample implementation
 const ROW_TEXT = {
-  'Gamma app': (url) => `| Gamma app | the card count as a target | the whole brief; for ready text, "keep my wording, one slide per section" and \`---\` between sections; in the check note, targeted edits, and "the text is right, the look is not: restyle, not a new generation" | [doc: ${url}] |`,
-  'Copilot in PowerPoint': (url) => `| Copilot in PowerPoint | the organization template, Brand Kit | the brief; answers to Copilot's clarifying questions; for Word, the outline marked with heading styles | [doc: ${url}] |`,
-  'Gemini in Slides': (url) => `| Gemini in Slides | Drive files as sources, a style sample | the brief in English, asking to keep the Russian names; slide numbers for edits | [doc: ${url}] |`,
+  'Gamma app': (url) => `| Gamma app | the card count as a target | the whole brief; for ready text, "keep my wording, one slide per section" and \`---\` between sections; in the check note, targeted edits, and "the text is right, the look is not: restyle, not a new generation" | ${url} |`,
+  'Copilot in PowerPoint': (url) => `| Copilot in PowerPoint | the organization template, Brand Kit | the brief; answers to Copilot's clarifying questions; for Word, the outline marked with heading styles | ${url} |`,
+  'Gemini in Slides': (url) => `| Gemini in Slides | Drive files as sources, a style sample | the brief in English, asking to keep the Russian names; slide numbers for edits | ${url} |`,
 };
 const ROW_ID = { 'Gamma app': 'sample.k10.gamma-app', 'Copilot in PowerPoint': 'sample.k10.copilot', 'Gemini in Slides': 'google.sample-gemini-in-slides.slides' };
 const urlOf = (tool) => `${SAMPLE_URL}/${ROW_ID[tool]}`;
+// The status cell of a sample row follows the contract (reference.rows.*.status, set per row by the
+// orchestrator): [doc: URL] for doc, the bare tag otherwise (then the row has no claim row and no quote).
+const statusOf = (c, tool) => c.reference.rows[tool].status;
+const tagOf = (c, tool) => (statusOf(c, tool) === 'doc' ? `[doc: ${urlOf(tool)}]` : `[${statusOf(c, tool)}]`);
+const docTools = (c) => Object.keys(c.reference.rows).filter((tool) => statusOf(c, tool) === 'doc');
 const quoteOf = (tool) => `SAMPLE ${tool}: ${ROW_TEXT[tool]('').replace(/\|/g, ' ')}`.replace(/\s+/g, ' ').trim();
 
 function applySample(dir) {
@@ -120,11 +125,11 @@ function applySample(dir) {
   edit(dir, PRES, (t) => {
     const gammaRow = t.split('\n').find((l) => /^\| Gamma 5 API \|/.test(l));
     if (!gammaRow) throw new Error('no Gamma 5 API row');
-    t = replaceOnce(t, gammaRow, [gammaRow, ...Object.keys(c.reference.rows).map((tool) => ROW_TEXT[tool](urlOf(tool)))].join('\n'));
+    t = replaceOnce(t, gammaRow, [gammaRow, ...Object.keys(c.reference.rows).map((tool) => ROW_TEXT[tool](tagOf(c, tool)))].join('\n'));
     return replaceOnce(t, c.reference.noAdapter.stub, c.reference.noAdapter.line);
   });
-  // registry record for the language fact
-  editJson(dir, GOOGLE, (o) => {
+  // registry record for the language fact (only when the contract expects one: count 1)
+  if (c.registry.language.count > 0) editJson(dir, GOOGLE, (o) => {
     o.records.push({
       id: ROW_ID['Gemini in Slides'], vendor: 'google', model_id: 'sample-gemini-in-slides', surface: 'slides', channel: 'production',
       availability: { status: 'public', scope: ['slides'], regions: ['global'], sunset_on: null },
@@ -136,16 +141,16 @@ function applySample(dir) {
   });
   editJson(dir, EVIDENCE, (o) => {
     o.records = o.records || {};
-    o.records[ROW_ID['Gemini in Slides']] = { [urlOf('Gemini in Slides')]: [quoteOf('Gemini in Slides'), 'SAMPLE: prompts in English only'] };
+    if (c.registry.language.count > 0) o.records[ROW_ID['Gemini in Slides']] = { [urlOf('Gemini in Slides')]: [quoteOf('Gemini in Slides'), 'SAMPLE: prompts in English only'] };
     o.reference = o.reference || {};
-    for (const tool of ['Gamma app', 'Copilot in PowerPoint']) o.reference[ROW_ID[tool]] = { [urlOf(tool)]: [quoteOf(tool)] };
+    for (const tool of docTools(c).filter((t) => t !== 'Gemini in Slides' || c.registry.language.count === 0)) o.reference[ROW_ID[tool]] = { [urlOf(tool)]: [quoteOf(tool)] };
   });
   // claim rows (PRS-18 D1/D2/D4): one per K10 row, one decision row for the no-adapter rule
   edit(dir, SOURCES, (t) => {
     const lines = t.split('\n');
     const at = lines.findIndex((l) => /^\| Claim \(section\) \|/.test(l));
     if (at < 0) throw new Error('no claim table');
-    const rows = Object.keys(c.reference.rows).map((tool) => `| ${tool} \\| ${ROW_TEXT[tool]('').split('|')[2].trim().slice(0, 30)} (Adapters) | ${ROW_ID[tool]}, ${urlOf(tool)} | ${quoteOf(tool).replace(/\|/g, '\\|')} | 2026-12-08, SAMPLE |`);
+    const rows = docTools(c).map((tool) => `| ${tool} \\| ${ROW_TEXT[tool]('').split('|')[2].trim().slice(0, 30)} (Adapters) | ${ROW_ID[tool]}, ${urlOf(tool)} | ${quoteOf(tool).replace(/\|/g, '\\|')} | 2026-12-08, SAMPLE |`);
     rows.push(`| Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) (Adapters) | skill decision, claims nothing about tool behaviour | — | — |`);
     lines.splice(at + 2, 0, ...rows);
     return lines.join('\n');
@@ -190,6 +195,9 @@ const MUTATIONS = [
   { name: 'Gamma app row: restyle without «not a new generation»', expect: 'K10-02', apply: rowEdit('Gamma app', ', not a new generation', '') },
   { name: 'Gemini row: slide numbers dropped', expect: 'K10-02', apply: rowEdit('Gemini in Slides', '; slide numbers for edits', '') },
   { name: 'Gemini row: Drive moved to the text column', expect: 'K10-02', apply: rowEdit('Gemini in Slides', '| Drive files as sources, a style sample | the brief in English', '| a style sample | Drive files as sources; the brief in English') },
+  { name: 'Copilot row: a second status tag', expect: 'K10-02', apply: rowEdit('Copilot in PowerPoint', `[doc: ${urlOf('Copilot in PowerPoint')}]`, `[doc: ${urlOf('Copilot in PowerPoint')}] [heuristic]`) },
+  { name: 'contract: the Gamma app row is design, the row keeps [doc]', expect: 'K10-02', apply: contractEdit((o) => { o.reference.rows['Gamma app'].status = 'design'; }) },
+  { name: 'contract: a row status outside the statuses of the map', expect: 'K10-02', apply: contractEdit((o) => { o.reference.rows['Gemini in Slides'].status = 'unverified'; }) },
   // K10-03
   { name: 'the K3 stub is back', expect: 'K10-03', apply: (d) => { const c = rdJson(d, CONTRACT); edit(d, PRES, (t) => replaceOnce(t, c.reference.noAdapter.line, `${c.reference.noAdapter.line}\n\n${c.reference.noAdapter.stub}`)); } },
   { name: 'no-adapter rule loses «brand and theme go to settings»', expect: 'K10-03', apply: (d) => edit(d, PRES, (t) => replaceOnce(t, "; their brand and theme go to the tool's settings, not to the prompt text", '')) },
@@ -232,6 +240,7 @@ const MUTATIONS = [
   { name: 'the slide cap no longer bound to the fence (the echoed request passes)', expect: 'K10-10', apply: bothRequirement(CP, 'slide-cap', (r) => { r.pattern = r.pattern.replace(/^\^\(\?:\(\?!```\)\[\\s\\S\]\)\*```\[\^\\n\]\*\\n\(\?:\(\?!```\)\[\\s\\S\]\)\*\?/, ''); }) },
   // K10-11
   { name: 'rubric item edited in the scenario only', expect: 'K10-11', apply: scenarioEdit(GM, (s) => { s.rubric[0].text += ' И заголовки слайдов тоже.'; }) },
+  { name: 'rubric item owner changed in the scenario only', expect: 'K10-11', apply: scenarioEdit(CP, (s) => { s.rubric[1].owner = 'K6'; }) },
   { name: 'checkedOn names a sample that is not a passing sample', expect: 'K10-11', probe: 'remainder', apply: contractEdit((o) => { o.golden.scenarios[CP].checkedOn.push('K10 good (synthetic): a sample nobody wrote'); }) },
   { name: 'checkedOn misses a passing sample', expect: 'K10-11', apply: contractEdit((o) => { o.golden.scenarios[RS].checkedOn.pop(); }) },
   // K10-12

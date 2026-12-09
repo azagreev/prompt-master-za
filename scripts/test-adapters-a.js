@@ -11,12 +11,15 @@
 //            shape (the test stops right after K10-00); every tag has a trace row of its kind
 //   [K10-01] the data rows of the Adapters table = the Adapters rows of presentations-sections.json;
 //            the K10 rows of the contract are there, owner K10
-//   [K10-02] each K10 adapter row: its To settings / To prompt text cells hold the contract elements
+//   [K10-02] each K10 adapter row: its To settings / To prompt text cells hold the contract elements;
+//            the row carries exactly one status tag and it is the row's status in the contract
+//            (`reference.rows.*.status`, set per row by the orchestrator after the vendor-doc check)
 //   [K10-03] the pinned lines (keep, the no-adapter rule) stand as lines of Adapters; the K3 stub is gone
 //   [K10-04] the no-adapter rule: exactly one status, design (shared parser scripts/lib/rule-status.js);
 //            it names the AC-7 tools, each in the dictionary of presentations-sections.json
-//   [K10-05] registry: exactly `count` records state the Gemini-in-Slides language fact, the Gemini row
-//            cites one of their sources, a quote under that record holds the claim; no record for
+//   [K10-05] registry: exactly `count` records state the Gemini-in-Slides language fact (count may be 0:
+//            no verbatim quote, no record); a Gemini row with status doc cites one of their sources,
+//            a quote under that record holds the claim; no record for
 //            Copilot in PowerPoint (`none (evergreen-only)`)
 //   [K10-06] scripts/live/routes.json and expectedLoads of tests/contract/live-harness.json hold the
 //            K10 routes exactly; each loads the Adapters section; each K10 scenario names its route
@@ -31,8 +34,9 @@
 //   [K10-12] the API pair of CJ-05: the API is named in `present`, not in `absent`; the forbid of
 //            `absent` matches a passing sample of `present`, which still passes its own scenario
 //
-// What this test does not repeat: [doc] status, claim row and verbatim quote of every
-// adapter row are PRS-18 / PRS-19 of scripts/test-contracts.js (AC-10); the deck-*
+// What this test does not repeat: claim row and verbatim quote of every [doc] adapter row,
+// the decision row of a tool named without [doc], are PRS-18 / PRS-19 of
+// scripts/test-contracts.js (AC-10); the deck-*
 // rules (fixtures, minimal samples, tier by live base, routes) are scripts/test-golden-regex.js;
 // the scenario schema is scripts/golden-assertions.js. The harness
 // scripts/w1-harness/k10-prove-adapters-a-bites.js proves those checks catch the K10 rows.
@@ -101,14 +105,14 @@ const scen = isObj(golden.scenarios) ? golden.scenarios : {};
   need(isObj(na) && isStr(na.line) && isStr(na.status) && strArr(na.tools) && na.tools.length > 0 && isStr(na.stub), 'reference.noAdapter');
   need(isObj(ref.rows) && Object.keys(ref.rows).length > 0, 'reference.rows');
   for (const [tool, row] of Object.entries(isObj(ref.rows) ? ref.rows : {})) {
-    need(isObj(row) && isStr(row.owner) && isObj(row.cells), `reference.rows["${tool}"]`);
+    need(isObj(row) && isStr(row.owner) && isStr(row.status) && isObj(row.cells), `reference.rows["${tool}"]`);
     for (const col of ['settings', 'text']) {
       const list = isObj(row) && isObj(row.cells) ? row.cells[col] : null;
       need(Array.isArray(list) && list.every((e) => isObj(e) && isStr(e.id) && isStr(e.rx) && isStr(e.from)), `reference.rows["${tool}"].cells.${col}`);
     }
   }
   need(isStr(reg.factsDir) && isStr(reg.evidenceDir), 'registry.factsDir / evidenceDir');
-  need(isObj(reg.language) && isStr(reg.language.row) && isStr(reg.language.record) && isStr(reg.language.claim) && Number.isInteger(reg.language.count) && reg.language.count > 0, 'registry.language');
+  need(isObj(reg.language) && isStr(reg.language.row) && isStr(reg.language.record) && isStr(reg.language.claim) && Number.isInteger(reg.language.count) && reg.language.count >= 0, 'registry.language');
   need(isObj(reg.none) && isStr(reg.none.row) && isStr(reg.none.record), 'registry.none');
   need(isObj(routes.rows) && Object.keys(routes.rows).length > 0 && Array.isArray(routes.adaptersCommand), 'routes.rows / adaptersCommand');
   for (const [k, r] of Object.entries(isObj(routes.rows) ? routes.rows : {})) need(isObj(r) && Array.isArray(r.load) && Array.isArray(r.forbid) && [...r.load, ...r.forbid].every(strArr), `routes.rows["${k}"]`);
@@ -174,6 +178,9 @@ const fixtureNamed = (id, name) => fixturesOf(id).find((f) => f.name === name);
   for (const [tool, row] of Object.entries(ref.rows)) {
     const data = dataRows.find((r) => r.tool === tool);
     if (!data) { fail('K10-02', `Adapters has no row "${tool}"`); continue; }
+    if (!(map.statuses || []).includes(row.status)) fail('K10-02', `contract status of the row "${tool}" is ${JSON.stringify(row.status)}, not a status of ${ref.sectionsMap}`);
+    const tags = statusTags(data.line, map.statuses || []);
+    if (tags.length !== 1 || !new RegExp(`^\\[${esc(row.status)}\\b`).test(tags[0] || '')) fail('K10-02', `Adapters row "${tool}" must carry exactly one status, [${row.status}] (contract, AC-10), found ${JSON.stringify(tags)}`);
     for (const kind of ['settings', 'text']) {
       const cell = at[kind] >= 0 ? data.cells[at[kind]] || '' : '';
       for (const el of row.cells[kind]) {
@@ -219,7 +226,7 @@ const fixtureNamed = (id, name) => fixturesOf(id).find((f) => f.name === name);
   const row = dataRows.find((d) => d.tool === reg.language.row);
   const urls = row ? [...row.line.matchAll(/\[doc\b[^\]]*?(https?:\/\/[^\s\]]+)/g)].map((m) => m[1].replace(/[.,;)]+$/, '')) : [];
   if (!row) fail('K10-05', `Adapters has no row "${reg.language.row}" to bind the language fact to`);
-  else if (lang.length && !lang.some((r) => (r.source || []).some((s) => urls.includes(s.url)))) fail('K10-05', `the [doc] URL of "${reg.language.row}" (${urls.join(', ') || 'none'}) is a source of no language record`);
+  else if (ref.rows[reg.language.row] && ref.rows[reg.language.row].status === 'doc' && lang.length && !lang.some((r) => (r.source || []).some((s) => urls.includes(s.url)))) fail('K10-05', `the [doc] URL of "${reg.language.row}" (${urls.join(', ') || 'none'}) is a source of no language record`);
   const evDir = path.join(ROOT, reg.evidenceDir);
   for (const r of lang) {
     let quoted = false;

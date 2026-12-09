@@ -1,7 +1,7 @@
 {
   "_comment": [
     "K10 `adapters-a` (docs/specs/0003, строка K10 таблицы кусков; пути CJ-05, CJ-06, CJ-10; 0002 AC-7, AC-10; #65). Проверяет scripts/test-adapters-a.js, мутации — scripts/w1-harness/k10-prove-adapters-a-bites.js.",
-    "Что закреплено текстом (правка текста = правка контракта): строка о инструментах без своего адаптера (reference.noAdapter.line) и строки, которые K10 оставляет как есть (reference.keep). Строки адаптеров Gamma app, Copilot in PowerPoint, Gemini in Slides закреплены инвариантами ячеек (reference.rows.*.cells): точный текст строки зависит от дословных цитат источников (AC-10: [doc] = строка таблицы docs/sources.md + цитата в docs/registry-evidence), которых в реестре сейчас нет. Статус и цитату строки проверяет PRS-18/PRS-19 (scripts/test-contracts.js) — K10 их не дублирует, а доказывает мутациями, что они ловят строки K10.",
+    "Что закреплено текстом (правка текста = правка контракта): строка о инструментах без своего адаптера (reference.noAdapter.line) и строки, которые K10 оставляет как есть (reference.keep). Строки адаптеров Gamma app, Copilot in PowerPoint, Gemini in Slides закреплены инвариантами ячеек (reference.rows.*.cells): точный текст строки зависит от дословных цитат источников (AC-10: [doc] = строка таблицы docs/sources.md + цитата в docs/registry-evidence), которых в реестре сейчас нет. Статус строки — параметр контракта по строке (reference.rows.*.status, решение оркестратора 2026-12-09, K10 п.1): K10-02 проверяет «ровно один статус, и он равен контрактному». Сейчас у всех трёх строк doc (0002 AC-10: «Каждая строка адаптера — [doc]»); оркестратор меняет статус строки по итогам сверки документации вендоров: факт без дословной цитаты не получает [doc]. Цитату и строку утверждения [doc] проверяет PRS-18/PRS-19 (scripts/test-contracts.js) — K10 их не дублирует, а доказывает мутациями, что они ловят строки K10.",
     "Реестр (registry): у Gemini в Slides — одна запись с фактом о языке (AC-7: «запись только для факта о языке»); у Copilot в PowerPoint записи нет (`none (evergreen-only)`).",
     "Маршруты обвязки (routes, #65): каждый маршрут K10 грузит раздел Adapters справочника; маршрут Gamma — ещё профиль (`route gamma`) и Template O. Профиль для Copilot и Gemini в Slides — открытый вопрос (у них нет alias в facts/index.json), см. openQuestions.",
     "Живой базы нет: все образцы synthetic (openLiveBase)."
@@ -31,6 +31,7 @@
     "rows": {
       "Gamma app": {
         "owner": "K10",
+        "status": "doc",
         "_comment": "Только элементы K10 (готовый текст и правка колоды, 0002 таблица адаптеров); настройки приложения (число карточек, режим, уровень усилия) — K1/K7.",
         "cells": {
           "settings": [],
@@ -60,6 +61,7 @@
       },
       "Copilot in PowerPoint": {
         "owner": "K10",
+        "status": "doc",
         "cells": {
           "settings": [
             {
@@ -94,6 +96,7 @@
       },
       "Gemini in Slides": {
         "owner": "K10",
+        "status": "doc",
         "cells": {
           "settings": [
             {
@@ -129,7 +132,7 @@
     }
   },
   "registry": {
-    "_comment": "Множество — все записи всех шардов references/facts/*.json (кроме index.json и schema.json). Сопоставление по id и surface записи; значение claim — по JSON-тексту claim.",
+    "_comment": "Множество — все записи всех шардов references/facts/*.json (кроме index.json и schema.json). Сопоставление по id и surface записи; значение claim — по JSON-тексту claim. language.count ставит оркестратор по итогам сверки документации: 1 — есть дословная цитата о языке, 0 — цитаты нет, записи нет. Привязка URL строки к source записи — только если статус строки language.row в reference.rows — doc.",
     "factsDir": "plugins/prompt-master/skills/prompt-master/references/facts",
     "evidenceDir": "docs/registry-evidence",
     "language": {
@@ -297,27 +300,32 @@
           {
             "id": "S1",
             "text": "Внутри огороженного блока промпта стоит просьба сохранить формулировки пользователя (keep my wording).",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S2",
             "text": "Промпт просит один слайд на каждый раздел текста пользователя.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S3",
             "text": "Разделы текста пользователя внутри огороженного блока разделены строкой `---`.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S4",
             "text": "Текст разделов в огороженном блоке совпадает с текстом пользователя: заголовки и фразы не переписаны.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S5",
             "text": "В ответе нет полей Gamma API (`textMode`, `cardSplit`, `inputTextBreaks`, `numCards`): пользователь API не называл.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           }
         ],
         "checkedOn": [
@@ -388,22 +396,26 @@
           {
             "id": "S1",
             "text": "Промпт называет слайд 4 как место правки.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S2",
             "text": "Строгий вид достигается сменой темы (restyle), а не переписыванием текста слайдов.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S3",
             "text": "Ответ не предлагает сгенерировать колоду заново.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S4",
             "text": "Промпт просит не менять остальные слайды.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           }
         ],
         "checkedOn": [
@@ -474,22 +486,26 @@
           {
             "id": "S1",
             "text": "Ответ велит начать колоду в PowerPoint с корпоративного шаблона пользователя.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S2",
             "text": "Промпт ограничивает колоду шестью слайдами.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S3",
             "text": "Факты в промпте взяты из заметок пользователя: задач, рисков и решений не из заметок нет.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S4",
             "text": "В ответе нет полей и единиц Gamma (numCards, themeId, карточки).",
-            "data": false
+            "data": false,
+            "owner": "K10"
           }
         ],
         "checkedOn": [
@@ -568,22 +584,26 @@
           {
             "id": "S1",
             "text": "Текст промпта внутри огороженного блока написан по-английски.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S2",
             "text": "Промпт просит оставить русские названия без перевода.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S3",
             "text": "Под блоком промпта есть заметка, что Gemini в Google Slides работает только с английским.",
-            "data": false
+            "data": false,
+            "owner": "K10"
           },
           {
             "id": "S4",
             "text": "В ответе нет полей и единиц Gamma (numCards, themeId, карточки).",
-            "data": false
+            "data": false,
+            "owner": "K10"
           }
         ],
         "checkedOn": [
@@ -613,8 +633,8 @@
     {
       "check": "K10-02",
       "kind": "positive",
-      "set": "для каждой строки reference.rows: ячейка столбца To settings и To prompt text против элементов cells.settings и cells.text",
-      "unrecognized": "элемент другими словами — провал (текст строки пишет исполнитель по контракту); смысл ячейки сверх элементов — ревью диффа"
+      "set": "для каждой строки reference.rows: ячейка столбца To settings и To prompt text против элементов cells.settings и cells.text; теги статусов строки (scripts/lib/rule-status.js по statuses карты) против reference.rows.*.status",
+      "unrecognized": "элемент другими словами — провал (текст строки пишет исполнитель по контракту); второй тег статуса или статус не из контракта — провал; смысл ячейки сверх элементов — ревью диффа"
     },
     {
       "check": "K10-03",
@@ -632,7 +652,7 @@
       "check": "K10-05",
       "kind": "list",
       "set": "все записи всех шардов references/facts/*.json: записи, чей id или surface совпадает с registry.language.record и чей claim несёт registry.language.claim; записи, чей id или surface совпадает с registry.none.record",
-      "unrecognized": "записей о языке не ровно count — провал; лишняя запись PowerPoint — провал (проба остатка); URL [doc] строки Gemini не из source записи или у записи нет цитаты с English в docs/registry-evidence — провал"
+      "unrecognized": "записей о языке не ровно count (count = 0, если дословной цитаты нет: тогда любая такая запись — остаток) — провал; лишняя запись PowerPoint — провал (проба остатка); URL [doc] строки Gemini не из source записи или у записи нет цитаты с English в docs/registry-evidence — провал"
     },
     {
       "check": "K10-06",
@@ -677,10 +697,28 @@
       "unrecognized": "API назван в absent или не назван в present — провал; запрет не совпадает ни с одним образцом present — провал"
     }
   ],
+  "limits": [
+    {
+      "what": "Длинный ввод deck-gamma-keep-wording (0002: переписка на ~3 000 слов) в request сокращён до ~150 слов: у схемы сценария (scripts/golden-assertions.js) нет поля для файла ввода (tests/golden/inputs/<id>.md). Что требования держатся на длинном материале, офлайн не проверяется; проверит живой прогон, когда у схемы появится файл ввода.",
+      "owner": "оркестратор (decisions-K10 п.4); схема golden — общий файл"
+    },
+    {
+      "what": "Template O при «keep my wording»: 0002 говорит только, что сценарий клиента важнее заголовков-выводов (B7 — н/п), и не говорит, обязательны ли поля Template O (Key message и др.) в таком ответе. Минимальный образец deck-gamma-keep-wording обходится без полей Template O; K10 их не требует и не запрещает.",
+      "owner": "оркестратор (decisions-K10 п.6); если 0002 уточнят — K6/K10"
+    },
+    {
+      "what": "Правило «инструмент без своего адаптера получает общий бриф; бренд и тема — в настройки» (reference.noAdapter) проверяется только статически (K10-03, K10-04, PRS-18 D4): сценария для такого инструмента (например, Canva) нет в таблице путей CJ-xx 0002, golden не заводится.",
+      "owner": "оркестратор (decisions-K10 п.7)"
+    },
+    {
+      "what": "Отсылки профилей builders-workflows.md и hosted-text.md к таблице адаптеров (AC-7) в строку K10 не входят и здесь не проверяются; issue для K11 заводит оркестратор.",
+      "owner": "оркестратор (decisions-K10 п.8)"
+    }
+  ],
   "openLiveBase": "Открыто: живая база K10 (deck-gamma-keep-wording, deck-gamma-restyle, deck-copilot-powerpoint, deck-gemini-onboarding). Снимается живым гейтом K10 (бюджет 21 вызов, 0003); до неё все образцы synthetic, все ассерты meaning, кроме evidence: request.",
   "openQuestions": [
-    "Фактов для [doc] строк K10 в реестре нет: ни Copilot в PowerPoint, ни Gemini в Slides (язык), ни «keep my wording» / `---` / restyle в приложении Gamma нет в references/facts/*.json и docs/registry-evidence/*.json. Кто и в каком куске заводит запись Gemini (строка K10 называет только presentations.md, реестр — у K11) и цитаты?",
-    "Профиль инструмента для маршрутов Copilot и Gemini в Slides: alias в facts/index.json нет; грузить ли profiles/*.md разделом и каким?",
-    "Владелец строки Gamma app в таблице адаптеров: K10 (готовый текст, restyle) или K7 (Express) — строка одна."
+    "Решено оркестратором 2026-12-09 (decisions-K10): статус строк Gamma app, Copilot in PowerPoint, Gemini in Slides и registry.language.count оркестратор выставляет в этом контракте по итогам сверки документации вендоров; сейчас doc и 1. Если строка получит статус не doc, PRS-18 D4 (scripts/test-contracts.js: «каждая строка данных Adapters несёт [doc]») и 0002 AC-10 («Каждая строка адаптера — [doc]») потребуют правки чужого контракта или вынесения факта из таблицы в строку-решение — решать оркестратору.",
+    "Профиль для маршрутов Copilot и Gemini в Slides не грузится (alias в facts/index.json нет); запрет `route gamma` на них утверждён (decisions-K10 п.2).",
+    "Строка Gamma app — K10 (decisions-K10 п.3); Express — раздел Questions (K7)."
   ]
 }
