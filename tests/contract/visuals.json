@@ -122,6 +122,38 @@
             ],
             "why": "имя модели (правило 5 Visuals) — ассерт mustNotMatch[0] без пункта рубрики, решение K11 2026-12-09 (why сценария); кроме него в брифе нет задачи, композиции с соотношением сторон и того, чего быть не должно (S1), и нет стиля (S3) — образец с несколькими дефектами сразу (#108)"
           }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Visuals",
+            "lead": "1. Each generated image"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Visuals",
+            "lead": "2. The deck style"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Visuals",
+            "lead": "3. Unless the user asks otherwise"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Visuals",
+            "lead": "4. When the brief asks"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Visuals",
+            "lead": "5. Unless the user names an image model"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "Tools without their own adapter"
+          }
         ]
       },
       "deck-deepseek-chat": {
@@ -189,6 +221,23 @@
               "S3"
             ],
             "why": "просьба сгенерировать картинки (S1) и бриф без ключевой мысли и порядка слайдов (S3) — образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Visuals",
+            "lead": "These rules apply"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "The brief is the same"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "Tools without their own adapter"
           }
         ]
       }

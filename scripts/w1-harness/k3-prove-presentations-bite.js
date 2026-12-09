@@ -274,10 +274,20 @@ const MUTATIONS = [
   // Guard D: rule clauses for every scenario with items (no list of pieces), table rows included.
   { name: 'S4/D probe: the round-1 tail «a few numbers make a text slide» comes back (remainder; was K8-14)', file: PRES, run: GOLDEN, expect: 'deck-sales-report-sources: Charts «One chart per conclusion»: the sentence',
     find: / gets no chart \[heuristic/, replace: ' gets no chart; a few numbers make a text slide, not a decorative chart [heuristic' },
-  { name: 'S4/D a K10 scenario drops rule_clauses (any piece is bound)', file: SCENARIOS, run: GOLDEN, expect: 'deck-gamma-restyle: the scenario carries scenario rubric items, so it names the rule it checks in rule_clauses',
-    editJson(o) { const s = o.scenarios.find((x) => x.id === 'deck-gamma-restyle'); if (!s.rule_clauses) throw new Error('gone'); delete s.rule_clauses; } },
+  // The set of rule paragraphs is the contract's (rule_units), not the scenario's (review S4,
+  // round 1, important 1). This mutation replaced «a K10 scenario drops rule_clauses»: a scenario
+  // with items that drops every group is now the same remainder against rule_units, and the
+  // missing field itself stays in the synthetic probes of test-golden-regex.js.
+  { name: 'S4/D the K8 scenario drops the «Layout stays out» group in the scenario only (the set is the contract\'s)', file: SCENARIOS, run: GOLDEN, expect: 'deck-sales-report-sources (tests/contract/charts.json): the rule unit plugins/prompt-master/skills/prompt-master/references/presentations.md "## Charts" «Layout stays out» has no group in the scenario rule_clauses',
+    editJson(o) { const s = o.scenarios.find((x) => x.id === 'deck-sales-report-sources'); const n = s.rule_clauses.length; s.rule_clauses = s.rule_clauses.filter((g) => g.lead !== 'Layout stays out'); if (s.rule_clauses.length !== n - 1) throw new Error('gone'); } },
   { name: 'S4/D probe: the Gamma app row of Adapters changes (a table row is a unit of the rule)', file: PRES, run: GOLDEN, expect: 'deck-gamma-keep-wording: Adapters «| Gamma app |»: the sentence',
     find: /keep my wording, one slide per section/, replace: 'keep my wording, one slide per idea' },
+  // Guard E: not_in_answer is «<layer>: <why>», the layer from a closed set that exists (review S4,
+  // round 1, important 2).
+  { name: 'S4/E a K10 witness becomes a free not_in_answer "x"', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer must name the layer that holds the clause',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-gamma-restyle').rule_clauses[0].clauses[0]; if (!c.witness) throw new Error('gone'); delete c.witness; c.not_in_answer = 'x'; } },
+  { name: 'S4/E a K7 not_in_answer names a check tag that no test carries', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer names K7-99, not a check tag [K7-99] of scripts/test-*.js',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-large-split').rule_clauses[0].clauses.find((x) => x.not_in_answer); if (!c || !c.not_in_answer.startsWith('K7-06: ')) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K7-06: ', 'K7-99: '); } },
 ];
 
 

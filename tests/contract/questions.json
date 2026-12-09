@@ -350,6 +350,28 @@
             "name": "K7 bad (synthetic): the delivery question and a ready prompt in the same turn",
             "item": "S4"
           }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "Ask a presentation question only when"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "After the target question"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "How the deck will be seen:"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "Slide count, density, theme and images are knobs"
+          }
         ]
       },
       "deck-gamma-board-no-questions": {
@@ -587,6 +609,28 @@
             "name": "K7 bad (synthetic): the key message has one other wording, not 2–3 (AC-2)",
             "none": "«2–3 формулировки ключевой мысли» — ассерт meaning без пункта рубрики: решение оркестратора K7, раунд 3 п.2 (limits tests/contract/questions.json); запись по #108"
           }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "Under `no questions`"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "Gamma app: recommend Express mode"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "The key message is not a question by default"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "For a deck of more than about"
+          }
         ]
       },
       "deck-large-split": {
@@ -671,6 +715,13 @@
           {
             "name": "K7 bad (synthetic): the two-step offer only inside the fence",
             "item": "S1"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Questions",
+            "lead": "For a deck of more than about"
           }
         ]
       }

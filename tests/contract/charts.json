@@ -514,6 +514,48 @@
             ],
             "why": "Template O как есть: ни одно поле не заполнено — образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
           }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Charts",
+            "lead": "Pick the chart"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Charts",
+            "lead": "A process, stages"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Charts",
+            "lead": "One chart holds"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Charts",
+            "lead": "One chart per conclusion"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Charts",
+            "lead": "Each chart sits"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Charts",
+            "lead": "Chart data goes"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Charts",
+            "lead": "Several sources make"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Charts",
+            "lead": "Layout stays out"
+          }
         ]
       }
     }

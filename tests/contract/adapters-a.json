@@ -446,6 +446,18 @@
             "name": "K10 bad (synthetic): разделы склеены без `---`",
             "item": "S3"
           }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "The brief is the same"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "| Gamma app |"
+          }
         ]
       },
       "deck-gamma-restyle": {
@@ -562,6 +574,13 @@
           {
             "name": "K10 bad (synthetic): промпт новой генерации колоды перед правкой",
             "item": "S3"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "| Gamma app |"
           }
         ]
       },
@@ -699,6 +718,18 @@
             "name": "K10 bad (synthetic): поле Gamma в промпте для Copilot",
             "item": "S4"
           }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "The brief is the same"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "| Copilot in PowerPoint |"
+          }
         ]
       },
       "deck-gemini-onboarding": {
@@ -823,6 +854,23 @@
           {
             "name": "K10 bad (synthetic): поле Gamma в промпте для Gemini",
             "item": "S4"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "The brief is the same"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "| Gemini in Slides |"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "Gemini in Slides:"
           }
         ]
       }

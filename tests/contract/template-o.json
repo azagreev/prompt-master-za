@@ -1023,6 +1023,38 @@
             "name": "K6 gate answer (live, гейт волны 1 r3, 7326fa0): ответ ветки K6 на запросе CJ-03 — без строки двухшаговой развилки (AC-5-split, решение владельца 2026-12-09)",
             "none": "строка двухшаговой развилки без пункта рубрики сценария: noGateFor deck-sales-report-read/two-step-fork, решение оркестратора 2026-12-09 (K7, раунд 4)"
           }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Key message and claim titles:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Delivery:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Narrative:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Closing:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**What to check after generation:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**What you'll get:**"
+          }
         ]
       },
       "deck-sales-report-no-data": {
@@ -1381,6 +1413,38 @@
               "B5"
             ],
             "why": "Template O как есть, плейсхолдеры не заполнены: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Key message and claim titles:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Delivery:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Narrative:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**Closing:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**What to check after generation:**"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+            "section": "Template O — Deck / Presentation Brief",
+            "lead": "**What you'll get:**"
           }
         ]
       }

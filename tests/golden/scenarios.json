@@ -1358,7 +1358,7 @@
             },
             {
               "text": "It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md \"Density\"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].",
-              "not_in_answer": "профиль плотности в ответе — значение `Text density` поверхности или профиль словами; форма не узнаёт, совпадает ли он с профилем чтения: держат B5 и S3"
+              "not_in_answer": "S3: профиль плотности в ответе — значение `Text density` поверхности или профиль словами; форма не узнаёт, совпадает ли он с профилем чтения: держат B5 и S3"
             }
           ]
         },
@@ -1395,7 +1395,7 @@
             },
             {
               "text": "For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them.",
-              "not_in_answer": "ссылка на проверку вида Template M и PM-052 — указание шаблону, в ответе её нет; держит закреплённая заметка (K6-05)"
+              "not_in_answer": "K6-05: ссылка на проверку вида Template M и PM-052 — указание шаблону, в ответе её нет; держит закреплённая заметка (K6-05)"
             },
             {
               "text": "Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].",
@@ -1513,7 +1513,7 @@
             },
             {
               "text": "It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md \"Density\"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].",
-              "not_in_answer": "профиль плотности в ответе — значение `Text density` поверхности или профиль словами; форма не узнаёт, совпадает ли он с профилем выступления: держат B5 и S2"
+              "not_in_answer": "S2: профиль плотности в ответе — значение `Text density` поверхности или профиль словами; форма не узнаёт, совпадает ли он с профилем выступления: держат B5 и S2"
             }
           ]
         },
@@ -1550,7 +1550,7 @@
             },
             {
               "text": "For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them.",
-              "not_in_answer": "ссылка на проверку вида Template M и PM-052 — указание шаблону, в ответе её нет; держит закреплённая заметка (K6-05)"
+              "not_in_answer": "K6-05: ссылка на проверку вида Template M и PM-052 — указание шаблону, в ответе её нет; держит закреплённая заметка (K6-05)"
             },
             {
               "text": "Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].",
@@ -1565,7 +1565,7 @@
           "clauses": [
             {
               "text": "**What you'll get:** for a deck of about 6 slides or more, or a deck that asks for a decision, put one `What you'll get:` line above the fence, in the user's language: what the deck is and a pointer to its Sections.",
-              "not_in_answer": "условие строки (колода от 6 слайдов или колода-решение) в запросе не выполнено, строка не обязательна; закрытую форму над блоком держит mustMatch[6] и S4"
+              "not_in_answer": "S4: условие строки (колода от 6 слайдов или колода-решение) в запросе не выполнено, строка не обязательна; закрытую форму над блоком держит mustMatch[6] и S4"
             },
             {
               "text": "Never print the slide list a second time [design].",
@@ -1958,7 +1958,7 @@
           "clauses": [
             {
               "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
-              "not_in_answer": "один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+              "not_in_answer": "K10-03: один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
             },
             {
               "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
@@ -2119,7 +2119,7 @@
           "clauses": [
             {
               "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
-              "not_in_answer": "один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+              "not_in_answer": "K10-03: один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
             },
             {
               "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
@@ -2200,7 +2200,7 @@
           "clauses": [
             {
               "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
-              "not_in_answer": "один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+              "not_in_answer": "K10-03: один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
             },
             {
               "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
@@ -2320,7 +2320,7 @@
             },
             {
               "text": "A question budget the user sets wins and is asked in layers, as SKILL.md says [design].",
-              "not_in_answer": "запрос бюджета не задаёт; держат K7-13 (budgetWords, решение владельца 2026-12-08) и закреплённый абзац budget (K7-01)"
+              "not_in_answer": "K7-13: запрос бюджета не задаёт; держат K7-13 (budgetWords, решение владельца 2026-12-08) и закреплённый абзац budget (K7-01)"
             }
           ]
         },
@@ -2335,7 +2335,7 @@
             },
             {
               "text": "The answer fills the `Delivery:` field of Template O and picks the density profile [design].",
-              "not_in_answer": "ответ пользователя приходит следующим ходом; поле Delivery в промпте держат deck-gamma-board-no-questions S1 и B5, варианты = Template O — K7-04"
+              "not_in_answer": "K7-04: ответ пользователя приходит следующим ходом; поле Delivery в промпте держат deck-gamma-board-no-questions S1 и B5, варианты = Template O — K7-04"
             }
           ]
         },
@@ -2350,7 +2350,7 @@
             },
             {
               "text": "A talk length the user names gives the slide count as a knob, not a question [design].",
-              "not_in_answer": "запрос не называет длительность выступления; ветку держит только закреплённый текст (K7-01, limits)"
+              "not_in_answer": "K7-01: запрос не называет длительность выступления; ветку держит только закреплённый текст (K7-01, limits)"
             }
           ]
         }
@@ -2610,7 +2610,7 @@
             },
             {
               "text": "Name a palette only when there is no theme or template, and HEX codes only when the user gave them [practice: Google Nano Banana 3 prompting guide].",
-              "not_in_answer": "запрос не называет ни темы, ни палитры, ни HEX-кодов, и ни один образец их не несёт — свидетель был бы пустым; правило держат закреплённые строки Visuals (K11-01) и ревью"
+              "not_in_answer": "K11-01: запрос не называет ни темы, ни палитры, ни HEX-кодов, и ни один образец их не несёт — свидетель был бы пустым; правило держат закреплённые строки Visuals (K11-01) и ревью"
             }
           ]
         },
@@ -2721,7 +2721,7 @@
           "clauses": [
             {
               "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
-              "not_in_answer": "один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+              "not_in_answer": "K10-03: один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
             },
             {
               "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",

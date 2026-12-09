@@ -89,9 +89,9 @@ for (const want of c.methodRows) {
 }
 
 // [K11-04]
-// golden.scenarios.<id>: the copy of the scenario; its rubric and badSamples are the data of
-// the shared check (test-golden-regex.js), rule_clauses live in the scenario only.
-const SHARED = ['rubric', 'badSamples', 'rule_clauses'];
+// golden.scenarios.<id>: the copy of the scenario; its rubric, badSamples and rule_units are the
+// data of the shared check (test-golden-regex.js), rule_clauses live in the scenario only.
+const SHARED = ['rubric', 'badSamples', 'rule_clauses', 'rule_units'];
 const strip = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !SHARED.includes(k)));
 const pinned = Object.entries(c.golden.scenarios).map(([id, p]) => ({ id, ...p }));
 for (const p of pinned) {
