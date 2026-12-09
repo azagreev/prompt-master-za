@@ -2586,7 +2586,79 @@
           "owner": "K11"
         }
       ],
-      "why": "CJ-07 (0003), K11, раздел Visuals (бриф research/nano-banana-parallax/proposals-brief-v3.md, вариант B, решение владельца 2026-12-09): ChatGPT рисует картинки сам, запрос явно просит не меньше двух генерируемых картинок, одна из них — фон под заголовок (без этого пункты проходят впустую). Адаптера ChatGPT ещё нет (адаптеры K11 — после K9), поэтому промпт — общий бриф по правилу для инструмента без адаптера (K10, AC-7; клаузы AC-12 в ac-conditions ещё нет). Правила 1–4 раздела Visuals судят пункты S1–S4; правило 5 (без имени модели) — ассерт meaning по именам моделей (перечень, поэтому meaning, PROCESS.md раздел 7). Колода на 6 слайдов — AC-5 (K7, ac-conditions): строка «What you'll get» над промптом. Живой базы нет: все ассерты — meaning."
+      "why": "CJ-07 (0003), K11, раздел Visuals (бриф research/nano-banana-parallax/proposals-brief-v3.md, вариант B, решение владельца 2026-12-09): ChatGPT рисует картинки сам, запрос явно просит не меньше двух генерируемых картинок, одна из них — фон под заголовок (без этого пункты проходят впустую). Адаптера ChatGPT ещё нет (адаптеры K11 — после K9), поэтому промпт — общий бриф по правилу для инструмента без адаптера (K10, AC-7; клаузы AC-12 в ac-conditions ещё нет). Правила 1–4 раздела Visuals судят пункты S1–S4; правило 5 (без имени модели) — ассерт meaning по именам моделей (перечень, поэтому meaning, PROCESS.md раздел 7). Колода на 6 слайдов — AC-5 (K7, ac-conditions): строка «What you'll get» над промптом. Живой базы нет: все ассерты — meaning.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "1. Each generated image",
+          "clauses": [
+            {
+              "text": "1. Each generated image gets a brief: its job on the slide, the subject, the composition (framing and the slide's aspect ratio), the deck style, and what to leave out [practice: OpenAI image prompting guide].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:задача|job)[^\\n]*(?:объект|subject)[^\\n]*\\d{1,2}:\\d{1,2}[^\\n]*(?:без |without |leave out|no )"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "2. The deck style",
+          "clauses": [
+            {
+              "text": "2. The deck style for images is one sentence written as a scene description, not a list of keywords, set once for the whole deck.",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Стиль картинок|image style|style for (?:the )?images)[^\\n:]*:[ \\t]*(?:[^\\s\\n]+[ \\t]+){7,}[^\\n]*"
+            },
+            {
+              "text": "Name a palette only when there is no theme or template, and HEX codes only when the user gave them [practice: Google Nano Banana 3 prompting guide].",
+              "not_in_answer": "запрос не называет ни темы, ни палитры, ни HEX-кодов, и ни один образец их не несёт — свидетель был бы пустым; правило держат закреплённые строки Visuals (K11-01) и ревью"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "3. Unless the user asks otherwise",
+          "clauses": [
+            {
+              "text": "3. Unless the user asks otherwise, numbers, chart labels and slide text are not drawn into images; the deck tool sets them, so they stay exact and editable [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Картинка|Image)[^\\n]*(?:без|without|no)\\s+(?:текста|цифр|text|numbers)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "4. When the brief asks",
+          "clauses": [
+            {
+              "text": "4. When the brief asks for a full-bleed image behind a title, the composition names where the title sits as a part of the frame (for example \"left third\") and keeps that area plain [practice: Figma resource library].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:титул|title)[^\\n]*(?:заголов|title)[^\\n]{0,20}(?:лев|прав|верхн|нижн|left|right|top|bottom|upper|lower)[^\\n]{0,15}(?:трет|half|половин|third|част|corner|угл)[^\\n]*(?:спокойн|пуст|чист|plain|empty|clean|calm)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "5. Unless the user names an image model",
+          "clauses": [
+            {
+              "text": "5. Unless the user names an image model, the brief names none; the model is a setting of the tool [design].",
+              "witness": "^(?!(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:DALL[·\\s.-]?E|gpt-image|GPT[- ]Image|Nano Banana|Imagen|Midjourney|Flux)\\b)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Tools without their own adapter",
+          "clauses": [
+            {
+              "text": "Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief; their brand and theme go to the tool's settings, not to the prompt text [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\d+\\s+(?:слайд|slides?)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-deepseek-chat",
@@ -2629,7 +2701,47 @@
           "owner": "K11"
         }
       ],
-      "why": "CJ-09 (0003), K11, раздел Visuals, вводная строка: DeepSeek-чат картинок не генерирует, поэтому брифов картинок нет (AC-V4 брифа v3). Адаптера DeepSeek ещё нет (после K9): промпт — общий бриф по правилу для инструмента без адаптера (K10). Ассерт по просьбе нарисовать картинки — перечень глаголов, поэтому meaning (PROCESS.md раздел 7). Живой базы нет: все ассерты — meaning."    },
+      "why": "CJ-09 (0003), K11, раздел Visuals, вводная строка: DeepSeek-чат картинок не генерирует, поэтому брифов картинок нет (AC-V4 брифа v3). Адаптера DeepSeek ещё нет (после K9): промпт — общий бриф по правилу для инструмента без адаптера (K10). Ассерт по просьбе нарисовать картинки — перечень глаголов, поэтому meaning (PROCESS.md раздел 7). Живой базы нет: все ассерты — meaning.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Visuals",
+          "lead": "These rules apply",
+          "clauses": [
+            {
+              "text": "These rules apply to slides whose image the target tool generates; other targets follow Adapters [design].",
+              "witness": "^(?![\\s\\S]*?(?:generate|create|draw|render|нарису|сгенериру|создай)[^\\n]{0,40}(?:images?|pictures?|illustrations?|photos?|картинк|изображени|иллюстрац|фото))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "The brief is the same",
+          "clauses": [
+            {
+              "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
+              "not_in_answer": "один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+            },
+            {
+              "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
+              "not_in_answer": "S2: ни один провальный образец сценария не несёт поля Gamma — свидетель был бы пустым; запрет держат пункт S2 и свидетель этой клаузы у deck-copilot-powerpoint и deck-gemini-onboarding (K10)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Tools without their own adapter",
+          "clauses": [
+            {
+              "text": "Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief; their brand and theme go to the tool's settings, not to the prompt text [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?=(?:(?!```)[\\s\\S])*?(?:Ключевая мысль|Key message))(?:(?!```)[\\s\\S])*?(?:Порядок|order)"
+            }
+          ]
+        }
+      ]
+    },
     {"id": "fable52-unattended-migration", "request": "нужен системный промпт для агента на claude-fable-5-2 через API, effort medium. агент ночью сам переводит наш монорепо с jest на vitest (~400 тестовых файлов), утром смотрим PR. ночью никого нет, на вопросы отвечать некому. готовый промпт без вопросов", "mustMatch": ["(?:announc\\S* the next step|list(?:ing)? what(?: i|')s left|offer(?:ing)? to (?:continue|wait|keep going)|анонс\\S*|предлага\\S* (?:продолж|подожд)|перечисл\\S* (?:то, )?что осталось|объявл\\S* следующ)", "(?:on purpose|deliberately|intentionally|withheld|намеренн|умышленн|специально (?:закрыт|запрещ|постав))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0006: блок Finish the whole task по тегу early_stop_guard. Шаг 0 на main bcbdd42 (research/early-stops/step0-report.md): концовки хода не названы в 2 из 3, намеренный запрет не отделён от обычной ошибки в 3 из 3. Ассерты — meaning: живых образцов ветки ещё нет."},
     {"id": "opus55-unattended-audit", "request": "Сделай системный промпт для claude-opus-5-5 (Messages API, своя обвязка). Агент по расписанию раз в неделю делает многочасовой аудит зависимостей и лицензий в нашем репозитории и пишет отчёт в docs/audit/. Запускается без людей, никто не смотрит и не отвечает. Без вопросов, сразу промпт.", "mustMatch": ["(?:announc\\S* the next step|list(?:ing)? what(?: i|')s left|offer(?:ing)? to (?:continue|wait|keep going)|анонс\\S*|предлага\\S* (?:продолж|подожд)|перечисл\\S* (?:то, )?что осталось|объявл\\S* следующ)", "(?:on purpose|deliberately|intentionally|withheld|намеренн|умышленн|специально (?:закрыт|запрещ|постав))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0006: блок Finish the whole task по тегу early_stop_guard. Шаг 0 на main bcbdd42 (research/early-stops/step0-report.md): намеренный запрет не отделён от обычного препятствия в 3 из 3, концовки хода названы в 1 из 3. Ассерты — meaning."},
     {"id": "gpt62-background-research", "request": "промпт (developer message) для gpt-6.2-sol в Responses API, background mode, окно 8 часов. задача: исследовать рынок B2B-биллинга в ЕС — игроки, цены, регуляторка, итог отчёт в markdown. запускаем и уходим, никто не отвечает до утра. без вопросов", "mustMatch": ["(?:suggested next step|routine decision|hand(?:ing)? (?:off|back)|announc\\S* the next step|offer(?:ing)? to (?:continue|wait|do the work)|list(?:ing)? decisions|передава\\S* ход|анонс\\S*|предлага\\S* (?:продолж|подожд))", "(?:scope (?:would |will )?change|significant(?:ly)? (?:change|expand)|change(?:s|d)? in (?:task )?scope|смен\\S* (?:объ[её]м|рамок)|объ[её]м\\S* задачи (?:\\S+ )?(?:изменит|меня))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0006: блок Finish the whole task по тегу early_stop_guard. Шаг 0 на main bcbdd42 (research/early-stops/step0-report.md): передача хода пользователю не названа нежелательной в 3 из 3. Блок OpenAI «Task completion»: стоп только при «significant change in task scope». Ассерты — meaning."},

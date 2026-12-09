@@ -382,7 +382,9 @@ function acCoverageProblems(deckScenarios, allFixtures, acData) {
 //   - каждый сценарий со сценарными пунктами рубрики (любого куска: множество
 //     сценариев, а не перечень кусков; S4, docs/PROCESS.md раздел 8) обязан
 //     нести rule_clauses: его why ссылается на правило, пункты судят ответ по нему.
-const sentencesOf = (paragraph) => paragraph.split(/(?<=[.!?])\s+(?=[A-Z`«"])/).map((x) => x.trim()).filter(Boolean);
+//   - номер пункта нумерованного абзаца («1. Each…», раздел Visuals, K11) —
+//     часть его первого предложения, а не отдельное предложение.
+const sentencesOf = (paragraph) => paragraph.split(/(?<=[.!?])(?<!^\d+\.)\s+(?=[A-Z`«"])/).map((x) => x.trim()).filter(Boolean);
 function ruleParagraph(readFile, source, section, lead) {
   let text;
   try { text = readFile(source).replace(/\r\n?/g, '\n'); } catch (e) { return { error: `${source} is not readable` }; }
@@ -428,7 +430,7 @@ function ruleClauseProblems(list, allFixtures, readFile) {
 
 {
   // Самопроверки на синтетике (файл-владелец подставлен).
-  const owner = '# T\n\n## Q\n\nAsk the delivery first. Offer Doesn\'t matter and Don\'t know [design].\n\nOther paragraph [design].\n\n| Tool | Text | Status |\n|---|---|---|\n| Tool A | keep my wording | [design] |\n';
+  const owner = '# T\n\n## Q\n\nAsk the delivery first. Offer Doesn\'t matter and Don\'t know [design].\n\nOther paragraph [design].\n\n2. Numbered rule. Its second sentence [design].\n\n| Tool | Text | Status |\n|---|---|---|\n| Tool A | keep my wording | [design] |\n';
   const readFile = (rel) => { if (rel !== 'probe.md') throw new Error('no'); return owner; };
   const clauses = (extra = []) => [{ source: 'probe.md', section: 'Q', lead: 'Ask the delivery', clauses: [{ text: 'Ask the delivery first.', witness: '[?]' }, { text: 'Offer Doesn\'t matter and Don\'t know [design].', witness: 'не важно[\\s\\S]*не знаю' }, ...extra] }];
   const s = { id: 'deck-rc', rubric: [{ id: 'S1', text: 't', data: false, owner: 'K7' }], rule_clauses: clauses() };
@@ -445,6 +447,8 @@ function ruleClauseProblems(list, allFixtures, readFile) {
     ['a scenario without rubric items is not bound', [{ id: 'plain-rc' }], [good, bad], ''],
     ['a table row as the unit of the rule', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '| Tool A |', clauses: [{ text: '| Tool A | keep my wording | [design] |', witness: '[?]' }] }] }], [good, bad], ''],
     ['a table row lead that names no row', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '| Tool B |', clauses: [{ text: 'x', witness: '[?]' }] }] }], [good, bad], 'table rows start with'],
+    ['a numbered paragraph: the number belongs to its first sentence', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '2. Numbered', clauses: [{ text: '2. Numbered rule.', witness: '[?]' }, { text: 'Its second sentence [design].', not_in_answer: 'K11-01' }] }] }], [good, bad], ''],
+    ['a numbered paragraph: the bare number is no sentence', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '2. Numbered', clauses: [{ text: '2.', not_in_answer: 'K11-01' }, { text: 'Numbered rule.', witness: '[?]' }, { text: 'Its second sentence [design].', not_in_answer: 'K11-01' }] }] }], [good, bad], 'is not a sentence of the paragraph'],
     ['a lead that names no paragraph', [{ ...s, rule_clauses: [{ ...clauses()[0], lead: 'Missing' }] }], [good, bad], 'exactly one is required'],
   ]) {
     const got = ruleClauseProblems(list, fxs, readFile).problems;
