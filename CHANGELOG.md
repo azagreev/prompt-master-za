@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.65.0] - 2026-12-09
+
 - Presentation charts (K8): the `Charts` section of the presentation reference
   picks the chart from the message (message → relation → chart table), one
   chart per conclusion with numbers, chart capacity, several sources as one
@@ -14,6 +16,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Data and charts` field after `Sections`, and `Data` asks for one storyline
   across several sources. Seven Charts rows in the method rules of
   docs/sources.md; new golden scenario `deck-sales-report-sources` (AC-5).
+
+## [1.64.0] - 2026-12-09
+
+- Extended Self-Critique (quality-gate.md, item 1): no longer asks for the
+  strongest signal word (MUST over should, NEVER over avoid). A rule now says
+  when it applies and why; emphasis words (IMPORTANT, CRITICAL, all caps) are
+  not used as an effort signal; NEVER only where no exception is intended,
+  otherwise the condition is named ("ask before deleting files").
+- Agentic Prompt Fragments (templates.md): #19 Orchestrator-as-decomposer no
+  longer forbids the root from doing work itself. It delegates only large,
+  independent sub-tasks, does small work itself, does not use subagents to
+  re-check its own work, and owns the final deliverable; the agent ceiling moves
+  to the harness and the `Recommended setup:` note. #27 Sub-agent role (a fixed
+  role, duplicating the Managed Agents worker contract) is removed; Template P
+  points subagent bodies to the worker contract.
+- For Codex with Ultra or `use subagents as needed`, Template P is skipped: a
+  single-agent prompt lists the parts as a checklist one agent could finish.
+  Worker-packet and file-ownership rules apply only when the prompt sets the
+  split itself.
+- Golden: scenarios `orchestrator-does-own-small-work`,
+  `agentic-no-booster-caps`, `multi-agent-packet-not-fixed-role` (tier meaning).
+  Spec: docs/specs/0004-delegation-and-boosters.md.
+- Model-decided delegation (ChatGPT Work Ultra, Codex with Ultra or `use
+  subagents as needed`, Responses Multi-agent): Template P lists the task's
+  independent parts and what must not be split, not an agent count or roles;
+  the Vendor-managed swarm carve-out now covers these modes. The rule "do not
+  apply Work's Ultra rule to Codex" is replaced: a Codex prompt must work with
+  and without delegation, since the GPT-6.2 Codex guide says Ultra decides on
+  its own while the subagents page names only the request/instruction trigger
+  (both quotes in the registry). Responses Multi-agent profile: developer
+  instructions are additive to the injected ones, no restated spawn/wait
+  mechanics, no "helper" framing, unwanted nesting stated in words, and one
+  developer-message line choosing proactive or explicit-only delegation. Codex
+  profile: under Ultra subagents may delegate further; limits go in words,
+  since the injected mode text yields to user requests. Golden:
+  `codex-model-decided-parts`, `api-multiagent-additive-instructions`.
 
 ## [1.63.2] - 2026-12-09
 
@@ -2542,6 +2580,8 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.65.0]: https://github.com/azagreev/prompt-master-za/compare/v1.64.0...v1.65.0
+[1.64.0]: https://github.com/azagreev/prompt-master-za/compare/v1.63.2...v1.64.0
 [1.63.2]: https://github.com/azagreev/prompt-master-za/compare/v1.63.1...v1.63.2
 [1.63.1]: https://github.com/azagreev/prompt-master-za/compare/v1.63.0...v1.63.1
 [1.63.0]: https://github.com/azagreev/prompt-master-za/compare/v1.62.0...v1.63.0
