@@ -27,6 +27,9 @@
 //           every scenario: K9 rubric items only in the pinned scenarios
 //   [K9-14] the pairs of AC-14 by scenario fields: attached / message / none; textMode present / absent
 //   [K9-15] attachments of the K9 scenarios = the pinned map, files by sha256, no unused map entry
+//   [K9-16] every [doc] line of the contract (sources.doc): it stands in the section with
+//           [doc: <its URL>], its status is doc, its claim rows bind a fragment of it to that URL,
+//           and each row quote is stored verbatim under the record and URL in docs/registry-evidence
 
 const fs = require('fs');
 const path = require('path');
@@ -44,7 +47,7 @@ const PIECES = 'tests/contract/gate-pieces.json';
 const TEMPLATE_O = 'tests/contract/template-o.json';
 const RUBRIC = 'tests/skill-evals/review-rubric.json';
 const ATT_DIR = 'tests/fixtures/attachments';
-const CHECKS = ['K9-00', 'K9-01', 'K9-02', 'K9-03', 'K9-04', 'K9-05', 'K9-06', 'K9-07', 'K9-08', 'K9-09', 'K9-10', 'K9-11', 'K9-12', 'K9-13', 'K9-14', 'K9-15'];
+const CHECKS = ['K9-00', 'K9-01', 'K9-02', 'K9-03', 'K9-04', 'K9-05', 'K9-06', 'K9-07', 'K9-08', 'K9-09', 'K9-10', 'K9-11', 'K9-12', 'K9-13', 'K9-14', 'K9-15', 'K9-16'];
 
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n?/g, '\n');
 const readJson = (rel) => JSON.parse(read(rel));
@@ -73,7 +76,7 @@ try { c = readJson(CONTRACT); } catch (e) { fail('K9-00', `${CONTRACT} is not re
   need(c.piece === 'K9', 'piece must be K9');
   need(Array.isArray(s.lines) && s.lines.length && Array.isArray(s.statuses) && s.statuses.length === s.lines.length, 'section.lines and section.statuses (one per line) are required');
   need(s.anchors && typeof s.anchors.file === 'string' && Number.isInteger(s.anchors.line) && Array.isArray(s.anchors.names), 'section.anchors { file, label, line, names } is required');
-  need(c.sources && Array.isArray(c.sources.methodRows) && Array.isArray(c.sources.decisionRows), 'sources.methodRows and sources.decisionRows are required');
+  need(c.sources && Array.isArray(c.sources.methodRows) && Array.isArray(c.sources.decisionRows) && Array.isArray(c.sources.claimRows) && Array.isArray(c.sources.doc), 'sources.methodRows, decisionRows, claimRows and doc are required');
   const g = c.golden || {};
   need(Array.isArray(g.scenarios) && g.scenarios.length && Array.isArray(g.fixtures) && g.fixtures.length, 'golden.scenarios and golden.fixtures are required');
   need(g.read && g.a15 && g.strip && g.pairs && g.attachments, 'golden.read, a15, strip, pairs, attachments are required');
@@ -145,8 +148,9 @@ if (body) for (const line of body) if (!/:$/.test(line) && statusTags(line, map.
   const head = lines.findIndex((l) => /^\| Claim \(section\) \|/.test(l));
   const claim = [];
   for (let i = head + 2; head >= 0 && /^\|/.test(lines[i] || ''); i++) if (new RegExp(`\\(${s.heading}\\) \\|`).test(lines[i])) claim.push(lines[i]);
-  for (const r of claim) if (!c.sources.decisionRows.includes(r)) fail('K9-04', `a ${s.heading} claim-table row outside the pinned list (remainder; a [doc] claim needs its own contract row): ${r.slice(0, 120)}`);
-  for (const r of c.sources.decisionRows) if (!claim.includes(r)) fail('K9-04', `${c.sources.file} lacks the decision row: ${r.slice(0, 120)}`);
+  const pinned = [...c.sources.decisionRows, ...c.sources.claimRows];
+  for (const r of claim) if (!pinned.includes(r)) fail('K9-04', `a ${s.heading} claim-table row outside the pinned list (remainder; a [doc] claim needs its own contract row): ${r.slice(0, 120)}`);
+  for (const r of pinned) if (!claim.includes(r)) fail('K9-04', `${c.sources.file} lacks the claim-table row: ${r.slice(0, 120)}`);
 }
 
 // ------------------------------------------------------------------ [K9-05]
@@ -357,6 +361,31 @@ if (!(readJson(PIECES).pieces || []).includes(c.piece)) fail('K9-11', `${PIECES}
     for (const l of lines) if (!quotes.some((q) => l.includes(q))) fail('K9-12', `a line of the 0002 section has no spec0002 quote (remainder, 0003 п.10): ${l.slice(0, 100)}`);
     const used = new Set(sp.quotes.filter((q) => /^line:/.test(q.where)).map((q) => +q.where.slice(5)));
     s.lines.forEach((l, i) => { if (!used.has(i)) fail('K9-12', `pinned line ${i} has no 0002 statement (a rule wider than its source, #119): ${l.slice(0, 80)}`); });
+  }
+}
+
+// ------------------------------------------------------------------ [K9-16]
+{
+  const { normalize } = require('./check-registry-sources');
+  const docLines = s.statuses.map((st, i) => (st === 'doc' ? i : -1)).filter((i) => i >= 0);
+  const pinnedDoc = c.sources.doc.map((x) => x.line);
+  if (!same(docLines, [...pinnedDoc].sort((a, b) => a - b))) fail('K9-16', `section.statuses pins doc on lines ${JSON.stringify(docLines)}, sources.doc names ${JSON.stringify(pinnedDoc)}`);
+  for (const d of c.sources.doc) {
+    const ln = s.lines[d.line] || '';
+    if (!body || !body.includes(ln)) fail('K9-16', `the [doc] rule (line ${d.line}) is not in «## ${s.heading}»: ${ln.slice(0, 80)}`);
+    if (s.statuses[d.line] !== 'doc') fail('K9-16', `line ${d.line} is pinned as [doc] in sources.doc, its status is ${s.statuses[d.line]}`);
+    const tags = statusTags(ln, map.statuses);
+    if (tags.length !== 1 || !tags[0].startsWith('[doc') || !tags[0].includes(d.url)) fail('K9-16', `line ${d.line} must carry [doc: ${d.url}], got ${JSON.stringify(tags)}`);
+    const rows = c.sources.claimRows.map((r) => r.split(/(?<!\\)\|/).slice(1, -1).map((x) => x.trim()))
+      .filter((cells) => cells[1] === `${d.record}, ${d.url}`);
+    if (!rows.length) { fail('K9-16', `line ${d.line}: no claim row with Evidence «${d.record}, ${d.url}»`); continue; }
+    let stored = [];
+    try { stored = ((((readJson(d.evidence).records || {})[d.record]) || {})[d.url] || []).map(normalize); } catch (e) { fail('K9-16', `${d.evidence} is not readable: ${e.message}`); }
+    for (const cells of rows) {
+      const frag = ((cells[0] || '').match(/^(.+?)\s*\(([^()]+)\)$/) || [])[1] || '';
+      if (frag.length < 12 || !ln.includes(frag)) fail('K9-16', `line ${d.line}: the claim «${frag.slice(0, 60)}» is not a fragment of the rule`);
+      if (!stored.includes(normalize(cells[2] || ''))) fail('K9-16', `line ${d.line}: the quote is not stored under ${d.record} ${d.url} in ${d.evidence}: ${(cells[2] || '').slice(0, 80)}`);
+    }
   }
 }
 

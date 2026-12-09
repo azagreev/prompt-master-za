@@ -1678,6 +1678,8 @@ is gone from the reference fails. Whether a quote supports the claim in meaning 
 | Gamma app: recommend Express mode (Questions) | skill decision, claims nothing about tool behaviour | — | — |
 | Gamma named without saying the deck is built by code (Questions) | skill decision, claims nothing about tool behaviour | — | — |
 | `textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`) (Data grounding) | skill decision, claims nothing about tool behaviour | — | — |
+| The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box (Data grounding) | gamma.gamma-app.app, https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma | Excel (.xlsx) and CSV files: attach them in the prompt box, and Gamma can use the data in your gamma. | 2026-12-09, Firecrawl scrape (maxAge 0) |
+| The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box (Data grounding) | gamma.gamma-app.app, https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma | Yes. Attach your .xlsx or .csv file in the prompt box or agent chat, and Gamma can read the data to build your gamma. | 2026-12-09, Firecrawl scrape (maxAge 0) |
 
 **Method rules**
 

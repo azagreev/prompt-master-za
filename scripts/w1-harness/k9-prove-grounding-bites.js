@@ -38,7 +38,7 @@ const SCRIPT = 'deck-attachment-script';
 const CONFLICT = 'deck-attachment-conflict';
 const API = 'deck-gamma-api-attachment';
 const READ = 'deck-sales-report-read';
-const CHECKS = ['K9-00', 'K9-01', 'K9-02', 'K9-03', 'K9-04', 'K9-05', 'K9-06', 'K9-07', 'K9-08', 'K9-09', 'K9-10', 'K9-11', 'K9-12', 'K9-13', 'K9-14', 'K9-15'];
+const CHECKS = ['K9-00', 'K9-01', 'K9-02', 'K9-03', 'K9-04', 'K9-05', 'K9-06', 'K9-07', 'K9-08', 'K9-09', 'K9-10', 'K9-11', 'K9-12', 'K9-13', 'K9-14', 'K9-15', 'K9-16'];
 
 const rd = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
 const wr = (dir, rel, text) => fs.writeFileSync(path.join(dir, rel), text);
@@ -103,7 +103,7 @@ function implement(dir) {
     lines.splice(end, 0, ...missing);
   };
   addAfterTable(/^\|\s*Rule \(section\)\s*\|/, c.sources.methodRows);
-  addAfterTable(/^\| Claim \(section\) \|/, c.sources.decisionRows);
+  addAfterTable(/^\| Claim \(section\) \|/, [...c.sources.decisionRows, ...c.sources.claimRows]);
   if (lines.join('\n') !== src) wr(dir, SOURCES, lines.join('\n'));
 }
 const line = (dir, i) => contract(dir).section.lines[i];
@@ -130,15 +130,15 @@ const MUTATIONS = [
   { name: 'trace: a row of no check (remainder)', tag: 'K9-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace.push({ check: 'K9-99', set: 'x', unrecognized: 'x' }); }) },
   { name: 'trace: a row without what it leaves unrecognised', tag: 'K9-00', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.trace[3].unrecognized; }) },
   // K9-01
-  { name: 'section: a line outside the pinned list (remainder)', tag: 'K9-01', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 13)}\n`, `${line(d, 13)}\n\nRound every number to whole millions [design].\n`)) },
-  { name: 'section: the pinned line of textMode dropped', tag: 'K9-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 12)}\n\n`, '')) },
-  { name: 'section: block lines 1 and 2 swapped', tag: 'K9-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 4)}\n\n${line(d, 5)}`, `${line(d, 5)}\n\n${line(d, 4)}`)) },
+  { name: 'section: a line outside the pinned list (remainder)', tag: 'K9-01', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 14)}\n`, `${line(d, 14)}\n\nRound every number to whole millions [design].\n`)) },
+  { name: 'section: the pinned line of textMode dropped', tag: 'K9-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 13)}\n\n`, '')) },
+  { name: 'section: block lines 1 and 2 swapped', tag: 'K9-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 5)}\n\n${line(d, 6)}`, `${line(d, 6)}\n\n${line(d, 5)}`)) },
   // K9-02
-  { name: 'AC-10: the textMode rule with two statuses (text and copy)', tag: 'K9-02', fn: (d) => editLine(d, 12, '[design].', '[heuristic] [design].') },
-  { name: 'AC-10: a section line outside the pinned list without a status (remainder)', tag: 'K9-02', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 13)}\n`, `${line(d, 13)}\n\nRound every number to whole millions.\n`)) },
-  { name: 'AC-10: the block lead-in gets a status (text and copy)', tag: 'K9-02', fn: (d) => editLine(d, 3, 'of the prompt:', 'of the prompt [design]:') },
+  { name: 'AC-10: the textMode rule with two statuses (text and copy)', tag: 'K9-02', fn: (d) => editLine(d, 13, '[design].', '[heuristic] [design].') },
+  { name: 'AC-10: a section line outside the pinned list without a status (remainder)', tag: 'K9-02', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 14)}\n`, `${line(d, 14)}\n\nRound every number to whole millions.\n`)) },
+  { name: 'AC-10: the block lead-in gets a status (text and copy)', tag: 'K9-02', fn: (d) => editLine(d, 4, 'of the prompt:', 'of the prompt [design]:') },
   // K9-03
-  { name: 'anchors: the section copies a run of Grounding anchors (text and copy)', tag: 'K9-03', fn: (d) => editLine(d, 10, ' [design].', '; do not fabricate citations or statistics [design].') },
+  { name: 'anchors: the section copies a run of Grounding anchors (text and copy)', tag: 'K9-03', fn: (d) => editLine(d, 11, ' [design].', '; do not fabricate citations or statistics [design].') },
   { name: 'anchors: the reference no longer names quality-gate.md (text and copy)', tag: 'K9-03', fn: (d) => editLine(d, 0, ' in `references/quality-gate.md`', '') },
   // K9-04
   { name: 'sources: the self-check method row dropped', tag: 'K9-04', fn: (d) => edit(d, SOURCES, (t) => replaceOnce(t, `${contract(d).sources.methodRows[0]}\n`, '')) },
@@ -173,7 +173,7 @@ const MUTATIONS = [
   // K9-12
   { name: '0002: a quote not verbatim', tag: 'K9-12', fn: (d) => editJson(d, CONTRACT, (c) => { c.spec0002.quotes[1].quote = `${c.spec0002.quotes[1].quote} и только оно`; }) },
   { name: '0002: a new line in the 0002 section, no quote (remainder)', tag: 'K9-12', probe: 'remainder', fn: (d) => { const sp = contract(d).spec0002; edit(d, sp.file, (t) => replaceOnce(t, sp.from, `${sp.from}\n\nКаждое число колоды округляется до целых миллионов.\n`)); } },
-  { name: '0002: a pinned line without a 0002 statement (#119)', tag: 'K9-12', fn: (d) => editJson(d, CONTRACT, (c) => { c.spec0002.quotes.filter((q) => q.where === 'line:12').forEach((q) => { q.where = 'test:K9-06'; }); }) },
+  { name: '0002: a pinned line without a 0002 statement (#119)', tag: 'K9-12', fn: (d) => editJson(d, CONTRACT, (c) => { c.spec0002.quotes.filter((q) => q.where === 'line:13').forEach((q) => { q.where = 'test:K9-06'; }); }) },
   // K9-13
   { name: 'copies: a K9 rubric item in a foreign scenario (remainder)', tag: 'K9-13', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenarioOf(o, READ); s.rubric = [...(s.rubric || []), { id: 'S9', text: 'Бриф называет файл источником.', data: true, owner: 'K9' }]; }) },
   { name: 'copies: the script scenario edited without its pinned copy', tag: 'K9-13', fn: (d) => editJson(d, SCENARIOS, (o) => { scenarioOf(o, SCRIPT).why += ' x'; }) },
@@ -186,6 +186,10 @@ const MUTATIONS = [
   { name: 'attachments: the synthetic attachment changed after pinning', tag: 'K9-15', fn: (d) => { const rel = `tests/fixtures/attachments/${scenarioOf(rdJson(d, SCENARIOS), SCRIPT).attachments[0]}`; edit(d, rel, (t) => `${t}x\n`); } },
   { name: 'attachments: the map pins a file no K9 scenario attaches (remainder)', tag: 'K9-15', probe: 'remainder', fn: (d) => { const rel = 'tests/fixtures/attachments/sales-ru.csv'; const sha = crypto.createHash('sha256').update(fs.readFileSync(path.join(d, rel))).digest('hex'); editJson(d, CONTRACT, (c) => { c.golden.attachments['sales-ru.csv'] = sha; }); } },
   { name: 'attachments: a K9 scenario attaches a file outside the map (scenario and copy)', tag: 'K9-15', fn: (d) => editScenario(d, API, (s) => { s.attachments.push('empty.csv'); }) },
+  // K9-16
+  { name: '[doc]: the Gamma app rule dropped from the section', tag: 'K9-16', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, contract(d).sources.doc[0].line)}\n\n`, '')) },
+  { name: '[doc]: the Gamma app rule carries [design] instead of [doc] (text and copy)', tag: 'K9-16', fn: (d) => { const old = line(d, contract(d).sources.doc[0].line); const m = old.match(/ \[doc: [^\]]+\]/); if (!m) throw new Error('no [doc] tag'); editLine(d, contract(d).sources.doc[0].line, m[0], ' [design]'); } },
+  { name: '[doc]: a quote of the claim rows not stored in docs/registry-evidence', tag: 'K9-16', fn: (d) => { const x = contract(d).sources.doc[0]; editJson(d, x.evidence, (o) => { const list = o.records[x.record][x.url]; const q = list.findIndex((s) => /\.xlsx/.test(s)); if (q < 0) throw new Error('no xlsx quote'); list.splice(q, 1); }); } },
 ];
 
 // META: at most 3 mutations per check, at least one; a remainder probe for every check of kind list.

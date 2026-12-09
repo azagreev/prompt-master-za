@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   note and marked on the slide, not settled by picking a number. Rubric B7 is
   not applicable when the user gives their own script. Method and decision rows in `docs/sources.md`. Golden scenarios for
   CJ-04 with `checkNumbers`, A4 in the live verdict, gate piece K9.
+  The Gamma app reads an .xlsx or .csv file attached in the prompt box
+  ([doc], Gamma help center), so its prompt refers to the file and copies no
+  numbers from it.
 
 ## [1.71.0] - 2026-12-09
 

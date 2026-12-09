@@ -101,6 +101,8 @@ The general rule is Grounding anchors in `references/quality-gate.md`; this sect
 
 Data reaches the prompt by what the target can do: a target that reads files gets a reference to the source (file, sheet, range) and no numbers copied from it; a target that takes text only gets the numbers as a verbatim table in the prompt [design].
 
+The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box, so for these files it is a target that reads files: the prompt refers to the attached file and copies no numbers from it [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma].
+
 Numbers the user wrote in the message are carried over verbatim: the same values, units and precision [design].
 
 With the user's data the prompt carries a Data grounding block of four lines, in the language of the prompt:
