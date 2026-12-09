@@ -131,7 +131,7 @@ const MUTATIONS = [
   { name: 'trace: a row without what it leaves unrecognised', tag: 'K9-00', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.trace[3].unrecognized; }) },
   // K9-01
   { name: 'section: a line outside the pinned list (remainder)', tag: 'K9-01', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 14)}\n`, `${line(d, 14)}\n\nRound every number to whole millions [design].\n`)) },
-  { name: 'section: the pinned line of textMode dropped', tag: 'K9-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 13)}\n\n`, '')) },
+  { name: 'section: the pinned line on gaps in the data dropped (#148)', tag: 'K9-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `\n\n${line(d, 15)}\n`, '\n')) },
   { name: 'section: block lines 1 and 2 swapped', tag: 'K9-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 5)}\n\n${line(d, 6)}`, `${line(d, 6)}\n\n${line(d, 5)}`)) },
   // K9-02
   { name: 'AC-10: the textMode rule with two statuses (text and copy)', tag: 'K9-02', fn: (d) => editLine(d, 13, '[design].', '[heuristic] [design].') },

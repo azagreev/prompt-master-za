@@ -1050,6 +1050,24 @@
         {"url":"https://developers.openai.com/api/docs/models/gpt-image-2.6-flare","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.modalities","claims.endpoint","claims.pricing_snapshot"]},
         {"url":"https://developers.openai.com/api/docs/guides/image-generation","kind":"official_docs","supports":["recommended_for","claims.output_delivery","claims.size_constraints","claims.quality_values","claims.knobs"]}
       ]
+    },
+    {
+      "id": "openai.chatgpt-slides.app",
+      "vendor": "openai",
+      "model_id": "chatgpt-slides",
+      "surface": "app",
+      "channel": "production",
+      "availability": {"status":"limited","scope":["app"],"regions":["global"],"sunset_on":null},
+      "recommended_for": ["presentation_generation"],
+      "prompting_constraints": ["surface_specific","preview_reverify"],
+      "claims": [
+        {"key":"eligibility","value":["ChatGPT Plus, Pro, Business, or Enterprise with Space access"]}
+      ],
+      "last_verified": "2026-12-09",
+      "source": [
+        {"url":"https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt","kind":"official_support","supports":["model_id","surface","channel","availability","recommended_for","claims.eligibility"]},
+        {"url":"https://help.openai.com/en/articles/6825453-chatgpt-release-notes","kind":"official_support","supports":["availability"]}
+      ]
     }
   ]
 }

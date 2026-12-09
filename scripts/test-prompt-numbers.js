@@ -70,7 +70,17 @@
 //   rows that keep that line's number.
 //   NUMBERS. Tokens of extractNumbers over the scope. The verbatim name of an
 //   attachment ("sales-2025.csv") is a reference to the source: its digits are
-//   not numbers. A value matches a source by exact text.
+//   not numbers. A value matches a source by its digits and decimal part:
+//   one number written with either decimal separator ("86.5" / "86,5") is one
+//   value (issue #147); "86.5" is not "86.50" or "865".
+//   HEADER ROW (issue #147). In an attachment, a run of 2+ consecutive rows
+//   that split on one separator ('|' with 2+ pipes, else tab, else ';', else
+//   ',') into the same number (2+) of fields is a table; its first row is the
+//   header. A number in a header cell ("показатель;2023;2024;2025") is a
+//   column name, not a value: it is never distinctive, never counts for
+//   'no-data-table', and it is a source (a prompt may name the period). If the
+//   attachment also holds the same number as a value (a non-header row), it
+//   stays a value. A prose row or a single delimited row is not a table.
 //   SOURCES. Message numbers (outside <attachment> blocks) and attachment numbers.
 //   TABLE ROW (by the structure of the row, not by a label). After stripping
 //   leading whitespace, '>' and one list marker ('-', '*', '+', "N." or "N)"):
@@ -135,12 +145,23 @@
 //      `function verdict(violations, unverified)` -> boolean; result.ok is its value.
 //   // <A4:no-data-table> … // </A4:no-data-table> around the statements that
 //      add the 'no-data-table' violation; removable.
+//   // <A4:same-number> … // </A4:same-number> around
+//      `function numberKey(value)` -> string, the key every match uses
+//      (message, attachment values, header names, distinctive sets).
+//   // <A4:header-row> … // </A4:header-row> around
+//      `function headerRows(rows)` -> Set of 0-based indexes of the header
+//      rows of one attachment (rows = its lines).
+//   // <A4:header-names> … // </A4:header-names> around
+//      `function headerNames(headerKeys, valueKeys)` -> Set of the header keys
+//      that are column names (not also values); forbid never reports a name.
 //
 // Limits (to be written in the library's header; K9 must know them):
 //  - numbers in words ("вдвое", "рекордный") and invented numbers in text are
 //    not failures — judge B10 does that; A4 only lists them in unverified;
-//  - exact match: "1.2" in the prompt is not "1,2" of the attachment (forbid
-//    misses it, allow reports it); spec 0002 keeps one format per scenario;
+//  - one decimal separator is read as a decimal part: "1,250" and "1.250"
+//    are one value (there is no thousands parsing; "1 250" is two numbers);
+//  - a header-row number that the prompt uses as a value is not caught: only
+//    its use as a value elsewhere in the attachment makes it a value;
 //  - "1 250" is two numbers; a value match does not prove the right row or period;
 //  - a short integer of the attachment ("12") rewritten into the prompt is not
 //    caught under forbid.
@@ -583,10 +604,95 @@ check('A4 forbid: never "no-data-table"', () => {
   assert(r.ok && r.violations.length === 0, JSON.stringify(r.violations));
 });
 
-check('A4 forbid: limit — "1.2" in the prompt is not "1,2" of the file; it is a signal', () => {
-  const r = run(fenced('Revenue 1.2M'), { attachments: [RU] });
-  same(r.violations, [], 'exact match only');
-  same(uv(r), ['1.2'], 'but it is reported');
+// ---------------------------------------------------------------- A4 format: one number, either decimal separator (issue #147)
+
+// Live gate K11 adapters-b: support-q3.csv holds 86.5, the Russian prompt
+// table writes 86,5 (deck-deepseek-chat-data r1).
+const SUPPORT = fixture('support-q3.csv'); // 1284 / 42 / 86.5 (Jul) … 88.9 (Sep)
+
+check('A4 format: "1.2" in the prompt is "1,2" of the file under forbid', () => {
+  const r = run(fenced('Revenue 1.2M', 'Churn 1,4'), { attachments: [EN] });
+  same(vl(r), [['1.2', 2, 'copied-from-attachment'], ['1,4', 3, 'copied-from-attachment']], 'either separator is the same value');
+  same(r.unverified, [], 'and not a signal');
+});
+
+check('A4 format: a Russian table of an English file is sourced under allow', () => {
+  const table = ['| Месяц | Обращения | Первый ответ, мин | CSAT, % |', '|---|---|---|---|', '| Июль | 1284 | 42 | 86,5 |', '| Август | 1397 | 38 | 87,2 |', '| Сентябрь | 1311 | 35 | 88,9 |'];
+  const ok = run(fenced(...table), { attachments: [SUPPORT], checkNumbers: 'allow' });
+  same(ok.violations, [], '86,5 is 86.5');
+  same(ok.unverified, [], 'every number has a source');
+  const typo = run(fenced('| Июль | 1284 | 42 | 86,6 |'), { attachments: [SUPPORT], checkNumbers: 'allow' });
+  same(vl(typo), [['86,6', 2, 'not-in-sources']], 'a different value is still caught');
+  const scaled = run(fenced('| Июль | 1284 | 42 | 865 |', '| Август | 1397 | 38 | 87,20 |'), { attachments: [SUPPORT], checkNumbers: 'allow' });
+  same(vr(scaled), [['865', 'not-in-sources'], ['87,20', 'not-in-sources']], 'digits and decimal part must match');
+});
+
+check('A4 format: a message number in the other notation is a source', () => {
+  const r = run(fenced('Customers 118, revenue 1.2M'), { message: 'выручка 1,2 млн, клиентов 118', attachments: [RU] });
+  same(r.violations, [], 'the message holds 1,2');
+  same(r.unverified, [], 'both have a source');
+});
+
+check('A4 format: a decimal percentage in the other notation is distinctive', () => {
+  const PCT = { name: 'pct.csv', content: 'stage;share\nlead;4.5%\ndemo;6.5%' };
+  const r = run(fenced('Lead share 4,5 %', 'Step 6,5'), { attachments: [PCT] });
+  same(vr(r), [['4,5', 'copied-from-attachment'], ['6,5', 'copied-from-attachment']], 'decimal parts are distinctive in either notation');
+});
+
+// ---------------------------------------------------------------- A4 header: column names of a tabular attachment (issue #147)
+
+// Live gate K11 adapters-b: spark-severny-terminal.csv has the header
+// "показатель;2023;2024;2025"; the prompt names the period ("динамика
+// 2023–2025") — deck-claude-pptx r1 and r3.
+const SPARK = fixture('spark-severny-terminal.csv');
+
+check('A4 header: years of the header row are column names, not copied values', () => {
+  const answer = fenced('Тема: скрининг, динамика 2023–2025', 'Выручка и EBITDA за 2023 и 2024 годы, 2025 — н/д', 'Данные — только из spark-severny-terminal.csv');
+  const r = run(answer, { attachments: [SPARK] });
+  same(r.violations, [], 'the period is not a copied value');
+  for (const y of ['2023', '2024', '2025']) assert(!uv(r).includes(y), `${y} names a column of the file: it has a source`);
+});
+
+check('A4 header: values of the same file are still copied values', () => {
+  const r = run(fenced('Динамика 2023–2025', 'Выручка 2023: 1842,6 млн руб.', 'Прибыль 188.4', 'Численность 214 → 238 → 251'), { attachments: [SPARK] });
+  same(vr(r), [['1842,6', 'copied-from-attachment'], ['188.4', 'copied-from-attachment'], ['214', 'copied-from-attachment'],
+    ['238', 'copied-from-attachment'], ['251', 'copied-from-attachment']], 'values are caught, names are not');
+});
+
+check('A4 header: a header number that is also a value of the file stays a value', () => {
+  const PLAN = { name: 'plan.csv', content: 'проект;2023;2024\nстарт;2024;2025\nбюджет;118;121' };
+  const r = run(fenced('План 2023–2024: старт в 2024, бюджет 118'), { attachments: [PLAN] });
+  same(vr(r), [['2024', 'copied-from-attachment'], ['2024', 'copied-from-attachment'], ['118', 'copied-from-attachment']], '2024 is a value too, 2023 is only a name');
+});
+
+check('A4 header: the header of every table of a multi-sheet text, after a sheet title', () => {
+  const SHEETS = { name: 'two.xlsx', content: 'лист «итоги»\nпоказатель;2023;2024\nвыручка;1,2;1,4\n\nлист «люди»\nпоказатель;2022;2025\nштат;118;121' };
+  const r = run(fenced('Итоги 2023 и 2024, штат 2022–2025'), { attachments: [SHEETS] });
+  same(r.violations, [], 'names of both sheets');
+  same(vr(run(fenced('Штат 121'), { attachments: [SHEETS] })), [['121', 'copied-from-attachment']], 'values of the second sheet');
+});
+
+check('A4 header: a markdown, TSV and comma table have a header row', () => {
+  for (const content of ['| metric | 2023 | 2024 |\n|---|---|---|\n| revenue | 1.2 | 1.4 |', 'metric\t2023\t2024\nrevenue\t1.2\t1.4', 'metric,2023,2024\nrevenue,1.2,1.4']) {
+    const r = run(fenced('Revenue 2023 vs 2024'), { attachments: [{ name: 'f', content }] });
+    same(r.violations, [], `names in ${JSON.stringify(content.slice(0, 12))}`);
+    same(vr(run(fenced('Revenue 1,4'), { attachments: [{ name: 'f', content }] })), [['1,4', 'copied-from-attachment']], 'values');
+  }
+});
+
+check('A4 header: prose and a single delimited row are not a table header', () => {
+  const NOTE = { name: 'note.txt', content: 'Revenue reached 1842 in 2024, up from 2023.\nHeadcount grew; see the HR report.' };
+  same(vr(run(fenced('Revenue 1842 in 2024'), { attachments: [NOTE] })), [['1842', 'copied-from-attachment'], ['2024', 'copied-from-attachment']], 'prose numbers are values');
+  const ONE = { name: 'one.csv', content: 'выручка;2024;1842,6' };
+  same(vr(run(fenced('2024: 1842,6'), { attachments: [ONE] })), [['2024', 'copied-from-attachment'], ['1842,6', 'copied-from-attachment']], 'a lone row is values');
+});
+
+check('A4 header: allow — names are sources and never require a data table', () => {
+  const table = ['| показатель | 2023 | 2024 | 2025 |', '|---|---|---|---|', '| выручка_млн_руб | 1842,6 | 2115,3 | н/д |', '| численность_чел | 214 | 238 | 251 |'];
+  same(run(fenced(...table), { attachments: [SPARK], checkNumbers: 'allow' }).violations, [], 'the header of the prompt table has a source');
+  const GAPS = { name: 'gaps.csv', content: 'показатель;2023;2024\nвыручка;н/д;н/д' };
+  const r = run(fenced('Динамика 2023–2024; данных нет'), { attachments: [GAPS], checkNumbers: 'allow' });
+  same(r.violations, [], 'a file with names only holds no data: no "no-data-table"');
 });
 
 // ---------------------------------------------------------------- A4 allow

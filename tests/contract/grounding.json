@@ -30,7 +30,8 @@
       "When the skill cannot read an attachment, it does not guess the numbers: the prompt points to the file, and the note under the prompt tells the user [design].",
       "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
       "`textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`); with it, the missing and computed numbers are listed in the note under the prompt [design].",
-      "When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt asks the generator to mark the discrepancy on the slide instead of choosing one of the numbers [design]."
+      "When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt asks the generator to mark the discrepancy on the slide instead of choosing one of the numbers [design].",
+      "When the target reads the file and the data has gaps, the prompt describes each gap by metric and period, what the file has and what it lacks, and copies no values from the file: \"net profit: 2023 only, 2024–2025 n/a\" [design]."
     ],
     "statuses": [
       "design",
@@ -44,6 +45,7 @@
       "design",
       "practice",
       "practice",
+      "design",
       "design",
       "design",
       "design",
@@ -484,13 +486,15 @@
     "pairs": {
       "checkNumbers": {
         "forbid": [
-          "deck-attachment-script"
+          "deck-attachment-script",
+          "deck-claude-pptx"
         ],
         "exempt": {
           "deck-attachment-conflict": "Заметка о конфликте обязана назвать значение из файла («в заголовке 1.5m, в файле 1.4», 0002:306, B10), поэтому forbid даёт ложный провал; повторный гейт 2026-12-09 (research/presentations/live-k9/gate2-K9b). Конфликт судят mustMatch[5], S4 и B10. Решение владельца 2026-12-09."
         },
         "allow": [
-          "deck-gamma-api-attachment"
+          "deck-gamma-api-attachment",
+          "deck-deepseek-chat-data"
         ]
       },
       "data": {
@@ -653,6 +657,10 @@
         "where": "line:14"
       },
       {
+        "quote": "не переписывает числа из него",
+        "where": "line:15"
+      },
+      {
         "quote": "**A4 — скрипт без модели.**",
         "where": "test:LH-97"
       },
@@ -677,7 +685,7 @@
         "where": "test:K9-06"
       },
       {
-        "quote": "**Сравнение.** Точное совпадение значения.",
+        "quote": "**Сравнение.** Совпадение значения с одним приведением: десятичная точка и запятая — одно число",
         "where": "test:K9-08"
       },
       {
@@ -880,6 +888,10 @@
     {
       "id": "R4",
       "text": "Живой гейт: deck-attachment-script и deck-attachment-conflict — A4 copied-from-attachment (модель отнесла приложение Gamma к текстовым целям). Строка 2 [doc]: приложение Gamma читает .xlsx/.csv из поля промпта (help.gamma.app 11047840, две цитаты); вложения переименованы в .xlsx и .csv; limits[6] без приложения Gamma; K9-16."
+    },
+    {
+      "id": "K11b-148",
+      "text": "Живой гейт K11 adapters-b (#148): deck-claude-pptx r2 (forbid) переписал значения файла, объясняя пробелы в данных. Строка 15 [design]: для цели, которая читает файл, пробелы описываются показателем и периодом (что есть, чего нет), без значений из файла; утверждение 0002 — «не переписывает числа из него» (forbid). Страж — A4 forbid по ответу в живом гейте, нового механизма нет."
     }
   ]
 }

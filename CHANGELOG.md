@@ -12,6 +12,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for their 2026-12-23 retirement (OpenAI model release notes, 2026-11-23).
   Luna and the API records stay. Not in the skill package rules.
 
+## [1.76.0] - 2026-12-09
+
+- The SKILL.md description opens with the release version (`v1.76.0. Generates ...`), because the claude.ai skill card shows only the description; `lint.js` fails when the prefix does not match the plugin version.
+- Presentation adapters for ChatGPT, Claude and DeepSeek chat (K11 adapters-b):
+  three `[doc]` rows in `## Adapters` of `references/presentations.md` (ChatGPT
+  Slides in Space, an example deck, .pptx when prompted directly, custom
+  images, XLSX/CSV by file; Claude's Code execution and file creation setting,
+  one output form: the Slides artifact or a .pptx file, CSV, XLSX only with the
+  setting on; DeepSeek chat file upload), eleven `[design]` decision lines
+  (surface chooser or `Assumed surface:` with one neutral .pptx fallback,
+  speaker notes as a wish, one output format and no .pptx or image promises for
+  text LLMs, DeepSeek Harness through `Capability fingerprint:`) and the A10
+  layout block with alt text and colour rules (`[practice: WCAG 2.2]`).
+  Registry: capability record `openai.chatgpt-slides.app` (Plus, Pro, Business,
+  Enterprise with Space access; short window) on the `chatgpt` and
+  `chatgpt work` routes. Claim, decision and method rows in `docs/sources.md`;
+  quotes in `docs/registry-evidence` (openai, anthropic, deepseek).
+- A4 (`scripts/lib/prompt-numbers.js`) reads `86.5` and `86,5` as one value and
+  the numbers of a tabular attachment's header row (`показатель;2023;2024`) as
+  column names, not copied values, unless the file also holds them as values
+  (#147). Data grounding gains one `[design]` line: for a target that reads the
+  file, gaps in the data are named by metric and period, with no values (#148).
+
 ## [1.75.0] - 2026-12-09
 
 - Ask the caller, not the target: a request sent by an agent or a script,
@@ -2772,6 +2795,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.76.0]: https://github.com/azagreev/prompt-master-za/compare/v1.75.0...v1.76.0
 [1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.74.0...v1.75.0
 [1.74.0]: https://github.com/azagreev/prompt-master-za/compare/v1.73.0...v1.74.0
 [1.73.0]: https://github.com/azagreev/prompt-master-za/compare/v1.72.0...v1.73.0
