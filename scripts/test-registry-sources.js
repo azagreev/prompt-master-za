@@ -250,6 +250,76 @@ check('fetch+bump: a record without evidence is never bumped', () => {
   assert(/"no_evidence":1/.test(r.out) && /bumped 0/.test(r.out), r.out);
 });
 
+// A vendor with no registry record (spec 0002 AC-7: `none (evergreen-only)`, e.g.
+// Copilot in PowerPoint) may still back [doc] claims of a reference: its evidence
+// file has no facts shard and holds only the `reference` group (claim id -> URL ->
+// [quotes]). Any other file without a shard stays an error. Mutation proof:
+// scripts/w1-harness/k10-prove-adapters-a-bites.js (K10, the shardless branch).
+const URL_R = 'https://help.example.org/tool/article';
+const refOnly = (over = {}) => ({ vendor: 'other', reference: { 'reference.other-tool': { [URL_R]: ['The tool keeps your template when you open it first.'] } }, ...over });
+function withShardless(name, content) {
+  const f = fixture({ evidence: goodEvidence });
+  fs.writeFileSync(path.join(f.ev, name), typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`);
+  return run(f, []);
+}
+
+check('reference-only must pass: a file without a facts shard that holds only `reference`', () => {
+  const r = withShardless('other.json', refOnly());
+  assert(r.code === 0 && !/other\.json/.test(r.out), r.out);
+});
+
+check('reference-only must pass: `records` present but empty', () => {
+  const r = withShardless('other.json', refOnly({ records: {} }));
+  assert(r.code === 0 && !/other\.json/.test(r.out), r.out);
+});
+
+check('reference-only must fail: a shardless file with `records` keeps "no matching facts shard"', () => {
+  const r = withShardless('other.json', refOnly({ records: { 'other.tool.app': { [URL_R]: ['The tool keeps your template when you open it first.'] } } }));
+  assert(r.code === 1 && /other\.json: no matching facts shard/.test(r.out), r.out);
+});
+
+check('reference-only must fail: a shardless file without `reference` (or an empty one) keeps "no matching facts shard"', () => {
+  for (const content of [{ vendor: 'other' }, { vendor: 'other', reference: {} }, { vendor: 'other', reference: [] }]) {
+    const r = withShardless('other.json', content);
+    assert(r.code === 1 && /other\.json: no matching facts shard/.test(r.out), `${JSON.stringify(content)}: ${r.out}`);
+  }
+});
+
+check('reference-only must fail: vendor differs from the file name', () => {
+  const r = withShardless('other.json', refOnly({ vendor: 'another' }));
+  assert(r.code === 1 && /other\.json: vendor must be "other"/.test(r.out), r.out);
+});
+
+check('reference-only must fail: a claim that is not URL -> [quotes], a key that is not a URL, no quote, a non-string quote', () => {
+  const cases = [
+    [{ 'reference.other-tool': ['The tool keeps your template.'] }, /reference reference\.other-tool: must map URL -> \[quotes\]/],
+    [{ 'reference.other-tool': { 'help.example.org/tool': ['The tool keeps your template.'] } }, /help\.example\.org\/tool is not a URL/],
+    [{ 'reference.other-tool': { [URL_R]: [] } }, /needs at least one quote/],
+    [{ 'reference.other-tool': { [URL_R]: [42] } }, /quotes must be strings/],
+  ];
+  for (const [reference, rx] of cases) {
+    const r = withShardless('other.json', refOnly({ reference }));
+    assert(r.code === 1 && rx.test(r.out), `${rx}: ${r.out}`);
+  }
+});
+
+check('reference-only must fail: a too-short, a too-long and a duplicate quote', () => {
+  const cases = [
+    [['$3'], /too short to prove anything/],
+    [['x'.repeat(401)], /longer than 400 chars/],
+    [['The tool keeps your template.', 'The  tool keeps your template.'], /duplicate quote/],
+  ];
+  for (const [quotes, rx] of cases) {
+    const r = withShardless('other.json', refOnly({ reference: { 'reference.other-tool': { [URL_R]: quotes } } }));
+    assert(r.code === 1 && rx.test(r.out), `${rx}: ${r.out}`);
+  }
+});
+
+check('reference-only must fail: invalid JSON in a shardless file', () => {
+  const r = withShardless('other.json', '{ "vendor": "other", ');
+  assert(r.code === 1 && /other\.json: invalid JSON/.test(r.out), r.out);
+});
+
 check('--bump without --fetch is refused', () => {
   const r = run(fixture({ evidence: goodEvidence }), ['--bump']);
   assert(r.code === 2 && /--bump needs --fetch/.test(r.out), r.out);

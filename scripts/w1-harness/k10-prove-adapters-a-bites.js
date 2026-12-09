@@ -6,23 +6,25 @@
 //
 // It never writes inside the repository: it copies the tree into an OS temp
 // directory and runs the checks there (the scripts resolve their repo root from
-// __dirname).
+// __dirname). It reads no git history and writes no placeholder text (#117: a probe
+// states the state of the tree, not a snapshot of it).
 //
-//   1. BEFORE  — on the tree as it is, scripts/test-adapters-a.js is either red on
-//                exactly MAIN_RED (no K10 text in the skill: no adapter rows, the K3
-//                stub, no registry record) or green (K10 done). Anything else fails.
-//   2. SAMPLE  — the copy gets a sample implementation built from the contract
-//                (tests/contract/adapters-a.json): the three K10 rows of the Adapters
-//                table with [doc: URL], the pinned no-adapter rule in place of the stub,
-//                a registry record for the Gemini-in-Slides language fact, and the
-//                claim rows of docs/sources.md with their quotes in docs/registry-evidence.
-//                THE SAMPLE IS NOT A FACT: its URLs and quotes are placeholders under
-//                https://example.invalid/, written only into the temp copy, so that the
-//                AC-10 checks (PRS-18 / PRS-19) can be shown to bite on K10 rows. Then
-//                test-adapters-a.js is green and test-contracts.js holds no PRS-18/19 line
-//                about a K10 row.
-//   3. MUTATE  — each "must fail" case damages one thing; the named check must fail with
-//                its own tag. A mutation that cannot be applied is a FAILURE, never a skip.
+//   1. BEFORE  — an explicit copy of the tree without K10: the K10 rows of the Adapters
+//                table (reference.rows of tests/contract/adapters-a.json) and the decision
+//                lines (reference.decisions) taken out, the no-adapter rule turned back into
+//                the K3 stub, the registry records of the language fact taken out. There
+//                scripts/test-adapters-a.js is red on exactly MAIN_RED. The construction
+//                works the same on a tree with or without the executor's code.
+//   2. AFTER   — the tree itself: test-adapters-a.js green, test-contracts.js holds no
+//                PRS-17/18/19 line about a K10 line, test-golden-regex.js and
+//                test-registry-sources.js green. A red AFTER is a FAILURE and stops the
+//                run: the mutations need the real rows.
+//   3. MUTATE  — each "must fail" case damages one thing of the REAL text (a row cell found
+//                by the contract's element regex, a [doc] tag, a claim row of docs/sources.md,
+//                a quote of docs/registry-evidence, a registry record, a line of
+//                scripts/check-registry-sources.js); the named check must fail with its own
+//                tag. A mutation that cannot be applied (the anchor is not in the tree, or
+//                the edit leaves the element in place) is a FAILURE, never a skip.
 //                probe: 'remainder' marks a mutation that adds an element the contract
 //                list does not hold (0003 п.2).
 //   4. META    — every check the contract's trace marks as a list check has at least one
@@ -40,8 +42,6 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
 const PRES = `${SKILL}/references/presentations.md`;
-const GOOGLE = `${SKILL}/references/facts/google.json`;
-const EVIDENCE = 'docs/registry-evidence/google.json';
 const SOURCES = 'docs/sources.md';
 const ROUTES = 'scripts/live/routes.json';
 const LIVE = 'tests/contract/live-harness.json';
@@ -52,20 +52,23 @@ const CONTRACT = 'tests/contract/adapters-a.json';
 const TEST = 'scripts/test-adapters-a.js';
 const CONTRACTS = 'scripts/test-contracts.js';
 const GOLDEN = 'scripts/test-golden-regex.js';
+const RS_CODE = 'scripts/check-registry-sources.js';
+const RS_TEST = 'scripts/test-registry-sources.js';
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
 const MAIN_RED = ['K10-01', 'K10-02', 'K10-03', 'K10-05'];
 const ALWAYS = '[\\s\\S]';
 const NEVER = '(?!)';
-const SAMPLE_URL = 'https://example.invalid/k10-sample';
 const KW = 'deck-gamma-keep-wording';
 const RS = 'deck-gamma-restyle';
 const CP = 'deck-copilot-powerpoint';
 const GM = 'deck-gemini-onboarding';
+const COPILOT = 'Copilot in PowerPoint';
+const GEMINI = 'Gemini in Slides';
+const GAMMA = 'Gamma app';
 
 const rd = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
 const wr = (dir, rel, text) => fs.writeFileSync(path.join(dir, rel), text);
 const rdJson = (dir, rel) => JSON.parse(rd(dir, rel));
-const wrJson = (dir, rel, obj) => wr(dir, rel, `${JSON.stringify(obj, null, 2)}\n`);
 function edit(dir, rel, fn) {
   const before = rd(dir, rel);
   const after = fn(before);
@@ -76,14 +79,14 @@ function editJson(dir, rel, fn) {
   const before = rd(dir, rel);
   const o = JSON.parse(before);
   fn(o);
-  const after = `${JSON.stringify(o, null, 2)}\n`;
   if (JSON.stringify(JSON.parse(before)) === JSON.stringify(o)) throw new Error(`${rel}: mutation changed nothing`);
-  wr(dir, rel, after);
+  wr(dir, rel, `${JSON.stringify(o, null, 2)}\n`);
 }
 function replaceOnce(text, from, to) {
   if (!text.includes(from)) throw new Error(`anchor not found: ${String(from).slice(0, 70)}`);
   return text.replace(from, to);
 }
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const scenarioOf = (o, id) => { const s = o.scenarios.find((x) => x.id === id); if (!s) throw new Error(`no scenario ${id}`); return s; };
 const req = (c, id, rid) => { const r = c.golden.scenarios[id].requirements.find((x) => x.id === rid); if (!r) throw new Error(`no requirement ${rid}`); return r; };
 const forb = (c, id, fid) => { const f = c.golden.scenarios[id].forbidden.find((x) => x.id === fid); if (!f) throw new Error(`no forbidden ${fid}`); return f; };
@@ -99,70 +102,109 @@ function copyTree(src, dst) {
   }
 }
 function run(dir, script) {
-  const r = spawnSync(process.execPath, [script], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_LIVE_MODEL_CALLS: '1' }, timeout: 120000 });
+  const r = spawnSync(process.execPath, [script], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_LIVE_MODEL_CALLS: '1' }, timeout: 180000 });
   return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
 }
 const tagsOf = (out) => [...new Set([...out.matchAll(/FAIL \[(K10-\d\d)\]/g)].map((m) => m[1]))].sort();
 
-// ------------------------------------------------------------------ sample implementation
-const ROW_TEXT = {
-  'Gamma app': (url) => `| Gamma app | the card count as a target | the whole brief; for ready text, "keep my wording, one slide per section" and \`---\` between sections; in the check note, targeted edits, and "the text is right, the look is not: restyle, not a new generation" | ${url} |`,
-  'Copilot in PowerPoint': (url) => `| Copilot in PowerPoint | the organization template, Brand Kit | the brief; answers to Copilot's clarifying questions; for Word, the outline marked with heading styles | ${url} |`,
-  'Gemini in Slides': (url) => `| Gemini in Slides | Drive files as sources, a style sample | the brief in English, asking to keep the Russian names; slide numbers for edits | ${url} |`,
-};
-const ROW_ID = { 'Gamma app': 'sample.k10.gamma-app', 'Copilot in PowerPoint': 'sample.k10.copilot', 'Gemini in Slides': 'google.sample-gemini-in-slides.slides' };
-const urlOf = (tool) => `${SAMPLE_URL}/${ROW_ID[tool]}`;
-// The status cell of a sample row follows the contract (reference.rows.*.status, set per row by the
-// orchestrator): [doc: URL] for doc, the bare tag otherwise (then the row has no claim row and no quote).
-const statusOf = (c, tool) => c.reference.rows[tool].status;
-const tagOf = (c, tool) => (statusOf(c, tool) === 'doc' ? `[doc: ${urlOf(tool)}]` : `[${statusOf(c, tool)}]`);
-const docTools = (c) => Object.keys(c.reference.rows).filter((tool) => statusOf(c, tool) === 'doc');
-const quoteOf = (tool) => `SAMPLE ${tool}: ${ROW_TEXT[tool]('').replace(/\|/g, ' ')}`.replace(/\s+/g, ' ').trim();
-
-function applySample(dir) {
-  const c = rdJson(dir, CONTRACT);
-  // Adapters rows and the no-adapter rule
+// ------------------------------------------------------------------ the real text, read through the contract
+const contractOf = (dir) => rdJson(dir, CONTRACT);
+const rowLine = (text, tool) => text.split('\n').find((l) => l.startsWith(`| ${tool} |`));
+function headerAt(text, column) {
+  const header = text.split('\n').find((l) => /^\| Tool \|/.test(l));
+  if (!header) throw new Error('no Adapters header');
+  const i = header.split('|').slice(1, -1).map((x) => x.trim()).indexOf(column);
+  if (i < 0) throw new Error(`no column ${column}`);
+  return i + 1; // index in line.split('|')
+}
+const docTag = (line) => { const m = line.match(/\[doc\b[^\]]*\]/); if (!m) throw new Error(`no [doc] tag in ${line.slice(0, 60)}`); return m[0]; };
+// Edit one cell of a real row; the edit must change the cell.
+function cellEdit(dir, tool, kind, fn) {
+  const c = contractOf(dir);
   edit(dir, PRES, (t) => {
-    const gammaRow = t.split('\n').find((l) => /^\| Gamma 5 API \|/.test(l));
-    if (!gammaRow) throw new Error('no Gamma 5 API row');
-    t = replaceOnce(t, gammaRow, [gammaRow, ...Object.keys(c.reference.rows).map((tool) => ROW_TEXT[tool](tagOf(c, tool)))].join('\n'));
-    return replaceOnce(t, c.reference.noAdapter.stub, c.reference.noAdapter.line);
+    const line = rowLine(t, tool);
+    if (!line) throw new Error(`no row ${tool}`);
+    const parts = line.split('|');
+    const at = headerAt(t, c.reference.columns[kind]);
+    const next = fn(parts[at], c);
+    if (next === parts[at]) throw new Error(`${tool} ${kind}: the cell did not change`);
+    parts[at] = next;
+    return replaceOnce(t, line, parts.join('|'));
   });
-  // registry record for the language fact (only when the contract expects one: count 1)
-  if (c.registry.language.count > 0) editJson(dir, GOOGLE, (o) => {
-    o.records.push({
-      id: ROW_ID['Gemini in Slides'], vendor: 'google', model_id: 'sample-gemini-in-slides', surface: 'slides', channel: 'production',
-      availability: { status: 'public', scope: ['slides'], regions: ['global'], sunset_on: null },
-      recommended_for: ['presentation_generation'], prompting_constraints: ['surface_specific'],
-      claims: [{ key: 'prompt_language', value: ['English'] }],
-      last_verified: '2026-12-08',
-      source: [{ url: urlOf('Gemini in Slides'), kind: 'official_support', supports: ['claims.prompt_language'] }],
-    });
-  });
-  editJson(dir, EVIDENCE, (o) => {
-    o.records = o.records || {};
-    if (c.registry.language.count > 0) o.records[ROW_ID['Gemini in Slides']] = { [urlOf('Gemini in Slides')]: [quoteOf('Gemini in Slides'), 'SAMPLE: prompts in English only'] };
-    o.reference = o.reference || {};
-    for (const tool of docTools(c).filter((t) => t !== 'Gemini in Slides' || c.registry.language.count === 0)) o.reference[ROW_ID[tool]] = { [urlOf(tool)]: [quoteOf(tool)] };
-  });
-  // claim rows (PRS-18 D1/D2/D4): one per K10 row, one decision row for the no-adapter rule
-  edit(dir, SOURCES, (t) => {
-    const lines = t.split('\n');
-    const at = lines.findIndex((l) => /^\| Claim \(section\) \|/.test(l));
-    if (at < 0) throw new Error('no claim table');
-    const rows = docTools(c).map((tool) => `| ${tool} \\| ${ROW_TEXT[tool]('').split('|')[2].trim().slice(0, 30)} (Adapters) | ${ROW_ID[tool]}, ${urlOf(tool)} | ${quoteOf(tool).replace(/\|/g, '\\|')} | 2026-12-08, SAMPLE |`);
-    rows.push(`| Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) (Adapters) | skill decision, claims nothing about tool behaviour | — | — |`);
-    lines.splice(at + 2, 0, ...rows);
-    return lines.join('\n');
-  });
+}
+// Drop every match of a contract element from its cell; the element must be gone afterwards.
+const dropElement = (tool, kind, id) => (dir) => cellEdit(dir, tool, kind, (cell, c) => {
+  const el = c.reference.rows[tool].cells[kind].find((e) => e.id === id);
+  if (!el) throw new Error(`no element ${id}`);
+  const rx = new RegExp(el.rx, 'gi');
+  if (!rx.test(cell)) throw new Error(`${id} is not in the real cell`);
+  const next = cell.replace(new RegExp(el.rx, 'gi'), ' ');
+  if (new RegExp(el.rx, 'i').test(next)) throw new Error(`${id} still matches after the drop`);
+  return next;
+});
+// Move the match of an element to the other column of the same row.
+const moveElement = (tool, from, to, id) => (dir) => {
+  const c = contractOf(dir);
+  const el = c.reference.rows[tool].cells[from].find((e) => e.id === id);
+  if (!el) throw new Error(`no element ${id}`);
+  let moved = '';
+  cellEdit(dir, tool, from, (cell) => { const m = cell.match(new RegExp(el.rx, 'i')); if (!m) throw new Error(`${id} is not in the real cell`); moved = m[0]; return cell.replace(new RegExp(el.rx, 'gi'), ' '); });
+  cellEdit(dir, tool, to, (cell) => `${cell.trimEnd()}; ${moved} `);
+};
+const rowTagEdit = (tool, fn) => (dir) => edit(dir, PRES, (t) => {
+  const line = rowLine(t, tool);
+  if (!line) throw new Error(`no row ${tool}`);
+  return replaceOnce(t, line, replaceOnce(line, docTag(line), fn(docTag(line), t)));
+});
+// Records of the language fact, by the contract's regexes, in every shard.
+function languageRecords(dir) {
+  const c = contractOf(dir);
+  const factsDir = path.join(dir, c.registry.factsDir);
+  const recRx = new RegExp(c.registry.language.record, 'i');
+  const claimRx = new RegExp(c.registry.language.claim, 'i');
+  const out = [];
+  for (const name of fs.readdirSync(factsDir).filter((n) => n.endsWith('.json') && !['index.json', 'schema.json'].includes(n))) {
+    const shard = JSON.parse(fs.readFileSync(path.join(factsDir, name), 'utf8'));
+    for (const r of shard.records || []) if (recRx.test(`${r.id || ''} ${r.surface || ''}`) && (r.claims || []).some((cl) => claimRx.test(JSON.stringify(cl)))) out.push({ rel: `${c.registry.factsDir}/${name}`, id: r.id });
+  }
+  return out;
+}
+const evidenceFiles = (dir) => { const c = contractOf(dir); return fs.readdirSync(path.join(dir, c.registry.evidenceDir)).filter((n) => n.endsWith('.json')).map((n) => `${c.registry.evidenceDir}/${n}`); };
+// Claim-table rows of docs/sources.md (the parse of PRS-18 D1, kept to what the probes need).
+function claimRows(dir) {
+  const map = rdJson(dir, MAP);
+  const lines = rd(dir, SOURCES).split('\n');
+  const at = lines.findIndex((l) => /^\|\s*Claim \(section\)\s*\|/.test(l));
+  if (at < 0) throw new Error('no claim table');
+  const rows = [];
+  for (let i = at + 2; i < lines.length && /^\|/.test(lines[i]); i++) {
+    const cells = lines[i].split(/(?<!\\)\|/).slice(1, -1).map((x) => x.trim().replace(/\\\|/g, '|'));
+    const claim = (cells[0] || '').match(/^(.+?)\s*\(([^()]+)\)$/) || [];
+    const ev = (cells[1] || '').match(/^(\S+?),\s*(https?:\/\/\S+)$/) || [];
+    rows.push({ line: lines[i], fragment: claim[1] || '', decision: cells[1] === map.decision, id: ev[1], url: ev[2], quote: cells[2] });
+  }
+  return rows;
+}
+const dropClaimRows = (pick, what) => (dir) => {
+  const rows = claimRows(dir).filter((r) => pick(r, dir));
+  if (!rows.length) throw new Error(`no claim row for ${what}`);
+  edit(dir, SOURCES, (t) => rows.reduce((acc, r) => replaceOnce(acc, `${r.line}\n`, ''), t));
+};
+
+// ------------------------------------------------------------------ BEFORE: the tree without K10
+function stripK10(dir) {
+  const c = contractOf(dir);
+  const t = rd(dir, PRES);
+  const tools = Object.keys(c.reference.rows);
+  const decisionLines = c.reference.decisions.map((d) => d.line);
+  let next = t.split('\n').filter((l) => !tools.some((tool) => l.startsWith(`| ${tool} |`)) && !decisionLines.includes(l.trim())).join('\n');
+  next = next.replace(/\n{3,}/g, '\n\n');
+  if (next.includes(c.reference.noAdapter.line)) next = next.replace(c.reference.noAdapter.line, c.reference.noAdapter.stub);
+  if (next !== t) wr(dir, PRES, next);
+  for (const r of languageRecords(dir)) editJson(dir, r.rel, (o) => { o.records = o.records.filter((x) => x.id !== r.id); });
 }
 
 // ------------------------------------------------------------------ mutations
-const rowEdit = (tool, from, to) => (dir) => edit(dir, PRES, (t) => {
-  const line = t.split('\n').find((l) => l.startsWith(`| ${tool} |`));
-  if (!line) throw new Error(`no row ${tool}`);
-  return replaceOnce(t, line, replaceOnce(line, from, to));
-});
 const contractEdit = (fn) => (dir) => editJson(dir, CONTRACT, fn);
 const scenarioEdit = (id, fn) => (dir) => editJson(dir, SCENARIOS, (o) => fn(scenarioOf(o, id)));
 // Edit a requirement in the scenario and in the contract together (the value invariant bites on its own).
@@ -182,35 +224,72 @@ function bothForbidden(id, fid, fn) {
     editJson(dir, SCENARIOS, (o) => { const s = scenarioOf(o, id); s.mustNotMatch[index] = f.pattern; });
   };
 }
+// A pinned line edited in the reference and in the contract together.
+function bothLine(get, set, fn) {
+  return (dir) => {
+    const c = contractOf(dir);
+    const line = get(c);
+    const next = fn(line);
+    if (next === line) throw new Error('the line did not change');
+    edit(dir, PRES, (t) => replaceOnce(t, line, next));
+    editJson(dir, CONTRACT, (o) => set(o, next));
+  };
+}
+const decision = (c, id) => { const d = c.reference.decisions.find((x) => x.id === id); if (!d) throw new Error(`no decision ${id}`); return d; };
 const outHas = (rx) => (out) => rx.test(out);
+// An edit of scripts/check-registry-sources.js inside one function only (the same line may stand elsewhere).
+const rsEdit = (from, to, fn = 'checkReferenceOnly') => (dir) => edit(dir, RS_CODE, (t) => {
+  const start = t.indexOf(`function ${fn}(`);
+  if (start < 0) throw new Error(`no function ${fn}`);
+  const end = t.indexOf('\nfunction ', start + 1);
+  const body = t.slice(start, end < 0 ? t.length : end);
+  if (body.split(from).length !== 2) throw new Error(`anchor not exactly once in ${fn}: ${from.slice(0, 60)}`);
+  return t.slice(0, start) + body.replace(from, to) + t.slice(start + body.length);
+});
+
+// K10-02: one mutation per contract element of each K10 row, generated from the contract (the
+// real cell must hold the element; dropping it must make the row red).
+function elementMutations() {
+  const c = contractOf(ROOT);
+  const out = [];
+  for (const [tool, row] of Object.entries(c.reference.rows)) {
+    for (const kind of ['settings', 'text']) {
+      for (const el of row.cells[kind]) out.push({ name: `${tool} row: ${el.id} dropped from "${c.reference.columns[kind]}"`, expect: 'K10-02', apply: dropElement(tool, kind, el.id) });
+    }
+  }
+  return out;
+}
 
 const MUTATIONS = [
   // K10-01
-  { name: 'Adapters: a table row the map does not hold', expect: 'K10-01', probe: 'remainder', apply: (d) => edit(d, PRES, (t) => replaceOnce(t, '| Gemini in Slides |', `| Pitch | theme | the brief | [doc: ${urlOf('Gamma app')}] |\n| Gemini in Slides |`)) },
-  { name: 'map: the K10 row is given to another piece', expect: 'K10-01', apply: (d) => edit(d, MAP, (t) => replaceOnce(t, '"Copilot in PowerPoint": "K10"', '"Copilot in PowerPoint": "K11"')) },
+  { name: 'Adapters: a table row the map does not hold (Pitch, a copy of the Copilot row)', expect: 'K10-01', probe: 'remainder', apply: (d) => edit(d, PRES, (t) => { const l = rowLine(t, COPILOT); if (!l) throw new Error('no Copilot row'); return replaceOnce(t, l, `${l}\n${l.replace(`| ${COPILOT} |`, '| Pitch |')}`); }) },
+  { name: 'map: the K10 row is given to another piece', expect: 'K10-01', apply: (d) => editJson(d, MAP, (o) => { const s = o.sections.find((x) => x.rows && x.rows[COPILOT]); if (!s) throw new Error('no map row'); s.rows[COPILOT] = 'K11'; }) },
   // K10-02
-  { name: 'Copilot row: Brand Kit dropped', expect: 'K10-02', apply: rowEdit('Copilot in PowerPoint', ', Brand Kit', '') },
-  { name: 'Copilot row: Copilot questions dropped', expect: 'K10-02', apply: rowEdit('Copilot in PowerPoint', "answers to Copilot's clarifying questions; ", '') },
-  { name: 'Gamma app row: `---` dropped', expect: 'K10-02', apply: rowEdit('Gamma app', ' and `---` between sections', '') },
-  { name: 'Gamma app row: restyle without «not a new generation»', expect: 'K10-02', apply: rowEdit('Gamma app', ', not a new generation', '') },
-  { name: 'Gemini row: slide numbers dropped', expect: 'K10-02', apply: rowEdit('Gemini in Slides', '; slide numbers for edits', '') },
-  { name: 'Gemini row: Drive moved to the text column', expect: 'K10-02', apply: rowEdit('Gemini in Slides', '| Drive files as sources, a style sample | the brief in English', '| a style sample | Drive files as sources; the brief in English') },
-  { name: 'Copilot row: a second status tag', expect: 'K10-02', apply: rowEdit('Copilot in PowerPoint', `[doc: ${urlOf('Copilot in PowerPoint')}]`, `[doc: ${urlOf('Copilot in PowerPoint')}] [heuristic]`) },
-  { name: 'contract: the Gamma app row is design, the row keeps [doc]', expect: 'K10-02', apply: contractEdit((o) => { o.reference.rows['Gamma app'].status = 'design'; }) },
-  { name: 'contract: a row status outside the statuses of the map', expect: 'K10-02', apply: contractEdit((o) => { o.reference.rows['Gemini in Slides'].status = 'unverified'; }) },
+  ...elementMutations(),
+  { name: 'Gemini row: the @-files element moved to the settings column', expect: 'K10-02', apply: moveElement(GEMINI, 'text', 'settings', 'at-files') },
+  { name: 'Copilot row: the Brand Kit moved to the text column', expect: 'K10-02', apply: moveElement(COPILOT, 'settings', 'text', 'brand-kit') },
+  { name: 'Gemini row: the decision «keep Russian names» back under [doc]', expect: 'K10-02', apply: (d) => cellEdit(d, GEMINI, 'text', (cell, c) => { const dc = decision(c, 'russian-names'); const m = dc.line.match(new RegExp(dc.rx, 'i')); if (!m) throw new Error('the decision line lacks its element'); return `${cell.trimEnd()}; keep ${m[0]} as written `; }) },
+  { name: 'Copilot row: a second status tag', expect: 'K10-02', apply: rowTagEdit(COPILOT, (tag) => `${tag} [heuristic]`) },
+  { name: 'contract: the Gamma app row is design, the row keeps [doc]', expect: 'K10-02', apply: contractEdit((o) => { o.reference.rows[GAMMA].status = 'design'; }) },
+  { name: 'contract: a row status outside the statuses of the map', expect: 'K10-02', apply: contractEdit((o) => { o.reference.rows[GEMINI].status = 'unverified'; }) },
   // K10-03
-  { name: 'the K3 stub is back', expect: 'K10-03', apply: (d) => { const c = rdJson(d, CONTRACT); edit(d, PRES, (t) => replaceOnce(t, c.reference.noAdapter.line, `${c.reference.noAdapter.line}\n\n${c.reference.noAdapter.stub}`)); } },
-  { name: 'no-adapter rule loses «brand and theme go to settings»', expect: 'K10-03', apply: (d) => edit(d, PRES, (t) => replaceOnce(t, "; their brand and theme go to the tool's settings, not to the prompt text", '')) },
-  { name: 'the kept line «A field or value of one surface never moves to another» dropped', expect: 'K10-03', apply: (d) => edit(d, PRES, (t) => replaceOnce(t, ' A field or value of one surface never moves to another;', '')) },
+  { name: 'the K3 stub is back', expect: 'K10-03', apply: (d) => { const c = contractOf(d); edit(d, PRES, (t) => replaceOnce(t, c.reference.noAdapter.line, `${c.reference.noAdapter.line}\n\n${c.reference.noAdapter.stub}`)); } },
+  { name: 'no-adapter rule cut after the brief (brand and theme to settings lost)', expect: 'K10-03', apply: (d) => { const c = contractOf(d); const l = c.reference.noAdapter.line; const cut = `${l.slice(0, l.indexOf(';'))} [design].`; edit(d, PRES, (t) => replaceOnce(t, l, cut)); } },
+  { name: 'a kept line shortened by its second sentence', expect: 'K10-03', apply: (d) => { const k = contractOf(d).reference.keep[0]; const i = k.indexOf('. '); if (i < 0) throw new Error('kept line has one sentence'); edit(d, PRES, (t) => replaceOnce(t, k, `${k.slice(0, i)} [design].`)); } },
+  { name: 'the decision line «keep Russian names» removed', expect: 'K10-03', apply: (d) => { const l = decision(contractOf(d), 'russian-names').line; edit(d, PRES, (t) => replaceOnce(t, `${l}\n`, '')); } },
   // K10-04 (text and contract together: the invariant, not the copy, catches it)
-  { name: 'no-adapter rule with a second status (text and contract)', expect: 'K10-04', apply: (d) => { const c = rdJson(d, CONTRACT); const next = c.reference.noAdapter.line.replace(' [design].', ' [design] [heuristic].'); edit(d, PRES, (t) => replaceOnce(t, c.reference.noAdapter.line, next)); contractEdit((o) => { o.reference.noAdapter.line = next; })(d); } },
-  { name: 'no-adapter rule without Canva (text and contract line)', expect: 'K10-04', apply: (d) => { const c = rdJson(d, CONTRACT); const next = c.reference.noAdapter.line.replace('Canva, ', ''); edit(d, PRES, (t) => replaceOnce(t, c.reference.noAdapter.line, next)); contractEdit((o) => { o.reference.noAdapter.line = next; })(d); } },
+  { name: 'no-adapter rule with a second status (text and contract)', expect: 'K10-04', apply: bothLine((c) => c.reference.noAdapter.line, (o, v) => { o.reference.noAdapter.line = v; }, (l) => l.replace(/ \[design\]\.$/, ' [design] [heuristic].')) },
+  { name: 'no-adapter rule without Canva (text and contract line)', expect: 'K10-04', apply: bothLine((c) => c.reference.noAdapter.line, (o, v) => { o.reference.noAdapter.line = v; }, (l) => l.replace('Canva, ', '')) },
+  { name: 'decision line with a second status (text and contract)', expect: 'K10-04', apply: bothLine((c) => decision(c, 'russian-names').line, (o, v) => { decision(o, 'russian-names').line = v; }, (l) => l.replace(/ \[design\]\.$/, ' [design] [heuristic].')) },
+  { name: 'decision line without its tool (text and contract)', expect: 'K10-04', apply: bothLine((c) => decision(c, 'russian-names').line, (o, v) => { decision(o, 'russian-names').line = v; }, (l) => l.replace(new RegExp(esc(GEMINI), 'g'), 'The tool')) },
+  { name: 'contract: the decision status is doc (a decision passed off as a vendor fact)', expect: 'K10-04', apply: contractEdit((o) => { decision(o, 'russian-names').status = 'doc'; }) },
+  { name: 'contract: the decision status differs from the tag of its line', expect: 'K10-04', apply: contractEdit((o) => { decision(o, 'russian-names').status = 'heuristic'; }) },
   // K10-05
-  { name: 'registry: the Gemini language record removed', expect: 'K10-05', apply: (d) => editJson(d, GOOGLE, (o) => { o.records = o.records.filter((r) => r.id !== ROW_ID['Gemini in Slides']); }) },
-  { name: 'registry: a record for Copilot in PowerPoint', expect: 'K10-05', probe: 'remainder', apply: (d) => editJson(d, GOOGLE, (o) => { o.records.push({ ...o.records[0], id: 'microsoft.copilot-powerpoint.app', surface: 'powerpoint' }); }) },
-  { name: 'registry: a second language record', expect: 'K10-05', probe: 'remainder', apply: (d) => editJson(d, GOOGLE, (o) => { const r = o.records.find((x) => x.id === ROW_ID['Gemini in Slides']); o.records.push({ ...r, id: `${r.id}-2` }); }) },
-  { name: 'Gemini row cites a URL that is not a source of the record', expect: 'K10-05', apply: rowEdit('Gemini in Slides', urlOf('Gemini in Slides'), urlOf('Copilot in PowerPoint')) },
-  { name: 'evidence: no quote holds English', expect: 'K10-05', apply: (d) => editJson(d, EVIDENCE, (o) => { o.records[ROW_ID['Gemini in Slides']] = { [urlOf('Gemini in Slides')]: ['SAMPLE: prompts in one language only'] }; }) },
+  { name: 'registry: the language record removed', expect: 'K10-05', apply: (d) => { const recs = languageRecords(d); if (!recs.length) throw new Error('no language record in the tree'); for (const r of recs) editJson(d, r.rel, (o) => { o.records = o.records.filter((x) => x.id !== r.id); }); } },
+  { name: 'registry: a record for Copilot in PowerPoint', expect: 'K10-05', probe: 'remainder', apply: (d) => { const r = languageRecords(d)[0]; if (!r) throw new Error('no language record in the tree'); editJson(d, r.rel, (o) => { o.records.push({ ...o.records.find((x) => x.id === r.id), id: 'microsoft.copilot-powerpoint.app' }); }); } },
+  { name: 'registry: a second language record', expect: 'K10-05', probe: 'remainder', apply: (d) => { const r = languageRecords(d)[0]; if (!r) throw new Error('no language record in the tree'); editJson(d, r.rel, (o) => { o.records.push({ ...o.records.find((x) => x.id === r.id), id: `${r.id}-2` }); }); } },
+  { name: 'Gemini row cites the [doc] tag of the Copilot row (not a source of the record)', expect: 'K10-05', apply: rowTagEdit(GEMINI, (tag, t) => docTag(rowLine(t, COPILOT))) },
+  { name: 'evidence: no quote of the language record holds English', expect: 'K10-05', apply: (d) => { const recs = languageRecords(d); if (!recs.length) throw new Error('no language record in the tree'); let hit = false; for (const f of evidenceFiles(d)) { const o = rdJson(d, f); let here = false; for (const r of recs) for (const urls of Object.values((o.records || {})[r.id] || {})) if (urls.some((q) => /English/i.test(q))) here = true; hit = hit || here; if (here) editJson(d, f, (x) => { for (const r of recs) for (const [u, qs] of Object.entries((x.records || {})[r.id] || {})) x.records[r.id][u] = qs.map((q) => q.replace(/English/gi, 'one language')); }); } if (!hit) throw new Error('no English quote under the language record'); } },
   // K10-06
   { name: 'routes.json: an extra command on a K10 route', expect: 'K10-06', probe: 'remainder', apply: (d) => editJson(d, ROUTES, (o) => { o.routes['presentation-copilot'].load.push(['template', 'O']); }) },
   { name: 'route without the Adapters section (routes, contract, expectedLoads together)', expect: 'K10-06', apply: (d) => {
@@ -234,26 +313,46 @@ const MUTATIONS = [
   // K10-09
   { name: 'forbidden weakened to never match (scenario and contract)', expect: 'K10-09', apply: bothForbidden(GM, 'other-surface', (f) => { f.pattern = NEVER; }) },
   { name: 'forbidden: fewer than 4 variants', expect: 'K10-09', apply: contractEdit((o) => { forb(o, KW, 'api-fields').variants.splice(0, 1); }) },
-  { name: 'forbidden: line-start form without the list prefix (scenario and contract)', expect: 'K10-09', apply: bothForbidden(RS, 'new-generation', (f) => { f.pattern = f.pattern.replace('(?:[*_#>-]+[ \\t]*)*', ''); }) },
+  { name: 'forbidden: line-start form without the list prefix (scenario and contract)', expect: 'K10-09', apply: bothForbidden(RS, 'new-generation', (f) => { const p = f.pattern.replace('(?:[*_#>-]+[ \\t]*)*', ''); if (p === f.pattern) throw new Error('no list prefix in the pattern'); f.pattern = p; }) },
   { name: 'forbidden: the control is caught (pattern catches bare «preserve»)', expect: 'K10-09', apply: bothForbidden(KW, 'api-fields', (f) => { f.pattern = `${f.pattern}|\\bpreserve\\b`; }) },
   // K10-10
-  { name: 'the slide cap no longer bound to the fence (the echoed request passes)', expect: 'K10-10', apply: bothRequirement(CP, 'slide-cap', (r) => { r.pattern = r.pattern.replace(/^\^\(\?:\(\?!```\)\[\\s\\S\]\)\*```\[\^\\n\]\*\\n\(\?:\(\?!```\)\[\\s\\S\]\)\*\?/, ''); }) },
+  { name: 'the slide cap no longer bound to the fence (the echoed request passes)', expect: 'K10-10', apply: bothRequirement(CP, 'slide-cap', (r) => { const p = r.pattern.replace(/^\^\(\?:\(\?!```\)\[\\s\\S\]\)\*```\[\^\\n\]\*\\n\(\?:\(\?!```\)\[\\s\\S\]\)\*\?/, ''); if (p === r.pattern) throw new Error('slide-cap is not fence-bound'); r.pattern = p; }) },
   // K10-11
   { name: 'rubric item edited in the scenario only', expect: 'K10-11', apply: scenarioEdit(GM, (s) => { s.rubric[0].text += ' И заголовки слайдов тоже.'; }) },
   { name: 'rubric item owner changed in the scenario only', expect: 'K10-11', apply: scenarioEdit(CP, (s) => { s.rubric[1].owner = 'K6'; }) },
   { name: 'checkedOn names a sample that is not a passing sample', expect: 'K10-11', probe: 'remainder', apply: contractEdit((o) => { o.golden.scenarios[CP].checkedOn.push('K10 good (synthetic): a sample nobody wrote'); }) },
   { name: 'checkedOn misses a passing sample', expect: 'K10-11', apply: contractEdit((o) => { o.golden.scenarios[RS].checkedOn.pop(); }) },
   // K10-12
-  { name: 'keep-wording request names the API', expect: 'K10-12', apply: scenarioEdit(KW, (s) => { s.request = s.request.replace('в гамме', 'через Gamma API'); }) },
+  { name: 'keep-wording request names the API', expect: 'K10-12', apply: scenarioEdit(KW, (s) => { const r = s.request.replace('в гамме', 'через Gamma API'); if (r === s.request) throw new Error('anchor «в гамме» not in the request'); s.request = r; }) },
   { name: 'pair: the present scenario names no API', expect: 'K10-12', apply: contractEdit((o) => { o.golden.apiPair.present = 'deck-sales-report-read'; }) },
   { name: 'pair: the forbid of absent matches no sample of present', expect: 'K10-12', apply: bothForbidden(KW, 'api-fields', (f) => { f.pattern = '\\bexportAs\\b'; f.variants = ['exportAs: pdf', '"exportAs": "pptx"', '`exportAs`', 'exportAs=pdf']; }) },
-  // reuse of the AC-10 guard (PRS-18 / PRS-19 of scripts/test-contracts.js) on K10 rows
-  { name: 'PRS-18 D4: Copilot row without [doc]', script: CONTRACTS, expect: 'PRS-18 D4', check: outHas(/\[PRS-18 D4\][^\n]*Copilot in PowerPoint/), apply: rowEdit('Copilot in PowerPoint', `[doc: ${urlOf('Copilot in PowerPoint')}]`, '[design]') },
-  { name: 'PRS-19: Gemini row with two statuses', script: CONTRACTS, expect: 'PRS-19', check: outHas(/\[PRS-19\][^\n]*Gemini in Slides/), apply: rowEdit('Gemini in Slides', `[doc: ${urlOf('Gemini in Slides')}]`, `[doc: ${urlOf('Gemini in Slides')}] [design]`) },
-  { name: 'PRS-18 D2: Gamma app quote not stored', script: CONTRACTS, expect: 'PRS-18 D2', check: outHas(/\[PRS-18 D2\][^\n]*sample\.k10\.gamma-app/), apply: (d) => editJson(d, EVIDENCE, (o) => { o.reference[ROW_ID['Gamma app']] = { [urlOf('Gamma app')]: ['SAMPLE other text'] }; }) },
-  { name: 'PRS-18 D4: no decision row for the no-adapter rule', script: CONTRACTS, expect: 'PRS-18 D4', check: outHas(/\[PRS-18 D4\][^\n]*Canva/), apply: (d) => edit(d, SOURCES, (t) => replaceOnce(t, '| Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) (Adapters) | skill decision, claims nothing about tool behaviour | — | — |\n', '')) },
+  // reuse of the AC-10 guard (PRS-18 / PRS-19 of scripts/test-contracts.js) on the real K10 lines
+  { name: 'PRS-18 D4: Copilot row without [doc]', script: CONTRACTS, expect: 'PRS-18 D4', check: outHas(/\[PRS-18 D4\][^\n]*Copilot in PowerPoint/), apply: rowTagEdit(COPILOT, () => '[design]') },
+  { name: 'PRS-19: Gemini row with two statuses', script: CONTRACTS, expect: 'PRS-19', check: outHas(/\[PRS-19\][^\n]*Gemini in Slides/), apply: rowTagEdit(GEMINI, (tag) => `${tag} [design]`) },
+  { name: 'PRS-18 D1: the claim rows of the Copilot row removed', script: CONTRACTS, expect: 'PRS-18 D1', check: outHas(/\[PRS-18 D1\][^\n]*Copilot in PowerPoint/), apply: dropClaimRows((r, d) => !r.decision && rowLine(rd(d, PRES), COPILOT).includes(r.fragment), 'the Copilot row') },
+  { name: 'PRS-18 D2: a quote of a Gamma app claim row no longer stored', script: CONTRACTS, expect: 'PRS-18 D2', check: outHas(/\[PRS-18 D2\][^\n]*the quote of a claim row is not stored/), apply: (d) => {
+    const line = rowLine(rd(d, PRES), GAMMA);
+    const row = claimRows(d).find((r) => !r.decision && r.id && line.includes(r.fragment));
+    if (!row) throw new Error('no claim row of the Gamma app row');
+    const { normalize } = require(path.join(d, RS_CODE));
+    let hit = false;
+    for (const f of evidenceFiles(d)) {
+      const o = rdJson(d, f);
+      for (const g of ['records', 'reference']) for (const [u, qs] of Object.entries((o[g] || {})[row.id] || {})) if (u.replace(/\/$/, '') === row.url.replace(/\/$/, '') && qs.some((q) => normalize(q) === normalize(row.quote))) hit = true;
+      if (hit) { editJson(d, f, (x) => { for (const g of ['records', 'reference']) for (const [u, qs] of Object.entries((x[g] || {})[row.id] || {})) x[g][row.id][u] = qs.filter((q) => normalize(q) !== normalize(row.quote)); }); break; }
+    }
+    if (!hit) throw new Error(`the quote of ${row.id} is not stored`);
+  } },
+  { name: 'PRS-18 D4: no decision row for the no-adapter rule', script: CONTRACTS, expect: 'PRS-18 D4', check: outHas(/\[PRS-18 D4\][^\n]*Canva/), apply: dropClaimRows((r, d) => r.decision && contractOf(d).reference.noAdapter.line.includes(r.fragment), 'the no-adapter rule') },
+  { name: 'PRS-18 D4: no decision row for «keep Russian names»', script: CONTRACTS, expect: 'PRS-18 D4', check: outHas(/\[PRS-18 D4\][^\n]*Gemini in Slides/), apply: dropClaimRows((r, d) => r.decision && decision(contractOf(d), 'russian-names').line.includes(r.fragment), 'the decision line') },
   // reuse of the deck-* rule of scripts/test-golden-regex.js on a K10 scenario
-  { name: 'golden: the bad sample of the Gemini forbid removed', script: GOLDEN, expect: 'deck bite', check: outHas(/deck-gemini-onboarding: mustNotMatch\[0\] is caught by no expectedPass:false fixture/), apply: (d) => editJson(d, FIXTURES, (o) => { o.fixtures = o.fixtures.filter((f) => !(f.id === GM && /поле Gamma в промпте/.test(f.name))); }) },
+  { name: 'golden: the bad sample of the Gemini forbid removed', script: GOLDEN, expect: 'deck bite', check: outHas(/deck-gemini-onboarding: mustNotMatch\[0\] is caught by no expectedPass:false fixture/), apply: (d) => editJson(d, FIXTURES, (o) => { const n = o.fixtures.length; o.fixtures = o.fixtures.filter((f) => !(f.id === GM && /поле Gamma в промпте/.test(f.name))); if (o.fixtures.length === n) throw new Error('no such fixture'); }) },
+  // the shardless evidence branch of scripts/check-registry-sources.js (K10: microsoft.json holds only `reference`)
+  { name: 'registry-sources: a shardless file with records accepted', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: a shardless file with `records`/), apply: rsEdit("  if (data.records !== undefined && !(isObject(data.records) && Object.keys(data.records).length === 0)) return false;\n", '') },
+  { name: 'registry-sources: a shardless file without reference accepted', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: a shardless file without `reference`/), apply: rsEdit('  if (!isObject(data.reference) || !Object.keys(data.reference).length) return false;\n', '  if (!isObject(data.reference)) data.reference = {};\n') },
+  { name: 'registry-sources: the vendor of a shardless file unchecked', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: vendor differs/), apply: rsEdit('  if (data.vendor !== vendor) errors.push(', '  if (false) errors.push(') },
+  { name: 'registry-sources: short quotes of a shardless file accepted', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: a too-short/), apply: rsEdit('        if (n.length < MIN_QUOTE_CHARS) errors.push(`${where}', '        if (false) errors.push(`${where}') },
+  { name: 'registry-sources: the branch dropped (every shardless file an error)', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must pass: a file without a facts shard/), apply: rsEdit('if (!checkReferenceOnly(path.join(options.evidenceDir, name), errors)) errors.push(', 'errors.push(', 'main') },
 ];
 
 // ------------------------------------------------------------------ main
@@ -264,38 +363,43 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'k10-prove-'));
 try {
   // 1. BEFORE
   {
-    const r = run(ROOT, TEST);
-    const tags = tagsOf(r.out);
-    if (r.code === 0) ok('BEFORE: test-adapters-a.js is green (K10 done)');
-    else if (JSON.stringify(tags) === JSON.stringify(MAIN_RED)) ok(`BEFORE: red on exactly ${MAIN_RED.join(', ')} (no K10 text yet)`);
-    else bad(`BEFORE: unexpected state, red on ${tags.join(', ') || '(no tag)'}:\n${r.out.slice(0, 1500)}`);
+    const dir = path.join(tmp, 'before');
+    copyTree(ROOT, dir);
+    try {
+      stripK10(dir);
+      const r = run(dir, TEST);
+      const tags = tagsOf(r.out);
+      if (r.code !== 0 && JSON.stringify(tags) === JSON.stringify(MAIN_RED)) ok(`BEFORE: the tree without K10 is red on exactly ${MAIN_RED.join(', ')}`);
+      else bad(`BEFORE: the tree without K10 is ${r.code === 0 ? 'green' : `red on ${tags.join(', ') || '(no tag)'}`}, expected red on exactly ${MAIN_RED.join(', ')}:\n${r.out.slice(0, 1500)}`);
+    } catch (e) { bad(`BEFORE: the tree without K10 could not be built (${e.message})`); }
   }
-  // 2. SAMPLE
-  const base = path.join(tmp, 'sample');
-  copyTree(ROOT, base);
-  const done = run(base, TEST).code === 0;
-  if (!done) applySample(base);
+  // 2. AFTER
   {
-    const r = run(base, TEST);
-    if (r.code === 0) ok(`SAMPLE: test-adapters-a.js green on the ${done ? 'tree' : 'sample implementation'}`);
-    else bad(`SAMPLE: test-adapters-a.js is red on the sample:\n${r.out.slice(0, 2000)}`);
-    const k = run(base, CONTRACTS);
+    const r = run(ROOT, TEST);
+    if (r.code === 0) ok('AFTER: test-adapters-a.js green on the tree');
+    else bad(`AFTER: test-adapters-a.js is red on the tree; the mutations run on the real K10 rows, so none is run:\n${r.out.slice(0, 2000)}`);
+    const k = run(ROOT, CONTRACTS);
     const k10Lines = k.out.split('\n').filter((l) => /PRS-1[789]/.test(l) && /Gamma app|Copilot in PowerPoint|Gemini in Slides|Canva|Tools without their own adapter/.test(l));
-    if (k10Lines.length) bad(`SAMPLE: test-contracts.js reports PRS-17/18/19 on K10 rows:\n${k10Lines.join('\n').slice(0, 2000)}`);
-    else ok('SAMPLE: no PRS-17/18/19 line about a K10 row');
-    const g = run(base, GOLDEN);
-    if (g.code === 0) ok('SAMPLE: test-golden-regex.js green'); else bad(`SAMPLE: test-golden-regex.js red:\n${g.out.slice(0, 1500)}`);
+    if (k10Lines.length) bad(`AFTER: test-contracts.js reports PRS-17/18/19 on K10 lines:\n${k10Lines.join('\n').slice(0, 2000)}`);
+    else ok('AFTER: no PRS-17/18/19 line about a K10 line');
+    for (const script of [GOLDEN, RS_TEST]) {
+      const g = run(ROOT, script);
+      if (g.code === 0) ok(`AFTER: ${script} green`); else bad(`AFTER: ${script} red:\n${g.out.slice(0, 1500)}`);
+    }
   }
-  // 3. MUTATE
-  let n = 0;
-  for (const m of MUTATIONS) {
-    const dir = path.join(tmp, `m${++n}`);
-    copyTree(base, dir);
-    try { m.apply(dir); } catch (e) { bad(`${m.expect} «${m.name}»: mutation not applied (${e.message})`); continue; }
-    const r = run(dir, m.script || TEST);
-    const caught = m.check ? m.check(r.out) : tagsOf(r.out).includes(m.expect);
-    if (r.code !== 0 && caught) ok(`${m.expect} «${m.name}» caught`);
-    else bad(`${m.expect} «${m.name}» NOT caught (exit ${r.code}):\n${r.out.slice(0, 800)}`);
+  // 3. MUTATE (only on a green tree)
+  if (!failures.length) {
+    let n = 0;
+    for (const m of MUTATIONS) {
+      const dir = path.join(tmp, `m${++n}`);
+      copyTree(ROOT, dir);
+      try { m.apply(dir); } catch (e) { bad(`${m.expect} «${m.name}»: mutation not applied (${e.message})`); fs.rmSync(dir, { recursive: true, force: true }); continue; }
+      const r = run(dir, m.script || TEST);
+      const caught = m.check ? m.check(r.out) : tagsOf(r.out).includes(m.expect);
+      if (r.code !== 0 && caught) ok(`${m.expect} «${m.name}» caught`);
+      else bad(`${m.expect} «${m.name}» NOT caught (exit ${r.code}):\n${r.out.slice(0, 800)}`);
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   }
   // 4. META
   const listChecks = (mutations) => {

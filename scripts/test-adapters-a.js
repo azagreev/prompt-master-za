@@ -13,10 +13,15 @@
 //            the K10 rows of the contract are there, owner K10
 //   [K10-02] each K10 adapter row: its To settings / To prompt text cells hold the contract elements;
 //            the row carries exactly one status tag and it is the row's status in the contract
-//            (`reference.rows.*.status`, set per row by the orchestrator after the vendor-doc check)
-//   [K10-03] the pinned lines (keep, the no-adapter rule) stand as lines of Adapters; the K3 stub is gone
-//   [K10-04] the no-adapter rule: exactly one status, design (shared parser scripts/lib/rule-status.js);
-//            it names the AC-7 tools, each in the dictionary of presentations-sections.json
+//            (`reference.rows.*.status`, set per row by the orchestrator after the vendor-doc check);
+//            no cell of a row holds the element of an adapter decision on it (`reference.decisions`:
+//            a decision is not a vendor fact, so it never sits under [doc])
+//   [K10-03] the pinned lines (keep, the no-adapter rule, the decision lines) stand as lines of Adapters;
+//            the K3 stub is gone
+//   [K10-04] the no-adapter rule and each decision line: exactly one status, the contract's (design;
+//            shared parser scripts/lib/rule-status.js); the no-adapter rule names the AC-7 tools, a
+//            decision line names its row's tool and holds its element; each tool in the dictionary of
+//            presentations-sections.json
 //   [K10-05] registry: exactly `count` records state the Gemini-in-Slides language fact (count may be 0:
 //            no verbatim quote, no record); a Gemini row with status doc cites one of their sources,
 //            a quote under that record holds the claim; no record for
@@ -103,6 +108,7 @@ const scen = isObj(golden.scenarios) ? golden.scenarios : {};
   need(strArr(ref.keep) && ref.keep.length > 0, 'reference.keep');
   const na = ref.noAdapter;
   need(isObj(na) && isStr(na.line) && isStr(na.status) && strArr(na.tools) && na.tools.length > 0 && isStr(na.stub), 'reference.noAdapter');
+  need(Array.isArray(ref.decisions) && ref.decisions.every((d) => isObj(d) && isStr(d.id) && isStr(d.row) && isStr(d.line) && isStr(d.status) && isStr(d.rx) && isStr(d.from)), 'reference.decisions');
   need(isObj(ref.rows) && Object.keys(ref.rows).length > 0, 'reference.rows');
   for (const [tool, row] of Object.entries(isObj(ref.rows) ? ref.rows : {})) {
     need(isObj(row) && isStr(row.owner) && isStr(row.status) && isObj(row.cells), `reference.rows["${tool}"]`);
@@ -187,6 +193,9 @@ const fixtureNamed = (id, name) => fixturesOf(id).find((f) => f.name === name);
         if (!new RegExp(el.rx, 'i').test(cell)) fail('K10-02', `Adapters row "${tool}", column "${ref.columns[kind]}" lacks ${el.id} (/${el.rx}/; ${el.from}): ${cell.slice(0, 160)}`);
       }
     }
+    for (const d of ref.decisions.filter((x) => x.row === tool)) {
+      if (new RegExp(d.rx, 'i').test(data.line)) fail('K10-02', `Adapters row "${tool}" holds ${d.id} (/${d.rx}/), an adapter decision, not a vendor fact: it goes to its own line with [${d.status}] and a decision row in docs/sources.md (AC-10), not under [${row.status}]`);
+    }
   }
 }
 
@@ -194,6 +203,7 @@ const fixtureNamed = (id, name) => fixturesOf(id).find((f) => f.name === name);
 {
   for (const line of ref.keep) if (!adapterLines.includes(line)) fail('K10-03', `"## ${ref.adapters}" must keep the line: ${line}`);
   if (!adapterLines.includes(ref.noAdapter.line)) fail('K10-03', `"## ${ref.adapters}" must hold the no-adapter rule as a line of its own: ${ref.noAdapter.line}`);
+  for (const d of ref.decisions) if (!adapterLines.includes(d.line)) fail('K10-03', `"## ${ref.adapters}" must hold the decision ${d.id} as a line of its own: ${d.line}`);
   if (adapterLines.some((l) => l.includes(ref.noAdapter.stub))) fail('K10-03', `"## ${ref.adapters}" still holds the K3 stub: ${ref.noAdapter.stub}`);
 }
 
@@ -205,6 +215,15 @@ const fixtureNamed = (id, name) => fixturesOf(id).find((f) => f.name === name);
   for (const tool of na.tools) {
     if (!new RegExp(`(?<![\\w.-])${esc(tool)}(?![\\w-])`).test(na.line)) fail('K10-04', `the no-adapter rule must name ${tool} (AC-7)`);
     if (!(map.tools || []).includes(tool)) fail('K10-04', `${tool} is not in the tools dictionary of ${ref.sectionsMap}`);
+  }
+  for (const d of ref.decisions) {
+    const dt = statusTags(d.line, map.statuses || []);
+    if (dt.length !== 1 || !new RegExp(`^\\[${esc(d.status)}\\b`).test(dt[0] || '')) fail('K10-04', `the decision ${d.id} carries exactly one status [${d.status}], found ${JSON.stringify(dt)}`);
+    if (d.status === 'doc') fail('K10-04', `the decision ${d.id} is a decision, not a vendor fact: its status cannot be doc`);
+    if (!new RegExp(`(?<![\\w.-])${esc(d.row)}(?![\\w-])`).test(d.line)) fail('K10-04', `the decision ${d.id} must name its tool ${d.row}`);
+    if (!new RegExp(d.rx, 'i').test(d.line)) fail('K10-04', `the decision ${d.id} must hold its element /${d.rx}/`);
+    if (!(map.tools || []).includes(d.row)) fail('K10-04', `${d.row} is not in the tools dictionary of ${ref.sectionsMap}`);
+    if (!Object.prototype.hasOwnProperty.call(ref.rows, d.row)) fail('K10-04', `the decision ${d.id} names ${d.row}, not a K10 row of the contract`);
   }
 }
 

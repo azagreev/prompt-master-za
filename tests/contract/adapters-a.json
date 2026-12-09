@@ -1,7 +1,7 @@
 {
   "_comment": [
     "K10 `adapters-a` (docs/specs/0003, строка K10 таблицы кусков; пути CJ-05, CJ-06, CJ-10; 0002 AC-7, AC-10; #65). Проверяет scripts/test-adapters-a.js, мутации — scripts/w1-harness/k10-prove-adapters-a-bites.js.",
-    "Что закреплено текстом (правка текста = правка контракта): строка о инструментах без своего адаптера (reference.noAdapter.line) и строки, которые K10 оставляет как есть (reference.keep). Строки адаптеров Gamma app, Copilot in PowerPoint, Gemini in Slides закреплены инвариантами ячеек (reference.rows.*.cells): точный текст строки зависит от дословных цитат источников (AC-10: [doc] = строка таблицы docs/sources.md + цитата в docs/registry-evidence), которых в реестре сейчас нет. Статус строки — параметр контракта по строке (reference.rows.*.status, решение оркестратора 2026-12-09, K10 п.1): K10-02 проверяет «ровно один статус, и он равен контрактному». Сейчас у всех трёх строк doc (0002 AC-10: «Каждая строка адаптера — [doc]»); оркестратор меняет статус строки по итогам сверки документации вендоров: факт без дословной цитаты не получает [doc]. Цитату и строку утверждения [doc] проверяет PRS-18/PRS-19 (scripts/test-contracts.js) — K10 их не дублирует, а доказывает мутациями, что они ловят строки K10.",
+    "Что закреплено текстом (правка текста = правка контракта): строка о инструментах без своего адаптера (reference.noAdapter.line) и строки, которые K10 оставляет как есть (reference.keep). Строки-решения адаптеров (reference.decisions: решение адаптера, не факт вендора, — отдельная строка с [design] и строкой-решением в docs/sources.md) закреплены дословно. Строки адаптеров Gamma app, Copilot in PowerPoint, Gemini in Slides закреплены инвариантами ячеек (reference.rows.*.cells): точный текст строки зависит от дословных цитат источников (AC-10: [doc] = строка таблицы docs/sources.md + цитата в docs/registry-evidence), которых в реестре сейчас нет. Статус строки — параметр контракта по строке (reference.rows.*.status, решение оркестратора 2026-12-09, K10 п.1): K10-02 проверяет «ровно один статус, и он равен контрактному». Сейчас у всех трёх строк doc (0002 AC-10: «Каждая строка адаптера — [doc]»); оркестратор меняет статус строки по итогам сверки документации вендоров: факт без дословной цитаты не получает [doc]. Цитату и строку утверждения [doc] проверяет PRS-18/PRS-19 (scripts/test-contracts.js) — K10 их не дублирует, а доказывает мутациями, что они ловят строки K10.",
     "Реестр (registry): у Gemini в Slides — одна запись с фактом о языке (AC-7: «запись только для факта о языке»); у Copilot в PowerPoint записи нет (`none (evergreen-only)`).",
     "Маршруты обвязки (routes, #65): каждый маршрут K10 грузит раздел Adapters справочника; маршрут Gamma — ещё профиль (`route gamma`) и Template O. Профиль для Copilot и Gemini в Slides — открытый вопрос (у них нет alias в facts/index.json), см. openQuestions.",
     "Живой базы нет: все образцы synthetic (openLiveBase)."
@@ -28,6 +28,17 @@
       ],
       "stub": "Other tools: adapters are added in later releases; until then use the generic brief [design]."
     },
+    "decisions": [
+      {
+        "_comment": "Решение адаптера, не факт вендора (решение оркестратора 2026-12-09, раунд 3, п.3): официальной цитаты о том, что Gemini в Slides сохраняет русские названия, нет (сверка, раздел 2, «Следствие»). По 0002 AC-10 и PRS-18 D4 (scripts/test-contracts.js) строка данных таблицы Adapters — всегда [doc], а строка с двумя статусами ловит PRS-19; поэтому решение — отдельная строка раздела Adapters вне таблицы, ровно один статус [design], и строка-решение в таблице утверждений docs/sources.md (Evidence = decision из presentations-sections.json), как у правила reference.noAdapter. В [doc]-строке row элемента rx быть не должно (K10-02).",
+        "id": "russian-names",
+        "row": "Gemini in Slides",
+        "line": "Gemini in Slides: the English brief asks to keep Russian names and terms as written [design].",
+        "status": "design",
+        "rx": "\\bRussian (?:names|titles|terms)\\b",
+        "from": "0002 таблица адаптеров, Gemini: «с просьбой сохранить русские названия»"
+      }
+    ],
     "rows": {
       "Gamma app": {
         "owner": "K10",
@@ -87,9 +98,9 @@
               "from": "0002 таблица адаптеров, Copilot в PowerPoint: «ответы на уточнения Copilot»"
             },
             {
-              "id": "word-styles",
-              "rx": "\\bWord\\b[^|]*\\bstyles?\\b",
-              "from": "0002 таблица адаптеров, Copilot в PowerPoint: «для Word — разметка стилями»"
+              "id": "word-source",
+              "rx": "\\bWord\\b[^|]*\\bone file at a time\\b",
+              "from": "0002 таблица адаптеров, Copilot в PowerPoint: «для Word …» — в подтверждённом виде (решение оркестратора 2026-12-09, раунд 3, п.1; сверка M5): Word как источник (с лицензией Microsoft Copilot — Word или PDF), один файл за раз. «Разметка стилями» цитатой не подтверждена и из контракта убрана."
             }
           ]
         }
@@ -99,11 +110,6 @@
         "status": "doc",
         "cells": {
           "settings": [
-            {
-              "id": "drive-sources",
-              "rx": "\\bDrive\\b[^|]*\\bsources?\\b|\\bsources?\\b[^|]*\\bDrive\\b",
-              "from": "0002 таблица адаптеров, Gemini: «файлы Drive как источники»"
-            },
             {
               "id": "style-sample",
               "rx": "\\bstyle (?:sample|reference|example)\\b|\\bsample of the style\\b",
@@ -117,9 +123,9 @@
               "from": "0002 таблица адаптеров, Gemini: «бриф по-английски»"
             },
             {
-              "id": "russian-names",
-              "rx": "\\bRussian (?:names|titles|terms)\\b",
-              "from": "0002 таблица адаптеров, Gemini: «с просьбой сохранить русские названия»"
+              "id": "at-files",
+              "rx": "\\bfiles?\\b[^|]*@|@[^|]*\\bfiles?\\b",
+              "from": "0002 таблица адаптеров, Gemini: «файлы Drive как источники» — по сверке G8 файлы называются через @ в тексте промпта, поэтому колонка текста (решение оркестратора 2026-12-09, раунд 3, п.2)"
             },
             {
               "id": "slide-numbers",
@@ -633,20 +639,20 @@
     {
       "check": "K10-02",
       "kind": "positive",
-      "set": "для каждой строки reference.rows: ячейка столбца To settings и To prompt text против элементов cells.settings и cells.text; теги статусов строки (scripts/lib/rule-status.js по statuses карты) против reference.rows.*.status",
-      "unrecognized": "элемент другими словами — провал (текст строки пишет исполнитель по контракту); второй тег статуса или статус не из контракта — провал; смысл ячейки сверх элементов — ревью диффа"
+      "set": "для каждой строки reference.rows: ячейка столбца To settings и To prompt text против элементов cells.settings и cells.text; теги статусов строки (scripts/lib/rule-status.js по statuses карты) против reference.rows.*.status; для каждой строки reference.decisions: ни одна ячейка строки row не совпадает с rx (решение не под [doc])",
+      "unrecognized": "элемент другими словами — провал (текст строки пишет исполнитель по контракту); второй тег статуса или статус не из контракта — провал; смысл ячейки сверх элементов — ревью диффа; элемент решения в [doc]-строке — провал"
     },
     {
       "check": "K10-03",
       "kind": "pinned",
-      "set": "строки reference.keep и reference.noAdapter.line против строк раздела Adapters (дословно); заглушка stub против всех строк раздела",
+      "set": "строки reference.keep, reference.noAdapter.line и reference.decisions[].line против строк раздела Adapters (дословно); заглушка stub против всех строк раздела",
       "unrecognized": "закреплённой строки нет — провал; заглушка осталась — провал"
     },
     {
       "check": "K10-04",
       "kind": "positive",
-      "set": "строка noAdapter.line: её статусы (общий разборщик scripts/lib/rule-status.js), инструменты noAdapter.tools против словаря tools presentations-sections.json",
-      "unrecognized": "второй статус или статус не design — провал; инструмент вне словаря — провал"
+      "set": "строки noAdapter.line и decisions[].line: их статусы (общий разборщик scripts/lib/rule-status.js); инструменты noAdapter.tools и decisions[].row против словаря tools presentations-sections.json; строка-решение называет свой инструмент и совпадает с rx",
+      "unrecognized": "второй статус или статус не из контракта (design) — провал; инструмент вне словаря или не назван — провал"
     },
     {
       "check": "K10-05",
@@ -717,7 +723,7 @@
   ],
   "openLiveBase": "Открыто: живая база K10 (deck-gamma-keep-wording, deck-gamma-restyle, deck-copilot-powerpoint, deck-gemini-onboarding). Снимается живым гейтом K10 (бюджет 21 вызов, 0003); до неё все образцы synthetic, все ассерты meaning, кроме evidence: request.",
   "openQuestions": [
-    "Решено оркестратором 2026-12-09 (decisions-K10): статус строк Gamma app, Copilot in PowerPoint, Gemini in Slides и registry.language.count оркестратор выставляет в этом контракте по итогам сверки документации вендоров; сейчас doc и 1. Если строка получит статус не doc, PRS-18 D4 (scripts/test-contracts.js: «каждая строка данных Adapters несёт [doc]») и 0002 AC-10 («Каждая строка адаптера — [doc]») потребуют правки чужого контракта или вынесения факта из таблицы в строку-решение — решать оркестратору.",
+    "Решено оркестратором 2026-12-09 (раунд 3): статусы всех трёх строк — doc, registry.language.count — 1. Ячейка Copilot word-styles убрана (цитаты нет), вместо неё word-source (сверка M5); Gemini drive-sources заменена на at-files в колонке текста (G8); «keep Russian names» — решение адаптера: reference.decisions, отдельная строка [design] и строка-решение docs/sources.md, совместимо с PRS-18 D4 без правки чужого контракта.",
     "Профиль для маршрутов Copilot и Gemini в Slides не грузится (alias в facts/index.json нет); запрет `route gamma` на них утверждён (decisions-K10 п.2).",
     "Строка Gamma app — K10 (decisions-K10 п.3); Express — раздел Questions (K7)."
   ]
