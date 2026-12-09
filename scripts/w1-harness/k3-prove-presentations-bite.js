@@ -197,12 +197,8 @@ const MUTATIONS = [
   // Each `expect` quotes the injected text, so a mutation counts as caught only
   // by its own violation, even while the baseline has other violations.
   // #53 PRS-17: the piece boundary is the map in tests/contract.
-  // K8 fills Charts (0003, строка K8): the stub probe moves to Data grounding (stub until K9).
-  { name: '#53 a stub section (Data grounding) gets a rule', file: PRES, run: CONTRACTS, expect: '"## Data grounding" is a stub until',
-    find: /^(## Data grounding\n\n)[^\n]+\n/m, replace: '$1Use only the numbers in the file [design].\n' },
-  // K7 fills Questions: the second-line probe moves to Data grounding too.
-  { name: '#53 a stub section (Data grounding) grows a second line', file: PRES, run: CONTRACTS, expect: '"## Data grounding" is a stub until',
-    find: /^(## Data grounding\n\n[^\n]+\n)/m, replace: '$1\nDeck count stays a knob [design].\n' },
+  // K9 fills Data grounding, the last stub: the two stub probes are D_MUTATIONS now
+  // (they mark a section stub in the map and edit its text, two files).
   { name: '#53 the map loses a section of the reference', file: MAP, run: CONTRACTS, expect: 'must match, in order',
     editJson(t) { const i = t.sections.findIndex((s) => s.status === 'filled'); if (i < 0) throw new Error('gone'); t.sections.splice(i, 1); } },
   { name: '#53 the map marks a filled section as a stub', file: MAP, run: CONTRACTS, expect: 'is a stub until',
@@ -286,6 +282,16 @@ function replaceOnce(text, find, replacement, label) {
 function addClaimRows(dir, rows) {
   edit(dir, SOURCES, (t) => { const m = t.match(CLAIM_HEADER); if (!m) throw new Error('claim table header not found'); return t.replace(CLAIM_HEADER, `${m[0]}${rows.join('')}`); });
 }
+// Marks a section stub in the map and sets its text to body(stub line): the
+// stub probes need a stub section, and after K9 the map has none.
+function makeStub(dir, heading, body) {
+  const map = JSON.parse(fs.readFileSync(path.join(dir, MAP), 'utf8'));
+  const row = map.sections.find((s) => s.heading === heading);
+  if (!row) throw new Error(`no map row ${heading}`);
+  row.status = 'stub';
+  fs.writeFileSync(path.join(dir, MAP), `${JSON.stringify(map, null, 2)}\n`);
+  edit(dir, PRES, (t) => replaceOnce(t, new RegExp(`^(## ${heading}\\n\\n)[\\s\\S]*?(?=\\n## )`, 'm'), `$1${body(map.stub)}\n`, `## ${heading}`));
+}
 function insertAfterHeading(dir, heading, line) {
   edit(dir, PRES, (t) => replaceOnce(t, new RegExp(`^(## ${heading}\\n\\n)`, 'm'), `$1${line}\n\n`, `## ${heading}`));
 }
@@ -354,8 +360,8 @@ const PASS_CASES = [
     apply(dir) { insertAfterHeading(dir, 'Narratives', 'Each slide carries one message [design].'); } },
   { name: 'P4 [research: …] with its method-rule row (PRS-19 untouched)',
     apply(dir) { insertAfterHeading(dir, 'Narratives', 'Titles state the claim of the slide [research: Garner].'); } },
-  { name: 'P5 stub sections stay stubs (PRS-17 untouched)',
-    apply(dir) { const map = JSON.parse(fs.readFileSync(path.join(dir, MAP), 'utf8')); if (!map.sections.some((s) => s.status === 'stub')) throw new Error('no stub section left to prove the case'); } },
+  { name: 'P5 a stub section holding only the stub line passes (PRS-17 untouched)',
+    apply(dir) { makeStub(dir, 'Narratives', (stub) => stub); } },
   { name: 'P6 (#55 too) one stored quote bound to two claims in different rules',
     apply(dir) {
       insertAfterHeading(dir, 'Layout defaults', `\`sourceUrls\` is a uri string, max 10 [doc: ${G5_URL}].\n\nIn settings, \`sourceUrls\`: uri string, max 10; never in prompt text [doc: ${G5_URL}].`);
@@ -368,6 +374,11 @@ const PASS_CASES = [
 // "Must fail" cases of #54 as mutations; apply(dir) returns the text the
 // failing check must print.
 const D_MUTATIONS = [
+  // #53 PRS-17 stub probes (moved here when K9 filled Data grounding, the last stub).
+  { name: '#53 a stub section (Narratives) gets a rule', run: CONTRACTS,
+    apply(dir) { makeStub(dir, 'Narratives', () => 'Use only the numbers in the file [design].'); return '"## Narratives" is a stub until'; } },
+  { name: '#53 a stub section (Narratives) grows a second line', run: CONTRACTS,
+    apply(dir) { makeStub(dir, 'Narratives', (stub) => `${stub}\n\nDeck count stays a knob [design].`); return '"## Narratives" is a stub until'; } },
   { name: '#54 M1 (finding) known URL in sources.md, no stored quote: Gamma app asks three questions', run: CONTRACTS,
     apply(dir) { insertAfterHeading(dir, 'Layout defaults', 'The Gamma app always asks three questions before generating [doc: https://gamma.app/insights].'); return 'no quote is stored under https://gamma.app/insights'; } },
   { name: '#54 M2 (finding) URL with quotes about something else, no claim row: DeepSeek .pptx', run: CONTRACTS,

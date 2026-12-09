@@ -25763,6 +25763,48 @@
         "variants_emitted": 0,
         "refuse_or_note": null
       }
+    },
+    "deck-attachment-script": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "deck-attachment-conflict": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "deck-gamma-api-attachment": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
     }
   }
 }

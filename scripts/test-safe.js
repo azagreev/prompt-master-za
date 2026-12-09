@@ -163,6 +163,16 @@ const DEFAULT_CHECKS = [
   // requires the named check (or PRS-19) to fail. Linux: ~0.2s and ~4s.
   { command: process.execPath, args: ['scripts/test-visuals.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/w1-harness/k11-prove-visuals-bites.js'], group: 'fast' },
+  // Added for K9 grounding (spec 0003, row K9; 0002 «Числа только из данных клиента»):
+  // the pinned «## Data grounding» section, its statuses and the reference to
+  // Grounding anchors, the method and decision rows of docs/sources.md, the golden
+  // field checkNumbers, the CJ-04 scenarios on synthetic attachments, A15e and AC-14
+  // of deck-sales-report-read, the offline A4 samples, the A4 wiring of the live
+  // verdict and the gate piece (tests/contract/grounding.json). The harness copies
+  // the tree, builds the implementation from the contract, damages one requirement
+  // at a time and requires the named check to fail. Linux: ~0.4s and ~6s.
+  { command: process.execPath, args: ['scripts/test-grounding.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/k9-prove-grounding-bites.js'], group: 'fast' },
   // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
   // conditional references by route, attachments[], the second turn, the SET
   // prepared without the CLI, meta.json — and the refusal of the live mode

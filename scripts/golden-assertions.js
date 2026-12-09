@@ -86,11 +86,16 @@ const SCENARIO_SCHEMA = {
   ac: { required: false, text: 'массив ключей tests/golden/ac-conditions.json (у deck-* обязателен, проверяет scripts/test-golden-regex.js)' },
   route: { required: false, text: 'собственный ключ scripts/live/routes.json (у deck-* обязателен, проверяет scripts/test-golden-regex.js)' },
   attachments: { required: false, text: 'массив имён файлов из tests/fixtures/attachments/ (живой прогон K4)' },
+  checkNumbers: { required: false, text: "строка 'forbid' | 'allow' — режим скрипта A4 scripts/lib/prompt-numbers.js по ответу сценария в живом прогоне (K9, docs/specs/0002 «A4 — скрипт без модели»): forbid — цель сама читает файл, отличительное число вложения в промпте — провал; allow — данные дословной таблицей, число строки таблицы без источника — провал; провал — ярус form, unverified[] — ярус meaning (scripts/live/lib.js verdictSet)" },
   followUp: { required: false, text: 'непустая строка: второй ход пользователя (живой прогон K4)' },
   rubric: { required: false, text: 'массив из 3–5 объектов { id, text, data, owner } без других ключей: id — S1…S9, уникален в сценарии; text — непустая строка; data — boolean (пункт о данных критичен); owner — кусок таблицы кусков docs/specs/0003, который добавил пункт (K<n>, #107): судья рубрики считает пункт в гейте, только если owner есть в реестре tests/contract/gate-pieces.json (#115); сценарные пункты судьи рубрики B (K5, docs/specs/0002 «Слой B»)' },
   evidence: { required: false, text: 'непустой массив объектов { mustMatch, request } без других ключей: mustMatch — индекс утверждения mustMatch (один раз), request — литерал, которым это утверждение совпадает; литерал стоит в request сценария отдельным словом и в шаблоне утверждения (исключение п.8 0003 «образец совпадения дословно задан запросом», #103; ярус по живой базе проверяет scripts/test-golden-regex.js)' },
   rule_clauses: { required: false, text: 'непустой массив объектов { source, section, lead, clauses } без других ключей: source — путь файла-владельца правила от корня репозитория, section — заголовок «## …» в нём, lead — начало абзаца правила (ровно один абзац раздела); clauses — непустой массив { text, witness } или { text, not_in_answer }: text — предложение абзаца, witness — корректный regex яруса meaning (проходит на каждом проходящем образце сценария), not_in_answer — непустая строка: слой, который держит клаузу вне ответа (0003 п.12, #120; множество предложений и свидетелей проверяет scripts/test-golden-regex.js)' },
 };
+
+// Режимы A4 (K9): значения поля checkNumbers; тот же список — MODES в
+// scripts/lib/prompt-numbers.js (сверяет scripts/test-grounding.js, K9-05).
+const CHECK_NUMBERS_MODES = ['forbid', 'allow'];
 
 // Проверка полей одного сценария по схеме: поле вне схемы и отсутствующее
 // обязательное поле. Значения утверждений проверяет validateScenarios.
@@ -153,6 +158,7 @@ function validateScenarios(scenarios) {
     if ('tier' in scenario) errors.push(...tierErrors(scenario, label));
     if ('rubric' in scenario) errors.push(...rubricErrors(scenario.rubric, label));
     if ('evidence' in scenario) errors.push(...evidenceErrors(scenario, label));
+    if ('checkNumbers' in scenario && !CHECK_NUMBERS_MODES.includes(scenario.checkNumbers)) errors.push(`${label}: checkNumbers must be one of ${CHECK_NUMBERS_MODES.join(' | ')}, got ${JSON.stringify(scenario.checkNumbers)}`);
     if ('rule_clauses' in scenario) errors.push(...ruleClauseErrors(scenario.rule_clauses, label));
   }
   return errors;
@@ -356,6 +362,7 @@ function isWordList(pattern) {
   return parts.filter(words).length >= 2;
 }
 module.exports = {
+  CHECK_NUMBERS_MODES,
   isWordList,
   SCENARIO_SCHEMA,
   TIERS,

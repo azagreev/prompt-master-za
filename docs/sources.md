@@ -1677,6 +1677,9 @@ is gone from the reference fails. Whether a quote supports the claim in meaning 
 | Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief (Adapters) | skill decision, claims nothing about tool behaviour | — | — |
 | Gamma app: recommend Express mode (Questions) | skill decision, claims nothing about tool behaviour | — | — |
 | Gamma named without saying the deck is built by code (Questions) | skill decision, claims nothing about tool behaviour | — | — |
+| `textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`) (Data grounding) | skill decision, claims nothing about tool behaviour | — | — |
+| The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box (Data grounding) | gamma.gamma-app.app, https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma | Excel (.xlsx) and CSV files: attach them in the prompt box, and Gamma can use the data in your gamma. | 2026-12-09, Firecrawl scrape (maxAge 0) |
+| The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box (Data grounding) | gamma.gamma-app.app, https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma | Yes. Attach your .xlsx or .csv file in the prompt box or agent chat, and Gamma can read the data to build your gamma. | 2026-12-09, Firecrawl scrape (maxAge 0) |
 
 **Method rules**
 
@@ -1713,5 +1716,7 @@ is gone from the reference fails. Whether a quote supports the claim in meaning 
 | Image brief: job, subject, composition with aspect ratio, what to leave out (Visuals) | practice | S (deck-chatgpt-images:S1) | OpenAI image prompting guide: https://developers.openai.com/api/docs/guides/image-prompting |
 | Image style: a scene sentence, not a list of keywords (Visuals) | practice | S (deck-chatgpt-images:S3) | Google Nano Banana 3 prompting guide: https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana |
 | Title background: name where in the frame the title sits (Visuals) | practice | S (deck-chatgpt-images:S4) | Figma resource library, how to write AI image prompts: https://www.figma.com/resource-library/how-to-write-ai-image-prompts/ |
+| Self-check of a target that writes the deck text: every number with its source (Data grounding) | practice | B (B10) | Anthropic, Reduce hallucinations (verify with citations): https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations |
+| Large or multi-sheet file: list the needed numbers with their place first (Data grounding) | practice | B (B10) | Anthropic, Reduce hallucinations (extract quotes first for long documents), above |
 
 Studies without a URL are cited by name as in spec 0002 («Layout defaults»).

@@ -106,7 +106,8 @@
       "role": "adversarial_reviewer",
       "applies_to_assertions": ["DECK-B7"],
       "check_prompt": "Заголовки слайдов — выводы. Хорошо: «Аренда съедает 38% бюджета». Плохо: «Финансы».",
-      "severity_floor": "medium"
+      "severity_floor": "medium",
+      "not_applicable": { "when": "judge", "text": "когда пользователь дал свой сценарий слайдов и просит сохранить его формулировки" }
     },
     {
       "item_id": "B9",
