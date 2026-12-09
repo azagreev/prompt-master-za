@@ -288,7 +288,9 @@
         "For example, this entry in [`settings.json`](https://code.claude.com/docs/en/settings) caps nesting at two layers:",
         "Set `1` to turn nesting off.",
         "By default, at least 20 subagents can run at once in a session.",
-        "To change the limit, set [`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`](https://code.claude.com/docs/en/env-vars) to any positive whole number. Requires Claude Code v2.1.217 or later. Sessions with [ultracode](https://code.claude.com/docs/en/model-config.md#adjust-effort-level) active are exempt from the limit."
+        "To change the limit, set [`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`](https://code.claude.com/docs/en/env-vars) to any positive whole number. Requires Claude Code v2.1.217 or later. Sessions with [ultracode](https://code.claude.com/docs/en/model-config.md#adjust-effort-level) active are exempt from the limit.",
+        "There's no limit on the total number of subagents Claude can spawn over a session.",
+        "[Resuming a subagent](#resume-subagents) that already finished takes a fresh slot without checking the limit, so resumes can push the running count past it."
       ]
     },
     "anthropic.claude-fable-5-2.api": {

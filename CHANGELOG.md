@@ -13,12 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `subagent_caps` — the Claude Code environment variables that cap subagents
   (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, default 3 layers, `1` turns nesting
   off; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, default at least 20, Claude Code
-  v2.1.217+), with verbatim quotes from the sub-agents page. The
-  `Recommended setup:` note can name a real cap where PM-061 and Template P ask
-  for a deterministic ceiling.
-- Process (docs/PROCESS.md): an R2 live run also covers the neighbouring rules'
-  scenarios within the same per-arm budget, and the R2 report records mean
-  answer length and reference loads per arm next to the pass rate.
+  v2.1.217+), with verbatim quotes from the sub-agents page. The concurrency
+  cap limits simultaneous runs only; the page sets no limit on total spawns per
+  session, and the claim says so.
+- Process (docs/PROCESS.md): an R2 live run adds one regression answer per
+  neighbouring-rule scenario to the rule arm (the stopping rule still counts
+  only the new rule's scenarios), and the R2 report records mean answer length
+  in characters and reference loads per arm next to the pass rate.
 
 ## [1.63.1] - 2026-12-09
 
