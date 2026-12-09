@@ -25,8 +25,9 @@
 //     and that is a chore rather than a broken tree.
 //
 // An ERROR is reserved for an artefact that is present but disagrees with its
-// own sidecar, or whose entries are not under prompt-master/ (#149), because a
-// wrong artefact is worse than an absent one.
+// own sidecar, or whose entries are not under prompt-master/ (#149), or whose
+// .skill twin is missing or is not the ZIP's bytes, because a wrong artefact is
+// worse than an absent one.
 //
 // Kept out of lint.js proper so it can be exercised directly against fixture
 // directories in milliseconds. A guard that is expensive to test is a guard
@@ -89,6 +90,33 @@ function checkDistDelivery({ root, version, hasReleaseTag, inCI }) {
     }
   } else if (zipHere) {
     errors.push(`dist/${zipName} has no ${shaName} sidecar; an artefact nobody can verify is not a delivered artefact`);
+  }
+
+  // 1b. The .skill twin (#149 follow-up): claude.ai's "Update" form took a
+  // .skill where it refused the .zip, so the release carries both. The twin is
+  // the ZIP's bytes under another name, with its own sidecar; a ZIP without
+  // it, or a twin from another build, is not the released pair.
+  const skillName = `prompt-master-${version}.skill`;
+  const skillShaName = `${skillName}.sha256`;
+  const skillPath = path.join(distDir, skillName);
+  const skillShaPath = path.join(distDir, skillShaName);
+  const skillHere = fs.existsSync(skillPath);
+  if (zipHere && !skillHere) {
+    errors.push(`dist/${zipName} has no ${skillName} next to it; the release carries both (pwsh scripts/package-skill.ps1 writes them together)`);
+  } else if (skillHere && !zipHere) {
+    errors.push(`dist/${skillName} has no dist/${zipName}; the .skill is the ZIP's bytes and never travels alone`);
+  } else if (skillHere) {
+    if (!fs.existsSync(skillShaPath)) {
+      errors.push(`dist/${skillName} has no ${skillShaName} sidecar; an artefact nobody can verify is not a delivered artefact`);
+    } else {
+      const recorded = (fs.readFileSync(skillShaPath, 'utf8').trim().split(/\s+/)[0] || '').toLowerCase();
+      const actual = sha256(skillPath);
+      if (!/^[0-9a-f]{64}$/.test(recorded)) errors.push(`dist/${skillShaName} does not contain a sha256 digest`);
+      else if (actual !== recorded) errors.push(`dist/${skillName} does not match its sidecar: file is ${actual}, ${skillShaName} records ${recorded}`);
+    }
+    if (!fs.readFileSync(skillPath).equals(fs.readFileSync(zipPath))) {
+      errors.push(`dist/${skillName} differs from ${zipName}; the .skill must be the ZIP's bytes. Rebuild both with pwsh scripts/package-skill.ps1`);
+    }
   }
 
   // 2. Delivery — only once the release exists, and never in CI.

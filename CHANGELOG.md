@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   give the current upload path (Plugins → Add → Upload plugin, or
   Customize → Skills → + → + Create skill → Upload a skill). Skill behaviour
   is unchanged.
+- The release also carries `prompt-master-<version>.skill` (+ `.sha256`), the
+  ZIP's exact bytes under another name (#149): the owner's claude.ai "Update"
+  form refused the `.zip` ("invalid file type") and took the `.skill`; Claude's
+  help lists both for a new skill ("You can also add a `.skill` file").
+  `package-skill.ps1` writes and uploads it, `validate-provenance.js --twin`
+  and `check-dist-delivery.js` refuse a missing `.skill` or one whose bytes
+  differ from the ZIP; `docs/installation.md` (and `.ru`) say: update an
+  installed skill with `.skill` (owner's experience, not documented), add a
+  new one with `.zip` or `.skill`.
 
 ## [1.76.0] - 2026-12-09
 

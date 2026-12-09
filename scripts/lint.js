@@ -193,12 +193,20 @@ if (pluginVersion) {
   if (!/CreateEntry\("\$skillFolder\/\$relativePath"/.test(packageText) || /CreateEntry\(\$relativePath\b/.test(packageText)) {
     errors.push('scripts/package-skill.ps1: every ZIP entry must sit under the skill folder prompt-master/ (#149)');
   }
+  // #149 follow-up: the release also carries the ZIP's bytes as .skill (the
+  // claude.ai "Update" form took .skill and refused .zip for the owner).
+  if (!/\$skillName\s*=\s*"prompt-master-\$version\.skill"/.test(packageText)
+      || !/gh release upload \$tag \$zipPath \$shaPath \$skillPath \$skillShaPath/.test(packageText)) {
+    errors.push('scripts/package-skill.ps1: the release must carry prompt-master-$version.skill and its sidecar next to the ZIP (#149)');
+  }
   const distDir = p('dist');
   if (fs.existsSync(distDir)) {
     const artifacts = new Set(fs.readdirSync(distDir));
     const zip = `prompt-master-${pluginVersion}.zip`;
     const sha = `${zip}.sha256`;
     if (artifacts.has(zip) !== artifacts.has(sha)) errors.push(`dist artifact pair incomplete for ${pluginVersion}: ZIP and SHA-256 sidecar must both exist`);
+    const skill = `prompt-master-${pluginVersion}.skill`;
+    if (artifacts.has(skill) !== artifacts.has(`${skill}.sha256`)) errors.push(`dist artifact pair incomplete for ${pluginVersion}: .skill and SHA-256 sidecar must both exist`);
   }
   if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== `v${pluginVersion}`) {
     errors.push(`Release tag mismatch: ${process.env.GITHUB_REF_NAME || '(missing)'} vs v${pluginVersion}`);

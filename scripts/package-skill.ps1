@@ -11,7 +11,11 @@
     name"; файлы прямо в корне ZIP — "Incorrect structure" (#149). Имя папки =
     последний сегмент root из runtime manifest = name из SKILL.md.
 
-    Артефакт: dist/prompt-master-<version>.zip (dist/ в .gitignore — в репо не коммитим).
+    Артефакты: dist/prompt-master-<version>.zip и dist/prompt-master-<version>.skill,
+    каждый с .sha256 (dist/ в .gitignore — в репо не коммитим). .skill — те же байты,
+    что ZIP: у владельца форма «Обновить» скилла в claude.ai приняла .skill и
+    отклонила .zip; справка для нового скилла называет оба ("You can also add a
+    `.skill` file"). Байты сравниваются при сборке и в проверке тега (-Upload).
 
     Этот ZIP — обход кэша маркетплейса: его можно приложить к GitHub-релизу
     (`-Upload`) и затем скачать/залить напрямую, минуя сторонний-маркетплейс кэш
@@ -23,8 +27,8 @@
 
     -Upload требует, чтобы публикуемые байты были байтами тега:
       * тег vX.Y.Z существует и HEAD — ровно его коммит;
-      * каждая запись ZIP совпадает с блобом дерева тега
-        (scripts/validate-provenance.js --tag vX.Y.Z --asset <zip>).
+      * каждая запись ZIP совпадает с блобом дерева тега, а .skill — байт в байт
+        ZIP (scripts/validate-provenance.js --tag vX.Y.Z --asset <zip> --twin <skill>).
     До v1.51.0 проверялось только «рабочее дерево чистое», и коммит после тега
     молча уезжал в релизный ассет (F02).
 
@@ -37,7 +41,7 @@
 
 .EXAMPLE
     ./scripts/package-skill.ps1
-    Собирает dist/prompt-master-<version>.zip.
+    Собирает dist/prompt-master-<version>.zip и .skill (те же байты) с .sha256.
 
 .EXAMPLE
     ./scripts/package-skill.ps1 -Upload
@@ -76,6 +80,11 @@ $zipName = "prompt-master-$version.zip"
 $zipPath = Join-Path $distDir $zipName
 $shaName = "$zipName.sha256"
 $shaPath = Join-Path $distDir $shaName
+# #149: .skill — те же байты, что ZIP (форма «Обновить» в claude.ai приняла .skill, не .zip).
+$skillName    = "prompt-master-$version.skill"
+$skillPath    = Join-Path $distDir $skillName
+$skillShaName = "$skillName.sha256"
+$skillShaPath = Join-Path $distDir $skillShaName
 $tag     = "v$version"
 
 # Release artifacts contain only the literal, reviewed paths in the tracked
@@ -172,8 +181,9 @@ Write-Host "Package: prompt-master $version -> dist/$zipName" -ForegroundColor C
 if ($DryRun) {
     Write-Host "`n[DryRun] Будет собрано по tracked manifest ($($runtimeFiles.Count) files): $zipPath"
     Write-Host "[DryRun] Будет записана сумма: $shaPath"
+    Write-Host "[DryRun] Копия ZIP как .skill: $skillPath (+ $skillShaName)"
     if ($dirtyLines.Count -gt 0) { Write-Host "[DryRun] Runtime-дерево dirty; разрешено явным -AllowDirty" -ForegroundColor DarkYellow }
-    if ($Upload) { Write-Host "[DryRun] ZIP и SHA-256 будут приложены к релизу $tag" }
+    if ($Upload) { Write-Host "[DryRun] ZIP, .skill и их SHA-256 будут приложены к релизу $tag" }
     exit 0
 }
 
@@ -181,6 +191,8 @@ if ($DryRun) {
 if (-not (Test-Path $distDir)) { New-Item -ItemType Directory -Path $distDir | Out-Null }
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 if (Test-Path $shaPath) { Remove-Item $shaPath -Force }
+if (Test-Path $skillPath) { Remove-Item $skillPath -Force }
+if (Test-Path $skillShaPath) { Remove-Item $skillShaPath -Force }
 
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -257,12 +269,26 @@ $sha256 = -join ($shaBytes | ForEach-Object { $_.ToString('x2') })
 [System.IO.File]::WriteAllText($shaPath, "$sha256  $zipName`n", [System.Text.Encoding]::ASCII)
 Write-Host "  sha256 $sha256" -ForegroundColor Green
 
+# --- .skill: те же байты, что ZIP, под другим именем (#149) ---
+[System.IO.File]::Copy($zipPath, $skillPath, $true)
+$skillAlgorithm = [System.Security.Cryptography.SHA256]::Create()
+$skillStream = [System.IO.File]::OpenRead($skillPath)
+try { $skillShaBytes = $skillAlgorithm.ComputeHash($skillStream) }
+finally {
+    $skillStream.Dispose()
+    $skillAlgorithm.Dispose()
+}
+$skillSha256 = -join ($skillShaBytes | ForEach-Object { $_.ToString('x2') })
+if ($skillSha256 -ne $sha256) { Fail "$skillName отличается от $zipName ($skillSha256 vs $sha256)" }
+[System.IO.File]::WriteAllText($skillShaPath, "$skillSha256  $skillName`n", [System.Text.Encoding]::ASCII)
+Write-Host "  ok $skillPath (= ZIP)" -ForegroundColor Green
+
 # --- Опциональная заливка в релиз ---
 if ($Upload) {
     # Обобщённая проверка провенанса: каждая запись ZIP — блоб дерева тега.
     # Тот же алгоритм, что зафиксировал исторический ассет v1.29.0, только
     # тег теперь параметр, а не константа.
-    $parity = & node $provenanceJs --tag $tag --asset $zipPath --repo-root $repoRoot 2>&1
+    $parity = & node $provenanceJs --tag $tag --asset $zipPath --twin $skillPath --repo-root $repoRoot 2>&1
     if ($LASTEXITCODE -ne 0) {
         Fail "ZIP не совпадает с деревом тега $tag`: $(($parity | Out-String).Trim())"
     }
@@ -270,11 +296,12 @@ if ($Upload) {
 
     & gh release view $tag *> $null
     if ($LASTEXITCODE -ne 0) { Fail "Релиз $tag не найден — сначала создай его (gh release create $tag)" }
-    & gh release upload $tag $zipPath $shaPath --clobber
+    & gh release upload $tag $zipPath $shaPath $skillPath $skillShaPath --clobber
     if ($LASTEXITCODE -ne 0) { Fail "gh release upload завершился с ошибкой" }
     Write-Host "  ok приложено к релизу $tag" -ForegroundColor Green
 }
 
 Write-Host "`nГотово: $zipPath" -ForegroundColor Cyan
 Write-Host "SHA-256: $shaPath" -ForegroundColor Cyan
+Write-Host ".skill:  $skillPath (+ $skillShaName)" -ForegroundColor Cyan
 if (-not $Upload) { Write-Host "  Приложить к релизу: ./scripts/package-skill.ps1 -Upload" }

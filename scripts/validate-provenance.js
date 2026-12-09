@@ -7,6 +7,8 @@
 //   * `--tag vX.Y.Z --asset <zip>`: every entry `prompt-master/<file>` of the
 //     archive must be the blob the tag's own tree carries at
 //     <runtime manifest root>/<file> (#149: skill folder as the ZIP root).
+//     With `--twin <prompt-master-X.Y.Z.skill>` the .skill asset must be the
+//     ZIP's exact bytes (#149 follow-up).
 //     This is the generalisation of the hardcoded record: the same comparison,
 //     for whatever release is being packaged (plan §3.1, RC-1).
 
@@ -369,6 +371,30 @@ function assertSkillFolderLayout(entries, folder) {
 }
 
 /**
+ * #149 follow-up: the release also carries `<asset name>.skill`, because the
+ * owner's claude.ai "Update" form took a .skill and refused the .zip (the help
+ * page lists both for a new skill). The twin is not a second build: it must be
+ * named `<zip basename>.skill` and hold the ZIP's exact bytes, so the tag check
+ * on the ZIP covers it too.
+ */
+function assertSkillTwin(assetPath, twinPath) {
+  const expectedName = path.basename(assetPath).replace(/\.zip$/, '.skill');
+  assert(/\.zip$/.test(path.basename(assetPath)), `the .skill twin belongs to a .zip asset, got ${path.basename(assetPath)}`);
+  assert(
+    path.basename(twinPath) === expectedName,
+    `the .skill twin of ${path.basename(assetPath)} must be named ${expectedName}, got ${path.basename(twinPath)}`,
+  );
+  assert(fs.existsSync(twinPath) && fs.statSync(twinPath).isFile(), `the .skill twin ${expectedName} is missing`);
+  const zipBytes = fs.readFileSync(assetPath);
+  const twinBytes = fs.readFileSync(twinPath);
+  assert(
+    zipBytes.equals(twinBytes),
+    `${expectedName} differs from ${path.basename(assetPath)} (sha256 ${sha256(twinBytes)} vs ${sha256(zipBytes)}); the .skill must be the ZIP's bytes`,
+  );
+  return expectedName;
+}
+
+/**
  * The generalised content check: every entry `<folder>/<file>` of `assetPath`
  * must be byte for byte the blob that `tag` carries at `<manifest.root>/<file>`,
  * and the inventory under the folder must be exactly the tracked runtime
@@ -422,19 +448,24 @@ function verifyAssetAgainstTag(options = {}) {
     `the archive does not carry the bytes of ${tag}: ${mismatched.join(', ')}`,
   );
 
-  return { tag, commit, entryCount: expected.length };
+  const twin = options.twinPath ? assertSkillTwin(options.assetPath, options.twinPath) : null;
+
+  return { tag, commit, entryCount: expected.length, twin };
 }
 
 function parseArgs(argv) {
   const options = {
     recordPath: DEFAULT_RECORD, assetPath: null, verifyGit: true,
-    tag: null, manifestPath: null, repoRoot: REPO_ROOT,
+    tag: null, manifestPath: null, repoRoot: REPO_ROOT, twinPath: null,
   };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     if (arg === '--record' || arg === '--asset') {
       assert(argv[index + 1], `${arg} requires a path`);
       options[arg === '--record' ? 'recordPath' : 'assetPath'] = path.resolve(argv[++index]);
+    } else if (arg === '--twin') {
+      assert(argv[index + 1], '--twin requires a path');
+      options.twinPath = path.resolve(argv[++index]);
     } else if (arg === '--manifest' || arg === '--repo-root') {
       assert(argv[index + 1], `${arg} requires a path`);
       options[arg === '--manifest' ? 'manifestPath' : 'repoRoot'] = path.resolve(argv[++index]);
@@ -452,7 +483,7 @@ function main(argv = process.argv.slice(2)) {
     const options = parseArgs(argv);
     if (options.tag) {
       const result = verifyAssetAgainstTag(options);
-      console.log(`OK provenance: ${result.tag} commit=${result.commit} entries=${result.entryCount} asset=matches-tag-tree`);
+      console.log(`OK provenance: ${result.tag} commit=${result.commit} entries=${result.entryCount} asset=matches-tag-tree${result.twin ? ` twin=${result.twin}:same-bytes` : ''}`);
       return 0;
     }
     const record = JSON.parse(fs.readFileSync(options.recordPath, 'utf8'));
@@ -469,6 +500,7 @@ if (require.main === module) process.exitCode = main();
 
 module.exports = {
   assertSkillFolderLayout,
+  assertSkillTwin,
   CANONICAL_ASSET,
   CANONICAL_FILES,
   CANONICAL_PUBLISHED_AT,

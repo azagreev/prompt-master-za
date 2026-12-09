@@ -19,7 +19,9 @@ name: release
 #   4. the GitHub Release takes its notes from the CHANGELOG section;
 #   5. package-skill.ps1 -Upload attaches the ZIP only if every entry sits
 #      under prompt-master/ (the skill folder is the ZIP root, #149) and equals
-#      the tag's tree (validate-provenance.js).
+#      the tag's tree (validate-provenance.js), and with it prompt-master-X.Y.Z.skill,
+#      the same bytes (--twin; claude.ai's "Update" form took .skill, not .zip),
+#      each with its .sha256.
 # A tag pushed with GITHUB_TOKEN does not start ci.yml, so the tag/version
 # check that the tag-push run would do is step 2 here.
 
@@ -161,7 +163,7 @@ jobs:
           gh release create "v$env:RELEASE_VERSION" --title "v$env:RELEASE_VERSION" --notes-file "$env:RUNNER_TEMP/notes.md" --verify-tag
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Build and attach the ZIP (verified against the tag tree)
+      - name: Build and attach the ZIP and the .skill (verified against the tag tree)
         run: |
           ./scripts/package-skill.ps1 -Upload
           if ($LASTEXITCODE -ne 0) { exit 1 }

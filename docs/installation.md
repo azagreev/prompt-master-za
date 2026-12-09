@@ -55,18 +55,22 @@ Claude Code CLI and the desktop app are separate installations with separate plu
 
 ## claude.ai — ZIP upload
 
-1. Take the ready bundle `prompt-master-<version>.zip` from the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest), or [build it yourself](#building-the-bundle-yourself) from a clone.
-2. In claude.ai, click **Plugins** in the sidebar, click **Add**, then select **Upload plugin**, and upload the ZIP. If you still see **Customize** instead, go to **Customize → Skills**, click **+**, click **+ Create skill**, then select **Upload a skill**. (Source: [Use Skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude), checked 2026-12-09.)
+Each release carries the bundle twice, byte for byte the same: `prompt-master-<version>.zip` and `prompt-master-<version>.skill`.
+
+1. Take the ready bundle from the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest), or [build it yourself](#building-the-bundle-yourself) from a clone.
+2. **New skill** (prompt-master is not installed yet): upload `prompt-master-<version>.zip` or `prompt-master-<version>.skill` — either works. Claude's help: "Drop in your ZIP file or browse for it. You can also add a `.skill` file, or a single `.md` file whose frontmatter has the `name` and `description` fields." ([claude.com/docs/skills/how-to](https://claude.com/docs/skills/how-to), checked 2026-12-09.) In claude.ai, click **Plugins** in the sidebar, click **Add**, then select **Upload plugin**, and upload the file. If you still see **Customize** instead, go to **Customize → Skills**, click **+**, click **+ Create skill**, then select **Upload a skill**. (Source: [Use Skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude), checked 2026-12-09.)
+3. **Update an installed skill** (the **Update** button on prompt-master): upload `prompt-master-<version>.skill`. This comes from the owner's experience on 2026-12-09, not from Claude's help, which does not describe the Update form: dragged into **Update**, the release `.zip` was refused with "invalid file type", while the same archive as `.skill` was accepted. If `.skill` is refused too, delete the old skill and add the new one as in step 2.
 
 The archive holds one folder, `prompt-master/`, with `SKILL.md` and `references/` inside it. Claude's help requires this: "The ZIP should contain the skill folder as its root (not a subfolder)" and "Ensure the folder name matches your skill's name"; files directly in the ZIP root are marked "Incorrect structure" ([How to create custom skills](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills)). Release archives before v1.76.1 kept `SKILL.md` at the ZIP root — the incorrect structure; take v1.76.1 or later.
 
-Each release also carries a `prompt-master-<version>.zip.sha256` checksum next to the bundle. Verify it before uploading if you care where the file came from:
+Each release also carries a `.sha256` checksum next to each file (`prompt-master-<version>.zip.sha256`, `prompt-master-<version>.skill.sha256`; the two digests are equal). Verify the one you upload if you care where the file came from:
 
 ```bash
 sha256sum -c prompt-master-<version>.zip.sha256
+sha256sum -c prompt-master-<version>.skill.sha256
 ```
 
-This upload path is also a way around marketplace caching: the ZIP is built directly from the tagged runtime tree — `package-skill.ps1 -Upload` refuses to publish unless HEAD is the commit the tag names and every archive entry `prompt-master/<file>` is the blob that tag's tree carries — so it never depends on a stale marketplace clone.
+This upload path is also a way around marketplace caching: the ZIP is built directly from the tagged runtime tree — `package-skill.ps1 -Upload` refuses to publish unless HEAD is the commit the tag names and every archive entry `prompt-master/<file>` is the blob that tag's tree carries and the `.skill` is the ZIP's exact bytes — so it never depends on a stale marketplace clone.
 
 ---
 
@@ -218,12 +222,14 @@ The script reads the version from `plugins/prompt-master/.claude-plugin/plugin.j
 ```text
 dist/prompt-master-<version>.zip
 dist/prompt-master-<version>.zip.sha256
+dist/prompt-master-<version>.skill
+dist/prompt-master-<version>.skill.sha256
 ```
 
-`dist/` is gitignored and never committed. Only the literal paths listed in the tracked `plugins/prompt-master/runtime-manifest.json` go into the archive; wildcards are rejected.
+The `.skill` is a copy of the ZIP (same bytes, same digest); the script refuses to finish if they differ. `dist/` is gitignored and never committed. Only the literal paths listed in the tracked `plugins/prompt-master/runtime-manifest.json` go into the archive; wildcards are rejected.
 
 | Flag | Effect |
 |---|---|
 | `-DryRun` | Show what would happen, write nothing |
 | `-AllowDirty` | Allow building an uncommitted runtime tree for local checks. Not compatible with `-Upload` |
-| `-Upload` | Attach the artifact to the existing GitHub release `vX.Y.Z` via `gh release upload`. Always requires a clean tree |
+| `-Upload` | Attach the ZIP, the `.skill` and both checksums to the existing GitHub release `vX.Y.Z` via `gh release upload`. Always requires a clean tree |
