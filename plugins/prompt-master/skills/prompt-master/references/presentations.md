@@ -28,7 +28,7 @@ Under `no questions` no new assumption line appears: the delivery mode goes into
 
 Gamma app: recommend Express mode in `⚙️ Recommended setup:` only when the user confirmed the key message, the audience and the delivery mode; otherwise recommend no mode [design].
 
-For a deck of more than about 12 slides, or a decision deck (a deck whose whole purpose is a decision of the audience, such as approve or choose; a decision item inside a status update does not make one), offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line. It is the split mode of SKILL.md, not a new mechanism [design].
+For a deck of more than about 12 slides, or a decision deck (a deck whose whole purpose is a decision of the audience, such as approve or choose; a decision item inside a status update does not make one), offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. A research → deck split does not replace the plan step. When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line. It is the split mode of SKILL.md, not a new mechanism [design].
 
 ## Narratives
 

@@ -16,12 +16,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the user gave their own slide plan or text (keep my wording, their own
   sections), the plan step is done and the two-step line is not offered.
   Spec 0002 «Двухшаговый режим для больших колод» says the same.
-- Detector `AC-5-split/large_or_decision_deck` (`tests/golden/ac-conditions.json`)
-  narrowed to that definition: own-plan and status-update exceptions, no bare
-  «согласовать», the form «слайдов N» recognised; the sets are pinned in
-  `tests/contract/questions.json` (`decisionRequests` with the owner's
-  board-report request, `notDecisionRequests`, new `ownPlanRequests`; K7-06),
-  with mutations in `k7-prove-questions-bites.js`.
+- Fields instead of a regex (#137 r2, owner decision 2026-12-09 «Поля в
+  сценарии вместо regex»): every `deck-*` golden scenario declares
+  `deck: { slides, decision, ownPlan }` (schema in `scripts/golden-assertions.js`);
+  the AC-5 and AC-5-split conditions in `tests/golden/ac-conditions.json` are
+  formulas over it (`decision || slides ≥ 6`; `(decision || slides > 12) &&
+  !ownPlan`), pinned in `tests/contract/questions.json` (K7-06), and
+  `scripts/test-golden-regex.js` derives `ac` from them both ways. The regex
+  detectors and the request lists (`decisionRequests`, `notDecisionRequests`,
+  `ownPlanRequests`) are gone. `deck-large-split` gains AC-5 («What you'll
+  get»), `deck-sales-report-no-data` loses AC-5 and AC-5-split (ac: AC-14).
+  The Questions paragraph adds that a research → deck split does not replace
+  the plan step (as spec 0002 says).
 - Scenarios: `deck-gamma-keep-wording` and `deck-copilot-powerpoint` no longer
   carry AC-5-split; keep-wording forbids the two-step line (meaning).
   `deck-large-split` names the ChatGPT surface («в обычном чате») so the

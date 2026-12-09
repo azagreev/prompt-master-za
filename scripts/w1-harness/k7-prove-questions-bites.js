@@ -210,6 +210,7 @@ const M = [
   { name: '#137 contract: the pinned copy gains a formula of another condition (remainder)', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.twoStep.fields['AC-4/no_questions'] = { anyOf: { decision: true } }; }) },
   { name: '#137 two-step paragraph loses the own-plan exception (text and copy)', tag: 'K7-06', fn: (d) => editParagraph(d, 'twoStep', ' When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line.', '') },
   { name: '#137 two-step paragraph loses the decision-deck definition (text and copy)', tag: 'K7-06', fn: (d) => editParagraph(d, 'twoStep', 'a deck whose whole purpose is a decision of the audience', 'a deck that mentions a decision') },
+  { name: '#137 r2 two-step paragraph loses «research → deck does not replace the plan step» (text only)', tag: 'K7-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, ' A research → deck split does not replace the plan step.', '')) },
   // K7-07
   { name: 'gamma-assumed-settings: no questions dropped from the request', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'gamma-assumed-settings'); s.request = s.request.replace(', no questions', ''); }) },
   { name: 'gamma-assumed-settings: expectation changed', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'gamma-assumed-settings').mustMatch.pop(); }) },

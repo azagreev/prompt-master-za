@@ -2116,6 +2116,10 @@
               "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
             },
             {
+              "text": "A research → deck split does not replace the plan step.",
+              "not_in_answer": "#137 (0002 «deck-large-split»: разбивка ресёрч → колода шаг плана не заменяет): регекс строки развилки не отличает шаг плана от разбивки ресёрч → колода; различает пункт рубрики S2 deck-large-split (судья, ярус meaning)"
+            },
+            {
               "text": "When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line.",
               "not_in_answer": "#137: запрос этого сценария не даёт своего плана слайдов (deck.ownPlan = false). Свой план сценария объявляет поле deck.ownPlan, AC-5-split из него выводит страж полей scripts/test-golden-regex.js (tests/golden/ac-conditions.json, fields.noneOf). В ответе deck-gamma-keep-wording запрет строки держит только mustNotMatch[1] яруса meaning (сигнал): пункта рубрики нет (у сценария пять пунктов — предел схемы), гейта нет (limits tests/contract/questions.json)"
             },
@@ -2178,6 +2182,10 @@
             {
               "text": "For a deck of more than about 12 slides, or a decision deck (a deck whose whole purpose is a decision of the audience, such as approve or choose; a decision item inside a status update does not make one), offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan.",
               "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+            },
+            {
+              "text": "A research → deck split does not replace the plan step.",
+              "not_in_answer": "#137 (0002 «deck-large-split»: разбивка ресёрч → колода шаг плана не заменяет): регекс строки развилки не отличает шаг плана от разбивки ресёрч → колода; различает пункт рубрики S2 deck-large-split (судья, ярус meaning)"
             },
             {
               "text": "When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line.",
