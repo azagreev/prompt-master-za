@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   v2.1.217+), with verbatim quotes from the sub-agents page. The concurrency
   cap limits simultaneous runs only; the page sets no limit on total spawns per
   session, and the claim says so.
+- Fact registry: `openai.codex-runtime.codex` gains `subagent_concurrency_cap`
+  (`agents.max_concurrent_threads_per_session` in config.toml, excluding the
+  primary thread; unset, Codex chooses the default; `agents.max_threads` is a
+  legacy alias), quoted from the Codex subagents page.
 - Process (docs/PROCESS.md): an R2 live run adds one regression answer per
   neighbouring-rule scenario to the rule arm (the stopping rule still counts
   only the new rule's scenarios), and the R2 report records mean answer length
