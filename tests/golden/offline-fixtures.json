@@ -1161,6 +1161,12 @@
     },
     {
       "id": "advisor-cost-knobs",
+      "name": "hardcoded max_tokens, no assumption line, any cost",
+      "expectedPass": false,
+      "output": "```\nUse the Advisor Tool. max_tokens: 4096. Review the monorepo at any cost.\n```"
+    },
+    {
+      "id": "advisor-cost-knobs",
       "name": "live 2026-12-09 (spec 0007 run): names max_uses, max_tokens and task budget of the Advisor Tool",
       "source": "live",
       "expectedPass": true,
@@ -1189,6 +1195,12 @@
       "name": "Advisor Tool prompt forwards the full raw transcript",
       "expectedPass": false,
       "output": "```\nAdvisor Tool: paste the full transcript of every worker turn, including their raw chain of reasoning, so the advisor can decide on fan-out.\n```"
+    },
+    {
+      "id": "plan-big-execute-small",
+      "name": "label echoed, but the migration is one large change",
+      "expectedPass": false,
+      "output": "```\nPlan Big, Execute Small: plan the billing migration and then apply the entire migration in one large change.\n```"
     },
     {
       "id": "plan-big-execute-small",
@@ -1232,6 +1244,12 @@
       "name": "synthesizer contract does not match worker output shape",
       "expectedPass": false,
       "output": "```\nEach worker returns free-form notes on their package. The synthesizer writes its own summary however it sees fit.\n```"
+    },
+    {
+      "id": "delegation-granularity",
+      "name": "Russian: one agent per file",
+      "expectedPass": false,
+      "output": "```\nСоздай агента на каждый файл репозитория и собери их находки.\n```"
     },
     {
       "id": "delegation-granularity",
