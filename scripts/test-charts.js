@@ -22,7 +22,8 @@
 //   [K8-06] Template O: the Data and charts line once, between after and before; the Data
 //           line; the same lines in the K6 contract block and fieldOrder; noLeak free of K8
 //   [K8-07] golden deck-sales-report-sources: requirements = mustMatch (set), new/kept on the
-//           base, tier, evidence = evidence: request, meaning has a gate and unrecognized
+//           base, tier, evidence = evidence: request, meaning has a gate and unrecognized; a list
+//           of wordings (wordList) never goes form, even with a live base (docs/PROCESS.md, раздел 7)
 //   [K8-08] each requirement is enforced on every minimal sample; a mustFail edit (the element
 //           moved out of its field) fails its requirement; passes stay passing
 //   [K8-09] forbidden = mustNotMatch (set); every family has a position axis (two Sections
@@ -42,7 +43,7 @@
 const fs = require('fs');
 const path = require('path');
 const { statusTags, methodRuleRows } = require('./lib/rule-status');
-const { evaluateScenario } = require('./golden-assertions');
+const { evaluateScenario, isWordList } = require('./golden-assertions');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONTRACT = 'tests/contract/charts.json';
@@ -106,7 +107,7 @@ try { c = readJson(CONTRACT); } catch (e) { fail('K8-00', `${CONTRACT} is not re
   need(obj(t) && str(t.file) && str(t.heading) && str(t.k6Contract) && obj(t.lines) && str(t.lines.dataAndCharts) && str(t.lines.data) && obj(t.after) && str(t.after.dataAndCharts) && obj(t.before) && str(t.before.dataAndCharts) && str(t.field) && str(t.fieldAfter) && strs(t.fragments), 'templateO needs file, heading, k6Contract, lines, after, before, field, fieldAfter and fragments');
   const g = c.golden;
   need(obj(g) && str(g.scenario) && str(g.route) && str(g.base), 'golden needs scenario, route and base');
-  need(Array.isArray(g && g.requirements) && g.requirements.length > 0 && g.requirements.every((r) => obj(r) && str(r.id) && Number.isInteger(r.mustMatch) && str(r.mark) && str(r.tier) && str(r.strip)), 'golden.requirements: every requirement needs id, mustMatch (index), mark, tier and strip');
+  need(Array.isArray(g && g.requirements) && g.requirements.length > 0 && g.requirements.every((r) => obj(r) && str(r.id) && Number.isInteger(r.mustMatch) && str(r.mark) && str(r.tier) && str(r.strip) && typeof r.wordList === 'boolean'), 'golden.requirements: every requirement needs id, mustMatch (index), mark, tier, strip and wordList (true/false)');
   need(Array.isArray(g && g.forbidden) && g.forbidden.length > 0 && g.forbidden.every((f) => obj(f) && str(f.id) && Number.isInteger(f.mustNotMatch) && str(f.tier) && obj(f.family) && str(f.family.kind) && obj(f.family.axes)), 'golden.forbidden: every entry needs id, mustNotMatch (index), tier and family { kind, axes }');
   need(Array.isArray(g && g.rubric) && g.rubric.every((x) => obj(x) && str(x.id) && str(x.text) && typeof x.data === 'boolean' && str(x.owner)), 'golden.rubric must be the pinned items { id, text, data, owner }');
   need(Array.isArray(g && g.passes) && g.passes.length > 0 && g.passes.every((p) => obj(p) && str(p.name)), 'golden.passes must list control edits (non-empty)');
@@ -302,6 +303,10 @@ if (!minimal.length) fail('K8-08', `${g.scenario} has no minimal-by-AC passing f
     }
     if (r.evidence !== undefined && r.evidence !== 'request') fail('K8-07', `${g.scenario}: requirement ${r.id} names evidence ${JSON.stringify(r.evidence)}; the only exception is request (0003 п.8)`);
     if (!live && r.tier === 'form' && r.evidence !== 'request') fail('K8-07', `${g.scenario}: requirement ${r.id} is tier form without a passing source: live sample or evidence: request (0003 п.8)`);
+    // docs/PROCESS.md, раздел 7 (PR 124): список формулировок идёт только meaning, даже с живой базой;
+    // исключение — литерал из запроса (evidence: request). wordList в контракте закрепляет вид шаблона.
+    if (r.wordList !== isWordList(mm[r.mustMatch])) fail('K8-07', `${g.scenario}: requirement ${r.id} pins wordList ${r.wordList}, the pattern of mustMatch[${r.mustMatch}] is ${isWordList(mm[r.mustMatch]) ? '' : 'not '}a list of wordings`);
+    if (r.wordList && r.tier === 'form' && r.evidence !== 'request') fail('K8-07', `${g.scenario}: requirement ${r.id} is tier form, but its pattern is a list of wordings — it goes meaning even with a live base (docs/PROCESS.md, раздел 7)`);
     if (!liveBase && r.mark === 'kept' && r.tier === 'form' && r.evidence !== 'request') fail('K8-07', `${g.scenario}: requirement ${r.id} is kept on a synthetic base and tier form (0003 п.6)`);
     if (r.tier === 'meaning') {
       const gates = Array.isArray(r.rubric) ? r.rubric : [];

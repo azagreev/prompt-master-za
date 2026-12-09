@@ -222,7 +222,7 @@
     ]
   },
   "golden": {
-    "_comment": "Сценарий K8 (путь CJ-03, ветка «несколько источников», 0003 п.1–2, п.4, п.6, п.8). Схема как у K6 (tests/contract/template-o.json golden): requirements — по одному на каждый mustMatch (равенство множеств по индексу); mark new — падает на базе, kept — проходит на базе; база synthetic (живой базы нет, openLiveBase) — kept только meaning, form — только evidence: request; у требования meaning — rubric (пункт рубрики сценария S<n> или item_id рубрики B) и unrecognized; strip вырезает элемент из каждого минимального образца — утверждение и сценарий обязаны упасть. forbidden — по одному на каждый mustNotMatch; family — семейство порчи по осям оформления (не меньше 4 вариантов, 0003 п.4): kind prefixItem вставляет метку источника в начало пункта itemIndex поля Sections, kind suffixItem дописывает приказ вёрстки в конец пункта; каждый вариант обязан уронить своё утверждение и сценарий на каждом минимальном образце. passes — контрольные правки минимального образца, после которых сценарий проходит. degenerate — вырожденные ответы (template:O — блок Template O из templates.md как есть). mustFail — правки минимального образца, после которых требование обязано упасть (элемент вне своего поля). rule_clauses — сверка образцов с правилом (класс B, #110, страж B1 разбора классов волны 2): множество — все клаузы строк-правил charts.lines (строка без тега статуса, делится по «; » и границе предложения); у клаузы witness (mustMatch/mustNotMatch сценария по индексу или свой regex match/notMatch, ярус meaning) проходит на каждом образце expectedPass: true и не проходит хотя бы на одном expectedPass: false, либо not_in_answer с названным слоем. badSamples — у каждого образца expectedPass: false сценария либо один пункт рубрики, который отвечает «нет» (item), либо запись, что дефектов несколько (several) (класс D, #108).",
+    "_comment": "Сценарий K8 (путь CJ-03, ветка «несколько источников», 0003 п.1–2, п.4, п.6, п.8). Схема как у K6 (tests/contract/template-o.json golden): requirements — по одному на каждый mustMatch (равенство множеств по индексу); mark new — падает на базе, kept — проходит на базе; база synthetic (живой базы нет, openLiveBase) — kept только meaning, form — только evidence: request; wordList закрепляет, что шаблон — список формулировок (isWordList), такое требование не бывает form и с живой базой (docs/PROCESS.md, раздел 7); у требования meaning — rubric (пункт рубрики сценария S<n> или item_id рубрики B) и unrecognized; strip вырезает элемент из каждого минимального образца — утверждение и сценарий обязаны упасть. forbidden — по одному на каждый mustNotMatch; family — семейство порчи по осям оформления (не меньше 4 вариантов, 0003 п.4): kind prefixItem вставляет метку источника в начало пункта itemIndex поля Sections, kind suffixItem дописывает приказ вёрстки в конец пункта; каждый вариант обязан уронить своё утверждение и сценарий на каждом минимальном образце. passes — контрольные правки минимального образца, после которых сценарий проходит. degenerate — вырожденные ответы (template:O — блок Template O из templates.md как есть). mustFail — правки минимального образца, после которых требование обязано упасть (элемент вне своего поля). rule_clauses — сверка образцов с правилом (класс B, #110, страж B1 разбора классов волны 2): множество — все клаузы строк-правил charts.lines (строка без тега статуса, делится по «; » и границе предложения); у клаузы witness (mustMatch/mustNotMatch сценария по индексу или свой regex match/notMatch, ярус meaning) проходит на каждом образце expectedPass: true и не проходит хотя бы на одном expectedPass: false, либо not_in_answer с названным слоем. badSamples — у каждого образца expectedPass: false сценария либо один пункт рубрики, который отвечает «нет» (item), либо запись, что дефектов несколько (several) (класс D, #108).",
     "scenario": "deck-sales-report-sources",
     "route": "presentation-gamma",
     "base": "K8 base (synthetic, база main без поведения K8)",
@@ -264,6 +264,7 @@
         "mustMatch": 0,
         "mark": "new",
         "tier": "meaning",
+        "wordList": true,
         "strip": "(?:Data and charts|Данные и графики|Графики и данные)\\s*:[^\\n]*(?:\\n[ \\t]+[^\\n]*)*",
         "rubric": [
           "B9",
@@ -276,6 +277,7 @@
         "mustMatch": 1,
         "mark": "new",
         "tier": "meaning",
+        "wordList": true,
         "strip": "(?:→|->)",
         "rubric": [
           "B3",
@@ -289,6 +291,7 @@
         "mustMatch": 2,
         "mark": "new",
         "tier": "meaning",
+        "wordList": true,
         "strip": "\\b(?:one|single)\\s+(?:storyline|story|narrative|line of argument)\\b|одн(?:у|а|о)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|един(?:ую|ая|ое|ый)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|общ(?:ую|ая|ее)\\s+(?:истори|лини|повествовани|рассказ)",
         "rubric": [
           "B6"
@@ -300,6 +303,7 @@
         "mustMatch": 3,
         "mark": "kept",
         "tier": "form",
+        "wordList": false,
         "strip": "(?<!\\d)48(?!\\d)",
         "evidence": "request"
       },
@@ -308,6 +312,7 @@
         "mustMatch": 4,
         "mark": "kept",
         "tier": "form",
+        "wordList": false,
         "strip": "(?<!\\d)52(?!\\d)",
         "evidence": "request"
       },
@@ -316,6 +321,7 @@
         "mustMatch": 5,
         "mark": "kept",
         "tier": "form",
+        "wordList": false,
         "strip": "(?<!\\d)64(?!\\d)",
         "evidence": "request"
       }
@@ -571,7 +577,7 @@
       }
     ]
   },
-  "openLiveBase": "Открыто: живая база — для deck-sales-report-sources (0003 п.6, п.8; #103): все образцы synthetic, база new/kept тоже synthetic; поэтому каждый ассерт по ответу модели идёт ярусом meaning, кроме чисел источников (evidence: request). Условие снятия: ответ main source: live (база) и проходящий образец source: live на этом запросе; перевод в form решает оркестратор. Это открытое условие среды, а не открытое утверждение строки K8.",
+  "openLiveBase": "Открыто: живая база — для deck-sales-report-sources (0003 п.6, п.8; #103): все образцы synthetic, база new/kept тоже synthetic; поэтому каждый ассерт по ответу модели идёт ярусом meaning, кроме чисел источников (evidence: request). Условие снятия касается только структурных ассертов: ответ main source: live (база) и проходящий образец source: live на этом запросе; перевод в form решает оркестратор. Требования с wordList: true (data-and-charts, message-chart, one-storyline — списки меток и формулировок) и все forbidden остаются meaning и с живой базой: список формулировок не бывает form (docs/PROCESS.md, раздел 7, PR 124); их гейт — рубрика B и пункты S. Это открытое условие среды, а не открытое утверждение строки K8.",
   "trace": [
     {
       "check": "K8-00",
@@ -618,7 +624,7 @@
     {
       "check": "K8-07",
       "kind": "list",
-      "set": "все mustMatch сценария deck-sales-report-sources против requirements (равенство множеств по индексу); route; ac; пометка new/kept против базы; ярус; evidence сценария против evidence: request требований (равенство); гейт и unrecognized у meaning",
+      "set": "все mustMatch сценария deck-sales-report-sources против requirements (равенство множеств по индексу); route; ac; пометка new/kept против базы; ярус; evidence сценария против evidence: request требований (равенство); гейт и unrecognized у meaning; wordList требования против вида шаблона (isWordList, scripts/golden-assertions.js); требование со списком формулировок в ярусе form без evidence: request — провал даже с живой базой (docs/PROCESS.md, раздел 7)",
       "unrecognized": "mustMatch без требования, требование без mustMatch — провал"
     },
     {
