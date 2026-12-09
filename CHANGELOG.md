@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.65.0] - 2026-12-09
+## [1.66.0] - 2026-12-09
 
 - Presentation charts (K8): the `Charts` section of the presentation reference
   picks the chart from the message (message → relation → chart table), one
@@ -16,6 +16,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Data and charts` field after `Sections`, and `Data` asks for one storyline
   across several sources. Seven Charts rows in the method rules of
   docs/sources.md; new golden scenario `deck-sales-report-sources` (AC-5).
+
+## [1.65.0] - 2026-12-09
+
+- Routing: Cursor is now Grok Build (renamed 2026-11-30). The row
+  **Grok Build (formerly Cursor)** recognises Grok Build, its Terminal UI
+  (`grok`), the Agents Window, and the old names Cursor, Cursor CLI and
+  `cursor-agent`; the **Grok / xAI** row is now chat and API use only, so a
+  request that says "Grok Build" is no longer read as a Grok chat prompt. The
+  format-first rule and the settings-as-knobs note apply to Grok chat/API only.
+- Coding-agents profile: the Grok Build section resolves the surface first.
+  The Agents Window can launch subagents on its own; in the Terminal UI a prompt
+  may ask for a workflow over independent pieces, and `--agent-budget` stays in a
+  setup note.
+- Routing: Windsurf, renamed Devin Desktop on 2026-06-02, gets its own row
+  **Devin Desktop (formerly Windsurf)** with the file-scope rules and no
+  surface question; its rule files (`.devin/rules/`, `.windsurf/rules/`,
+  `.windsurfrules`, `AGENTS.md`) come from the Devin Desktop FAQ. The
+  **Devin / SWE-agent** row is the autonomous agent, not Devin Desktop.
+- Context files: `### Grok Build (formerly Cursor)` describes both surfaces —
+  `.cursor/rules/*.mdc` for the Agents Window, `AGENTS.md` and `.grok/rules/*.md`
+  for the Terminal UI, which does not load `.mdc` — and defaults to `AGENTS.md`,
+  which both read. Quotes in `docs/sources.md`.
+- Tests: five golden scenarios (`grok-build-agentic-binding`,
+  `grok-build-rules-both-surfaces`, `grok-build-workflow-fanout`,
+  `cursor-old-name-routes`, `windsurf-file-scope-no-surface`) with decision-table rows,
+  offline fixtures and `source: live` samples from the PR run; the context-files
+  contract checks the Grok Build section, and a new contract holds the two
+  coding-agents sections, the Grok chat/API scope in SKILL.md and hosted-text; the binding audit knows
+  the `grok build` and `agents window` markers; new baseline
+  `docs/release-evidence/v1.65.0/binding-audit.json`.
 
 ## [1.64.0] - 2026-12-09
 
@@ -2580,6 +2610,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.66.0]: https://github.com/azagreev/prompt-master-za/compare/v1.65.0...v1.66.0
 [1.65.0]: https://github.com/azagreev/prompt-master-za/compare/v1.64.0...v1.65.0
 [1.64.0]: https://github.com/azagreev/prompt-master-za/compare/v1.63.2...v1.64.0
 [1.63.2]: https://github.com/azagreev/prompt-master-za/compare/v1.63.1...v1.63.2

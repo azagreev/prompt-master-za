@@ -8,7 +8,7 @@ Full template library for Prompt Master. Read the relevant template when the use
 |----------|----------|
 | [Canonical Prompt Structure](#canonical-prompt-structure-default-skeleton) | Default skeleton for any text-LLM prompt |
 | [Shared Fragments](#shared-fragments) | Candidate / Variant Set Fragment used by multiple templates |
-| [G — File-Scope](#template-g--file-scope) | Cursor, Windsurf, Copilot — code editing AI |
+| [G — File-Scope](#template-g--file-scope) | Grok Build (formerly Cursor), Devin Desktop (formerly Windsurf), Copilot — code editing AI |
 | [H — ReAct + Stop Conditions](#template-h--react--stop-conditions) | Claude Code, Devin — autonomous agents |
 | [I — Visual Descriptor](#template-i--visual-descriptor) | Any image or video generation tool |
 | [Conversational video editing](#conversational-video-editing) | Iterative video edits |
@@ -60,7 +60,7 @@ Do not include likelihood labels, score fields, private-process fields, or step-
 
 ## Template G — File-Scope
 
-*Use for Cursor, Windsurf, GitHub Copilot, and any AI that edits code inside a codebase. The most common failure mode here is editing the wrong file or breaking existing logic — this template prevents both.*
+*Use for Grok Build (formerly Cursor), Devin Desktop (formerly Windsurf), GitHub Copilot, and any AI that edits code inside a codebase. The most common failure mode here is editing the wrong file or breaking existing logic — this template prevents both.*
 
 ```
 File: [exact/path/to/file.ext]

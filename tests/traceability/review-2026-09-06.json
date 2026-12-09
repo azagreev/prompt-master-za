@@ -439,7 +439,7 @@
       "assertion_tag": "[F06][RC-4]",
       "failure_marker": "[T-11][F06][RC-4]",
       "red_on_base": true,
-      "asserts": "references/modes/context-files.md carries '### Claude Code', '### Codex' and '### Cursor'; Claude-only tokens (CLAUDE.local.md, @path, .claude/rules, ~200 lines) appear only inside the Claude Code section; the Codex section carries AGENTS.override.md, project_doc_max_bytes / 32 KiB, and the root-to-cwd traversal.",
+      "asserts": "references/modes/context-files.md carries '### Claude Code', '### Codex' and '### Grok Build (formerly Cursor)' (the last naming Agents Window, Terminal UI, .grok/rules, AGENTS.md, .cursor/rules and that the Terminal UI does not load .mdc rules); Claude-only tokens (CLAUDE.local.md, @path, .claude/rules, ~200 lines) appear only inside the Claude Code section; the Codex section carries AGENTS.override.md, project_doc_max_bytes / 32 KiB, and the root-to-cwd traversal.",
       "mutation": {
         "description": "Rename the '### Codex' heading so the host loses its section while the skill description still promises the host.",
         "cases": [
