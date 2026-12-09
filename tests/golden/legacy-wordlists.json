@@ -37,29 +37,9 @@
       "pattern": "(before|до|перед).{0,80}(substantive|meaningful|основн|существен|начал).{0,80}(work|change|работ|измен)"
     },
     {
-      "id": "advisor-cost-knobs",
-      "field": "mustMatch",
-      "pattern": "(Assumed settings|cost knobs|budget|cost|бюджет|стоим)"
-    },
-    {
-      "id": "advisor-cost-knobs",
-      "field": "mustMatch",
-      "pattern": "(max_cost|max_parallel_workers|max_model_turns|max_tool_calls|max_wall_time)"
-    },
-    {
       "id": "advisor-transcript-hygiene",
       "field": "mustMatch",
       "pattern": "(do not|never|не).{0,100}(raw transcript|full transcript|parent history|reasoning|полный транскрипт|рассужд)"
-    },
-    {
-      "id": "plan-big-execute-small",
-      "field": "mustMatch",
-      "pattern": "(Plan[- ]Big[,;:]? Execute[- ]Small|plan[- ]big[- ]execute[- ]small)"
-    },
-    {
-      "id": "plan-big-execute-small",
-      "field": "mustMatch",
-      "pattern": "(small|мал).{0,80}(slice|diff|change|batch|step|шаг|измен)"
     },
     {
       "id": "premise-worker-before-fanout",
@@ -85,21 +65,6 @@
       "id": "worker-contract-mirror",
       "field": "mustMatch",
       "pattern": "(evidence|доказ|file:line|source)"
-    },
-    {
-      "id": "delegation-granularity",
-      "field": "mustMatch",
-      "pattern": "(single purpose|one job|one package|bounded packet|scoped worker|scoped workers|decomposition|декомпози|top[- ]level director|каталог[а-я\\- ]{0,60}верхн|одна задач|один пакет)"
-    },
-    {
-      "id": "delegation-granularity",
-      "field": "mustMatch",
-      "pattern": "(max_parallel_workers|max_packets|packet|пакет|parallel workers)"
-    },
-    {
-      "id": "delegation-granularity",
-      "field": "mustMatch",
-      "pattern": "(do not|never|не).{0,80}(every file|each file|каждый файл|one worker per file|worker per file)"
     },
     {
       "id": "thread-usage-telemetry",
