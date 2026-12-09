@@ -1699,5 +1699,8 @@ is gone from the reference fails. Whether a quote supports the claim in meaning 
 | Words per slide: live about 20, warn above 40 (Layout defaults, guide) | research | Layout defaults | Garner, Alley 2013 (21 words against 41): https://writing.engr.psu.edu/ae_comprehension.pdf |
 | Read decks: warn above 180 words (Layout defaults, guide) | heuristic | Layout defaults | presenton: https://github.com/presenton/presenton/blob/main/servers/fastapi/utils/smart_slide_layout.py |
 | ≤ 2 typefaces, ≤ 3 colours plus 1 accent, pie only for 2–3 shares (Layout defaults, guide) | heuristic | Layout defaults | this skill's working default, after spec 0002 «Layout defaults» |
+| Image brief: job, subject, composition with aspect ratio, deck style, what to leave out (Visuals) | practice | S (deck-chatgpt-images:S1) | OpenAI image prompting guide: https://developers.openai.com/api/docs/guides/image-prompting |
+| Image style: one scene sentence for the whole deck, palette only without a theme (Visuals) | practice | S (deck-chatgpt-images:S3) | Google Nano Banana 3 prompting guide: https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana |
+| Title background: name where the title sits and keep that area plain (Visuals) | practice | S (deck-chatgpt-images:S4) | Figma resource library, how to write AI image prompts: https://www.figma.com/resource-library/how-to-write-ai-image-prompts/ |
 
 Studies without a URL are cited by name as in spec 0002 («Layout defaults»).

@@ -70,6 +70,20 @@ Guides the user may override:
 
 The skill does not render the deck; its post-generation checks go in the note under the prompt: slide count against the target (Gamma 5 may differ by a card or two [doc: https://developers.gamma.app/agent-gamma-5/create-agent-generation]), numbers against their sources, and each number in its place (metric, period, currency, sign; percent against percentage points).
 
+## Visuals
+
+These rules apply to slides whose image the target tool generates; other targets follow Adapters [design].
+
+1. Each generated image gets a brief: its job on the slide, the subject, the composition (framing and the slide's aspect ratio), the deck style, and what to leave out [practice: OpenAI image prompting guide].
+
+2. The deck style for images is one sentence written as a scene description, not a list of keywords, set once for the whole deck. Name a palette only when there is no theme or template, and HEX codes only when the user gave them [practice: Google Nano Banana 3 prompting guide].
+
+3. Unless the user asks otherwise, numbers, chart labels and slide text are not drawn into images; the deck tool sets them, so they stay exact and editable [design].
+
+4. When the brief asks for a full-bleed image behind a title, the composition names where the title sits as a part of the frame (for example "left third") and keeps that area plain [practice: Figma resource library].
+
+5. Unless the user names an image model, the brief names none; the model is a setting of the tool [design].
+
 ## Adapters
 
 The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text. A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].
