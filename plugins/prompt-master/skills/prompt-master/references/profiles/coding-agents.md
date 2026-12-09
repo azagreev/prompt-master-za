@@ -267,12 +267,19 @@ Grok Build: do not ask about the Agents Window or the Terminal UI.
 - Split complex dependent work into sequential prompts with verification between
   them.
 - Rule files: `.devin/rules/*.md` is preferred and wins; `.windsurf/rules/` and
-  the root `.windsurfrules` are still read, and so is `AGENTS.md`. A directory
-  rule's frontmatter trigger is always-on, model-decision, glob-based, or manual.
-- Its local agent (Devin Local) supports subagents; who decides to delegate is
-  not verified here, so do not script a subagent count.
+  the root `.windsurfrules` are still read, and so is `AGENTS.md`. A rule file
+  can declare when it applies in frontmatter: `trigger: always_on`, `glob` (with
+  `globs:`), `model_decision`, or `manual`. Details are in
+  `modes/context-files.md`.
+- The local agent is Devin Local, the agent harness shared with Devin CLI; Devin
+  Desktop no longer starts new Cascade conversations, so do not suggest Cascade
+  workflows: Devin Local does not support them.
+- Devin Local may decide on its own to delegate to subagents, and a subagent
+  does not spawn its own by default. Do not script a subagent count or fixed
+  roles; asking in words for one piece of work to go to a subagent is fine.
 
-Source: docs.devin.ai `desktop/devin-desktop-faq`.
+Sources: docs.devin.ai `desktop/devin-desktop-faq`, `desktop/devin-local/customizations`,
+`desktop/devin-local/overview`, `cli/subagents`, `desktop/cascade`.
 
 ## Cline (formerly Claude Dev)
 

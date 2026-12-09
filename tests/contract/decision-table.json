@@ -23432,20 +23432,6 @@
         "refuse_or_note": null
       }
     },
-    "grok-format-never-silent": {
-      "row": "row-0519",
-      "expected_output": {
-        "questions_to_ask": 1,
-        "ask_target_surface_slot": false,
-        "assumption_lines": [],
-        "labels": [],
-        "tokens": [
-          "⚙️ Recommended setup:"
-        ],
-        "variants_emitted": 0,
-        "refuse_or_note": null
-      }
-    },
     "video-assumed-settings": {
       "row": "row-0417",
       "expected_output": {
@@ -25519,6 +25505,20 @@
         "labels": [
           "R4-R6 boundary"
         ],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "devin-desktop-rules-file": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
         "tokens": [
           "⚙️ Recommended setup:"
         ],
