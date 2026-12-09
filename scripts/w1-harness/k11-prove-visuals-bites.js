@@ -100,7 +100,7 @@ function editLine(dir, i, from, to) {
 }
 function editScenario(dir, id, fn) {
   editJson(dir, SCENARIOS, (o) => fn(scenarioOf(o, id)));
-  editJson(dir, CONTRACT, (c) => fn(c.golden.scenarios.find((x) => x.id === id)));
+  editJson(dir, CONTRACT, (c) => fn(c.golden.scenarios[id]));
 }
 
 const MUTATIONS = [

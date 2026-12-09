@@ -66,7 +66,9 @@ const DEFAULT_CHECKS = [
   // Added in v1.54.0. Quote-anchored re-verification: the offline half checks
   // that every stored quote points at a real record and a URL it cites; the
   // unit suite proves --fetch --bump only moves dates when every quote is found.
-  { command: process.execPath, args: ['scripts/check-registry-sources.js', '--offline'], group: 'fast' },
+  // --no-calendar: quote dates are checked for structure here; their calendar is
+  // the registry-freshness job (S5 review), so strict-safe never reds by date.
+  { command: process.execPath, args: ['scripts/check-registry-sources.js', '--offline', '--no-calendar'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-registry-sources.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-registry-attention.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-release-workflow.js'], group: 'fast' },
@@ -145,7 +147,7 @@ const DEFAULT_CHECKS = [
   // a time and requires the named check (or PRS-18/19, deck bite) to fail; an
   // unapplied mutation fails, never skips. Linux: ~0.3s and ~10s.
   { command: process.execPath, args: ['scripts/test-adapters-a.js'], group: 'fast' },
-  { command: process.execPath, args: ['scripts/w1-harness/k10-prove-adapters-a-bites.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/k10-prove-adapters-a-bites.js'], timeoutMs: 280000, group: 'fast' },
   // Added for K7 questions (spec 0003, row K7; 0002 AC-2, AC-4, AC-10; paths CJ-01, CJ-13):
   // the pinned Questions section of presentations.md (tests/contract/questions.json), the
   // Express rule against the gamma-app registry modes, the two-step mode threshold, the
@@ -202,6 +204,12 @@ const DEFAULT_CHECKS = [
   // (tests/contract/rubric-b-text.json); the judge is the orchestrator's
   // subagent, the harness never calls a model.
   { command: process.execPath, args: ['scripts/test-live-judge.js'], group: 'provers' },
+  // Added for S5 (issue #122): quote dates. The harness copies check-registry-
+  // sources.js and its test, damages the date/window/--bump code one way at a
+  // time (at most 3 per guard, docs/PROCESS.md section 3) and requires the named
+  // case of test-registry-sources.js to fail. ~24s on Linux (each mutation runs
+  // the whole suite), so it sits with the provers, not in fast.
+  { command: process.execPath, args: ['scripts/w1-harness/s5-prove-quote-dates-bites.js'], group: 'provers' },
   // The proof copies the tree, runs one named mutation per contract case and
   // disables every fail('JUDGE_…') site in turn; on a red tree it proves the
   // tests on the sample (scripts/w1-harness/k5-sample). ~5s on Linux, 4 workers.

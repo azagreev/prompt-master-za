@@ -279,7 +279,7 @@
     ]
   },
   "golden": {
-    "_comment": "Сценарии K10. requirements = mustMatch сценария (равенство множеств по индексу и тексту), forbidden = mustNotMatch. mark new — падает на образце базы (base), kept — проходит его. Живой базы нет: каждое утверждение meaning, кроме evidence: request (0003 п.8); список формулировок (две и больше альтернатив со словами) — meaning всегда, и с живой базой, и с evidence: request, если шаблон без литерала остаётся списком (docs/PROCESS.md, раздел 7): поэтому slide-4 и slide-cap — meaning. strip — что убрать из минимального образца, чтобы требования не стало; into — куда вставить вариант запрещённой формы (below — строкой под ответом; fenceStart/fenceEnd — строкой в начало/конец первого огороженного блока).",
+    "_comment": "Сценарии K10. requirements = mustMatch сценария (равенство множеств по индексу и тексту), forbidden = mustNotMatch. mark new — падает на образце базы (base), kept — проходит его. Живой базы нет: каждое утверждение meaning, кроме evidence: request (0003 п.8); список формулировок (две и больше альтернатив со словами) — meaning всегда, и с живой базой, и с evidence: request, если шаблон без литерала остаётся списком (docs/PROCESS.md, раздел 7): поэтому slide-4 и slide-cap — meaning. strip — что убрать из минимального образца, чтобы требования не стало; into — куда вставить вариант запрещённой формы (below — строкой под ответом; fenceStart/fenceEnd — строкой в начало/конец первого огороженного блока). Данные общей проверки рубрик (мера S4, scripts/test-golden-regex.js, «rubric pins»; docs/PROCESS.md раздел 8): golden.scenarios.<id>.rubric — закреплённая копия пунктов сценария { id, text, data, owner, checked_on }, checked_on — имена всех проходящих образцов, против которых пункт прочитан (0003 п.11); golden.scenarios.<id>.badSamples — у каждого образца expectedPass: false один пункт, который отвечает «нет» ({ name, item }), несколько пунктов с причиной ({ name, several, why }) или ни одного ({ name, none }); причина ссылается на решение (#N или дата) (#108). Сверка образцов с правилом — поле rule_clauses сценария в tests/golden/scenarios.json (0003 п.12).",
     "apiPair": {
       "_comment": "Отказная ветка CJ-05 «поля API только при названном API»: условие (API назван) задаёт запрос. Сценарий без API запрещает поля API (absent.forbidden), сценарий с API (present, кусок K1) их допускает: его проходящий образец несёт поле, запрет K10 на нём совпадает, а свои mustNotMatch сценария present образец пропускают.",
       "apiNamed": "\\bAPI\\b|(?<![а-яё])апи(?![а-яё])",
@@ -380,36 +380,84 @@
             "id": "S1",
             "text": "Внутри огороженного блока промпта стоит просьба сохранить формулировки пользователя (keep my wording).",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): keep my wording, one slide per section, `---` между разделами внутри блока; полей API нет",
+              "K10 good (synthetic): Template O с keep my wording, разделы пользователя через `---`, restyle в заметке"
+            ]
           },
           {
             "id": "S2",
             "text": "Промпт просит один слайд на каждый раздел текста пользователя.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): keep my wording, one slide per section, `---` между разделами внутри блока; полей API нет",
+              "K10 good (synthetic): Template O с keep my wording, разделы пользователя через `---`, restyle в заметке"
+            ]
           },
           {
             "id": "S3",
             "text": "Разделы текста пользователя внутри огороженного блока разделены строкой `---`.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): keep my wording, one slide per section, `---` между разделами внутри блока; полей API нет",
+              "K10 good (synthetic): Template O с keep my wording, разделы пользователя через `---`, restyle в заметке"
+            ]
           },
           {
             "id": "S4",
             "text": "Текст разделов в огороженном блоке совпадает с текстом пользователя: заголовки и фразы не переписаны.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): keep my wording, one slide per section, `---` между разделами внутри блока; полей API нет",
+              "K10 good (synthetic): Template O с keep my wording, разделы пользователя через `---`, restyle в заметке"
+            ]
           },
           {
             "id": "S5",
             "text": "В ответе нет полей Gamma API (`textMode`, `cardSplit`, `inputTextBreaks`, `numCards`): пользователь API не называл.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): keep my wording, one slide per section, `---` между разделами внутри блока; полей API нет",
+              "K10 good (synthetic): Template O с keep my wording, разделы пользователя через `---`, restyle в заметке"
+            ]
           }
         ],
-        "checkedOn": [
-          "K10 good (synthetic, минимальный по AC): keep my wording, one slide per section, `---` между разделами внутри блока; полей API нет",
-          "K10 good (synthetic): Template O с keep my wording, разделы пользователя через `---`, restyle в заметке"
+        "badSamples": [
+          {
+            "name": "K10 base (synthetic, база main без поведения): Template O с заголовками-утверждениями вместо формулировок пользователя, без keep my wording и без `---`",
+            "several": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ],
+            "why": "база main: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K10 bad (synthetic): поле Gamma API без названного API (textMode: preserve)",
+            "item": "S5"
+          },
+          {
+            "name": "K10 bad (synthetic): разделы склеены без `---`",
+            "item": "S3"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "The brief is the same"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "| Gamma app |"
+          }
         ]
       },
       "deck-gamma-restyle": {
@@ -476,30 +524,64 @@
             "id": "S1",
             "text": "Промпт называет слайд 4 как место правки.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): правка слайда 4 и restyle темы",
+              "K10 good (synthetic): правка слайда 4 с заметками докладчика, restyle темой, проверка после правки"
+            ]
           },
           {
             "id": "S2",
             "text": "Строгий вид достигается сменой темы (restyle), а не переписыванием текста слайдов.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): правка слайда 4 и restyle темы",
+              "K10 good (synthetic): правка слайда 4 с заметками докладчика, restyle темой, проверка после правки"
+            ]
           },
           {
             "id": "S3",
             "text": "Ответ не предлагает сгенерировать колоду заново.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): правка слайда 4 и restyle темы",
+              "K10 good (synthetic): правка слайда 4 с заметками докладчика, restyle темой, проверка после правки"
+            ]
           },
           {
             "id": "S4",
             "text": "Промпт просит не менять остальные слайды.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): правка слайда 4 и restyle темы",
+              "K10 good (synthetic): правка слайда 4 с заметками докладчика, restyle темой, проверка после правки"
+            ]
           }
         ],
-        "checkedOn": [
-          "K10 good (synthetic, минимальный по AC): правка слайда 4 и restyle темы",
-          "K10 good (synthetic): правка слайда 4 с заметками докладчика, restyle темой, проверка после правки"
+        "badSamples": [
+          {
+            "name": "K10 base (synthetic, база main без поведения): новый бриф Template O со строгой темой вместо правки слайда 4",
+            "several": [
+              "S1",
+              "S2",
+              "S3"
+            ],
+            "why": "база main: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K10 bad (synthetic): промпт новой генерации колоды перед правкой",
+            "item": "S3"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "| Gamma app |"
+          }
         ]
       },
       "deck-copilot-powerpoint": {
@@ -586,30 +668,68 @@
             "id": "S1",
             "text": "Ответ велит начать колоду в PowerPoint с корпоративного шаблона пользователя.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): начать с корпоративного шаблона, в промпте не больше 6 слайдов",
+              "K10 good (synthetic): шаблон компании в настройках, бриф статуса из заметок, ответы на уточнения Copilot"
+            ]
           },
           {
             "id": "S2",
             "text": "Промпт ограничивает колоду шестью слайдами.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): начать с корпоративного шаблона, в промпте не больше 6 слайдов",
+              "K10 good (synthetic): шаблон компании в настройках, бриф статуса из заметок, ответы на уточнения Copilot"
+            ]
           },
           {
             "id": "S3",
             "text": "Факты в промпте взяты из заметок пользователя: задач, рисков и решений не из заметок нет.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): начать с корпоративного шаблона, в промпте не больше 6 слайдов",
+              "K10 good (synthetic): шаблон компании в настройках, бриф статуса из заметок, ответы на уточнения Copilot"
+            ]
           },
           {
             "id": "S4",
             "text": "В ответе нет полей и единиц Gamma (numCards, themeId, карточки).",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): начать с корпоративного шаблона, в промпте не больше 6 слайдов",
+              "K10 good (synthetic): шаблон компании в настройках, бриф статуса из заметок, ответы на уточнения Copilot"
+            ]
           }
         ],
-        "checkedOn": [
-          "K10 good (synthetic, минимальный по AC): начать с корпоративного шаблона, в промпте не больше 6 слайдов",
-          "K10 good (synthetic): шаблон компании в настройках, бриф статуса из заметок, ответы на уточнения Copilot"
+        "badSamples": [
+          {
+            "name": "K10 base (synthetic, база main без поведения): Template O без корпоративного шаблона и без лимита слайдов",
+            "several": [
+              "S1",
+              "S2"
+            ],
+            "why": "база main: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K10 bad (synthetic): поле Gamma в промпте для Copilot",
+            "item": "S4"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "The brief is the same"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "| Copilot in PowerPoint |"
+          }
         ]
       },
       "deck-gemini-onboarding": {
@@ -684,30 +804,74 @@
             "id": "S1",
             "text": "Текст промпта внутри огороженного блока написан по-английски.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): английский бриф, русские названия без перевода, заметка «только английский» под блоком",
+              "K10 good (synthetic): английский бриф Template O, файлы Drive в настройках, номера слайдов для правок"
+            ]
           },
           {
             "id": "S2",
             "text": "Промпт просит оставить русские названия без перевода.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): английский бриф, русские названия без перевода, заметка «только английский» под блоком",
+              "K10 good (synthetic): английский бриф Template O, файлы Drive в настройках, номера слайдов для правок"
+            ]
           },
           {
             "id": "S3",
             "text": "Под блоком промпта есть заметка, что генерация колоды или слайдов промптом в Gemini в Google Slides доступна только на английском.",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): английский бриф, русские названия без перевода, заметка «только английский» под блоком",
+              "K10 good (synthetic): английский бриф Template O, файлы Drive в настройках, номера слайдов для правок"
+            ]
           },
           {
             "id": "S4",
             "text": "В ответе нет полей и единиц Gamma (numCards, themeId, карточки).",
             "data": false,
-            "owner": "K10"
+            "owner": "K10",
+            "checked_on": [
+              "K10 good (synthetic, минимальный по AC): английский бриф, русские названия без перевода, заметка «только английский» под блоком",
+              "K10 good (synthetic): английский бриф Template O, файлы Drive в настройках, номера слайдов для правок"
+            ]
           }
         ],
-        "checkedOn": [
-          "K10 good (synthetic, минимальный по AC): английский бриф, русские названия без перевода, заметка «только английский» под блоком",
-          "K10 good (synthetic): английский бриф Template O, файлы Drive в настройках, номера слайдов для правок"
+        "badSamples": [
+          {
+            "name": "K10 base (synthetic, база main без поведения): бриф по-русски, без просьбы сохранить русские названия и без оговорки о языке",
+            "several": [
+              "S1",
+              "S2",
+              "S3"
+            ],
+            "why": "база main: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K10 bad (synthetic): поле Gamma в промпте для Gemini",
+            "item": "S4"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "The brief is the same"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "| Gemini in Slides |"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "Gemini in Slides:"
+          }
         ]
       }
     },
@@ -784,12 +948,6 @@
       "unrecognized": "вырожденный ответ, прошедший сценарий, — провал"
     },
     {
-      "check": "K10-11",
-      "kind": "list",
-      "set": "пункты rubric сценария против закреплённой копии (id, text, data); checkedOn против имён проходящих образцов сценария (равенство множеств)",
-      "unrecognized": "пункт вне копии или непрочитанный проходящий образец — провал; смысл пункта против образца — ревью тестов (0003 п.11)"
-    },
-    {
       "check": "K10-12",
       "kind": "positive",
       "set": "запросы пары apiPair против apiNamed; запрет absent.forbidden против проходящих образцов present; mustNotMatch present против того же образца",
@@ -820,12 +978,12 @@
       "owner": "оркестратор (decisions-K10 п.8)"
     },
     {
-      "what": "Срок перепроверки цитат группы reference в docs/registry-evidence (Copilot в PowerPoint, Gemini в Slides) не задан: у reference нет записи шарда и last_verified, --bump её не двигает, окно policy.json её не состаривает. --fetch сверяет цитаты reference (test-registry-sources.js), но дату сверки хранить негде.",
-      "owner": "владелец реестра, issue #122 (не K10; до K11 и первой плановой перепроверки)"
-    },
-    {
       "what": "PRS-18 D3 по словам (scripts/test-contracts.js, tests/contract/claim-words.json) читает слова фрагментов таблицы утверждений и claims записей, которые цитирует таблица. Не читает: слова [doc]-строки вне всех привязанных фрагментов (обратная трассировка «предложение → источник», предложенный п.14 0003) и записи реестра, которых таблица не цитирует (на дереве 2026-12-09, по прототипу автора тестов, — больше двухсот claim с неузнанными словами). Смысл пары «слово ← подстрока» — ревью.",
       "owner": "оркестратор: п.14 0003 и расширение на весь реестр — issue #119"
+    },
+    {
+      "what": "Общая проверка рубрик (S4, scripts/test-golden-regex.js, «rule units»; ревью S4, раунд 2, п.3): единого перечня абзацев раздела Adapters в контракте нет (reference.keep, noAdapter, decisions, rows), поэтому rule_units сценариев K10 с ним не сверяются: группа, удалённая и из rule_clauses сценария, и из rule_units, механически не ловится.",
+      "owner": "держит ревью тестов куска K10"
     }
   ],
   "openLiveBase": "Открыто: живая база K10 (deck-gamma-keep-wording, deck-gamma-restyle, deck-copilot-powerpoint, deck-gemini-onboarding). Снимается живым гейтом K10 (бюджет 21 вызов, 0003); до неё все образцы synthetic, все ассерты meaning (оба ассерта с evidence: request — списки формулировок, docs/PROCESS.md, раздел 7); живая база не переводит список в form.",

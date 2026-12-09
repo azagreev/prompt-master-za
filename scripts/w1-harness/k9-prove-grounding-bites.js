@@ -116,7 +116,7 @@ function editLine(dir, i, from, to) {
 }
 function editScenario(dir, id, fn) {
   editJson(dir, SCENARIOS, (o) => fn(scenarioOf(o, id)));
-  editJson(dir, CONTRACT, (c) => fn(c.golden.scenarios.find((x) => x.id === id)));
+  editJson(dir, CONTRACT, (c) => fn(c.golden.scenarios[id]));
 }
 function editFixture(dir, pick, fn) {
   editJson(dir, FIXTURES, (o) => { const f = o.fixtures.find(pick); if (!f) throw new Error('no fixture'); fn(f); });

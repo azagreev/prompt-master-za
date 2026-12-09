@@ -264,7 +264,6 @@ const MUTATIONS = [
   // K11b-11
   { name: 'a rubric item reworded in the scenario only', expect: 'K11b-11', apply: (d) => editJson(d, SCENARIOS, (o) => { scenarioOf(o, CL).rubric[0].text += ' Всегда.'; }) },
   { name: 'a rubric owner changed (scenario and contract)', expect: 'K11b-11', apply: (d) => { editJson(d, SCENARIOS, (o) => { scenarioOf(o, DD).rubric[0].owner = 'K10'; }); editJson(d, CONTRACT, (o) => { o.golden.scenarios[DD].rubric[0].owner = 'K10'; }); } },
-  { name: 'checkedOn names a stray sample', expect: 'K11b-11', probe: 'remainder', apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.scenarios[CQ].checkedOn.push('stray'); }) },
   { name: 'a K11 item on a scenario outside both contracts', expect: 'K11b-11', probe: 'remainder', apply: (d) => editJson(d, SCENARIOS, (o) => { scenarioOf(o, 'deck-gemini-onboarding').rubric[0].owner = 'K11'; }) },
   { name: 'gate pieces lose K11', expect: 'K11b-11', apply: (d) => editJson(d, PIECES, (o) => { o.pieces = o.pieces.filter((p) => p !== 'K11'); }) },
   { name: 'the passing Claude sample names no Claude setting', expect: 'K11b-11', apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === CL && x.minimal); f.output = f.output.replace(/This needs [^\n]*\n/, ''); }) },

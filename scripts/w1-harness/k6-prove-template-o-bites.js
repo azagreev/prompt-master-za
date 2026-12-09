@@ -551,19 +551,7 @@ const MUTATIONS = [
   { name: 'the owner of the Assumed settings line is gone from the neighbours', run: TEST, expect: '[K6-24] golden.aboveFence.owners names gamma-assumed-setting, not a scenario',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.owners = ['gamma-assumed-setting']; }) },
   // ---------------------------------------------------------------- round 5 (decisions-4, #107–#111)
-  // [K6-25] scenario items: pinned copy, read against every passing sample (0003 п.11, #108)
-  { name: 'probe: a passing sample is added to read, the items were not read against it', run: TEST, expect: '[K6-25] deck-sales-report-read: the item S1 was not read against the passing sample', probe: 'remainder',
-    apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (second copy)`, minimal: undefined }); }) },
-  { name: 'read S5 goes back to the composite text of round 4 (scenario only)', run: TEST, expect: '[K6-25] deck-sales-report-read: the scenario item S5 differs from its pinned copy',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, READ).rubric.find((i) => i.id === 'S5').text = 'Слайды перечислены только в Sections: вне блока нет ни второго списка, ни пересказа слайдов; проверки готовой колоды стоят заметкой под блоком, внутри промпта их нет.'; }) },
-  { name: 'checked_on names the failing base answer', run: TEST, expect: '[K6-25] deck-sales-report-read: the item S2 names in checked_on',
-    apply: (d) => editJson(d, CONTRACT, (o) => { const g = goldenSpec(o, READ); g.rubric.find((i) => i.id === 'S2').checked_on.push(g.base); }) },
-  { name: 'the pinned copy loses no-data S4', run: TEST, expect: '[K6-25] deck-sales-report-no-data: the scenario item S4 has no pinned copy',
-    apply: (d) => editJson(d, CONTRACT, (o) => { const g = goldenSpec(o, NODATA); g.rubric = g.rubric.filter((i) => i.id !== 'S4'); }) },
-  { name: 'a pinned item loses checked_on (FAIL, not TypeError)', run: TEST, expect: '[K6-00] golden.scenarios.deck-sales-report-read.rubric must pin',
-    apply: (d) => editJson(d, CONTRACT, (o) => { delete goldenSpec(o, READ).rubric[0].checked_on; }) },
-  { name: 'the data flag of read S1 differs from its pinned copy', run: TEST, expect: '[K6-25] deck-sales-report-read: the scenario item S1 has data false',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, READ).rubric.find((i) => i.id === 'S1').data = false; }) },
+  // [K6-25] moved to the shared check of the scenario rubric items (S4): scripts/test-golden-regex.js, mutations in scripts/w1-harness/k3-prove-presentations-bite.js
   // [K6-20] the live base of read (0003 п.6; decisions-4 п.4)
   { name: 'read: the base goes back to the synthetic answer, openLiveBaseFor does not name read', run: TEST, expect: '[K6-20] deck-sales-report-read: the base answer is synthetic, not the main answer source: live',
     apply: (d) => editJson(d, CONTRACT, (o) => { goldenSpec(o, READ).base = goldenSpec(o, READ).base.replace(/^[\s\S]*$/, 'K6 base (synthetic, база main без поведения): Template O v1 — темы вместо утверждений, нет Key message, Delivery, Narrative, Closing, заметки «что проверить» и строки «Что получится»'); }) },

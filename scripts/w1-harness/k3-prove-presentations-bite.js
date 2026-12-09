@@ -242,6 +242,71 @@ const MUTATIONS = [
     find: /^(\| Gamma 5 API \|[^\n]*\[doc: [^\]\n]+\])( \|)$/m, replace: '$1 [practice: Duarte]$2' },
   { name: '#55 two statuses in a Density table row', file: PRES, run: CONTRACTS, expect: 'exactly one status, found 2 ([heuristic] [design]): | Live',
     find: /^(\| Live \|[^\n]*\| )\[heuristic\]( \|)$/m, replace: '$1[heuristic] [design]$2' },
+  // S4 (docs/PROCESS.md раздел 8): one shared check of the scenario rubric items for every
+  // piece, in scripts/test-golden-regex.js («rubric pins», «rule clauses»). The mutations moved
+  // from the provers of K6 (K6-25), K7 (K7-12), K8 (K8-10 copy, K8-14, K8-15) and K10 (K10-11),
+  // at most 3 per guard (docs/PROCESS.md раздел 3), each on the data of another piece.
+  // Guard A: the pinned copy = the scenario items (text, owner, remainder).
+  { name: 'S4/A read S5 goes back to the composite text of round 4 (scenario only; was K6-25)', file: SCENARIOS, run: GOLDEN, expect: 'deck-sales-report-read (tests/contract/template-o.json): the scenario item S5 differs from its pinned copy in text',
+    editJson(o) { const i = o.scenarios.find((s) => s.id === 'deck-sales-report-read').rubric.find((x) => x.id === 'S5'); i.text = 'Слайды перечислены только в Sections: вне блока нет ни второго списка, ни пересказа слайдов; проверки готовой колоды стоят заметкой под блоком, внутри промпта их нет.'; } },
+  { name: 'S4/A a K10 item changes its owner in the scenario only (was K10-11, K8-10)', file: SCENARIOS, run: GOLDEN, expect: 'deck-copilot-powerpoint (tests/contract/adapters-a.json): the scenario item S2 differs from its pinned copy in owner',
+    editJson(o) { o.scenarios.find((s) => s.id === 'deck-copilot-powerpoint').rubric[1].owner = 'K6'; } },
+  { name: 'S4/A probe: a K7 scenario gains an item that is not pinned (remainder; was K7-12)', file: SCENARIOS, run: GOLDEN, expect: 'deck-large-split (tests/contract/questions.json): the scenario item S4 has no pinned copy (remainder)',
+    editJson(o) { o.scenarios.find((s) => s.id === 'deck-large-split').rubric.push({ id: 'S4', text: 'Колода красивая.', data: false, owner: 'K7' }); } },
+  // Guard B: checked_on = the passing samples; one contract pins each scenario.
+  { name: 'S4/B probe: a passing sample the K7 items were not read against (remainder; was K7-12, K6-25)', file: FIXTURES, run: GOLDEN, expect: 'the item S1 was not read against the passing sample "K7 extra good sample"',
+    editJson(o) { const f = o.fixtures.find((x) => x.id === 'deck-gamma-board-questions' && x.minimal === true); if (!f) throw new Error('gone'); o.fixtures.push({ id: f.id, name: 'K7 extra good sample', expectedPass: true, source: 'synthetic', output: `${f.output}\n` }); } },
+  { name: 'S4/B checked_on names the failing base answer (was K6-25)', file: 'tests/contract/template-o.json', run: GOLDEN, expect: 'deck-sales-report-read (tests/contract/template-o.json): the item S2 names in checked_on',
+    editJson(o) { const g = o.golden.scenarios['deck-sales-report-read']; g.rubric.find((i) => i.id === 'S2').checked_on.push(g.base); } },
+  { name: 'S4/B the K8 contract loses its pin of the scenario rubric (was K8-10)', file: 'tests/contract/charts.json', run: GOLDEN, expect: 'deck-sales-report-sources: no contract pins the scenario rubric',
+    editJson(o) { if (!o.golden.scenarios) throw new Error('gone'); delete o.golden.scenarios; } },
+  // Guard C: every failing sample names the one item that answers «no» (#108).
+  { name: 'S4/C probe: a K8 failing sample without a badSamples record (remainder; was K8-15)', file: FIXTURES, run: GOLDEN, expect: 'the failing sample "K8 bad (synthetic): pie for revenue against plan" has no badSamples record',
+    editJson(o) { o.fixtures.push({ id: 'deck-sales-report-sources', name: 'K8 bad (synthetic): pie for revenue against plan', source: 'synthetic', expectedPass: false, output: 'pie' }); } },
+  { name: 'S4/C a one-defect K8 sample names an item outside the rubric (was K8-15)', file: 'tests/contract/charts.json', run: GOLDEN, expect: 'names X9, neither a scenario item nor a rubric B item',
+    editJson(o) { o.golden.scenarios['deck-sales-report-sources'].badSamples.find((b) => b.item === 'B9').item = 'X9'; } },
+  { name: 'S4/C the K7 S1×S2 record: several with one item and no why (was K7-12 absentNo)', file: 'tests/contract/questions.json', run: GOLDEN, expect: 'deck-large-split (tests/contract/questions.json): badSamples[0] must be { name, item }',
+    editJson(o) { const b = o.golden.scenarios['deck-large-split'].badSamples[0]; if (!b.several) throw new Error('gone'); b.several = ['S1']; delete b.why; } },
+  // Guard D: rule clauses for every scenario with items (no list of pieces), table rows included.
+  { name: 'S4/D probe: the round-1 tail «a few numbers make a text slide» comes back (remainder; was K8-14)', file: PRES, run: GOLDEN, expect: 'deck-sales-report-sources: Charts «One chart per conclusion»: the sentence',
+    find: / gets no chart \[heuristic/, replace: ' gets no chart; a few numbers make a text slide, not a decorative chart [heuristic' },
+  // The set of rule paragraphs is the contract's (rule_units), not the scenario's (review S4,
+  // round 1, important 1). This mutation replaced «a K10 scenario drops rule_clauses»: a scenario
+  // with items that drops every group is now the same remainder against rule_units, and the
+  // missing field itself stays in the synthetic probes of test-golden-regex.js.
+  { name: 'S4/D the K8 scenario drops the «Layout stays out» group in the scenario only (the set is the contract\'s)', file: SCENARIOS, run: GOLDEN, expect: 'deck-sales-report-sources (tests/contract/charts.json): the rule unit plugins/prompt-master/skills/prompt-master/references/presentations.md "## Charts" «Layout stays out» has no group in the scenario rule_clauses',
+    editJson(o) { const s = o.scenarios.find((x) => x.id === 'deck-sales-report-sources'); const n = s.rule_clauses.length; s.rule_clauses = s.rule_clauses.filter((g) => g.lead !== 'Layout stays out'); if (s.rule_clauses.length !== n - 1) throw new Error('gone'); } },
+  { name: 'S4/D probe: the Gamma app row of Adapters changes (a table row is a unit of the rule)', file: PRES, run: GOLDEN, expect: 'deck-gamma-keep-wording: Adapters «| Gamma app |»: the sentence',
+    find: /keep my wording, one slide per section/, replace: 'keep my wording, one slide per idea' },
+  // Guard E: not_in_answer is «<layer>: <why>», the layer from a closed set that exists (review S4,
+  // round 1, important 2).
+  { name: 'S4/E a K10 witness becomes a free not_in_answer "x"', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer must name the layer that holds the clause',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-gamma-restyle').rule_clauses[0].clauses[0]; if (!c.witness) throw new Error('gone'); delete c.witness; c.not_in_answer = 'x'; } },
+  { name: 'S4/E a K7 not_in_answer names a check tag that no test carries', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer names K7-99, not a check tag [K7-99] of scripts/test-*.js',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-large-split').rule_clauses[0].clauses.find((x) => x.not_in_answer); if (!c || !c.not_in_answer.startsWith('K7-06: ')) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K7-06: ', 'K7-99: '); } },
+  // Round 2, point 1 (a): the check tag belongs to the scenario's piece (owner of its items).
+  { name: 'S4/E a K7 not_in_answer names an existing check tag of another piece (K10-03)', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer names K10-03, a check of K10, not of the scenario\'s piece (K7)',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-large-split').rule_clauses[0].clauses.find((x) => x.not_in_answer); if (!c || !c.not_in_answer.startsWith('K7-06: ')) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K7-06: ', 'K10-03: '); } },
+  // Guard F (review S4, round 2, point 1 (b), (c)): a scenario keeps a witness; limits only with a
+  // record of the contract that pins the scenario.
+  { name: 'S4/F the only K10 witness of deck-gamma-restyle becomes not_in_answer "S1: x" (no witness left)', file: SCENARIOS, run: GOLDEN, expect: 'deck-gamma-restyle: no clause of rule_clauses has a witness',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-gamma-restyle').rule_clauses[0].clauses[0]; if (!c.witness) throw new Error('gone'); delete c.witness; c.not_in_answer = 'S1: x'; } },
+  { name: 'S4/F a K6 not_in_answer moves to limits, and template-o.json has no limits record', file: SCENARIOS, run: GOLDEN, expect: 'no limits record of the contract that pins deck-sales-report-read',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-sales-report-read').rule_clauses.flatMap((g) => g.clauses).find((x) => x.not_in_answer && x.not_in_answer.startsWith('K6-05: ')); if (!c) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K6-05: ', 'limits: '); } },
+  // Guard G (review S4, round 2, point 3): rule_units against the contract's own list of paragraphs.
+  // A paragraph pinned in charts.json that no rule unit of the K8 scenario covers is the same
+  // remainder as a group removed from both rule_clauses and rule_units.
+  { name: 'S4/G charts.json pins a Charts paragraph that the K8 scenario does not take apart', file: 'tests/contract/charts.json', run: GOLDEN, expect: 'deck-sales-report-sources (tests/contract/charts.json): the pinned paragraph "Extra chart rule [design]." of "## Charts" is no rule unit of the scenario',
+    editJson(o) { if (!Array.isArray(o.charts.lines)) throw new Error('gone'); o.charts.lines.push('Extra chart rule [design].'); } },
+  // Guard H (merge of PR 146): a scenario shared by two contracts has one home for its items; the
+  // other contract points there with rubric_in (deck-deepseek-chat: visuals.json -> adapters-b.json),
+  // and the units of that home count for the other contract's own list of paragraphs.
+  { name: 'S4/H visuals.json points deck-deepseek-chat at a contract that does not pin it', file: 'tests/contract/visuals.json', run: GOLDEN, expect: 'golden.scenarios.deck-deepseek-chat.rubric_in must name another contract that pins',
+    editJson(o) { const e = o.golden.scenarios['deck-deepseek-chat']; if (e.rubric_in !== 'tests/contract/adapters-b.json') throw new Error('gone'); e.rubric_in = 'tests/contract/charts.json'; } },
+  { name: 'S4/H visuals.json copies the deck-deepseek-chat items back next to rubric_in (two homes)', file: 'tests/contract/visuals.json', run: GOLDEN, expect: 'carries rubric_in together with rubric',
+    editJson(o) { const e = o.golden.scenarios['deck-deepseek-chat']; if (!e.rubric_in) throw new Error('gone'); e.rubric = [{ id: 'S1', text: 'x', data: false, owner: 'K11', checked_on: [] }]; } },
+  { name: 'S4/H visuals.json keeps the deck-deepseek-chat copy without rubric_in (no home named)', file: 'tests/contract/visuals.json', run: GOLDEN, expect: 'golden.scenarios.deck-deepseek-chat pins no rubric',
+    editJson(o) { const e = o.golden.scenarios['deck-deepseek-chat']; if (!e.rubric_in) throw new Error('gone'); delete e.rubric_in; } },
 ];
 
 

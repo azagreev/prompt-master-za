@@ -182,5 +182,60 @@
         "Use it for image generation, image editing with up to 5 reference images, video generation from text or still images, video editing, and more."
       ]
     }
+  },
+  "verified_on": {
+    "records": {
+      "xai.grok-4-5.api": {
+        "https://docs.grok.com/developers/models.md": "2026-12-08",
+        "https://docs.grok.com/developers/models/grok-4.5.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/text/reasoning.md": "2026-12-08",
+        "https://docs.grok.com/developers/tools/web-search.md": "2026-12-08",
+        "https://docs.grok.com/developers/tools/x-search.md": "2026-12-08"
+      },
+      "xai.grok-4-20-multi-agent.api": {
+        "https://docs.grok.com/developers/model-capabilities/text/multi-agent.md": "2026-12-08",
+        "https://docs.grok.com/developers/models/grok-4.20-multi-agent-0309.md": "2026-12-08",
+        "https://docs.grok.com/developers/rate-limits.md": "2026-12-08",
+        "https://docs.grok.com/developers/tools/remote-mcp.md": "2026-12-08"
+      },
+      "xai.grok-imagine-image.images-api": {
+        "https://docs.grok.com/developers/models/grok-imagine-image.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/imagine.md": "2026-12-08"
+      },
+      "xai.grok-imagine-image-quality.images-api": {
+        "https://docs.grok.com/developers/migration/imagine-image-quality-nov-2.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/imagine.md": "2026-12-08"
+      },
+      "xai.grok-imagine-video-1-5.video-api": {
+        "https://docs.grok.com/developers/model-capabilities/imagine.md": "2026-12-08",
+        "https://docs.grok.com/developers/models/grok-imagine-video-1.5.md": "2026-12-08",
+        "https://docs.grok.com/developers/models.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/video/overview.md": "2026-12-08"
+      },
+      "xai.grok-imagine-video.video-api": {
+        "https://docs.grok.com/developers/models/grok-imagine-video.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/imagine.md": "2026-12-08"
+      },
+      "xai.grok-4-7.api": {
+        "https://docs.grok.com/developers/models.md": "2026-12-08",
+        "https://docs.grok.com/developers/models/grok-4.7.md": "2026-12-08",
+        "https://docs.grok.com/developers/grok-4-7.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/text/reasoning.md": "2026-12-08",
+        "https://docs.grok.com/developers/tools/web-search.md": "2026-12-08",
+        "https://docs.grok.com/developers/tools/x-search.md": "2026-12-08"
+      },
+      "xai.grok-imagine-image-2-0.images-api": {
+        "https://docs.grok.com/developers/models/grok-imagine-image-2.0.md": "2026-12-08",
+        "https://docs.grok.com/developers/models.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/imagine.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/images/generation.md": "2026-12-08"
+      },
+      "xai.grok-imagine-video-1-5-lite.video-api": {
+        "https://docs.grok.com/developers/models/grok-imagine-video-1.5-lite.md": "2026-12-08",
+        "https://docs.grok.com/developers/models.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/video/overview.md": "2026-12-08",
+        "https://docs.grok.com/developers/model-capabilities/imagine.md": "2026-12-08"
+      }
+    }
   }
 }

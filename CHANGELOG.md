@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Registry evidence (S5, #122): freshness is counted per quote. Every quote source in
+  `docs/registry-evidence` (groups `records` and `reference`) carries `verified_on`; a
+  `reference` claim names its `window_kind`. `check-registry-sources.js --offline` fails on a
+  source without a date and on a date older than the window `policy.json` gives its kind;
+  `--fetch --bump` moves `verified_on` of every confirmed source. Not in the skill package.
+- Live run (S2, #116): `live-run.js --prepare --gate --set SET` takes every gate input
+  (scenarios, gate set, repeats, model) from the repository and refuses operator overrides; a run
+  without `--gate` is reported as «разведка, не гейт». Not in the skill package.
+- docs/PROCESS.md section 8: shared test tools and their single owner (S6).
+- The K10 prover gets its own step budget, 280s: 92.7s at most over 30 successful
+  windows-2025 runs, times 3 (#88 rule). With the S5 cases it went over the 120s
+  default on windows-2025.
+
 ## [1.76.2] - 2026-12-09
 
 - The skill description is now 445 characters (was 564), so the ChatGPT skills

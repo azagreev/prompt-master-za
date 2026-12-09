@@ -82,8 +82,10 @@ function setChartsLines(d, lines) {
 
 function applySample(d) {
   const c = rdJson(d, CONTRACT);
-  const charts = c.charts.lines.join('\n');
-  if (!rd(d, PRES).includes(charts)) {
+  // The section already holds the copy line for line (its paragraphs as written): leave it,
+  // so the rule clauses of the scenario (scripts/test-golden-regex.js) read the real paragraphs.
+  const have = chartsBody(d)[1].split('\n').map((l) => l.trim()).filter(Boolean);
+  if (JSON.stringify(have) !== JSON.stringify(c.charts.lines)) {
     // Keep table rows together, other lines as paragraphs.
     const out = [];
     for (const l of c.charts.lines) { if (out.length && !(l.startsWith('|') && out[out.length - 1].startsWith('|'))) out.push(''); out.push(l); }
@@ -171,10 +173,8 @@ const MUTATIONS = [
   { name: 'the per-source family loses its position axis', expect: `[K8-09] ${ID}: the family per-source-blocks has no position axis`, apply: editC((c) => { c.golden.forbidden[0].family.itemIndex = [0]; }) },
   { name: 'the per-source ban catches only the first Sections item', expect: `×item1] is not caught`, apply: editS((s) => { s.mustNotMatch[0] = s.mustNotMatch[0].replace('(?:[ \\t]+[^\\n]*\\n)*?', ''); }) },
   { name: 'a forbidden entry goes form', expect: `[K8-09] ${ID}: forbidden layout-in-sections must be tier meaning`, apply: editS((s) => { s.tier.mustNotMatch[1] = 'form'; }) },
-  // K8-10 rubric
-  { name: 'a rubric item is reworded in the scenario only', expect: `[K8-10] ${ID}: rubric item S4 differs from its pinned copy`, apply: editS((s) => { s.rubric[3].text = 'Вёрстка отдельно.'; }) },
-  { name: 'probe: the scenario rubric gains an item that is not pinned', probe: 'remainder', expect: `[K8-10] ${ID}: rubric item S5 differs from its pinned copy or is not pinned`, apply: editS((s) => { s.rubric[4] = { id: 'S5', text: 'Графики красивые.', data: false, owner: 'K8' }; }) },
-  { name: 'a rubric item changes its owner in the scenario only', expect: `[K8-10] ${ID}: rubric item S2 differs from its pinned copy`, apply: editS((s) => { s.rubric[1].owner = 'K6'; }) },
+  // K8-10 gates (the pinned copy of the items is the shared check of scripts/test-golden-regex.js, S4: scripts/w1-harness/k3-prove-presentations-bite.js)
+  { name: 'probe: a requirement gains a rubric B gate of another piece (B5, K6)', probe: 'remainder', expect: `[K8-10] ${ID}: data-and-charts is gated by B5, not a rubric B item of K8`, apply: editC((c) => { c.golden.requirements.find((r) => r.id === 'data-and-charts').rubric.push('B5'); }) },
   { name: 'a forbidden entry is gated by a missing item', expect: `[K8-10] ${ID}: layout-in-sections is gated by S9`, apply: editC((c) => { c.golden.forbidden[1].rubric = ['B9', 'S9']; }) },
   // K8-11 degenerate
   { name: 'every assertion matches anything (Template O as is passes)', expect: `[K8-11] ${ID}: the degenerate answer "template:O" passes`, apply: editS((s) => { s.mustMatch = s.mustMatch.map(() => ALWAYS); }) },
@@ -184,27 +184,13 @@ const MUTATIONS = [
   { name: 'the AC-5 element drifts from the one-storyline mustMatch', expect: '[K8-12] tests/golden/ac-conditions.json: AC-5/several_sources must have one element', apply: (d) => editJson(d, AC, (o) => { o.clauses['AC-5'].conditions.several_sources.elements.one_storyline = 'storyline'; }) },
   // K8-13 owner (Q1 decision: K8 items only in the K8 scenario; registry of the tree, built explicitly here, #117)
   { name: 'probe: a K6 scenario item is given to K8', probe: 'remainder', expect: '[K8-13] deck-sales-report-read/S3 is owned by K8 outside the K8 scenario', apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-read').rubric[2].owner = 'K8'; }) },
-  { name: 'a K8 scenario item is owned by another piece (scenario and copy)', expect: `[K8-13] ${ID}/S4 is owned by "K6", not K8`, apply: (d) => { editS((s) => { s.rubric[3].owner = 'K6'; })(d); editC((c) => { c.golden.rubric[3].owner = 'K6'; })(d); } },
+  { name: 'a K8 scenario item is owned by another piece (scenario and copy)', expect: `[K8-13] ${ID}/S4 is owned by "K6", not K8`, apply: (d) => { editS((s) => { s.rubric[3].owner = 'K6'; })(d); editC((c) => { c.golden.scenarios[ID].rubric[3].owner = 'K6'; })(d); } },
   { name: 'the gate registry of the copy lacks K8', expect: '[K8-13] tests/contract/gate-pieces.json does not list K8', apply: (d) => wr(d, GATE, `${JSON.stringify({ pieces: ['K1', 'K2', 'K3', 'K4', 'K5', 'K6'] })}\n`) },
   { name: 'owner.scenario points at a K6 scenario', expect: '[K8-13] owner.scenario is deck-sales-report-read', apply: editC((c) => { c.owner.scenario = 'deck-sales-report-read'; }) },
-  // K8-14 rule clauses (class B; control case of the class analysis: the tail of onePerConclusion)
-  { name: 'probe: the round-1 tail «a few numbers make a text slide» comes back (text and copy)', probe: 'remainder', expect: '[K8-14] the clause of onePerConclusion has no rule_clauses record: "a few numbers make a text slide', apply: editLine('One chart per conclusion', (l) => l.replace(' gets no chart [heuristic', ' gets no chart; a few numbers make a text slide, not a decorative chart [heuristic')) },
-  { name: 'rule_clauses holds a clause no rule line has', expect: '[K8-14] rule_clauses holds a clause that no Charts rule line has: diagram', apply: editC((c) => { c.golden.rule_clauses.push({ rule: 'diagram', clause: 'Use a funnel for sales stages', not_in_answer: { layer: 'B3', why: 'x' } }); }) },
-  { name: 'a passing sample breaks a clause (no «без графика» on the Russian sample)', expect: '[K8-14] onePerConclusion: the witness does not hold on the passing sample', apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === ID && x.expectedPass && x.output.includes('карточки 4 и 5 без графика')); if (!f) throw new Error('no Russian sample'); f.output = f.output.replace('; карточки 4 и 5 без графика', ''); }) },
-  { name: 'a witness that holds everywhere (empty)', expect: '[K8-14] claimTie: the witness holds on every failing sample', apply: editC((c) => { c.golden.rule_clauses.find((r) => r.rule === 'claimTie').witness = { match: '[\\s\\S]' }; }) },
-  { name: 'not_in_answer names a layer of another piece', expect: '[K8-14] capacity: not_in_answer names the layer B5', apply: editC((c) => { c.golden.rule_clauses.find((r) => r.rule === 'capacity').not_in_answer.layer = 'B5'; }) },
-  { name: 'a witness names a mustMatch the scenario lacks', expect: '[K8-14] messageFirst: the witness names an assertion the scenario does not have', apply: editC((c) => { c.golden.rule_clauses.find((r) => r.rule === 'messageFirst').witness = { mustMatch: 9 }; }) },
-  // K8-15 bad samples (class D)
-  { name: 'probe: a failing sample without a badSamples record', probe: 'remainder', expect: '[K8-15] the failing sample "K8 bad (synthetic): pie for revenue', apply: (d) => editJson(d, FIXTURES, (o) => { const at = o.fixtures.findIndex((x) => x.id === ID && x.expectedPass === false); o.fixtures.splice(at, 0, { id: ID, name: 'K8 bad (synthetic): pie for revenue against plan', source: 'synthetic', expectedPass: false, output: 'pie' }); }) },
-  { name: 'a one-defect sample names an item outside the rubric', expect: '[K8-15] the badSamples record "K8 bad (synthetic): a production order" names X9', apply: editC((c) => { c.golden.badSamples.find((b) => b.item === 'B9').item = 'X9'; }) },
-  { name: 'a badSamples record covers several samples', expect: '[K8-15] the badSamples record "K8 bad (synthetic)" names 3 failing samples', apply: editC((c) => { c.golden.badSamples.push({ name: 'K8 bad (synthetic)', item: 'B6' }); }) },
   // K8-00 meta
   { name: 'a trace row is gone', expect: '[K8-00] trace has no row for K8-09', apply: editC((c) => { c.trace = c.trace.filter((r) => r.check !== 'K8-09'); }) },
   { name: 'a trace row has the wrong kind', expect: '[K8-00] trace row K8-05 is kind positive', apply: editC((c) => { c.trace.find((r) => r.check === 'K8-05').kind = 'positive'; }) },
-  { name: 'the contract loses golden.rubric', expect: '[K8-00] golden.rubric must be the pinned items', apply: editC((c) => { c.golden.rubric = null; }) },
-  { name: 'the pinned rubric loses its owner', expect: '[K8-00] golden.rubric must be the pinned items { id, text, data, owner }', apply: editC((c) => { delete c.golden.rubric[0].owner; }) },
   { name: 'the contract loses limits', expect: '[K8-00] limits must list', apply: editC((c) => { delete c.limits; }) },
-  { name: 'a rule clause has both witness and not_in_answer', expect: '[K8-00] golden.rule_clauses: every record needs', apply: editC((c) => { c.golden.rule_clauses[0].not_in_answer = { layer: 'B3', why: 'x' }; }) },
   { name: 'the contract loses owner', expect: '[K8-00] owner needs piece, scenario and registry', apply: editC((c) => { delete c.owner; }) },
 ];
 

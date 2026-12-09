@@ -198,7 +198,7 @@ function routes() {
 // A synthetic repository: the skill, its references, the real attachment
 // fixtures plus edge files, a scenarios file and a routes file at their real
 // places, a file under scripts/live/; committed so that meta.commit has a HEAD.
-function makeRepo({ gitInit = true, scenarios = [S_PRES, S_CORE], into = null } = {}) {
+function makeRepo({ gitInit = true, scenarios = [S_PRES, S_CORE], into = null, setup = null } = {}) {
   const dir = into || tmpDir('repo');
   const skill = path.join(dir, SKILL_REL);
   write(path.join(skill, 'SKILL.md'), SKILL_TEXT);
@@ -220,6 +220,7 @@ function makeRepo({ gitInit = true, scenarios = [S_PRES, S_CORE], into = null } 
   write(path.join(dir, SCEN_REL), `${JSON.stringify({ scenarios }, null, 2)}\n`);
   write(path.join(dir, ROUTES_REL), `${JSON.stringify({ routes: routes() }, null, 2)}\n`);
   write(path.join(dir, 'scripts/live/stub.js'), "'use strict';\n");
+  if (setup) setup(dir);
   if (gitInit) {
     git(dir, ['init', '-q']);
     git(dir, ['add', '-A']);
@@ -257,7 +258,7 @@ function runCli(args, extraEnv = {}) {
   try {
     const r = spawnSync(process.execPath, [CLI, ...args], { cwd: ROOT, env, encoding: 'utf8', timeout: 60000 });
     const marker = fs.existsSync(guard.markerFile) ? fs.readFileSync(guard.markerFile, 'utf8').trim().split('\n').filter(Boolean) : [];
-    return { status: r.status, out: `${r.stdout || ''}${r.stderr || ''}`, err: r.stderr || '', claudeAttempts: marker.length, error: r.error };
+    return { status: r.status, out: `${r.stdout || ''}${r.stderr || ''}`, stdout: r.stdout || '', err: r.stderr || '', claudeAttempts: marker.length, error: r.error };
   } finally {
     removeClaudeDenyGuard(guard);
   }
@@ -392,6 +393,34 @@ function cliRefused(label, r, code) {
   if (/LIVE_ERROR/.test(r.err)) out.push(`${label}: undeclared LIVE_ERROR`);
   return out;
 }
+
+// ------------------------------------------------------- the gate mode (#116)
+// A synthetic repository with the inputs of the gate: scenarios with rubric
+// items of K6 and K9 (one mixed), a scenario without rubric, the registry
+// tests/contract/gate-pieces.json [K6] and the norm gate of routes.json. The
+// expected set is derived here from the fixture, the set of the real tree
+// from its files (gateIdsOf), never taken from the code.
+const GATE_REG_REL = 'tests/contract/gate-pieces.json';
+const RUB = (owner, n = 3) => Array.from({ length: n }, (_, i) => ({ id: `S${i + 1}`, text: `пункт ${i + 1}`, data: false, owner }));
+const G6 = { id: 'g6', route: 'core', request: 'gate six', ...ASSERTS, rubric: RUB('K6') };
+const G9 = { id: 'g9', route: 'core', request: 'gate nine', ...ASSERTS, rubric: RUB('K9') };
+const G6B = { id: 'g6b', route: 'presentation', request: 'gate mixed', ...ASSERTS, rubric: [...RUB('K9', 2), { id: 'S3', text: 'пункт K6', data: false, owner: 'K6' }] };
+const G_NORM = { repeats: 2, model: 'gate-model' };
+const G_IDS = ['g6', 'g6b'];
+function gateRepo({ norm = G_NORM, registry = ['K6'] } = {}) {
+  return makeRepo({
+    scenarios: [S_CORE, G6, G9, G6B],
+    setup: (dir) => {
+      write(path.join(dir, ROUTES_REL), `${JSON.stringify({ routes: routes(), ...(norm === null ? {} : { gate: norm }) }, null, 2)}\n`);
+      if (registry) write(path.join(dir, GATE_REG_REL), `${JSON.stringify({ pieces: registry })}\n`);
+    },
+  });
+}
+function gateIdsOf(root) {
+  const reg = readJson(path.join(root, GATE_REG_REL)).pieces;
+  return readJson(path.join(root, SCEN_REL)).scenarios.filter((x) => Array.isArray(x.rubric) && x.rubric.some((i) => reg.includes(i.owner))).map((x) => x.id);
+}
+function realNorm() { return readJson(ROUTES_FILE).gate; }
 
 // -------------------------------------------------------------------- cases
 
@@ -786,6 +815,7 @@ const CASES = {
         ['--set', set, '--model', 'sonnet', '--only', 'deck-no-target'],
         ['--set', set, '--model', 'sonnet', '--scenarios', REAL_SCENARIOS, '--routes', ROUTES_FILE, '--repeats', '1'],
         ['--bogus', '--set', set],
+        ['--set', set, '--gate'],
         ['--set', set, '--model', 'sonnet', '--scenarios', path.join(tmpDir('none'), 'missing.json')],
       ];
       for (const args of sets) {
@@ -1823,6 +1853,186 @@ const CASES = {
     }
     for (const n of CONTRACT.notInThisPiece || []) if (!/^K\d+$/.test(String(n.piece)) && !(typeof n.decision === 'string' && n.decision.trim())) problems.push(`notInThisPiece «${n.what}»: piece ${JSON.stringify(n.piece)} is not K<n> and there is no decision`);
     for (const l of CONTRACT.limits || []) if (!l.what || !l.owner) problems.push(`limit without what/owner: ${JSON.stringify(l)}`);
+    assert(!problems.length, problems.join('; '));
+  },
+
+  // R14 — the gate mode (#116)
+  'LH-100'() {
+    const m = lib();
+    const problems = [];
+    const r = gateRepo();
+    const set = freshSet();
+    const ret = m.prepareSet({ repo: r, set, gate: true });
+    const meta = readJson(path.join(set, 'meta.json'));
+    if (meta.gate !== true || ret.gate !== true) problems.push(`meta.gate ${meta.gate}, expected true`);
+    if (!eq(meta.tasks.map((t) => t.id), G_IDS)) problems.push(`tasks ${JSON.stringify(meta.tasks.map((t) => t.id))}, expected the scenarios with an item of the registry ${JSON.stringify(G_IDS)}`);
+    if (meta.repeats !== G_NORM.repeats || meta.model !== G_NORM.model) problems.push(`repeats ${meta.repeats}, model ${meta.model}: not the norm ${JSON.stringify(G_NORM)}`);
+    if (meta.planned_calls !== G_IDS.length * G_NORM.repeats) problems.push(`planned_calls ${meta.planned_calls}`);
+    if (!eq(meta.inputs.scenarios, { path: SCEN_REL, sha256: shaFile(path.join(r, SCEN_REL)), external: false })) problems.push(`inputs.scenarios ${JSON.stringify(meta.inputs.scenarios)}`);
+    if (!eq(meta.inputs.routes, { path: ROUTES_REL, sha256: shaFile(path.join(r, ROUTES_REL)), external: false })) problems.push(`inputs.routes ${JSON.stringify(meta.inputs.routes)}`);
+    const plain = prepare({ repo: r, set: freshSet(), only: G_IDS, repeats: G_NORM.repeats, model: G_NORM.model });
+    if (plain.gate !== false) problems.push(`a reconnaissance SET: meta.gate ${plain.gate}, expected false`);
+    // The CLI on this repository: the set, the repeats and the model of its files.
+    const want = gateIdsOf(ROOT);
+    const norm = realNorm();
+    if (!want.length) problems.push('the real tree has no gate scenario');
+    const cset = freshSet();
+    const c = runCli(['--prepare', '--gate', '--set', cset], { NO_LIVE_MODEL_CALLS: '1' });
+    if (c.status !== 0 || c.claudeAttempts) problems.push(`CLI --prepare --gate: exit ${c.status}, claude ${c.claudeAttempts}: ${c.out.slice(0, 200)}`);
+    else {
+      const cm = readJson(path.join(cset, 'meta.json'));
+      if (cm.gate !== true || !eq(cm.tasks.map((t) => t.id), want) || cm.repeats !== norm.repeats || cm.model !== norm.model) problems.push(`CLI gate SET: gate ${cm.gate}, tasks ${JSON.stringify(cm.tasks.map((t) => t.id))}, repeats ${cm.repeats}, model ${cm.model}; expected ${JSON.stringify(want)}, ${JSON.stringify(norm)}`);
+      if (!/mode: gate/.test(c.stdout)) problems.push('the CLI does not name the gate mode');
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-101'() {
+    const m = lib();
+    const problems = [];
+    const id = gateIdsOf(ROOT)[0];
+    const norm = realNorm();
+    const S = freshSet();
+    for (const [label, args] of [
+      ['--only', ['--only', id]],
+      ['--repeats equal to the norm', ['--repeats', String(norm.repeats)]],
+      ['--repeats 1', ['--repeats', '1']],
+      ['--scenarios of the repository', ['--scenarios', REAL_SCENARIOS]],
+      ['--routes of the repository', ['--routes', ROUTES_FILE]],
+      ['--model equal to the norm', ['--model', norm.model]],
+    ]) {
+      const r = runCli(['--prepare', '--gate', '--set', S, ...args], { NO_LIVE_MODEL_CALLS: '1' });
+      problems.push(...cliRefused(`CLI --gate with ${label}`, r, 'LIVE_BAD_ARGS'));
+      if (fs.existsSync(S)) { problems.push(`CLI --gate with ${label}: SET created`); fs.rmSync(S, { recursive: true, force: true }); }
+    }
+    problems.push(...cliRefused('CLI --verdict --gate', runCli(['--verdict', '--gate', '--set', S], { NO_LIVE_MODEL_CALLS: '1' }), 'LIVE_BAD_ARGS'));
+    const r = gateRepo();
+    const given = { scenariosFile: path.join(r, SCEN_REL), routesFile: path.join(r, ROUTES_REL), model: G_NORM.model, only: G_IDS, repeats: G_NORM.repeats };
+    for (const [k, v] of Object.entries(given)) {
+      const set = freshSet();
+      const e = thrown(() => m.prepareSet({ repo: r, set, gate: true, [k]: v }));
+      if (!e || e.code !== 'LIVE_BAD_ARGS') problems.push(`prepareSet gate with ${k} (the norm): ${e ? e.code || e.message : 'accepted'}`);
+      if (fs.existsSync(set)) problems.push(`prepareSet gate with ${k}: SET created`);
+    }
+    for (const gate of [false, 'yes']) {
+      const e = thrown(() => m.prepareSet({ repo: r, set: freshSet(), gate }));
+      if (!e || e.code !== 'LIVE_BAD_ARGS') problems.push(`prepareSet gate ${JSON.stringify(gate)}: ${e ? e.code || e.message : 'accepted'}`);
+    }
+    const nr = thrown(() => m.prepareSet({ set: freshSet(), gate: true }));
+    if (!nr || nr.code !== 'LIVE_BAD_ARGS') problems.push(`prepareSet gate without repo: ${nr ? nr.code || nr.message : 'accepted'}`);
+    for (const [label, args] of [['no meta', { repo: r }], ['meta without tasks', { meta: {}, repo: r }], ['no repo', { meta: { tasks: [] } }]]) {
+      const e = thrown(() => m.gateCheck(args));
+      if (!e || e.code !== 'LIVE_BAD_ARGS') problems.push(`gateCheck ${label}: ${e ? e.code || e.message : 'accepted'}`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-102'() {
+    const m = lib();
+    const problems = [];
+    const bad = [
+      ['no gate key', undefined], ['gate []', []], ["gate 'x'", 'x'], ['extra key', { ...G_NORM, extra: 1 }], ['no model', { repeats: 2 }],
+      ['repeats 0', { ...G_NORM, repeats: 0 }], ['repeats 1.5', { ...G_NORM, repeats: 1.5 }], ["repeats '3'", { ...G_NORM, repeats: '3' }],
+      ["model ''", { ...G_NORM, model: '' }], ["model '  '", { ...G_NORM, model: '  ' }],
+    ];
+    for (const [label, gate] of bad) {
+      const f = routesFileOf(null, JSON.stringify({ routes: routes(), ...(gate === undefined ? {} : { gate }) }));
+      const e = thrown(() => m.gateNorm(f));
+      if (!e || e.code !== 'LIVE_BAD_GATE') problems.push(`gateNorm ${label}: ${e ? e.code || e.message : `accepted ${JSON.stringify(m.gateNorm(f))}`}`);
+    }
+    const gone = thrown(() => m.gateNorm(path.join(tmpDir('nonorm'), 'routes.json')));
+    if (!gone || gone.code !== 'LIVE_BAD_GATE') problems.push(`gateNorm of a missing file: ${gone ? gone.code || gone.message : 'accepted'}`);
+    const real = thrown(() => m.gateNorm(ROUTES_FILE));
+    if (real) problems.push(`the norm of ${ROUTES_REL}: ${real.code || real.message}`);
+    else if (!eq(m.gateNorm(ROUTES_FILE), realNorm())) problems.push(`gateNorm(${ROUTES_REL}) ${JSON.stringify(m.gateNorm(ROUTES_FILE))}`);
+    for (const [label, norm] of [['repeats 0', { ...G_NORM, repeats: 0 }], ['no norm', null]]) {
+      const set = freshSet();
+      const e = thrown(() => m.prepareSet({ repo: gateRepo({ norm }), set, gate: true }));
+      if (!e || e.code !== 'LIVE_BAD_GATE') problems.push(`prepareSet gate, ${label}: ${e ? e.code || e.message : 'accepted'}`);
+      if (fs.existsSync(set)) problems.push(`prepareSet gate, ${label}: SET created`);
+    }
+    assert(!problems.length, problems.join('; '));
+  },
+  'LH-103'() {
+    const m = lib();
+    const problems = [];
+    const r = gateRepo();
+    const set = freshSet();
+    m.prepareSet({ repo: r, set, gate: true });
+    const meta = readJson(path.join(set, 'meta.json'));
+    const ok = m.gateCheck({ meta, repo: r });
+    if (!eq(ok, { gate: true, reasons: [] })) problems.push(`gate SET: ${JSON.stringify(ok)}, expected { gate: true, reasons: [] }`);
+    const variants = [
+      ['meta.gate false', (x) => { x.gate = false; }, /^без --gate$/],
+      ['no meta.gate', (x) => { delete x.gate; }, /^без --gate$/],
+      ['external scenarios', (x) => { x.inputs.scenarios.external = true; x.inputs.scenarios.path = path.join(r, SCEN_REL); }, /^сценарии из .*, не tests\/golden\/scenarios\.json$/],
+      ['another scenarios path', (x) => { x.inputs.scenarios.path = 'tests/golden/copy.json'; }, /^сценарии из tests\/golden\/copy\.json/],
+      ['another scenarios sha', (x) => { x.inputs.scenarios.sha256 = '0'.repeat(64); }, /^tests\/golden\/scenarios\.json не тот/],
+      ['external routes', (x) => { x.inputs.routes.external = true; }, /^маршруты из /],
+      ['another routes sha', (x) => { x.inputs.routes.sha256 = '0'.repeat(64); }, /^scripts\/live\/routes\.json не тот/],
+      ['a gate task missing', (x) => { x.tasks = x.tasks.filter((t) => t.id !== 'g6b'); }, /^сценарии 1 из 2, нет g6b$/],
+      ['an extra task', (x) => { x.tasks.push({ ...x.tasks[0], id: 'c1' }); }, /^сценарии вне гейта: c1$/],
+      ['repeats 1', (x) => { x.repeats = 1; }, /^повторы 1, норма 2$/],
+      ['another model', (x) => { x.model = 'other'; }, /^модель other, норма gate-model$/],
+      ['dirty tree', (x) => { x.dirty = true; }, /^дерево было грязным при подготовке$/],
+      ['another gate registry sha', (x) => { x.inputs.gate_pieces.sha256 = '0'.repeat(64); }, /^tests\/contract\/gate-pieces\.json не тот, что в репозитории$/],
+      ['another snapshot', (x) => { x.snapshot.tree_sha256 = '0'.repeat(64); }, /^скилл в SET не тот, что в репозитории$/],
+    ];
+    for (const [label, edit, re] of variants) {
+      const x = JSON.parse(JSON.stringify(meta));
+      edit(x);
+      const c = m.gateCheck({ meta: x, repo: r });
+      if (c.gate !== false || c.reasons.length !== 1 || !re.test(c.reasons[0])) problems.push(`${label}: ${JSON.stringify(c)}`);
+    }
+    // The scenarios file of the repository changed after the preparation.
+    const r2 = gateRepo();
+    const s2 = freshSet();
+    m.prepareSet({ repo: r2, set: s2, gate: true });
+    fs.appendFileSync(path.join(r2, SCEN_REL), ' ');
+    const c2 = m.gateCheck({ meta: readJson(path.join(s2, 'meta.json')), repo: r2 });
+    if (c2.gate !== false || !c2.reasons.some((x) => /scenarios\.json не тот/.test(x))) problems.push(`scenarios edited after --prepare: ${JSON.stringify(c2)}`);
+    // The skill of the repository changed after the preparation (review S2, finding 1).
+    const r4 = gateRepo();
+    const s4 = freshSet();
+    m.prepareSet({ repo: r4, set: s4, gate: true });
+    const skillMd = fs.readdirSync(r4, { recursive: true }).map(String).find((f) => /(^|[\\/])SKILL\.md$/.test(f));
+    fs.appendFileSync(path.join(r4, skillMd), '\nedited after --prepare\n');
+    const c4 = m.gateCheck({ meta: readJson(path.join(s4, 'meta.json')), repo: r4 });
+    if (c4.gate !== false || !c4.reasons.includes('скилл в SET не тот, что в репозитории')) problems.push(`skill edited after --prepare: ${JSON.stringify(c4)}`);
+    // A repository without the registry: a reason, not an exception.
+    const r3 = gateRepo();
+    fs.rmSync(path.join(r3, GATE_REG_REL));
+    const c3 = thrown(() => m.gateCheck({ meta, repo: r3 })) || m.gateCheck({ meta, repo: r3 });
+    if (c3 instanceof Error || c3.gate !== false || !c3.reasons.some((x) => /^вход гейта не читается/.test(x))) problems.push(`no registry: ${c3 instanceof Error ? c3.code || c3.message : JSON.stringify(c3)}`);
+    // The same values without the gate mode: a reconnaissance.
+    const plain = prepare({ repo: r, set: freshSet(), only: G_IDS, repeats: G_NORM.repeats, model: G_NORM.model });
+    const cp = m.gateCheck({ meta: plain, repo: r });
+    if (cp.gate !== false || !eq(cp.reasons, ['без --gate'])) problems.push(`reconnaissance with the values of the gate: ${JSON.stringify(cp)}`);
+    // The CLI --verdict on the real tree: the first line.
+    const norm = realNorm();
+    const ids = gateIdsOf(ROOT);
+    const gset = freshSet();
+    const g = runCli(['--prepare', '--gate', '--set', gset], { NO_LIVE_MODEL_CALLS: '1' });
+    if (g.status !== 0) problems.push(`--prepare --gate: exit ${g.status}: ${g.out.slice(0, 200)}`);
+    else {
+      const gm = readJson(path.join(gset, 'meta.json'));
+      // A developer's working copy may be dirty; dirty is covered on the synthetic tree above.
+      if (gm.dirty) { gm.dirty = false; fs.writeFileSync(path.join(gset, 'meta.json'), `${JSON.stringify(gm, null, 2)}\n`); }
+      answers(gset, gm, () => 'answer');
+      const v = runCli(['--verdict', '--set', gset], { NO_LIVE_MODEL_CALLS: '1' });
+      const first = v.stdout.split(/\r?\n/)[0];
+      const want = `гейт формы: сценарии ${ids.length}, повторы ${norm.repeats}, модель ${norm.model}`;
+      if (v.status !== 0 || first !== want) problems.push(`--verdict of a gate SET: exit ${v.status}, first line ${JSON.stringify(first)}, expected ${JSON.stringify(want)}; ${v.err.slice(0, 160)}`);
+    }
+    const rset = freshSet();
+    const p = runCli(['--prepare', '--set', rset, '--model', norm.model, '--only', ids[0], '--repeats', '1'], { NO_LIVE_MODEL_CALLS: '1' });
+    if (p.status !== 0) problems.push(`--prepare --only: exit ${p.status}: ${p.out.slice(0, 200)}`);
+    else {
+      answers(rset, readJson(path.join(rset, 'meta.json')), () => 'answer');
+      const v = runCli(['--verdict', '--set', rset], { NO_LIVE_MODEL_CALLS: '1' });
+      const out = v.stdout.split(/\r?\n/);
+      const need = ['без --gate', `повторы 1, норма ${norm.repeats}`, `нет ${ids.slice(1).join(', ')}`];
+      if (v.status !== 0 || !out[0].startsWith('разведка, не гейт: ') || need.some((x) => !out[0].includes(x))) problems.push(`--verdict of a reconnaissance: exit ${v.status}, first line ${JSON.stringify(out[0])}, expected «разведка, не гейт: …» with ${JSON.stringify(need)}`);
+      if (out.some((l) => /^гейт формы:/.test(l))) problems.push('a reconnaissance printed the gate line');
+    }
     assert(!problems.length, problems.join('; '));
   },
 

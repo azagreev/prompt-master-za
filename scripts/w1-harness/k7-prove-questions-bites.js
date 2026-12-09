@@ -219,17 +219,8 @@ const M = [
   { name: 'forbidden family with fewer than 4 variants', tag: 'K7-10', fn: (d) => editJson(d, CONTRACT, (c) => { const f = c.golden.scenarios[N].forbidden[2]; f.lines = [f.lines[0]]; f.styles = ['plain']; f.positions = ['start']; }) },
   // K7-11
   { name: 'requirement that the echoed request satisfies', tag: 'K7-11', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, Q); s.mustMatch[0] = '(?:гамм|\\?)'; s.mustMatch[1] = '(?:гамм|не\\s*знаю)'; }) },
-  // K7-12
-  { name: 'rubric: an item not in the pinned copy', tag: 'K7-12', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).rubric.push({ id: 'S4', text: 'Колода красивая.', data: false, owner: 'K7' }); }) },
-  { name: 'rubric: an item owned by another piece', tag: 'K7-12', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, N).rubric[2].owner = 'K6'; }) },
-  { name: 'rubric: an item reworded', tag: 'K7-12', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, Q).rubric[0].text += ' И ещё о картинках.'; }) },
-  { name: 'rubric: a passing sample the items were not read against', tag: 'K7-12', probe: 'remainder', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === Q && x.minimal); o.fixtures.push({ id: Q, name: 'K7 extra good sample', expectedPass: true, source: 'synthetic', output: `${f.output}\n` }); }) },
-  { name: 'rubric: a requirement gate that is not an item', tag: 'K7-12', fn: (d) => editJson(d, CONTRACT, (c) => { c.golden.scenarios[S].requirements[0].rubric = ['S9']; }) },
-  // Round 4, minor 4: which item answers «no» without the two-step line (absentNo).
-  { name: 'absentNo: large-split two-step-fork drops it (S1 and S2 both gate)', tag: 'K7-12', fn: (d) => editJson(d, CONTRACT, (c) => { const r = c.golden.scenarios[S].requirements.find((x) => x.id === 'two-step-fork'); if (!r.absentNo) throw new Error('no absentNo'); delete r.absentNo; }) },
-  { name: 'absentNo: names an item outside the gates of the requirement (S3)', tag: 'K7-12', fn: (d) => editJson(d, CONTRACT, (c) => { c.golden.scenarios[S].requirements.find((x) => x.id === 'two-step-fork').absentNo = 'S3'; }) },
-  { name: 'absentNo: several with one item and no why', tag: 'K7-12', fn: (d) => editJson(d, CONTRACT, (c) => { c.golden.scenarios[S].requirements.find((x) => x.id === 'two-step-fork').absentNo = { several: ['S1'] }; }) },
-  { name: 'absentNo: delivery-from-request gains a second scenario gate without absentNo', tag: 'K7-12', probe: 'remainder', fn: (d) => editJson(d, CONTRACT, (c) => { const r = c.golden.scenarios[S].requirements.find((x) => x.id === 'delivery-from-request'); r.rubric = ['S3', 'S1', 'B5']; }) },
+  // K7-12 moved to the shared check of the scenario rubric items (S4): scripts/test-golden-regex.js, mutations in scripts/w1-harness/k3-prove-presentations-bite.js; the gate of a requirement is K7-09
+  { name: 'rubric: a requirement gate that is not an item', tag: 'K7-09', fn: (d) => editJson(d, CONTRACT, (c) => { c.golden.scenarios[S].requirements[0].rubric = ['S9']; }) },
   // K7-13
   { name: 'owner decision: a 7-question budget in a scenario that forbids more than 3', tag: 'K7-13', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, Q).request += ', задай минимум 7 вопросов'; }) },
   { name: 'owner decision: budget words that recognise nothing', tag: 'K7-13', fn: (d) => editJson(d, CONTRACT, (c) => { c.golden.budgetWords = '(?!)'; }) },
@@ -254,11 +245,11 @@ const M = [
   { name: 'rule clauses: the review sample (English, no escapes) is passing again', run: GOLDEN, expect: 'fails on the passing sample', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === Q && x.expectedPass && /in English/.test(x.name)); if (!f) throw new Error('no English sample'); f.output = 'How will the board see the deck — will you present it live at the meeting, or send it to read beforehand?\nA) Live talk  B) Read without a presenter  C) Both — or tell me in your own words.'; editJson(d, SCENARIOS, (s) => { const sc = scenario(s, Q); sc.mustMatch.pop(); sc.tier.mustMatch.pop(); }); }) },
   { name: 'rule clauses: a K7 scenario drops rule_clauses', run: GOLDEN, expect: 'names the rule it checks in rule_clauses', fn: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, S).rule_clauses; }) },
   { name: 'rule clauses: an empty witness', run: GOLDEN, expect: 'an empty witness', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).rule_clauses[0].clauses[0].witness = '[\\s\\S]'; }) },
-  { name: 'rule clauses: a clause that is not a sentence of the paragraph', run: GOLDEN, expect: 'is not a sentence of the paragraph', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).rule_clauses[0].clauses.push({ text: 'Always split decks.', not_in_answer: 'K7-01' }); }) },
+  { name: 'rule clauses: a clause that is not a sentence of the paragraph', run: GOLDEN, expect: 'is not a sentence of the paragraph', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).rule_clauses[0].clauses.push({ text: 'Always split decks.', not_in_answer: 'K7-01: x' }); }) },
   // K7-00
   { name: 'contract: a trace row missing', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace = c.trace.filter((t) => t.check !== 'K7-10'); }) },
   { name: 'contract: a trace row of the wrong kind', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace.find((t) => t.check === 'K7-04').kind = 'positive'; }) },
-  { name: 'contract: a pinned rubric item without owner', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.golden.scenarios[S].rubric[0].owner; }) },
+  { name: 'contract: a pinned rubric item without owner (shared check, S4)', run: GOLDEN, expect: 'deck-large-split (tests/contract/questions.json): rubric[0] must be {', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.golden.scenarios[S].rubric[0].owner; }) },
   { name: 'contract: paragraphs not an object', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.paragraphs = null; }) },
 ];
 

@@ -23,13 +23,18 @@
 //   [K9-11] tests/contract/gate-pieces.json names K9
 //   [K9-12] every non-empty line of the 0002 section carries a spec0002 quote; quotes verbatim;
 //           where names an existing line, check, case or question
-//   [K9-13] K9 scenarios = pinned copies (AC-14, form only with evidence, 3–5 items owner K9);
-//           every scenario: K9 rubric items only in the pinned scenarios
+//   [K9-13] K9 scenarios = pinned copies (without rubric and rule_clauses; AC-14, form only with
+//           evidence, 3–5 items owner K9); every scenario: K9 rubric items only in the pinned scenarios
 //   [K9-14] the pairs of AC-14 by scenario fields: attached / message / none; textMode present / absent
 //   [K9-15] attachments of the K9 scenarios = the pinned map, files by sha256, no unused map entry
 //   [K9-16] every [doc] line of the contract (sources.doc): it stands in the section with
 //           [doc: <its URL>], its status is doc, its claim rows bind a fragment of it to that URL,
 //           and each row quote is stored verbatim under the record and URL in docs/registry-evidence
+//
+// The scenario rubric items are checked for every piece by scripts/test-golden-regex.js
+// (S4, docs/PROCESS.md раздел 8): the pinned copy with checked_on (0003 п.11), badSamples (#108)
+// and rule_units under golden.scenarios.<id> of this contract, rule_clauses (0003 п.12, #120) of
+// the scenario in tests/golden/scenarios.json over the paragraphs of «## Data grounding».
 
 const fs = require('fs');
 const path = require('path');
@@ -78,7 +83,7 @@ try { c = readJson(CONTRACT); } catch (e) { fail('K9-00', `${CONTRACT} is not re
   need(s.anchors && typeof s.anchors.file === 'string' && Number.isInteger(s.anchors.line) && Array.isArray(s.anchors.names), 'section.anchors { file, label, line, names } is required');
   need(c.sources && Array.isArray(c.sources.methodRows) && Array.isArray(c.sources.decisionRows) && Array.isArray(c.sources.claimRows) && Array.isArray(c.sources.doc), 'sources.methodRows, decisionRows, claimRows and doc are required');
   const g = c.golden || {};
-  need(Array.isArray(g.scenarios) && g.scenarios.length && Array.isArray(g.fixtures) && g.fixtures.length, 'golden.scenarios and golden.fixtures are required');
+  need(g.scenarios && typeof g.scenarios === 'object' && !Array.isArray(g.scenarios) && Object.keys(g.scenarios).length && Array.isArray(g.fixtures) && g.fixtures.length, 'golden.scenarios (an object { <id>: copy }) and golden.fixtures are required');
   need(g.read && g.a15 && g.strip && g.pairs && g.attachments, 'golden.read, a15, strip, pairs, attachments are required');
   need(c.a4 && Array.isArray(c.a4.cases) && c.a4.cases.length, 'a4.cases is required');
   need(c.spec0002 && Array.isArray(c.spec0002.quotes) && c.spec0002.quotes.length, 'spec0002.quotes is required');
@@ -171,7 +176,12 @@ if (body) for (const line of body) if (!/:$/.test(line) && statusTags(line, map.
 
 // ------------------------------------------------------------------ [K9-06]
 const g = c.golden;
-const pinnedIds = new Set(g.scenarios.map((x) => x.id));
+// golden.scenarios.<id>: the copy of the scenario; its rubric, badSamples and rule_units are the
+// data of the shared check (test-golden-regex.js, S4), rule_clauses live in the scenario only.
+const pinned = Object.entries(g.scenarios).map(([id, p]) => ({ id, ...p }));
+const pinnedIds = new Set(pinned.map((x) => x.id));
+const SHARED = ['rubric', 'badSamples', 'rule_clauses', 'rule_units'];
+const strip = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !SHARED.includes(k)));
 {
   const withCheck = scenarios.filter((x) => x.checkNumbers !== undefined).map((x) => x.id).sort();
   const wantCheck = [...new Set([...g.pairs.checkNumbers.forbid, ...g.pairs.checkNumbers.allow])].sort();
@@ -189,10 +199,10 @@ const pinnedIds = new Set(g.scenarios.map((x) => x.id));
 
 // ------------------------------------------------------------------ [K9-13]
 {
-  for (const p of g.scenarios) {
+  for (const p of pinned) {
     const got = byId.get(p.id);
     if (!got) { fail('K9-13', `${SCENARIOS} lacks ${p.id}`); continue; }
-    if (!same(got, p)) fail('K9-13', `${p.id} differs from the pinned copy in ${CONTRACT}`);
+    if (!same(strip(got), strip(p))) fail('K9-13', `${p.id} differs from the pinned copy in ${CONTRACT}`);
     if (!(got.ac || []).includes('AC-14')) fail('K9-13', `${p.id} must name AC-14 in ac`);
     const ev = new Set((got.evidence || []).map((e) => e.mustMatch));
     ((got.tier || {}).mustMatch || []).forEach((t, i) => { if (t === 'form' && !ev.has(i)) fail('K9-13', `${p.id}: mustMatch[${i}] is form without evidence: request (no live base, PROCESS.md 7)`); });
@@ -225,7 +235,7 @@ const pinnedIds = new Set(g.scenarios.map((x) => x.id));
 // ------------------------------------------------------------------ [K9-15]
 {
   const used = new Set();
-  for (const p of g.scenarios) {
+  for (const p of pinned) {
     for (const a of (byId.get(p.id) || {}).attachments || []) {
       used.add(a);
       if (!g.attachments[a]) fail('K9-15', `${p.id} attaches ${a}, not a pinned synthetic attachment`);

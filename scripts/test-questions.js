@@ -20,11 +20,10 @@
 //           not on a slide title with the word «решение»
 //   [K7-07] gamma-assumed-settings: `no questions` in the request, expectations kept, 0 questions
 //   [K7-08] the K7 scenarios: route, ac, followUp, pinned request; requirements/forbidden = assertions; tiers
-//   [K7-09] new fails on the base, kept passes; every requirement is enforced (strip)
-//   [K7-10] every forbidden family (lines × style × position) fails; controls pass
+//   [K7-09] new fails on the base, kept passes; every requirement is enforced (strip); its gates are
+//           items of the scenario rubric or of rubric B
+//   [K7-10] every forbidden family (lines × style × position) fails; controls pass; its gate is an item
 //   [K7-11] a degenerate answer never passes
-//   [K7-12] scenario rubric items = pinned copy, read against every passing sample (0003 п.11); a requirement
-//           gated by ≥ 2 scenario items names in absentNo which item answers «no» without the element
 //   [K7-13] the owner decision of 2026-12-08: the «more than 3 questions» guard stands only
 //           where the request sets no question budget (an explicit budget is asked in layers
 //           of up to 4 per turn, SKILL.md)
@@ -34,7 +33,9 @@
 //
 // Scenario schema and regex semantics come from scripts/golden-assertions.js; the status
 // parser from scripts/lib/rule-status.js; the deck-* prefix rules stay in
-// scripts/test-golden-regex.js. This test never asks for an edit of SKILL.md.
+// scripts/test-golden-regex.js, and so does the check of the scenario rubric items for
+// every piece (S4, docs/PROCESS.md раздел 8): the pinned copy with checked_on (0003 п.11)
+// and badSamples (#108) under golden.scenarios.<id> of this contract, rule_clauses (0003 п.12). This test never asks for an edit of SKILL.md.
 
 const fs = require('fs');
 const path = require('path');
@@ -54,7 +55,7 @@ const CONTRACT = 'tests/contract/questions.json';
 const KINDS = {
   'K7-00': 'meta', 'K7-01': 'list', 'K7-02': 'positive', 'K7-03': 'positive', 'K7-04': 'list', 'K7-05': 'list',
   'K7-06': 'positive', 'K7-07': 'positive', 'K7-08': 'list', 'K7-09': 'positive', 'K7-10': 'list', 'K7-11': 'positive',
-  'K7-12': 'list', 'K7-13': 'positive', 'K7-14': 'positive',
+  'K7-13': 'positive', 'K7-14': 'positive',
 };
 const TAGS = Object.keys(KINDS);
 const TRACE_KINDS = ['list', 'positive', 'meta'];
@@ -152,10 +153,9 @@ const as = contract.assumedSettings;
   if (!isObj(contract.golden) || !isStr(contract.golden.budgetWords) || !isStr(contract.golden.budgetControl)) fail('K7-00', 'golden needs budgetWords and budgetControl');
   if (!isObj(golden) || !Object.keys(golden).length) fail('K7-00', 'golden.scenarios must be a non-empty object');
   else for (const [id, g] of Object.entries(golden)) {
-    if (!isObj(g) || !isStr(g.route) || !isArr(g.ac) || !isStr(g.base) || !isArr(g.requirements) || !isArr(g.forbidden) || !isArr(g.rubric)) { fail('K7-00', `golden.scenarios.${id} needs route, ac[], base, requirements[], forbidden[], rubric[]`); continue; }
+    if (!isObj(g) || !isStr(g.route) || !isArr(g.ac) || !isStr(g.base) || !isArr(g.requirements) || !isArr(g.forbidden)) { fail('K7-00', `golden.scenarios.${id} needs route, ac[], base, requirements[], forbidden[]`); continue; }
     g.requirements.forEach((r, i) => { if (!isObj(r) || !isStr(r.id) || !Number.isInteger(r.mustMatch) || !['new', 'kept'].includes(r.mark) || !['form', 'meaning'].includes(r.tier) || !isStr(r.strip) || !isArr(r.rubric) || !isStr(r.unrecognized)) fail('K7-00', `${id}: requirements[${i}] needs id, mustMatch, mark new|kept, tier, strip, rubric[], unrecognized`); });
     g.forbidden.forEach((r, i) => { if (!isObj(r) || !isStr(r.id) || !Number.isInteger(r.mustNotMatch) || !['form', 'meaning'].includes(r.tier) || !(r.rubric === null || isStr(r.rubric)) || !isArr(r.lines) || !r.lines.length || !isArr(r.styles) || !r.styles.every((s) => own(STYLES, s)) || !isArr(r.positions) || !r.positions.every((p) => POSITIONS.includes(p)) || !isArr(r.controls) || !isStr(r.unrecognized)) fail('K7-00', `${id}: forbidden[${i}] needs id, mustNotMatch, tier, rubric (id or null), lines[], styles[] of ${Object.keys(STYLES)}, positions[] of ${POSITIONS}, controls[], unrecognized`); });
-    g.rubric.forEach((r, i) => { if (!isObj(r) || !isStr(r.id) || !isStr(r.text) || typeof r.data !== 'boolean' || !isStr(r.owner) || !isArr(r.checked_on)) fail('K7-00', `${id}: rubric[${i}] needs id, text, data, owner, checked_on[]`); });
     if (g.request !== undefined && !isStr(g.request)) fail('K7-00', `golden.scenarios.${id}.request, when pinned, must be a string`);
   }
   if (!isArr(contract.trace)) fail('K7-00', 'trace must be an array');
@@ -336,7 +336,7 @@ const fixtures = readJson(FIXTURES).fixtures;
   if (!skill.includes(`\`${as.literal}\``)) fail('K7-07', `${SKILL_MD} has no \`${as.literal}\` (the core literal the request uses)`);
 }
 
-// ------------------------------------------------------------------ [K7-08] … [K7-12]
+// ------------------------------------------------------------------ [K7-08] … [K7-13]
 const degenerate = (s) => {
   const tmpl = section(read(TEMPLATES), 'Template O — Deck / Presentation Brief') || '';
   const block = (tmpl.match(/```[^\n]*\n[\s\S]*?\n```/) || [''])[0];
@@ -386,20 +386,7 @@ for (const [id, g] of Object.entries(golden)) {
       if (!fails(a, stripped)) fail('K7-09', `${id}: ${r.id} — the passing sample "${f.name.slice(0, 60)}" without the element still matches mustMatch[${r.mustMatch}]`);
       if (!fails(s, stripped)) fail('K7-09', `${id}: ${r.id} — the passing sample "${f.name.slice(0, 60)}" without the element still passes the scenario`);
     }
-    for (const gate of r.rubric) if (!/^B\d+$/.test(gate) && !(s.rubric || []).some((i) => i.id === gate)) fail('K7-12', `${id}: ${r.id} names the gate ${gate}, not an item of the scenario rubric or of rubric B`);
-    // Which item answers «no» when the element is absent (K7 round 4, closure minor 4; the K8-15 form
-    // «one item or several»): a requirement with two or more scenario items among its gates names it —
-    // absentNo is one item id, or { several: [ids], why } when the absence makes more than one item «no».
-    {
-      const sItems = r.rubric.filter((x) => !/^B\d+$/.test(x));
-      const an = r.absentNo;
-      if (an === undefined) { if (sItems.length >= 2) fail('K7-12', `${id}: ${r.id} has the scenario items ${sItems.join(', ')} as gates but does not say which answers «no» when the element is absent (absentNo: one item or { several, why })`); }
-      else if (isStr(an)) { if (!sItems.includes(an)) fail('K7-12', `${id}: ${r.id} absentNo ${JSON.stringify(an)} is not a scenario item among its gates`); }
-      else if (isObj(an) && isArr(an.several) && an.several.length >= 2 && isStr(an.why) && Object.keys(an).length === 2) {
-        for (const x of an.several) if (!sItems.includes(x)) fail('K7-12', `${id}: ${r.id} absentNo.several names ${JSON.stringify(x)}, not a scenario item among its gates`);
-        if (new Set(an.several).size !== an.several.length) fail('K7-12', `${id}: ${r.id} absentNo.several repeats an item`);
-      } else fail('K7-12', `${id}: ${r.id} absentNo must be one item id or { several: [≥ 2 ids], why }`);
-    }
+    for (const gate of r.rubric) if (!/^B\d+$/.test(gate) && !(s.rubric || []).some((i) => i.id === gate)) fail('K7-09', `${id}: ${r.id} names the gate ${gate}, not an item of the scenario rubric or of rubric B`);
   }
 
   // [K7-10]
@@ -408,7 +395,7 @@ for (const [id, g] of Object.entries(golden)) {
   for (const r of g.forbidden) {
     if (!isStr(mn[r.mustNotMatch])) continue;
     const a = one(s, 'mustNotMatch', r.mustNotMatch);
-    if (r.rubric !== null && !(s.rubric || []).some((i) => i.id === r.rubric) && !/^B\d+$/.test(r.rubric)) fail('K7-12', `${id}: ${r.id} names the gate ${r.rubric}, not an item of the scenario rubric or of rubric B`);
+    if (r.rubric !== null && !(s.rubric || []).some((i) => i.id === r.rubric) && !/^B\d+$/.test(r.rubric)) fail('K7-10', `${id}: ${r.id} names the gate ${r.rubric}, not an item of the scenario rubric or of rubric B`);
     for (const f of minimal) {
       const variants = new Set();
       for (const line of r.lines) for (const style of r.styles) for (const pos of r.positions) {
@@ -428,23 +415,6 @@ for (const [id, g] of Object.entries(golden)) {
 
   // [K7-11]
   for (const [name, text] of degenerate(s)) if (!fails(s, text)) fail('K7-11', `${id}: the degenerate answer «${name}» passes`);
-
-  // [K7-12]
-  const items = isArr(s.rubric) ? s.rubric : [];
-  const pinned = new Map(g.rubric.map((i) => [i.id, i]));
-  for (const i of items) {
-    const p = pinned.get(i.id);
-    if (!p) { fail('K7-12', `${id}: the scenario item ${i.id} has no pinned copy (remainder)`); continue; }
-    if (p.text !== i.text || p.data !== i.data) fail('K7-12', `${id}: the scenario item ${i.id} differs from its pinned copy — the new text was not read against the passing samples (0003 п.11)`);
-    if (i.owner !== p.owner) fail('K7-12', `${id}: the scenario item ${i.id} has owner ${JSON.stringify(i.owner)}, pinned ${JSON.stringify(p.owner)} (#107: the gate judges an item by its piece)`);
-  }
-  for (const k of pinned.keys()) if (!items.some((i) => i.id === k)) fail('K7-12', `${id}: the pinned item ${k} is not an item of the scenario rubric`);
-  const names = new Set(passing.map((f) => f.name));
-  for (const p of g.rubric) {
-    const readOn = new Set(p.checked_on);
-    for (const n of names) if (!readOn.has(n)) fail('K7-12', `${id}: the item ${p.id} was not read against the passing sample "${n.slice(0, 60)}" (remainder)`);
-    for (const n of readOn) if (!names.has(n)) fail('K7-12', `${id}: the item ${p.id} names in checked_on "${n.slice(0, 60)}", not a passing sample`);
-  }
 
   // [K7-13]
   const budget = new RegExp(contract.golden.budgetWords, 'i');

@@ -63,5 +63,25 @@
         "The duration of each video and the total video duration must both be between 3 seconds (inclusive) and 20 seconds (inclusive)."
       ]
     }
+  },
+  "verified_on": {
+    "records": {
+      "kling-ai.kling-v3.video-api": {
+        "https://kling.ai/document-api/guides/capability-map/video": "2026-12-08",
+        "https://kling.ai/document-api/api/video/3-0-omni/image-to-video": "2026-12-08"
+      },
+      "kling-ai.kling-v3-omni.video-api": {
+        "https://kling.ai/document-api/guides/capability-map/video": "2026-12-08",
+        "https://kling.ai/document-api/api/video/3-0-omni/image-to-video": "2026-12-08"
+      },
+      "kling-ai.kling-4-0.video-api": {
+        "https://kling.ai/document-api/guides/capability-map/video": "2026-12-08",
+        "https://kling.ai/document-api/api/video/4-0/video-omni": "2026-12-08"
+      },
+      "kling-ai.kling-4-0-flash.video-api": {
+        "https://kling.ai/document-api/guides/capability-map/video": "2026-12-08",
+        "https://kling.ai/document-api/api/video/4-0-flash/video-omni": "2026-12-08"
+      }
+    }
   }
 }
