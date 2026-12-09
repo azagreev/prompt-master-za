@@ -218,7 +218,7 @@ function validatePackageSource(repoRoot, errors) {
   for (const [label, pattern] of [
     ['canonical skill tree', /\$skillDir\s*=\s*Join-Path \$repoRoot 'plugins\/prompt-master\/skills\/prompt-master'/],
     ['tracked runtime manifest', /\$runtimeManifest\s*=\s*Join-Path \$repoRoot 'plugins\/prompt-master\/runtime-manifest\.json'/],
-    ['manifest-only ZIP entries', /foreach \(\$relativePath in \$runtimeFiles\)[\s\S]*?CreateEntry\(\$relativePath,/],
+    ['manifest-only ZIP entries under the skill folder', /foreach \(\$relativePath in \$runtimeFiles\)[\s\S]*?CreateEntry\("\$skillFolder\/\$relativePath",/],
     ['ZIP/source byte hashing', /ComputeHash\(\$entryStream\)[\s\S]{0,300}ComputeHash\(\$sourceStream\)/],
     ['versioned artifact name', /\$zipName\s*=\s*"prompt-master-\$version\.zip"/],
   ]) {
@@ -289,7 +289,7 @@ function makeFixture() {
     "$runtimeManifest = Join-Path $repoRoot 'plugins/prompt-master/runtime-manifest.json'",
     "$skillDir = Join-Path $repoRoot 'plugins/prompt-master/skills/prompt-master'",
     '$zipName = "prompt-master-$version.zip"',
-    'foreach ($relativePath in $runtimeFiles) { $entry = $archive.CreateEntry($relativePath, 1) }',
+    'foreach ($relativePath in $runtimeFiles) { $entry = $archive.CreateEntry("$skillFolder/$relativePath", 1) }',
     '$entryHash = $h.ComputeHash($entryStream); $sourceHash = $h.ComputeHash($sourceStream)',
   ].join('\n'));
   fs.writeFileSync(path.join(repoRoot, REPO_LOCATOR), [

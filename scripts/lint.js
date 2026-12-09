@@ -188,6 +188,11 @@ if (pluginVersion) {
   if (!/\$zipName\s*=\s*"prompt-master-\$version\.zip"/.test(packageText)) {
     errors.push('scripts/package-skill.ps1: artifact name must be prompt-master-$version.zip');
   }
+  // #149: claude.ai wants the skill folder as the ZIP root ("not a subfolder",
+  // folder name = skill name); files directly in the ZIP root are refused.
+  if (!/CreateEntry\("\$skillFolder\/\$relativePath"/.test(packageText) || /CreateEntry\(\$relativePath\b/.test(packageText)) {
+    errors.push('scripts/package-skill.ps1: every ZIP entry must sit under the skill folder prompt-master/ (#149)');
+  }
   const distDir = p('dist');
   if (fs.existsSync(distDir)) {
     const artifacts = new Set(fs.readdirSync(distDir));

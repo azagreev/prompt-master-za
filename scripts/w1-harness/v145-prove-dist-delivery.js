@@ -20,6 +20,7 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { checkDistDelivery } = require('../check-dist-delivery');
+const { buildZip } = require('../lib/zip-fixture');
 
 const temps = [];
 function cleanup() {
@@ -36,15 +37,23 @@ process.on('uncaughtException', (error) => { cleanup(); throw error; });
 const VERSION = '9.9.9';
 const ZIP = `prompt-master-${VERSION}.zip`;
 
+const SKILL_MD = '---\nname: prompt-master\ndescription: fixture\n---\n\nBody.\n';
+// #149: the delivered archive holds the skill folder prompt-master/ as its root.
+const LAYOUTS = {
+  folder: () => buildZip([['prompt-master/SKILL.md', SKILL_MD, 8], ['prompt-master/references/a.md', 'ref\n', 8]]),
+  root: () => buildZip([['SKILL.md', SKILL_MD, 8], ['references/a.md', 'ref\n', 8]]),
+  notzip: () => Buffer.from('not really a zip'),
+};
+
 // Build a fixture repo root. `zip` writes the archive; `sidecar` is either
-// 'correct', 'wrong', 'garbage', or null for absent.
-function fixture({ zip = true, sidecar = 'correct' } = {}) {
+// 'correct', 'wrong', 'garbage', or null for absent; `layout` picks the bytes.
+function fixture({ zip = true, sidecar = 'correct', layout = 'folder' } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-dist-'));
   temps.push(root);
   const dist = path.join(root, 'dist');
   fs.mkdirSync(dist);
   if (zip) {
-    const bytes = Buffer.from('not really a zip, but the check only hashes it');
+    const bytes = LAYOUTS[layout]();
     fs.writeFileSync(path.join(dist, ZIP), bytes);
     if (sidecar) {
       const real = crypto.createHash('sha256').update(bytes).digest('hex');
@@ -87,6 +96,16 @@ const CASES = [
     name: 'sidecar is not a digest at all — error',
     opts: () => ({ root: fixture({ sidecar: 'garbage' }), version: VERSION, hasReleaseTag: true, inCI: false }),
     expect: { errors: 1, warnings: 0, errorIncludes: 'does not contain a sha256 digest' },
+  },
+  {
+    name: '#149: pair agrees, but SKILL.md sits at the ZIP root — error',
+    opts: () => ({ root: fixture({ layout: 'root' }), version: VERSION, hasReleaseTag: true, inCI: false }),
+    expect: { errors: 1, warnings: 0, errorIncludes: 'not under prompt-master/' },
+  },
+  {
+    name: 'pair agrees, but the bytes are not a ZIP — error',
+    opts: () => ({ root: fixture({ layout: 'notzip' }), version: VERSION, hasReleaseTag: true, inCI: false }),
+    expect: { errors: 1, warnings: 0, errorIncludes: 'is not a skill ZIP claude.ai accepts' },
   },
   {
     name: 'delivered and verifiable — silent',

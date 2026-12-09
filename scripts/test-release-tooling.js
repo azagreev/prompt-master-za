@@ -41,6 +41,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { EXPECTED_ROOT, validateRuntimeInventory } = require('./validate-runtime-inventory');
+const { parseZipEntries } = require('./validate-provenance');
 
 const repoRoot = path.join(__dirname, '..');
 const TMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-release-tooling-'));
@@ -594,6 +595,13 @@ const tests = [
       );
       const cleanUploads = gh.calls().split(/\r?\n/).filter((line) => /release\s+upload/.test(line));
       check(cleanUploads.length === 1, `control: exactly one release upload expected, got ${cleanUploads.length}`);
+      // #149: the uploaded archive holds the skill folder prompt-master/ as its root.
+      const cleanZip = path.join(clean, 'dist', `prompt-master-${cleanVersion}.zip`);
+      if (fs.existsSync(cleanZip)) {
+        const names = [...parseZipEntries(fs.readFileSync(cleanZip)).keys()];
+        check(names.every((name) => name.startsWith('prompt-master/')), `control: every ZIP entry must start with prompt-master/, got: ${names.join(', ')}`);
+        check(names.includes('prompt-master/SKILL.md'), `control: the ZIP must hold prompt-master/SKILL.md, got: ${names.join(', ')}`);
+      } else check(false, `control: ${cleanZip} was not built`);
       gh.reset();
 
       // A runtime change committed after the tag: the tree is clean, the bytes
