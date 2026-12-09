@@ -1543,6 +1543,7 @@ is gone from the reference fails. Whether a quote supports the claim in meaning 
 | `additionalInstructions`, which is guidance, not a validated constraint (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | additionalInstructions string · max: 5000 | 2026-12-08, Firecrawl scrape (maxAge 0) of the rendered page; re-read for issue #39: the OpenAPI JSON fragments are not visible text |
 | `additionalInstructions`, which is guidance, not a validated constraint (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | Treated as guidance the agent aims to follow, not a constraint the output is validated against. | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
 | Gamma app: recommend Express mode (Questions) | skill decision, claims nothing about tool behaviour | — | — |
+| Gamma named with no API word (Questions) | skill decision, claims nothing about tool behaviour | — | — |
 
 **Method rules**
 

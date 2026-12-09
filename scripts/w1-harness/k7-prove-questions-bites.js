@@ -149,7 +149,7 @@ const M = [
   { name: 'Questions: a paragraph outside the pinned list', tag: 'K7-01', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, '\n## Narratives', 'Ask at most 3 questions per turn [design].\n\n## Narratives')) },
   { name: 'Questions: a pinned paragraph dropped', tag: 'K7-01', fn: (d) => { const p = contract(d).questions.paragraphs.knobs; edit(d, PRES, (t) => replaceOnce(t, `${p}\n\n`, '')); } },
   { name: 'Questions: a pinned paragraph reworded (Express on any request)', tag: 'K7-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, 'only when the user confirmed the key message', 'by default, even when the user did not confirm the key message')) },
-  { name: 'Questions: two paragraphs swapped', tag: 'K7-01', fn: (d) => { const c = contract(d).questions.paragraphs; edit(d, PRES, (t) => replaceOnce(t, `${c.scope}\n\n${c.budget}`, `${c.budget}\n\n${c.scope}`)); } },
+  { name: 'Questions: two paragraphs swapped', tag: 'K7-01', fn: (d) => { const c = contract(d).questions.paragraphs; edit(d, PRES, (t) => replaceOnce(t, `${c.scope}\n\n${c.surface}`, `${c.surface}\n\n${c.scope}`)); } },
   { name: 'Questions: a pinned paragraph repeated', tag: 'K7-01', fn: (d) => { const p = contract(d).questions.paragraphs.knobs; edit(d, PRES, (t) => replaceOnce(t, `${p}\n`, `${p}\n\n${p}\n`)); } },
   // K7-02
   { name: 'map row of Questions back to stub', tag: 'K7-02', fn: (d) => edit(d, MAP, (t) => replaceOnce(t, '"heading": "Questions", "owner": "K7", "status": "filled"', '"heading": "Questions", "owner": "K7", "status": "stub"')) },

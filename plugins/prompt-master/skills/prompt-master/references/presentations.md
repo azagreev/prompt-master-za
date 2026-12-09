@@ -8,6 +8,8 @@ Status tags on method rules: **[research]** a published study; **[practice]** pr
 
 Ask a presentation question only when its answer changes the brief and cannot be read from the request. SKILL.md keeps the question budget, the order target → format → domain, and the form: concrete A/B forks with a free-text escape [design].
 
+Gamma named with no API word (API, script, automation, endpoint) is not an ambiguous surface: it is the Gamma app. Write `Assumed surface: Gamma app` above the prompt and ask no surface question; an API word keeps the surface chooser of SKILL.md [design].
+
 After the target question, ask at most two meaning questions by default, highest priority first: how the deck will be seen, then who the audience is and what they must do. A question budget the user sets wins and is asked in layers, as SKILL.md says [design].
 
 How the deck will be seen: Live talk · Read without a presenter · Both · Doesn't matter · Don't know. The answer fills the `Delivery:` field of Template O and picks the density profile [design].
