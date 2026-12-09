@@ -27,6 +27,11 @@
 //                the edit leaves the element in place) is a FAILURE, never a skip.
 //                probe: 'remainder' marks a mutation that adds an element the contract
 //                list does not hold (0003 п.2).
+//                Round 4: K10-13 (the quotes the orchestrator pinned), PRS-18 D3 by words
+//                (scripts/test-contracts.js + tests/contract/claim-words.json) and the reference
+//                group of check-registry-sources.js: there a code mutation silences every
+//                errors.push line that carries a contract message, or drops a call of
+//                checkReference( / checkReferenceQuotes( (adapters-a.json, registrySources).
 //   4. META    — every check the contract's trace marks as a list check has at least one
 //                remainder probe here; the meta check is proven on a copy of the list
 //                without the probes.
@@ -55,7 +60,8 @@ const GOLDEN = 'scripts/test-golden-regex.js';
 const RS_CODE = 'scripts/check-registry-sources.js';
 const RS_TEST = 'scripts/test-registry-sources.js';
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
-const MAIN_RED = ['K10-01', 'K10-02', 'K10-03', 'K10-05'];
+const MAIN_RED = ['K10-01', 'K10-02', 'K10-03', 'K10-05', 'K10-13'];
+const WORDS = 'tests/contract/claim-words.json';
 const ALWAYS = '[\\s\\S]';
 const NEVER = '(?!)';
 const KW = 'deck-gamma-keep-wording';
@@ -237,15 +243,75 @@ function bothLine(get, set, fn) {
 }
 const decision = (c, id) => { const d = c.reference.decisions.find((x) => x.id === id); if (!d) throw new Error(`no decision ${id}`); return d; };
 const outHas = (rx) => (out) => rx.test(out);
-// An edit of scripts/check-registry-sources.js inside one function only (the same line may stand elsewhere).
-const rsEdit = (from, to, fn = 'checkReferenceOnly') => (dir) => edit(dir, RS_CODE, (t) => {
+
+// Code mutations that do not depend on how the executor arranged the code (the
+// contract of scripts/check-registry-sources.js is its messages and names; see
+// tests/contract/adapters-a.json, registrySources): every line that pushes an
+// error with the message is silenced; a call of a function is replaced.
+const rsSilence = (message) => (dir) => edit(dir, RS_CODE, (t) => {
+  let n = 0;
+  const next = t.split('\n').map((l) => (l.includes(message) && l.includes('errors.push(') ? (n += 1, l.split('errors.push(').join('void (')) : l)).join('\n');
+  if (!n) throw new Error(`no line pushes an error with "${message}"`);
+  return next;
+});
+function rsCallSites(name) {
+  const t = rd(ROOT, RS_CODE);
+  const rx = new RegExp(`(?<!function )\\b${name}\\(`, 'g');
+  return [...t.matchAll(rx)].map((m) => m.index);
+}
+const rsDropCall = (name, at, to) => (dir) => edit(dir, RS_CODE, (t) => {
+  const rx = new RegExp(`(?<!function )\\b${name}\\(`, 'g');
+  const sites = [...t.matchAll(rx)].map((m) => m.index);
+  if (sites.length <= at) throw new Error(`no call ${at + 1} of ${name}`);
+  return t.slice(0, sites[at]) + to + t.slice(sites[at] + name.length + 1);
+});
+// Replace the one line of checkReferenceOnly that holds `needle` (the line, not its exact text, is the contract).
+const rsLine = (needle, to, fn = 'checkReferenceOnly') => (dir) => edit(dir, RS_CODE, (t) => {
   const start = t.indexOf(`function ${fn}(`);
   if (start < 0) throw new Error(`no function ${fn}`);
   const end = t.indexOf('\nfunction ', start + 1);
   const body = t.slice(start, end < 0 ? t.length : end);
-  if (body.split(from).length !== 2) throw new Error(`anchor not exactly once in ${fn}: ${from.slice(0, 60)}`);
-  return t.slice(0, start) + body.replace(from, to) + t.slice(start + body.length);
+  const lines = body.split('\n');
+  const hits = lines.filter((l) => l.includes(needle));
+  if (hits.length !== 1) throw new Error(`${fn}: ${hits.length} lines hold ${needle}`);
+  const next = lines.map((l) => (l.includes(needle) ? to : l)).filter((l, i) => !(to === '' && lines[i].includes(needle))).join('\n');
+  return t.slice(0, start) + next + t.slice(start + body.length);
 });
+const rsHeader = (dir) => edit(dir, RS_CODE, (t) => {
+  const end = t.indexOf("'use strict'");
+  const head = t.slice(0, end);
+  if (!/\breference\b/.test(head)) throw new Error('the header does not mention reference');
+  return head.replace(/\breference\b/g, 'r3ference') + t.slice(end);
+});
+// The pinned quotes (reference.quotes.list) and their claim rows in the real tree.
+const pinned = (dir, id) => { const q = contractOf(dir).reference.quotes.list.find((x) => x.id === id); if (!q) throw new Error(`no pinned quote ${id}`); return q; };
+const pinnedRows = (dir, q) => { const { normalize } = require(path.join(dir, RS_CODE)); return claimRows(dir).filter((r) => !r.decision && r.id === (q.claim || q.record) && r.quote && normalize(r.quote) === normalize(q.quote)); };
+const dropStoredQuote = (id) => (dir) => {
+  const q = pinned(dir, id);
+  const { normalize } = require(path.join(dir, RS_CODE));
+  let hit = false;
+  for (const f of evidenceFiles(dir)) {
+    const o = rdJson(dir, f);
+    const urls = ((o[q.group] || {})[q.claim || q.record]) || {};
+    for (const [u, qs] of Object.entries(urls)) if (u === q.url && qs.some((x) => normalize(x) === normalize(q.quote))) hit = f;
+  }
+  if (!hit) throw new Error(`${id}: the quote is not stored`);
+  editJson(dir, hit, (o) => { const g = o[q.group][q.claim || q.record]; g[q.url] = g[q.url].filter((x) => normalize(x) !== normalize(q.quote)); });
+};
+const dropPinnedRows = (id) => (dir) => { const q = pinned(dir, id); const rows = pinnedRows(dir, q); if (!rows.length) throw new Error(`${id}: no claim row`); edit(dir, SOURCES, (t) => rows.reduce((acc, r) => replaceOnce(acc, `${r.line}\n`, ''), t)); };
+// Add a word to a claim: the fragment in the reference line and in every claim row of that claim.
+const claimWord = (tool, word) => (dir) => {
+  const line = rowLine(rd(dir, PRES), tool);
+  const rows = claimRows(dir).filter((r) => !r.decision && r.id && line.includes(r.fragment));
+  if (!rows.length) throw new Error(`no claim row of ${tool}`);
+  const frag = rows[0].fragment;
+  const next = `${frag} ${word}`;
+  edit(dir, PRES, (t) => replaceOnce(t, line, line.replace(frag, next)));
+  edit(dir, SOURCES, (t) => t.split('\n').map((l) => (claimRows(dir).some((r) => r.line === l && r.fragment === frag) ? l.replace(`| ${frag.replace(/\|/g, '\\|')} (`, `| ${next.replace(/\|/g, '\\|')} (`) : l)).join('\n'));
+};
+const wordsEdit = (fn) => (dir) => editJson(dir, WORDS, fn);
+const paraphrase = (o, word) => { const p = o.paraphrases.find((x) => x.word === word && x.section); if (!p) throw new Error(`no paraphrase of ${word}`); return p; };
+const d3 = (rx) => outHas(new RegExp(`\\[PRS-18 D3\\][^\\n]*${rx}`));
 
 // K10-02: one mutation per contract element of each K10 row, generated from the contract (the
 // real cell must hold the element; dropping it must make the row red).
@@ -257,6 +323,32 @@ function elementMutations() {
       for (const el of row.cells[kind]) out.push({ name: `${tool} row: ${el.id} dropped from "${c.reference.columns[kind]}"`, expect: 'K10-02', apply: dropElement(tool, kind, el.id) });
     }
   }
+  return out;
+}
+
+const RS_MESSAGES = [
+  ['is not a URL', /FAIL reference must fail \((?:shardless|shard) file\): a key that is not a URL/],
+  ['needs at least one quote', /FAIL reference must fail \((?:shardless|shard) file\): an empty quote list/],
+  ['quotes must be strings', /FAIL reference must fail \((?:shardless|shard) file\): a quote that is not a string/],
+  ['must map URL -> [quotes]', /FAIL reference must fail \((?:shardless|shard) file\): a claim that is not URL/],
+  ['too short to prove anything', /FAIL reference must fail \((?:shardless|shard) file\): a too-short quote/],
+  ['quote longer than', /FAIL reference must fail \((?:shardless|shard) file\): a too-long quote/],
+  ['duplicate quote', /FAIL reference must fail \((?:shardless|shard) file\): a duplicate quote/],
+  ['invalid JSON', /FAIL (?:reference-only|evidence) must fail: invalid JSON in a (?:shardless|shard) file/],
+  ['must be a JSON object', /FAIL evidence must fail: a file that is not a JSON object/],
+  ['vendor must be', /FAIL reference-only must fail: vendor differs/],
+  ['reference quote missing', /FAIL fetch reference must fail: a reference quote gone/],
+];
+function rsMutations() {
+  const out = RS_MESSAGES.map(([m, rx]) => ({ name: `registry-sources: errors "${m}" silenced`, script: RS_TEST, expect: 'registry-sources', check: outHas(rx), apply: rsSilence(m) }));
+  // every call of the structural check of reference (shard file, shardless file): none may go
+  const sites = rsCallSites('checkReference');
+  if (!sites.length) out.push({ name: 'registry-sources: checkReference( is called nowhere', script: RS_TEST, expect: 'registry-sources', check: () => true, apply: () => { throw new Error('no call of checkReference( in scripts/check-registry-sources.js'); } });
+  sites.forEach((_, i) => out.push({ name: `registry-sources: call ${i + 1} of checkReference( dropped`, script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference (?:in a shard file )?must (?:fail|pass)/), apply: rsDropCall('checkReference', i, 'void (') }));
+  // --fetch over reference: the traversal gone -> the count guard names the gap
+  const fetchSites = rsCallSites('checkReferenceQuotes');
+  if (!fetchSites.length) out.push({ name: 'registry-sources: checkReferenceQuotes( is called nowhere', script: RS_TEST, expect: 'registry-sources', check: () => true, apply: () => { throw new Error('no call of checkReferenceQuotes( in scripts/check-registry-sources.js'); } });
+  fetchSites.forEach((_, i) => out.push({ name: `registry-sources: call ${i + 1} of checkReferenceQuotes( dropped (the count guard fires)`, script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL fetch reference must pass[^\n]*quotes in files: 5, checked: 3/), apply: rsDropCall('checkReferenceQuotes', i, '(() => [])(') }));
   return out;
 }
 
@@ -348,11 +440,34 @@ const MUTATIONS = [
   // reuse of the deck-* rule of scripts/test-golden-regex.js on a K10 scenario
   { name: 'golden: the bad sample of the Gemini forbid removed', script: GOLDEN, expect: 'deck bite', check: outHas(/deck-gemini-onboarding: mustNotMatch\[0\] is caught by no expectedPass:false fixture/), apply: (d) => editJson(d, FIXTURES, (o) => { const n = o.fixtures.length; o.fixtures = o.fixtures.filter((f) => !(f.id === GM && /поле Gamma в промпте/.test(f.name))); if (o.fixtures.length === n) throw new Error('no such fixture'); }) },
   // the shardless evidence branch of scripts/check-registry-sources.js (K10: microsoft.json holds only `reference`)
-  { name: 'registry-sources: a shardless file with records accepted', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: a shardless file with `records`/), apply: rsEdit("  if (data.records !== undefined && !(isObject(data.records) && Object.keys(data.records).length === 0)) return false;\n", '') },
-  { name: 'registry-sources: a shardless file without reference accepted', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: a shardless file without `reference`/), apply: rsEdit('  if (!isObject(data.reference) || !Object.keys(data.reference).length) return false;\n', '  if (!isObject(data.reference)) data.reference = {};\n') },
-  { name: 'registry-sources: the vendor of a shardless file unchecked', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: vendor differs/), apply: rsEdit('  if (data.vendor !== vendor) errors.push(', '  if (false) errors.push(') },
-  { name: 'registry-sources: short quotes of a shardless file accepted', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: a too-short/), apply: rsEdit('        if (n.length < MIN_QUOTE_CHARS) errors.push(`${where}', '        if (false) errors.push(`${where}') },
-  { name: 'registry-sources: the branch dropped (every shardless file an error)', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must pass: a file without a facts shard/), apply: rsEdit('if (!checkReferenceOnly(path.join(options.evidenceDir, name), errors)) errors.push(', 'errors.push(', 'main') },
+  { name: 'registry-sources: a shardless file with records accepted', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: a shardless file with `records`/), apply: rsLine('data.records !== undefined', '') },
+  { name: 'registry-sources: a shardless file without reference accepted', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must fail: a shardless file without `reference`/), apply: rsLine('!Object.keys(data.reference).length', "  if (!data.reference || typeof data.reference !== 'object') data.reference = {};") },
+  { name: 'registry-sources: every shardless file refused (checkReferenceOnly answers no)', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL reference-only must pass: a file without a facts shard/), apply: (d) => edit(d, RS_CODE, (t) => { const m = t.match(/function checkReferenceOnly\([^)]*\) \{\n/); if (!m) throw new Error('no function checkReferenceOnly'); return t.replace(m[0], `${m[0]}  return false;\n`); }) },
+  { name: 'registry-sources: the header no longer mentions reference', script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL header: the script says/), apply: rsHeader },
+  ...rsMutations(),
+  // K10-13: the pinned quotes (decisions-r2 K10 п.1–3)
+  { name: 'evidence: the «slides 2 and 4» quote not stored', expect: 'K10-13', apply: dropStoredQuote('slide-numbers-example') },
+  { name: 'evidence: the Condense quote (A1c) not stored', expect: 'K10-13', apply: dropStoredQuote('gamma-condense') },
+  { name: 'sources.md: the claim row of «open it first» (M9f) removed', expect: 'K10-13', apply: dropPinnedRows('template-open-first') },
+  { name: 'sources.md: the «slides 2 and 4» row bound to a fragment without slide numbers', expect: 'K10-13', apply: (d) => {
+    const q = pinned(d, 'slide-numbers-example');
+    const row = pinnedRows(d, q)[0];
+    if (!row) throw new Error('no claim row of the pinned quote');
+    const other = claimRows(d).find((r) => !r.decision && r.id && rowLine(rd(d, PRES), q.row).includes(r.fragment) && !new RegExp(contractOf(d).reference.rows[q.row].cells.text.find((e) => e.id === q.element).rx, 'i').test(r.fragment));
+    if (!other) throw new Error('no other fragment of the row');
+    edit(d, SOURCES, (t) => replaceOnce(t, row.line, row.line.replace(`| ${row.fragment} (`, `| ${other.fragment} (`)));
+  } },
+  { name: 'Copilot row: the on-brand page dropped from the [doc] tag', expect: 'K10-13', apply: rowTagEdit(COPILOT, (tag, t) => { const u = pinned(ROOT, 'template-open-first').url; if (!tag.includes(u)) throw new Error('the tag does not cite the page'); return tag.replace(` ${u}`, '').replace(u, ''); }) },
+  { name: 'registry: the import article no longer supports claims.prompt_boundaries', expect: 'K10-13', apply: (d) => { const q = pinned(d, 'gamma-generate'); const rel = `${contractOf(d).registry.factsDir}/gamma.json`; editJson(d, rel, (o) => { const r = o.records.find((x) => x.id === q.record); const s = (r.source || []).find((x) => x.url === q.url); if (!s) throw new Error('no source'); s.supports = s.supports.filter((x) => x !== `claims.${q.key}`); }); } },
+  // PRS-18 D3, words (scripts/test-contracts.js; class A of wave 2, #119)
+  { name: 'PRS-18 D3: a word no quote states added to a Copilot claim (text and claim row)', script: CONTRACTS, expect: 'PRS-18 D3', check: d3('word "quarterly" is in none of its bound quotes'), apply: claimWord(COPILOT, 'quarterly') },
+  { name: 'PRS-18 D3: the M9f quote and its row removed («first» loses its quote)', script: CONTRACTS, expect: 'PRS-18 D3', check: d3('word "first" is in none'), apply: (d) => { dropPinnedRows('template-open-first')(d); dropStoredQuote('template-open-first')(d); } },
+  { name: 'PRS-18 D3: the paraphrase of «numbers» removed', script: CONTRACTS, expect: 'PRS-18 D3', check: d3('word "numbers" is in none'), apply: wordsEdit((o) => { o.paraphrases = o.paraphrases.filter((p) => p !== paraphrase(o, 'numbers')); }) },
+  { name: 'PRS-18 D3: the substring of a paraphrase is in no bound quote', script: CONTRACTS, expect: 'PRS-18 D3', check: d3('paraphrase "numbers <- across slides 2 and 5" is in none'), apply: wordsEdit((o) => { paraphrase(o, 'numbers').quote = 'across slides 2 and 5'; }) },
+  { name: 'PRS-18 D3: a paraphrase no word uses', script: CONTRACTS, expect: 'PRS-18 D3', probe: 'remainder', check: d3('paraphrase "zebra <- across slides 2 and 4"[^\\n]*used by no word'), apply: wordsEdit((o) => { o.paraphrases.push({ ...paraphrase(o, 'numbers'), word: 'zebra' }); }) },
+  { name: 'PRS-18 D3: a word added to a registry claim the table cites', script: CONTRACTS, expect: 'PRS-18 D3', check: d3('gamma\\.gamma-app\\.app claim prompt_boundaries: word "quarterly"'), apply: (d) => { const rel = `${contractOf(d).registry.factsDir}/gamma.json`; editJson(d, rel, (o) => { const r = o.records.find((x) => x.id === 'gamma.gamma-app.app'); const c = r.claims.find((x) => x.key === 'prompt_boundaries'); c.value[0] += ' quarterly'; }); } },
+  { name: 'PRS-18 D3: the Condense quote (A1c) not stored', script: CONTRACTS, expect: 'PRS-18 D3', check: d3('word "Condense" is in none'), apply: dropStoredQuote('gamma-condense') },
+  { name: 'PRS-18 D3: a cited record claim with no bound quote', script: CONTRACTS, expect: 'PRS-18 D3', check: d3('card_modes: a record a claim row cites has no quote'), apply: (d) => { const rel = `${contractOf(d).registry.factsDir}/gamma.json`; editJson(d, rel, (o) => { const r = o.records.find((x) => x.id === 'gamma.gamma-app.app'); for (const s of r.source) s.supports = s.supports.filter((x) => x !== 'claims.card_modes'); }); } },
 ];
 
 // ------------------------------------------------------------------ main
@@ -379,7 +494,7 @@ try {
     if (r.code === 0) ok('AFTER: test-adapters-a.js green on the tree');
     else bad(`AFTER: test-adapters-a.js is red on the tree; the mutations run on the real K10 rows, so none is run:\n${r.out.slice(0, 2000)}`);
     const k = run(ROOT, CONTRACTS);
-    const k10Lines = k.out.split('\n').filter((l) => /PRS-1[789]/.test(l) && /Gamma app|Copilot in PowerPoint|Gemini in Slides|Canva|Tools without their own adapter/.test(l));
+    const k10Lines = k.out.split('\n').filter((l) => /PRS-18 D3/.test(l) || /PRS-1[789]/.test(l) && /Gamma app|Copilot in PowerPoint|Gemini in Slides|Canva|Tools without their own adapter/.test(l));
     if (k10Lines.length) bad(`AFTER: test-contracts.js reports PRS-17/18/19 on K10 lines:\n${k10Lines.join('\n').slice(0, 2000)}`);
     else ok('AFTER: no PRS-17/18/19 line about a K10 line');
     for (const script of [GOLDEN, RS_TEST]) {

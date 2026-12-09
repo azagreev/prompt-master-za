@@ -38,6 +38,10 @@
 //   [K10-11] the rubric items = the pinned copy; checkedOn = the passing samples of the scenario
 //   [K10-12] the API pair of CJ-05: the API is named in `present`, not in `absent`; the forbid of
 //            `absent` matches a passing sample of `present`, which still passes its own scenario
+//   [K10-13] the quotes the orchestrator's decisions pin (`reference.quotes.list`; decisions-r2 K10 п.1–3):
+//            stored verbatim in docs/registry-evidence under their group, id and URL; a row quote is bound
+//            by a claim row of docs/sources.md to a fragment of its Adapters row that holds the element,
+//            and its URL is in the row's [doc] tag; a record quote's URL supports claims.<key>
 //
 // What this test does not repeat: claim row and verbatim quote of every [doc] adapter row,
 // the decision row of a tool named without [doc], are PRS-18 / PRS-19 of
@@ -50,6 +54,7 @@ const fs = require('fs');
 const path = require('path');
 const { evaluateScenario, validateScenarios } = require('./golden-assertions');
 const { statusTags } = require('./lib/rule-status');
+const { normalize } = require('./check-registry-sources');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONTRACT = 'tests/contract/adapters-a.json';
@@ -60,7 +65,7 @@ const LIVE = 'tests/contract/live-harness.json';
 const KINDS = {
   'K10-00': 'meta', 'K10-01': 'list', 'K10-02': 'positive', 'K10-03': 'pinned', 'K10-04': 'positive',
   'K10-05': 'list', 'K10-06': 'list', 'K10-07': 'list', 'K10-08': 'positive', 'K10-09': 'positive',
-  'K10-10': 'positive', 'K10-11': 'list', 'K10-12': 'positive',
+  'K10-10': 'positive', 'K10-11': 'list', 'K10-12': 'positive', 'K10-13': 'pinned',
 };
 const TAGS = Object.keys(KINDS);
 
@@ -120,6 +125,9 @@ const scen = isObj(golden.scenarios) ? golden.scenarios : {};
   need(isStr(reg.factsDir) && isStr(reg.evidenceDir), 'registry.factsDir / evidenceDir');
   need(isObj(reg.language) && isStr(reg.language.row) && isStr(reg.language.record) && isStr(reg.language.claim) && Number.isInteger(reg.language.count) && reg.language.count >= 0, 'registry.language');
   need(isObj(reg.none) && isStr(reg.none.row) && isStr(reg.none.record), 'registry.none');
+  const qs = isObj(ref.quotes) ? ref.quotes.list : null;
+  need(Array.isArray(qs) && qs.length > 0 && qs.every((q) => isObj(q) && isStr(q.id) && isStr(q.url) && isStr(q.quote) && isStr(q.from)
+    && ((q.group === 'reference' && isStr(q.row) && isStr(q.element) && isStr(q.claim)) || (q.group === 'records' && isStr(q.record) && isStr(q.key)))), 'reference.quotes.list');
   need(isObj(routes.rows) && Object.keys(routes.rows).length > 0 && Array.isArray(routes.adaptersCommand), 'routes.rows / adaptersCommand');
   for (const [k, r] of Object.entries(isObj(routes.rows) ? routes.rows : {})) need(isObj(r) && Array.isArray(r.load) && Array.isArray(r.forbid) && [...r.load, ...r.forbid].every(strArr), `routes.rows["${k}"]`);
   need(Object.keys(scen).length > 0, 'golden.scenarios');
@@ -402,6 +410,47 @@ function insert(text, into, line) {
       .filter((f) => evaluateScenario({ id: ap.present, mustNotMatch: [forbid.pattern] }, f.output).length > 0)
       .filter((f) => !evaluateScenario(present, f.output).length);
     if (!ok.length) fail('K10-12', `no passing sample of ${ap.present} carries an API field that ${ap.absent} forbids: the forbid is not shown to be conditional on the named API`);
+  }
+}
+
+// ------------------------------------------------------------------ [K10-13]
+{
+  const evDir = path.join(ROOT, reg.evidenceDir);
+  const evidence = fs.readdirSync(evDir).filter((n) => n.endsWith('.json')).map((n) => ({ name: n, data: JSON.parse(fs.readFileSync(path.join(evDir, n), 'utf8')) }));
+  const normUrl = (u) => u.replace(/\/$/, '');
+  const storedUnder = (group, id, url, quote) => evidence.some((e) => Object.entries(((e.data || {})[group] || {})[id] || {})
+    .some(([u, list]) => normUrl(u) === normUrl(url) && Array.isArray(list) && list.some((x) => typeof x === 'string' && normalize(x) === normalize(quote))));
+  const src = read('docs/sources.md').split('\n');
+  const head = src.findIndex((l) => /^\|\s*Claim \(section\)\s*\|/.test(l));
+  const claimRows = [];
+  for (let i = head + 2; head >= 0 && i < src.length && /^\|/.test(src[i]); i++) {
+    const cells = src[i].split(/(?<!\\)\|/).slice(1, -1).map((x) => x.trim().replace(/\\\|/g, '|'));
+    const cl = (cells[0] || '').match(/^(.+?)\s*\(([^()]+)\)$/) || [];
+    const ev = (cells[1] || '').match(/^(\S+?),\s*(https?:\/\/\S+)$/) || [];
+    claimRows.push({ fragment: cl[1] || '', section: (cl[2] || '').trim(), id: ev[1], url: ev[2] ? normUrl(ev[2]) : '', quote: normalize(cells[2] || '') });
+  }
+  const factsDir = path.join(ROOT, reg.factsDir);
+  const recordById = new Map();
+  for (const name of fs.readdirSync(factsDir).filter((n) => n.endsWith('.json') && !['index.json', 'schema.json'].includes(n))) {
+    for (const r of JSON.parse(fs.readFileSync(path.join(factsDir, name), 'utf8')).records || []) recordById.set(r.id, r);
+  }
+  for (const q of ref.quotes.list) {
+    const id = q.group === 'reference' ? q.claim : q.record;
+    if (!storedUnder(q.group, id, q.url, q.quote)) fail('K10-13', `${q.id}: the quote is not stored under ${q.group}["${id}"]["${q.url}"] in ${reg.evidenceDir}/*.json (${q.from}): ${q.quote}`);
+    if (q.group === 'records') {
+      const r = recordById.get(q.record);
+      if (!r) fail('K10-13', `${q.id}: no registry record ${q.record}`);
+      else if (!(r.source || []).some((s) => normUrl(s.url) === normUrl(q.url) && (s.supports || []).includes(`claims.${q.key}`))) fail('K10-13', `${q.id}: source[] of ${q.record} has no ${q.url} supporting claims.${q.key}`);
+      continue;
+    }
+    const data = dataRows.find((r) => r.tool === q.row);
+    const el = ((ref.rows[q.row] || {}).cells ? [...ref.rows[q.row].cells.settings, ...ref.rows[q.row].cells.text] : []).find((e) => e.id === q.element);
+    if (!data || !el) { fail('K10-13', `${q.id}: no Adapters row "${q.row}" or no contract element ${q.element}`); continue; }
+    const tagUrls = [...data.line.matchAll(/\[doc\b([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/https?:\/\/[^\s\]]+/g)].map((u) => normUrl(u[0])));
+    if (!tagUrls.includes(normUrl(q.url))) fail('K10-13', `${q.id}: the [doc] tag of "${q.row}" does not cite ${q.url}`);
+    const bound = claimRows.filter((r) => r.section === ref.adapters && r.id === q.claim && r.url === normUrl(q.url) && r.quote === normalize(q.quote));
+    if (!bound.length) fail('K10-13', `${q.id}: docs/sources.md has no claim row "<fragment> (${ref.adapters}) | ${q.claim}, ${q.url} | ${q.quote}"`);
+    else if (!bound.some((r) => data.line.includes(r.fragment) && new RegExp(el.rx, 'i').test(r.fragment))) fail('K10-13', `${q.id}: the claim row of the quote binds no fragment of "${q.row}" that holds ${q.element} (/${el.rx}/)`);
   }
 }
 

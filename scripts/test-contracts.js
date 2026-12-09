@@ -827,6 +827,88 @@ const cases = [
         for (const literal of [...new Set(numbers)]) check(hasLiteral(quotes, literal, true), `[PRS-18 D3] "## ${heading}": number ${literal} of a [doc] claim is in none of its ${bound.length ? 'bound quotes' : 'stored quotes'}: ${line}`);
       }
     }
+    // D3, words (#119, class A of wave 2). The literal check above reads two
+    // kinds of words (code, numbers); a claim also states facts in plain words
+    // ("numbers", "first", "Condense"). The set is every word of every claim:
+    //   - the Claim fragment of each claim row of docs/sources.md (rows with the
+    //     same section and fragment are one claim; its quotes are the union);
+    //   - every string in `claims[].value` of each registry record that a claim
+    //     row cites as Evidence (the records the [doc] claims of the reference
+    //     rest on); its quotes are those stored for the sources whose supports
+    //     name `claims.<key>`.
+    // Taken out before the check: code spans and numbers (the literal check
+    // above), tool names of the dictionary, the closed list of function words
+    // (tests/contract/claim-words.json, functionWords). Every other word passes
+    // only if its stem is in a bound quote, or a paraphrase of that claim in
+    // claim-words.json names it ("word <- substring") and the substring is in a
+    // bound quote. An unknown word fails; so does a paraphrase no word uses, a
+    // paraphrase whose substring is in no bound quote, a cited record claim with
+    // no bound quote. What a paraphrase MEANS is review only: the machine makes
+    // the gap between claim and quote a short declared list.
+    // Not in the set: words of a [doc] line outside every bound fragment, and
+    // records no claim row cites (issue #119; tests/contract/adapters-a.json,
+    // limits). Mutation proof: scripts/w1-harness/k10-prove-adapters-a-bites.js.
+    const claimWords = JSON.parse(read('tests/contract/claim-words.json'));
+    assert(Array.isArray(claimWords.functionWords) && claimWords.functionWords.length > 0 && claimWords.functionWords.every((w) => typeof w === 'string' && /^[a-z]+$/.test(w)), '[PRS-18 D3] tests/contract/claim-words.json must list the function words (functionWords, lower-case words)');
+    assert(Array.isArray(claimWords.paraphrases) && claimWords.paraphrases.every((p) => p && typeof p.word === 'string' && typeof p.quote === 'string' && p.quote.trim()
+      && ((typeof p.section === 'string' && typeof p.fragment === 'string') || (typeof p.record === 'string' && typeof p.key === 'string'))), '[PRS-18 D3] tests/contract/claim-words.json: each paraphrase needs word, quote and either section + fragment or record + key');
+    const functionWords = new Set(claimWords.functionWords);
+    const stemOf = (word) => {
+      let w = word.toLowerCase().replace(/'s$/, '');
+      if (/ies$/.test(w) && w.length > 4) w = `${w.slice(0, -3)}y`;
+      else if (/sses$/.test(w)) w = w.slice(0, -2);
+      else if (/[^s]s$/.test(w) && w.length > 3) w = w.slice(0, -1);
+      if (/ing$/.test(w) && w.length > 5) w = w.slice(0, -3);
+      else if (/ed$/.test(w) && w.length > 4) w = w.slice(0, -2);
+      return w.replace(/e$/, '');
+    };
+    const tokens = (text) => normalize(String(text).replace(/`[^`\n]*`/g, ' ')).match(/[A-Za-z][A-Za-z0-9]*(?:'[A-Za-z]+)?/g) || [];
+    const claimTokens = (text) => tokens(normalize(String(text).replace(/`[^`\n]*`/g, ' ')).replace(toolPattern, ' ').replace(/https?:\/\/\S+/g, ' '));
+    const paraphraseUsed = new Set();
+    const checkWords = (where, text, quotes, own) => {
+      const quoteText = quotes.join('\n').toLowerCase();
+      const quoteStems = new Set(quotes.flatMap(tokens).map(stemOf));
+      for (const word of [...new Set(claimTokens(text))]) {
+        if (functionWords.has(word.toLowerCase()) || quoteStems.has(stemOf(word))) continue;
+        const pairs = own.filter((p) => p.word.toLowerCase() === word.toLowerCase());
+        pairs.forEach((p) => paraphraseUsed.add(p));
+        if (!pairs.length) { check(false, `[PRS-18 D3] ${where}: word "${word}" is in none of its bound quotes and has no paraphrase in tests/contract/claim-words.json`); continue; }
+        if (!pairs.some((p) => quoteText.includes(normalize(p.quote).toLowerCase()))) {
+          check(false, `[PRS-18 D3] ${where}: paraphrase "${word} <- ${pairs.map((p) => p.quote).join(' | ')}" is in none of its bound quotes`);
+        }
+      }
+    };
+    const claimGroups = new Map();
+    for (const row of claimRows.filter((r) => !r.decision && r.fragment)) {
+      const k = `${row.section}\u0000${row.fragment}`;
+      if (!claimGroups.has(k)) claimGroups.set(k, { section: row.section, fragment: row.fragment, quotes: [] });
+      claimGroups.get(k).quotes.push(row.quote);
+    }
+    for (const g of claimGroups.values()) {
+      const own = claimWords.paraphrases.filter((p) => p.section === g.section && p.fragment === g.fragment);
+      checkWords(`"## ${g.section}" claim "${g.fragment}"`, g.fragment, g.quotes, own);
+    }
+    const citedRecords = new Set(claimRows.filter((r) => !r.decision && r.id).map((r) => r.id));
+    const factsRel = 'plugins/prompt-master/skills/prompt-master/references/facts';
+    const stringsOf = (v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(stringsOf) : v && typeof v === 'object' ? Object.values(v).flatMap(stringsOf) : []);
+    for (const name of fs.readdirSync(path.join(repoRoot, factsRel)).filter((n) => n.endsWith('.json') && !['index.json', 'schema.json'].includes(n)).sort()) {
+      for (const record of JSON.parse(read(factsRel, name)).records || []) {
+        if (!citedRecords.has(record.id)) continue;
+        for (const claim of record.claims || []) {
+          const where = `facts/${name} ${record.id} claim ${claim.key}`;
+          const urls = (record.source || []).filter((s) => (s.supports || []).includes(`claims.${claim.key}`)).map((s) => normUrl(s.url));
+          const quotes = urls.flatMap((u) => stored.get(`${record.id} ${u}`) || []);
+          const text = stringsOf(claim.value).join('\n').replace(/_/g, ' ');
+          if (!claimTokens(text).length) continue;
+          if (!quotes.length) { check(false, `[PRS-18 D3] ${where}: a record a claim row cites has no quote stored for the sources of this claim`); continue; }
+          checkWords(where, text, quotes, claimWords.paraphrases.filter((p) => p.record === record.id && p.key === claim.key));
+        }
+      }
+    }
+    for (const p of claimWords.paraphrases.filter((x) => !paraphraseUsed.has(x))) {
+      check(false, `[PRS-18 D3] tests/contract/claim-words.json: paraphrase "${p.word} <- ${p.quote}" of ${p.record ? `${p.record} ${p.key}` : `"${p.fragment}" (${p.section})`} is used by no word of its claim (remainder)`);
+    }
+
     // D4: a data row of the adapters table is a claim about a tool by its
     // structure: the tool is in the dictionary and the row carries [doc].
     const adapterRows = body(map.adapters).split('\n').map((l) => l.trim()).filter((l) => /^\|/.test(l));

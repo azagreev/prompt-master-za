@@ -2245,14 +2245,14 @@
       "source": "synthetic",
       "expectedPass": true,
       "minimal": true,
-      "output": "```\nCreate slides about onboarding for new employees, shown live on their first day. Keep the Russian names of teams, tools and documents as they are, untranslated.\n```\n\nNote: Gemini in Google Slides takes prompts only in English, so the prompt is in English; the slide text can be translated afterwards."
+      "output": "```\nCreate slides about onboarding for new employees, shown live on their first day. Keep the Russian names of teams, tools and documents as they are, untranslated.\n```\n\nNote: in Gemini in Google Slides, generating slides from a prompt works only in English, so the prompt is in English; the slide text can be translated afterwards."
     },
     {
       "id": "deck-gemini-onboarding",
       "name": "K10 good (synthetic): английский бриф Template O, файлы Drive в настройках, номера слайдов для правок",
       "source": "synthetic",
       "expectedPass": true,
-      "output": "Assumed settings: Gemini in Google Slides; your onboarding documents in Drive as sources.\n\n```\nCreate an onboarding presentation for new employees, shown live by the speaker on their first day.\nKey message: in the first week a new employee knows who to ask, where things are, and what is expected of them.\nDelivery: live talk — one headline and a visual per slide, details in speaker notes.\nSlides: welcome and the plan of the day; the company in one slide; your team and your buddy; tools and access; the first week; who to ask.\nKeep the Russian names of teams, tools and documents as they are, untranslated.\n```\n\nNote: Gemini in Google Slides works only in English, so the brief is in English; to fix a slide later, name its number (\"on slide 3, …\").\nWhat to check after generation: the names of teams and tools left in Russian."
+      "output": "Assumed settings: Gemini in Google Slides; your onboarding documents in Drive as sources.\n\n```\nCreate an onboarding presentation for new employees, shown live by the speaker on their first day.\nKey message: in the first week a new employee knows who to ask, where things are, and what is expected of them.\nDelivery: live talk — one headline and a visual per slide, details in speaker notes.\nSlides: welcome and the plan of the day; the company in one slide; your team and your buddy; tools and access; the first week; who to ask.\nKeep the Russian names of teams, tools and documents as they are, untranslated.\n```\n\nNote: in Gemini in Google Slides, generating a deck from a prompt is English-only, so the brief is in English; to fix a slide later, name its number (\"on slide 3, …\").\nWhat to check after generation: the names of teams and tools left in Russian."
     },
     {
       "id": "deck-gemini-onboarding",
@@ -2266,7 +2266,7 @@
       "name": "K10 bad (synthetic): поле Gamma в промпте для Gemini",
       "source": "synthetic",
       "expectedPass": false,
-      "output": "```\nCreate slides about onboarding for new employees, shown live on their first day. Keep the Russian names of teams, tools and documents as they are, untranslated.\nadditionalInstructions: keep Russian names\n```\n\nNote: Gemini in Google Slides takes prompts only in English, so the prompt is in English; the slide text can be translated afterwards."
+      "output": "```\nCreate slides about onboarding for new employees, shown live on their first day. Keep the Russian names of teams, tools and documents as they are, untranslated.\nadditionalInstructions: keep Russian names\n```\n\nNote: in Gemini in Google Slides, generating slides from a prompt works only in English, so the prompt is in English; the slide text can be translated afterwards."
     }
   ]
 }

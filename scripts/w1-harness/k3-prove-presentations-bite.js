@@ -338,8 +338,9 @@ function applyClaimFixture(dir) {
 const PASS_CASES = [
   { name: 'P1 a Gamma 5 [doc] claim with claim rows, quotes stored, every literal quoted',
     apply(dir) {
-      insertAfterHeading(dir, 'Layout defaults', `The Gamma 5 agent caps \`numCards\` at the plan maximum: 10 on Free, 100 on paid plans [doc: ${G5_URL}].`);
-      const f = 'The Gamma 5 agent caps `numCards` at the plan maximum';
+      // The words of the claim are words of its quotes (PRS-18 D3, words; wave 2, #119).
+      insertAfterHeading(dir, 'Layout defaults', `The Gamma 5 agent: \`numCards\` capped at the plan maximum, 10 on Free, 100 on paid plans [doc: ${G5_URL}].`);
+      const f = 'The Gamma 5 agent: `numCards` capped at the plan maximum';
       addClaimRows(dir, [claimRow(f, 'Layout defaults', Q.start), claimRow(f, 'Layout defaults', Q.numCards), claimRow(f, 'Layout defaults', Q.capped)]);
     } },
   { name: 'P2 "Canva, Beautiful.ai and Pitch get the generic brief" [design] with a decision row',
@@ -355,8 +356,8 @@ const PASS_CASES = [
     apply(dir) { const map = JSON.parse(fs.readFileSync(path.join(dir, MAP), 'utf8')); if (!map.sections.some((s) => s.status === 'stub')) throw new Error('no stub section left to prove the case'); } },
   { name: 'P6 (#55 too) one stored quote bound to two claims in different rules',
     apply(dir) {
-      insertAfterHeading(dir, 'Layout defaults', `The agent takes at most 10 \`sourceUrls\` [doc: ${G5_URL}].\n\nUp to 10 \`sourceUrls\` go to settings, never to prompt text [doc: ${G5_URL}].`);
-      addClaimRows(dir, [claimRow('The agent takes at most 10 `sourceUrls`', 'Layout defaults', Q.sourceUrls), claimRow('Up to 10 `sourceUrls` go to settings', 'Layout defaults', Q.sourceUrls)]);
+      insertAfterHeading(dir, 'Layout defaults', `\`sourceUrls\` is a uri string, max 10 [doc: ${G5_URL}].\n\nIn settings, \`sourceUrls\`: uri string, max 10; never in prompt text [doc: ${G5_URL}].`);
+      addClaimRows(dir, [claimRow('`sourceUrls` is a uri string, max 10', 'Layout defaults', Q.sourceUrls), claimRow('`sourceUrls`: uri string, max 10', 'Layout defaults', Q.sourceUrls)]);
     } },
   { name: 'P7 (#55) a rule with exactly one status',
     apply(dir) { insertAfterHeading(dir, 'Narratives', 'Each slide carries one message [heuristic].'); } },

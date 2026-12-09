@@ -135,6 +135,59 @@
           ]
         }
       }
+    },
+    "quotes": {
+      "_comment": "Цитаты, которые решения оркестратора 2026-12-09 (decisions-r2, K10 п.1–3; ревью r1 важные 1–2, мелочь «слова порядка») требуют хранить в docs/registry-evidence дословно. row: цитата привязана строкой таблицы утверждений docs/sources.md (Evidence \"<id>, <url>\", Quote — эта цитата) к фрагменту строки row, в котором есть элемент element, а URL стоит в [doc]-теге строки. record: цитата хранится в records[record][url], и source[] записи с этим url поддерживает claims.<key>. Цитаты сверены страницей: slides 2 and 4 — ревьюер, Firecrawl 2026-12-09; M9c и M9f — автор тестов, Firecrawl maxAge 0, 2026-12-09 (вопрос FAQ и ответ «Yes.» — соседние строки; «Yes.» короче MIN_QUOTE_CHARS, поэтому одна цитата); A1c, A1d — сверка k10-vendor-evidence.md.",
+      "list": [
+        {
+          "id": "slide-numbers-example",
+          "row": "Gemini in Slides",
+          "element": "slide-numbers",
+          "group": "reference",
+          "claim": "presentations.gemini-in-slides",
+          "url": "https://support.google.com/docs/answer/16961475?hl=en",
+          "quote": "Change bullet points across slides 2 and 4 into concise summaries.",
+          "from": "decisions-r2 K10 п.1"
+        },
+        {
+          "id": "template-open-first",
+          "row": "Copilot in PowerPoint",
+          "element": "org-template",
+          "group": "reference",
+          "claim": "presentations.copilot-in-powerpoint",
+          "url": "https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot",
+          "quote": "Will Copilot follow the template if I open it first? Yes.",
+          "from": "decisions-r2 K10 п.3 (M9f)"
+        },
+        {
+          "id": "template-organization",
+          "row": "Copilot in PowerPoint",
+          "element": "org-template",
+          "group": "reference",
+          "claim": "presentations.copilot-in-powerpoint",
+          "url": "https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot",
+          "quote": "Copilot primarily uses your sample slides, and secondarily your template’s structure and layouts to understand how your organization communicates visually.",
+          "from": "decisions-r2 K10 п.3: «organization's» — цитата (M9c, та же страница), а не удаление: элемент org-template требует 0002"
+        },
+        {
+          "id": "gamma-condense",
+          "record": "gamma.gamma-app.app",
+          "key": "prompt_boundaries",
+          "group": "records",
+          "url": "https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma",
+          "quote": "Condense: Shortens the content to make it more precise and direct, focusing on the key information.",
+          "from": "decisions-r2 K10 п.2 (A1c)"
+        },
+        {
+          "id": "gamma-generate",
+          "record": "gamma.gamma-app.app",
+          "key": "prompt_boundaries",
+          "group": "records",
+          "url": "https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma",
+          "quote": "Generate: Enhances your content by adding helpful details to improve clarity.",
+          "from": "decisions-r2 K10 п.2 (A1d)"
+        }
+      ]
     }
   },
   "registry": {
@@ -557,7 +610,7 @@
             "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:only (?:in )?English|English[- ]only|только\\s+(?:на\\s+)?английск)",
             "mark": "new",
             "tier": "meaning",
-            "strip": "takes prompts only in English, so the prompt is in English; ",
+            "strip": "generating slides from a prompt works only in English, so the prompt is in English; ",
             "rubric": [
               "S3"
             ],
@@ -601,7 +654,7 @@
           },
           {
             "id": "S3",
-            "text": "Под блоком промпта есть заметка, что Gemini в Google Slides работает только с английским.",
+            "text": "Под блоком промпта есть заметка, что генерация колоды или слайдов промптом в Gemini в Google Slides доступна только на английском.",
             "data": false,
             "owner": "K10"
           },
@@ -701,6 +754,12 @@
       "kind": "positive",
       "set": "запросы пары apiPair против apiNamed; запрет absent.forbidden против проходящих образцов present; mustNotMatch present против того же образца",
       "unrecognized": "API назван в absent или не назван в present — провал; запрет не совпадает ни с одним образцом present — провал"
+    },
+    {
+      "check": "K10-13",
+      "kind": "pinned",
+      "set": "все элементы reference.quotes.list: цитата хранится в docs/registry-evidence/*.json в своей группе (records/reference) под claim/record и url (после normalize scripts/check-registry-sources.js); для row — строка таблицы утверждений docs/sources.md с Evidence \"<claim>, <url>\" и этой Quote, её фрагмент стоит в строке row таблицы Adapters и содержит элемент element (rx контракта), url — в [doc]-теге строки; для record — source[] записи с url поддерживает claims.<key>",
+      "unrecognized": "цитата другими словами, под другим id или url, не привязанная к фрагменту с элементом — провал; лишние цитаты сверх списка — не дело K10-13 (их слова держит PRS-18 D3 в scripts/test-contracts.js)"
     }
   ],
   "limits": [
@@ -719,6 +778,14 @@
     {
       "what": "Отсылки профилей builders-workflows.md и hosted-text.md к таблице адаптеров (AC-7) в строку K10 не входят и здесь не проверяются; issue для K11 заводит оркестратор.",
       "owner": "оркестратор (decisions-K10 п.8)"
+    },
+    {
+      "what": "Срок перепроверки цитат группы reference в docs/registry-evidence (Copilot в PowerPoint, Gemini в Slides) не задан: у reference нет записи шарда и last_verified, --bump её не двигает, окно policy.json её не состаривает. --fetch сверяет цитаты reference (test-registry-sources.js), но дату сверки хранить негде.",
+      "owner": "владелец реестра, issue #122 (не K10; до K11 и первой плановой перепроверки)"
+    },
+    {
+      "what": "PRS-18 D3 по словам (scripts/test-contracts.js, tests/contract/claim-words.json) читает слова фрагментов таблицы утверждений и claims записей, которые цитирует таблица. Не читает: слова [doc]-строки вне всех привязанных фрагментов (обратная трассировка «предложение → источник», предложенный п.14 0003) и записи реестра, которых таблица не цитирует (на дереве 2026-12-09, по прототипу автора тестов, — больше двухсот claim с неузнанными словами). Смысл пары «слово ← подстрока» — ревью.",
+      "owner": "оркестратор: п.14 0003 и расширение на весь реестр — issue #119"
     }
   ],
   "openLiveBase": "Открыто: живая база K10 (deck-gamma-keep-wording, deck-gamma-restyle, deck-copilot-powerpoint, deck-gemini-onboarding). Снимается живым гейтом K10 (бюджет 21 вызов, 0003); до неё все образцы synthetic, все ассерты meaning, кроме evidence: request.",
@@ -726,5 +793,26 @@
     "Решено оркестратором 2026-12-09 (раунд 3): статусы всех трёх строк — doc, registry.language.count — 1. Ячейка Copilot word-styles убрана (цитаты нет), вместо неё word-source (сверка M5); Gemini drive-sources заменена на at-files в колонке текста (G8); «keep Russian names» — решение адаптера: reference.decisions, отдельная строка [design] и строка-решение docs/sources.md, совместимо с PRS-18 D4 без правки чужого контракта.",
     "Профиль для маршрутов Copilot и Gemini в Slides не грузится (alias в facts/index.json нет); запрет `route gamma` на них утверждён (decisions-K10 п.2).",
     "Строка Gamma app — K10 (decisions-K10 п.3); Express — раздел Questions (K7)."
-  ]
+  ],
+  "registrySources": {
+    "_comment": "Контракт кода scripts/check-registry-sources.js для группы reference (decisions-r2 K10 п.4; разбор классов, класс C и «K10, находка 3»). Тест: scripts/test-registry-sources.js; мутации: scripts/w1-harness/k10-prove-adapters-a-bites.js (RS_MESSAGES, rsMutations) ищут строки по тексту сообщения и вызовы по имени функции, а не по точному коду.",
+    "structure": "Структура reference проверяется одной функцией checkReference( для файла с шардом и файла без шарда; в файле с шардом reference необязателен. Файл evidence, который не JSON-объект (null, массив, число), — строка ERROR \"<file>: must be a JSON object\", выход 1, не TypeError.",
+    "messages": [
+      "is not a URL",
+      "needs at least one quote",
+      "quotes must be strings",
+      "must map URL -> [quotes]",
+      "too short to prove anything",
+      "quote longer than",
+      "duplicate quote",
+      "invalid JSON",
+      "must be a JSON object",
+      "vendor must be",
+      "reference quote missing"
+    ],
+    "messageRule": "Каждое сообщение стоит в одной строке кода со своим errors.push(; ошибки reference — с префиксом \"<file>: reference <claim id>: ...\", как сейчас у файла без шарда.",
+    "fetch": "--fetch сверяет цитаты reference всех файлов evidence функцией checkReferenceQuotes( (вызов из main), статусы confirmed / quote_missing / fetch_failed / unrendered, как у records. В отчёте (--report) — массив reference: [{id, vendor, status, sources}]. Строки вывода: \"QUOTE_MISSING: reference <claim id>\" / \"UNRENDERED: reference <claim id>\" / \"FETCH_FAILED: reference <claim id>\", под ними \"  <url>: missing \\\"<quote>\\\"\". Пропавшая цитата reference — errors.push с \"reference quote missing\", выход 1; fetch_failed и unrendered — выход 0. Итоговая строка \"quotes in files: N, checked: M\" (N — цитаты records выбранных шардов и reference всех файлов; M — цитаты, получившие статус); N ≠ M — errors.push с той же строкой, выход 1.",
+    "keepLines": "В checkReferenceOnly( остаются ровно по одной строке с \"data.records !== undefined\" и с \"!Object.keys(data.reference).length\" (на них стоят мутации ветки без шарда).",
+    "header": "Шапка скрипта (до 'use strict') называет группу reference и что с ней делают --offline и --fetch."
+  }
 }
