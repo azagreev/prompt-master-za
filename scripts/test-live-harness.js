@@ -2034,6 +2034,8 @@ const CASES = {
       if (out.some((l) => /^гейт формы:/.test(l))) problems.push('a reconnaissance printed the gate line');
     }
     assert(!problems.length, problems.join('; '));
+  },
+
   // R13 — A4 on the skill's answer (K9, docs/specs/0002 «A4 — скрипт без модели»).
   // LH-97: forbid; LH-99: allow and a scenario without checkNumbers (split in K9 round 3,
   // so that every named breakage has its own mutation within the cap of three).

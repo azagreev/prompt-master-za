@@ -1028,19 +1028,19 @@ const MUTATIONS = [
   { case: 'LH-36', name: 'deferred row sent to «только живой гейт»', apply: contractEdit((j) => { j.portedFrom.rows.push({ from: 'probe: deferred row (K6 ported the last real one)', status: 'deferred', piece: 'только живой гейт' }); }) },
   { case: 'LH-36', name: 'ported row without a case', apply: contractEdit((j) => { const r = j.portedFrom.rows.find((x) => x.status === 'ported'); if (!r) throw new Error('no ported row'); r.cases = []; }) },
   { case: 'LH-36', name: 'notInThisPiece row without a piece (round 1 shape)', apply: contractEdit((j) => { j.notInThisPiece.push({ what: 'вердикт по живому ответу', piece: 'только живой гейт' }); }) },
-  // #116 (LH-97..LH-100, R13): the gate mode takes its inputs from the repository.
-  { case: 'LH-97', name: 'gate mode: every scenario with a rubric, not the registry', apply: liveEdit(LIB, 'pieces.includes(i.owner)', 'typeof i.owner === \'string\'') },
-  { case: 'LH-97', name: 'gate mode: the default 3 repeats, not the norm', apply: liveEdit(LIB, 'repeats: g.repeats, [GATE]: true', 'repeats: 3, [GATE]: true') },
-  { case: 'LH-97', name: 'meta.gate not written', apply: liveEdit(LIB, 'gate: opts[GATE] === true,', 'gate: false,') },
-  { case: 'LH-98', name: 'CLI: --gate dropped when other flags are given (a reconnaissance instead)', apply: cliShim("{ const A = process.argv; const i = A.indexOf('--gate'); if (i > 1 && A.length > 5) A.splice(i, 1); }") },
-  { case: 'LH-98', name: 'lib: an input equal to the norm accepted in the gate mode', apply: liveEdit(LIB, ".filter((k) => opts[k] !== undefined);", ".filter((k) => opts[k] !== undefined && k !== 'model' && k !== 'repeats');") },
-  { case: 'LH-99', name: 'gateNorm takes a numeric string or a fraction for repeats', apply: liveEdit(LIB, '!Number.isInteger(g.repeats) || g.repeats < 1', '!(Number(g.repeats) >= 1)') },
-  { case: 'LH-100', name: 'gateCheck trusts meta.gate', apply: libShim("module.exports.gateCheck = (o) => { const r = orig.gateCheck(o); return o && o.meta && o.meta.gate === true ? { gate: true, reasons: [] } : r; };") },
-  { case: 'LH-100', name: 'gateCheck does not compare the sha256 of the inputs', apply: liveEdit(LIB, 'else if (x.sha256 !== sha256(fs.readFileSync(file)))', 'else if (false)') },
-  { case: 'LH-100', name: 'gateCheck ignores the gate registry digest', apply: liveEdit(LIB, 'if (meta.gate === true && (gp.path', 'if (false && (gp.path') },
-  { case: 'LH-100', name: 'gateCheck ignores a dirty tree', apply: liveEdit(LIB, "if (meta.dirty !== false) reasons.push", 'if (false) reasons.push') },
-  { case: 'LH-100', name: 'gateCheck does not compare the skill snapshot', apply: liveEdit(LIB, 'if (now !== null && snap !== now)', 'if (false)') },
-  { case: 'LH-100', name: 'CLI --verdict prints the gate line for a reconnaissance', apply: liveEdit(CLI, 'console.log(check.gate ?', 'console.log(true ?') },
+  // #116 (LH-100..LH-103, R14; were LH-97..LH-100, R13, before the merge of K9): the gate mode takes its inputs from the repository.
+  { case: 'LH-100', name: 'gate mode: every scenario with a rubric, not the registry', apply: liveEdit(LIB, 'pieces.includes(i.owner)', 'typeof i.owner === \'string\'') },
+  { case: 'LH-100', name: 'gate mode: the default 3 repeats, not the norm', apply: liveEdit(LIB, 'repeats: g.repeats, [GATE]: true', 'repeats: 3, [GATE]: true') },
+  { case: 'LH-100', name: 'meta.gate not written', apply: liveEdit(LIB, 'gate: opts[GATE] === true,', 'gate: false,') },
+  { case: 'LH-101', name: 'CLI: --gate dropped when other flags are given (a reconnaissance instead)', apply: cliShim("{ const A = process.argv; const i = A.indexOf('--gate'); if (i > 1 && A.length > 5) A.splice(i, 1); }") },
+  { case: 'LH-101', name: 'lib: an input equal to the norm accepted in the gate mode', apply: liveEdit(LIB, ".filter((k) => opts[k] !== undefined);", ".filter((k) => opts[k] !== undefined && k !== 'model' && k !== 'repeats');") },
+  { case: 'LH-102', name: 'gateNorm takes a numeric string or a fraction for repeats', apply: liveEdit(LIB, '!Number.isInteger(g.repeats) || g.repeats < 1', '!(Number(g.repeats) >= 1)') },
+  { case: 'LH-103', name: 'gateCheck trusts meta.gate', apply: libShim("module.exports.gateCheck = (o) => { const r = orig.gateCheck(o); return o && o.meta && o.meta.gate === true ? { gate: true, reasons: [] } : r; };") },
+  { case: 'LH-103', name: 'gateCheck does not compare the sha256 of the inputs', apply: liveEdit(LIB, 'else if (x.sha256 !== sha256(fs.readFileSync(file)))', 'else if (false)') },
+  { case: 'LH-103', name: 'gateCheck ignores the gate registry digest', apply: liveEdit(LIB, 'if (meta.gate === true && (gp.path', 'if (false && (gp.path') },
+  { case: 'LH-103', name: 'gateCheck ignores a dirty tree', apply: liveEdit(LIB, "if (meta.dirty !== false) reasons.push", 'if (false) reasons.push') },
+  { case: 'LH-103', name: 'gateCheck does not compare the skill snapshot', apply: liveEdit(LIB, 'if (now !== null && snap !== now)', 'if (false)') },
+  { case: 'LH-103', name: 'CLI --verdict prints the gate line for a reconnaissance', apply: liveEdit(CLI, 'console.log(check.gate ?', 'console.log(true ?') },
 ];
 
 // Control edits (#75, контрольные случаи 3 и 5): the named cases must stay GREEN.
