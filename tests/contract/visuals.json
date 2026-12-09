@@ -31,7 +31,7 @@
     ]
   },
   "methodRows": [
-    "| Image brief: job, subject, composition with aspect ratio, deck style, what to leave out (Visuals) | practice | S (deck-chatgpt-images:S1) | OpenAI image prompting guide: https://developers.openai.com/api/docs/guides/image-prompting |",
+    "| Image brief: job, subject, composition with aspect ratio, what to leave out (Visuals) | practice | S (deck-chatgpt-images:S1) | OpenAI image prompting guide: https://developers.openai.com/api/docs/guides/image-prompting |",
     "| Image style: a scene sentence, not a list of keywords (Visuals) | practice | S (deck-chatgpt-images:S3) | Google Nano Banana 3 prompting guide: https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-nano-banana |",
     "| Title background: name where in the frame the title sits (Visuals) | practice | S (deck-chatgpt-images:S4) | Figma resource library, how to write AI image prompts: https://www.figma.com/resource-library/how-to-write-ai-image-prompts/ |"
   ],
