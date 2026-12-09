@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.67.0] - 2026-12-09
+## [1.68.0] - 2026-12-09
 
 - Presentation adapters (K10): rows for the Gamma app (keep my wording, one
   slide per section, `---`, targeted edits and restyle in Edit with Agent),
@@ -33,6 +33,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   go tier `meaning` — with `evidence: request` they are still lists of
   wordings; K10-07 of `scripts/test-adapters-a.js` fails a word-list assertion
   at tier `form`. `isWordList` moved to `scripts/golden-assertions.js`.
+
+## [1.66.0] - 2026-12-09
+
+- Claude Code profile (coding-agents.md): dynamic workflows. For a large
+  fan-out task the prompt may ask Claude Code to "use a workflow", with the
+  scope, the per-item check, how results merge, and a stop rule; scale only in
+  the user's words (a prompt overrides the size guideline); no agent counts or
+  roles. The `ultracode` keyword works only in a prompt the user types, not
+  with `-p`; `/effort ultracode` and concurrency limits go in
+  `Recommended setup:`. Registry: `dynamic_workflows` in
+  `anthropic.claude-code-model-effort.claude-code` with quotes from
+  code.claude.com/docs/en/workflows.
+- Golden: `claude-code-workflow-fanout` (tier meaning). Spec:
+  docs/specs/0005-delegation-mode.md (narrowed after step 0: on main 0/3
+  answers asked for a workflow; the Grok and Cowork candidates already behaved
+  correctly and were dropped). docs/PROCESS.md: an R2 scenario must fail on
+  main before it enters a live run.
 
 ## [1.65.1] - 2026-12-09
 
@@ -2637,7 +2654,10 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
-[1.67.0]: https://github.com/azagreev/prompt-master-za/compare/v1.66.0...v1.67.0
+
+[1.68.0]: https://github.com/azagreev/prompt-master-za/compare/v1.67.0...v1.68.0
+[1.66.0]: https://github.com/azagreev/prompt-master-za/compare/v1.65.1...v1.66.0
+[1.65.1]: https://github.com/azagreev/prompt-master-za/compare/v1.65.0...v1.65.1
 [1.65.0]: https://github.com/azagreev/prompt-master-za/compare/v1.64.0...v1.65.0
 [1.64.0]: https://github.com/azagreev/prompt-master-za/compare/v1.63.2...v1.64.0
 [1.63.2]: https://github.com/azagreev/prompt-master-za/compare/v1.63.1...v1.63.2
