@@ -135,7 +135,7 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   servers, and skills, so its packet omits an allowed-tools list; name its tool
   limits as its definition in `Recommended setup:` with the `multiagent` block.
   An inline agent has no definition and uses the model, tools, MCP servers, and
-  skills of the agent that defines it, so its packet keeps the tool line.
+  skills of the agent the session runs, so its packet keeps the tool line.
 - Mode: `multi-agent root`; the coordinator's message follows Template P in
   [templates.md](../templates.md), resolved after the surface per
   `## Execution Mode` in [agentic.md](../agentic.md).
