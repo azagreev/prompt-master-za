@@ -28,6 +28,9 @@
 //   [K7-13] the owner decision of 2026-12-08: the «more than 3 questions» guard stands only
 //           where the request sets no question budget (an explicit budget is asked in layers
 //           of up to 4 per turn, SKILL.md)
+//   [K7-14] #127, owner decision 2026-12-09: Gamma named with no API word is the Gamma app —
+//           the surface paragraph names the line and the API words; deck-* Gamma scenarios
+//           split into the app side and the API side from scenarios.json, both sides present
 //
 // Scenario schema and regex semantics come from scripts/golden-assertions.js; the status
 // parser from scripts/lib/rule-status.js; the deck-* prefix rules stay in
@@ -51,7 +54,7 @@ const CONTRACT = 'tests/contract/questions.json';
 const KINDS = {
   'K7-00': 'meta', 'K7-01': 'list', 'K7-02': 'positive', 'K7-03': 'positive', 'K7-04': 'list', 'K7-05': 'list',
   'K7-06': 'positive', 'K7-07': 'positive', 'K7-08': 'list', 'K7-09': 'positive', 'K7-10': 'list', 'K7-11': 'positive',
-  'K7-12': 'list', 'K7-13': 'positive',
+  'K7-12': 'list', 'K7-13': 'positive', 'K7-14': 'positive',
 };
 const TAGS = Object.keys(KINDS);
 const TRACE_KINDS = ['list', 'positive', 'meta'];
@@ -141,6 +144,8 @@ const as = contract.assumedSettings;
     if (isObj(q.twoStep) && !['decisionRequests', 'notDecisionRequests'].every((k) => isArr(q.twoStep[k]) && q.twoStep[k].length >= 3 && q.twoStep[k].every(isStr))) fail('K7-00', 'questions.twoStep needs decisionRequests and notDecisionRequests (at least 3 strings each)');
     if (isObj(q.budget) && (!isStr(q.budget.layers) || !isStr(q.budget.skillLayers))) fail('K7-00', 'questions.budget needs layers and skillLayers');
     if (!isObj(q.decisionRows)) fail('K7-00', 'questions.decisionRows must be an object');
+    const sf = q.surface;
+    if (!isObj(sf) || !['lead', 'line', 'skillLine', 'profileAlias', 'requestApiWords'].every((k) => isStr(sf[k])) || !isArr(sf.apiWords) || !sf.apiWords.length || !sf.apiWords.every(isStr) || !isObj(sf.pair) || !isStr(sf.pair.app) || !isStr(sf.pair.api)) fail('K7-00', 'questions.surface needs lead, line, skillLine, profileAlias, apiWords[], requestApiWords, pair { app, api }');
     if (isObj(q.delivery) && !isStr(q.delivery.templateField)) fail('K7-00', 'questions.delivery.templateField must be a string');
   }
   if (!isObj(as) || !isStr(as.id) || !isStr(as.request) || !isStr(as.literal) || !isArr(as.mustMatch) || !isObj(as.tier) || !isArr(as.tier.mustMatch) || as.tier.mustMatch.length !== as.mustMatch.length || !isStr(as.row) || !Number.isInteger(as.questionsToAsk)) fail('K7-00', 'assumedSettings must be { id, request, literal, mustMatch[], tier: { mustMatch[] } (one per assertion), row, questionsToAsk }');
@@ -452,6 +457,33 @@ for (const [id, g] of Object.entries(golden)) {
   const p = byLead(q.budget.lead);
   if (!p || !p.includes(q.budget.layers)) fail('K7-13', `the budget paragraph must say that a user budget is asked «${q.budget.layers}»`);
   if (!skill.includes(q.budget.skillLayers)) fail('K7-13', `${SKILL_MD} no longer says «${q.budget.skillLayers}» — the owner decision of 2026-12-08 rests on it`);
+}
+
+// ------------------------------------------------------------------ [K7-14]
+{
+  const sf = q.surface;
+  const p = byLead(sf.lead);
+  if (!p) fail('K7-14', `no paragraph of ${q.heading} starts with «${sf.lead}» (#127)`);
+  else {
+    if (!p.includes(`\`${sf.line}\``)) fail('K7-14', `the surface paragraph must name the line \`${sf.line}\``);
+    for (const w of sf.apiWords) if (!new RegExp(`\\b${esc(w)}\\b`).test(p)) fail('K7-14', `the surface paragraph does not name the API word «${w}»`);
+  }
+  if (!skill.includes(sf.skillLine)) fail('K7-14', `${SKILL_MD} no longer has ${sf.skillLine} — the surface paragraph reuses that line`);
+  if (!read('plugins/prompt-master/skills/prompt-master/references/tool-profiles.md').includes(sf.profileAlias)) fail('K7-14', `tool-profiles.md no longer names the alias «${sf.profileAlias}»`);
+  let api;
+  try { api = new RegExp(sf.requestApiWords, 'i'); } catch (e) { fail('K7-14', `requestApiWords is not a regex: ${e.message}`); }
+  if (api) {
+    // Read from scenarios.json every run, never from a list (lesson #117).
+    const gamma = scenarios.filter((s) => /^deck-/.test(s.id) && /gamma|гамм/i.test(s.request || ''));
+    const side = (s) => (api.test(s.request) ? 'api' : 'app');
+    const sides = { app: gamma.filter((s) => side(s) === 'app'), api: gamma.filter((s) => side(s) === 'api') };
+    for (const k of ['app', 'api']) {
+      if (!sides[k].length) fail('K7-14', `no deck-* Gamma scenario on the ${k} side: the pair of #127 is gone`);
+      const ctl = byId.get(sf.pair[k]);
+      if (!ctl) fail('K7-14', `pair.${k} ${sf.pair[k]} is not a scenario`);
+      else if (side(ctl) !== k) fail('K7-14', `${sf.pair[k]} reads as the ${side(ctl)} side, the pair puts it on the ${k} side: requestApiWords is wrong`);
+    }
+  }
 }
 
 finish();

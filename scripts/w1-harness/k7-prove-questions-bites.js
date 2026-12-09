@@ -46,7 +46,7 @@ const TEST = 'scripts/test-questions.js';
 const CONTRACTS = 'scripts/test-contracts.js';
 const GOLDEN = 'scripts/test-golden-regex.js';
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
-const BEFORE_RED = ['K7-01', 'K7-03', 'K7-04', 'K7-05', 'K7-06', 'K7-13'];
+const BEFORE_RED = ['K7-01', 'K7-03', 'K7-04', 'K7-05', 'K7-06', 'K7-13', 'K7-14'];
 const Q = 'deck-gamma-board-questions';
 const N = 'deck-gamma-board-no-questions';
 const S = 'deck-large-split';
@@ -234,6 +234,14 @@ const M = [
   { name: 'owner decision: a 7-question budget in a scenario that forbids more than 3', tag: 'K7-13', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, Q).request += ', задай минимум 7 вопросов'; }) },
   { name: 'owner decision: budget words that recognise nothing', tag: 'K7-13', fn: (d) => editJson(d, CONTRACT, (c) => { c.golden.budgetWords = '(?!)'; }) },
   { name: 'owner decision: the budget paragraph loses «in layers» (text and copy)', tag: 'K7-13', fn: (d) => editParagraph(d, 'budget', 'is asked in layers, as SKILL.md says', 'is capped at 3, as SKILL.md says') },
+  // K7-14 (#127)
+  { name: 'surface: the paragraph loses the Assumed surface line (text and copy)', tag: 'K7-14', fn: (d) => editParagraph(d, 'surface', 'Write `Assumed surface: Gamma app` above the prompt and ask', 'Ask') },
+  { name: 'surface: the paragraph drops an API word (text and copy)', tag: 'K7-14', fn: (d) => editParagraph(d, 'surface', '(API, script, automation, endpoint)', '(API, script, automation)') },
+  { name: 'surface: SKILL.md loses the Assumed surface line', tag: 'K7-14', fn: (d) => edit(d, SKILL_MD, (t) => replaceAll(t, '`Assumed surface: [surface]`', '`Surface: [surface]`')) },
+  { name: 'surface: tool-profiles.md loses the Gamma app alias', tag: 'K7-14', fn: (d) => edit(d, `${SKILL}/references/tool-profiles.md`, (t) => replaceAll(t, 'Gamma app', 'Gamma web')) },
+  { name: 'surface: requestApiWords reads «в гамме» as API', tag: 'K7-14', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.surface.requestApiWords += '|гамм'; }) },
+  { name: 'surface: requestApiWords misses «Gamma API»', tag: 'K7-14', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.surface.requestApiWords = c.questions.surface.requestApiWords.replace('\\bapi\\b|', ''); }) },
+  { name: 'surface: no API-side Gamma scenario left', tag: 'K7-14', fn: (d) => editJson(d, SCENARIOS, (o) => { o.scenarios = o.scenarios.filter((x) => !(/^deck-/.test(x.id) && /gamma api|api/i.test(x.request || ''))); }) },
   // Class C guard (#121) and class B guard (#120): scripts/test-golden-regex.js, by its message.
   { name: 'AC coverage: read loses AC-5-split (owner decision 2026-12-09)', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-sales-report-read: AC-5-split/large_or_decision_deck holds', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-read').ac = ['AC-5']; }) },
   { name: 'AC coverage: the AC-5-split detect takes «решение» in a slide title again', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-gamma-api-pitch-target: AC-5-split/large_or_decision_deck holds', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5-split'].conditions.large_or_decision_deck; c.detect = `решени|${c.detect}`; }) },
