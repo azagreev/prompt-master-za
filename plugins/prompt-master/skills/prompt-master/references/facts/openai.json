@@ -433,8 +433,8 @@
       "vendor": "openai",
       "model_id": "gpt-5.6-sol",
       "surface": "app",
-      "channel": "deprecated",
-      "availability": { "status": "sunset_scheduled", "scope": ["app"], "regions": ["global"], "sunset_on": "2026-12-23" },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["app"], "regions": ["global"], "sunset_on": "2026-12-23" },
       "recommended_for": ["legacy_compatibility", "general", "frontier", "coding", "research", "agentic"],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific", "deprecated_do_not_default"],
       "claims": [
@@ -443,7 +443,7 @@
         { "key": "shutdown_on", "value": "targeted retirement from Chat and ChatGPT Work on 2026-12-23; remains available after that date through Daybreak Blue" },
         { "key": "platforms_supported", "value": ["ChatGPT desktop app", "ChatGPT web"] }
       ],
-      "last_verified": "2026-09-06",
+      "last_verified": "2026-12-09",
       "source": [
         { "url": "https://help.openai.com/en/articles/9624314-model-release-notes", "kind": "official_docs", "supports": ["channel", "availability", "claims.shutdown_on"] },
         { "url": "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt", "kind": "official_docs", "supports": ["model_id", "surface", "recommended_for"] },
@@ -455,8 +455,8 @@
       "vendor": "openai",
       "model_id": "gpt-5.6-terra",
       "surface": "app",
-      "channel": "deprecated",
-      "availability": { "status": "sunset_scheduled", "scope": ["app"], "regions": ["global"], "sunset_on": "2026-12-23" },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["app"], "regions": ["global"], "sunset_on": "2026-12-23" },
       "recommended_for": ["legacy_compatibility", "general", "coding", "fast", "economy", "research", "agentic"],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific", "deprecated_do_not_default"],
       "claims": [
@@ -465,7 +465,7 @@
         { "key": "shutdown_on", "value": "targeted retirement from ChatGPT Work on 2026-12-23; not selectable in standard Chat; workspaces with UAE inference residency keep access for now" },
         { "key": "platforms_supported", "value": ["ChatGPT desktop app", "ChatGPT web"] }
       ],
-      "last_verified": "2026-09-06",
+      "last_verified": "2026-12-09",
       "source": [
         { "url": "https://help.openai.com/en/articles/9624314-model-release-notes", "kind": "official_docs", "supports": ["channel", "availability", "claims.shutdown_on"] },
         { "url": "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt", "kind": "official_docs", "supports": ["model_id", "surface", "recommended_for"] },
@@ -522,8 +522,8 @@
       "vendor": "openai",
       "model_id": "gpt-5.6-sol",
       "surface": "codex",
-      "channel": "deprecated",
-      "availability": { "status": "sunset_scheduled", "scope": ["codex"], "regions": ["global"], "sunset_on": "2026-12-23" },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["codex"], "regions": ["global"], "sunset_on": "2026-12-23" },
       "recommended_for": ["legacy_compatibility", "general", "frontier", "coding", "research", "agentic"],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific", "deprecated_do_not_default"],
       "claims": [
@@ -531,7 +531,7 @@
         { "key": "shutdown_on", "value": "removed from the Codex model picker for most users on 2026-12-02; affected threads switch models automatically starting 2026-12-23; remains available after 2026-12-23 through Daybreak Blue" },
         { "key": "platforms_supported", "value": ["Codex CLI", "Codex IDE extension", "Codex cloud"] }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-09",
       "source": [
         { "url": "https://learn.chatgpt.com/docs/models", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.app_modes", "claims.platforms_supported", "claims.shutdown_on"] },
         { "url": "https://help.openai.com/en/articles/9624314-model-release-notes", "kind": "official_docs", "supports": ["channel", "availability", "claims.shutdown_on"] }
@@ -542,8 +542,8 @@
       "vendor": "openai",
       "model_id": "gpt-5.6-terra",
       "surface": "codex",
-      "channel": "deprecated",
-      "availability": { "status": "sunset_scheduled", "scope": ["codex"], "regions": ["global"], "sunset_on": "2026-12-23" },
+      "channel": "retired",
+      "availability": { "status": "unavailable", "scope": ["codex"], "regions": ["global"], "sunset_on": "2026-12-23" },
       "recommended_for": ["legacy_compatibility", "general", "coding", "fast", "economy", "research", "agentic"],
       "prompting_constraints": ["outcome_first", "no_cot", "surface_specific", "deprecated_do_not_default"],
       "claims": [
@@ -551,7 +551,7 @@
         { "key": "shutdown_on", "value": "removed from the Codex model picker for most users on 2026-12-02; affected threads switch models automatically starting 2026-12-23; workspaces with UAE inference residency keep access for now" },
         { "key": "platforms_supported", "value": ["Codex CLI", "Codex IDE extension"] }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-09",
       "source": [
         { "url": "https://learn.chatgpt.com/docs/models", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "prompting_constraints", "claims.app_modes", "claims.platforms_supported", "claims.shutdown_on"] },
         { "url": "https://help.openai.com/en/articles/9624314-model-release-notes", "kind": "official_docs", "supports": ["channel", "availability", "claims.shutdown_on"] }

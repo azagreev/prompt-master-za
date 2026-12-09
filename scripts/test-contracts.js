@@ -1417,18 +1417,18 @@ const cases = [
     }
     for (const record of appRecords) {
       // Since 2026-12 the GPT-5.6 ChatGPT/Codex tiers are leaving the picker
-      // (Sol/Terra deprecated, sunset 2026-12-23; Luna kept as legacy). The
-      // contract is the surface split, not a fixed lifecycle channel.
-      assert(record.surface === 'app' && ['production', 'legacy', 'deprecated'].includes(record.channel), `${record.id} must be a app record on a known lifecycle channel`);
+      // (Sol/Terra retired on their 2026-12-23 sunset; Luna kept as legacy).
+      // The contract is the surface split, not a fixed lifecycle channel.
+      assert(record.surface === 'app' && ['production', 'legacy', 'deprecated', 'retired'].includes(record.channel), `${record.id} must be a app record on a known lifecycle channel`);
       const modes = claim(record, 'app_modes');
       assert(modes?.deep_single_agent && modes?.parallel_subagents, `${record.id} must separate deep single-agent and subagent modes`);
       assert(claim(record, 'platforms_supported').every((platform) => !/Codex/i.test(platform)), `${record.id} must not absorb Codex platforms`);
     }
     for (const record of codexRecords) {
       // Since 2026-12 the GPT-5.6 ChatGPT/Codex tiers are leaving the picker
-      // (Sol/Terra deprecated, sunset 2026-12-23; Luna kept as legacy). The
-      // contract is the surface split, not a fixed lifecycle channel.
-      assert(record.surface === 'codex' && ['production', 'legacy', 'deprecated'].includes(record.channel), `${record.id} must be a Codex record on a known lifecycle channel`);
+      // (Sol/Terra retired on their 2026-12-23 sunset; Luna kept as legacy).
+      // The contract is the surface split, not a fixed lifecycle channel.
+      assert(record.surface === 'codex' && ['production', 'legacy', 'deprecated', 'retired'].includes(record.channel), `${record.id} must be a Codex record on a known lifecycle channel`);
       const modes = claim(record, 'app_modes');
       assert(modes?.deep_single_agent && modes?.parallel_subagents, `${record.id} must separate Codex single-agent and subagent modes`);
       assert(claim(record, 'platforms_supported').every((platform) => !/ChatGPT/i.test(platform)), `${record.id} must not absorb ChatGPT platforms`);

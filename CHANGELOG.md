@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Registry: GPT-5.6 Sol and Terra in ChatGPT and Codex (`openai.gpt-5-6-sol.app`,
+  `-terra.app`, `-sol.codex`, `-terra.codex`) move to `retired` / `unavailable`
+  for their 2026-12-23 retirement (OpenAI model release notes, 2026-11-23).
+  Luna and the API records stay. Not in the skill package rules.
+
 ## [1.75.0] - 2026-12-09
 
 - Ask the caller, not the target: a request sent by an agent or a script,
