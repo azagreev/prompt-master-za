@@ -25354,6 +25354,76 @@
         "refuse_or_note": null
       }
     },
+    "orchestrator-does-own-small-work": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "agentic-no-booster-caps": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "multi-agent-packet-not-fixed-role": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "codex-model-decided-parts": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "api-multiagent-additive-instructions": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
     "deck-gamma-keep-wording": {
       "row": "row-0417",
       "expected_output": {
