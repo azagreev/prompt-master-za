@@ -92,7 +92,7 @@ Source: [Instruction discovery and troubleshooting](https://learn.chatgpt.com/do
 Grok Build has two surfaces that read rule files differently; ask which one, or
 write for both.
 
-- **Agents Window (desktop, the former Cursor editor):** project rules "live in
+- **Agents Window (desktop, the former Cursor):** project rules "live in
   `.cursor/rules` as `.mdc` files and are version-controlled"; a plain `.md` file
   placed there "is ignored". Rule frontmatter `description`, `globs`, and
   `alwaysApply` selects how the rule attaches — always, on the agent's judgement

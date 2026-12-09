@@ -252,8 +252,8 @@ Grok Build: do not ask about the Agents Window or the Terminal UI.
 - Split complex dependent work into sequential prompts with verification between
   them.
 - Rule files: `.devin/rules/*.md` is preferred and wins; `.windsurf/rules/` and
-  the root `.windsurfrules` are still read, and so is `AGENTS.md`. A rule's
-  frontmatter trigger is always-on, model-decision, glob-based, or manual.
+  the root `.windsurfrules` are still read, and so is `AGENTS.md`. A directory
+  rule's frontmatter trigger is always-on, model-decision, glob-based, or manual.
 - Its local agent (Devin Local) supports subagents; who decides to delegate is
   not verified here, so do not script a subagent count.
 

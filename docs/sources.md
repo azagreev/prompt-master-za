@@ -218,13 +218,17 @@ https://docs.x.ai/build/features/project-rules
   `.grok/rules/` directory."
 - "Rules you want on both surfaces need a copy in `.grok/rules/` as `*.md`, or their
   content in an AGENTS.md, which both surfaces read."
+- Terminal UI: "Grok loads rules in this order, with deeper files taking precedence
+  on conflicts" — global `~/.grok/`, then "Every directory from the repo root down
+  to the working directory".
 - NOT_DOCUMENTED: `CURSOR.md` and `.cursorrules` (absent from both pages).
 
 **Delegation** — https://docs.x.ai/build/agents-window/subagents and
 https://docs.x.ai/build/features/workflows
 
 - Agents Window: "When Agent encounters a complex task, it can launch a subagent
-  automatically."
+  automatically." and "Request a specific subagent by using the `/name` syntax in
+  your prompt."
 - Terminal UI: "If the work splits into many independent pieces and should end in
   one clear report, ask for a workflow." and "Grok asks before it starts one in the
   background." A cap: "To cap it, pass `--agent-budget N` (1 to 1,024) before the
