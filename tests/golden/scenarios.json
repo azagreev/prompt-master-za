@@ -2721,7 +2721,7 @@
           "clauses": [
             {
               "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
-              "not_in_answer": "K10-03: один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+              "not_in_answer": "reference: один бриф для всех инструментов — устройство справочника, в ответе не видно; строку закрепляет проверка куска K10 (K10-03), у сценария K11 своего тега на неё нет — связь с текстом держит ревью"
             },
             {
               "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",

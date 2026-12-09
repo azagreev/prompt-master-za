@@ -288,6 +288,20 @@ const MUTATIONS = [
     editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-gamma-restyle').rule_clauses[0].clauses[0]; if (!c.witness) throw new Error('gone'); delete c.witness; c.not_in_answer = 'x'; } },
   { name: 'S4/E a K7 not_in_answer names a check tag that no test carries', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer names K7-99, not a check tag [K7-99] of scripts/test-*.js',
     editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-large-split').rule_clauses[0].clauses.find((x) => x.not_in_answer); if (!c || !c.not_in_answer.startsWith('K7-06: ')) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K7-06: ', 'K7-99: '); } },
+  // Round 2, point 1 (a): the check tag belongs to the scenario's piece (owner of its items).
+  { name: 'S4/E a K7 not_in_answer names an existing check tag of another piece (K10-03)', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer names K10-03, a check of K10, not of the scenario\'s piece (K7)',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-large-split').rule_clauses[0].clauses.find((x) => x.not_in_answer); if (!c || !c.not_in_answer.startsWith('K7-06: ')) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K7-06: ', 'K10-03: '); } },
+  // Guard F (review S4, round 2, point 1 (b), (c)): a scenario keeps a witness; limits only with a
+  // record of the contract that pins the scenario.
+  { name: 'S4/F the only K10 witness of deck-gamma-restyle becomes not_in_answer "S1: x" (no witness left)', file: SCENARIOS, run: GOLDEN, expect: 'deck-gamma-restyle: no clause of rule_clauses has a witness',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-gamma-restyle').rule_clauses[0].clauses[0]; if (!c.witness) throw new Error('gone'); delete c.witness; c.not_in_answer = 'S1: x'; } },
+  { name: 'S4/F a K6 not_in_answer moves to limits, and template-o.json has no limits record', file: SCENARIOS, run: GOLDEN, expect: 'no limits record of the contract that pins deck-sales-report-read',
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-sales-report-read').rule_clauses.flatMap((g) => g.clauses).find((x) => x.not_in_answer && x.not_in_answer.startsWith('K6-05: ')); if (!c) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K6-05: ', 'limits: '); } },
+  // Guard G (review S4, round 2, point 3): rule_units against the contract's own list of paragraphs.
+  // A paragraph pinned in charts.json that no rule unit of the K8 scenario covers is the same
+  // remainder as a group removed from both rule_clauses and rule_units.
+  { name: 'S4/G charts.json pins a Charts paragraph that the K8 scenario does not take apart', file: 'tests/contract/charts.json', run: GOLDEN, expect: 'deck-sales-report-sources (tests/contract/charts.json): the pinned paragraph "Extra chart rule [design]." of "## Charts" is no rule unit of the scenario',
+    editJson(o) { if (!Array.isArray(o.charts.lines)) throw new Error('gone'); o.charts.lines.push('Extra chart rule [design].'); } },
 ];
 
 

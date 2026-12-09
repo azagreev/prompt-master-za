@@ -386,10 +386,17 @@ function acCoverageProblems(deckScenarios, allFixtures, acData) {
 //     часть его первого предложения, а не отдельное предложение;
 //   - not_in_answer — «<слой>: <почему>», слой из закрытого множества (ревью S4,
 //     раунд 1, важное 2): пункт рубрики этого сценария (S1…), пункт рубрики B
-//     (B1…, tests/skill-evals/review-rubric.json), тег проверки куска K<n>-NN,
-//     который стоит меткой «[K<n>-NN]» в scripts/test-*.js, или reference (текст
-//     справочника) | limits (ограничение, записанное в why). Слой, которого нет, —
-//     провал;
+//     (B1…, tests/skill-evals/review-rubric.json), тег проверки K<n>-NN, который
+//     стоит меткой «[K<n>-NN]» в scripts/test-*.js, или reference (текст
+//     справочника) | limits. Слой, которого нет, — провал. Связь слоя со
+//     сценарием (ревью S4, раунд 2, п.1): тег K<n>-NN — только своего куска
+//     (кусок сценария — owner его сценарных пунктов рубрики, их копию закрепляет
+//     контракт куска); limits — только если в limits контракта, который
+//     закрепляет сценарий, есть запись, где названы сценарий (id) или текст
+//     клаузы; reference механически не связан ни с чем: связь reference с
+//     текстом справочника держит ревью;
+//   - у сценария хотя бы одна клауза со свидетелем (witness): правило, ни одно
+//     предложение которого не видно в ответе, — не правило сценария (раунд 2, п.1);
 //   - какие абзацы правила сценарий обязан разобрать, задаёт не сценарий, а
 //     контракт куска: golden.scenarios.<id>.rule_units (проверка «rubric pins»
 //     ниже: множество групп rule_clauses = rule_units).
@@ -409,7 +416,7 @@ function contractGoldenOf(contracts) {
     if (!map || typeof map !== 'object' || Array.isArray(map)) { problems.push(`${file}: golden.scenarios must be an object { <scenario id>: { … } }, got ${JSON.stringify(map).slice(0, 40)}`); continue; }
     for (const [id, spec] of Object.entries(map)) {
       if (!spec || typeof spec !== 'object' || Array.isArray(spec)) { problems.push(`${file}: golden.scenarios.${id} must be an object`); continue; }
-      entries.push({ file, id, spec });
+      entries.push({ file, id, spec, contract: json });
     }
   }
   return { entries, problems };
@@ -454,13 +461,24 @@ function ruleParagraph(readFile, source, section, lead) {
   return { paragraph: paras[0] };
 }
 const LAYER_WORDS = ['reference', 'limits'];
-function notInAnswerLayerProblem(s, value, layers) {
+function notInAnswerLayerProblem(s, c, layers) {
+  const value = c.not_in_answer;
   const m = typeof value === 'string' ? value.match(/^([^\s:]+): \S/) : null;
   if (!m) return `not_in_answer ${JSON.stringify(String(value).slice(0, 50))} must be «<layer>: <why>»`;
   const layer = m[1];
   if (/^S\d+$/.test(layer)) return (s.rubric || []).some((i) => i.id === layer) ? '' : `not_in_answer names ${layer}, not a rubric item of the scenario`;
   if (/^B\d+$/.test(layer)) return layers.rubricB.has(layer) ? '' : `not_in_answer names ${layer}, not a rubric B item`;
-  if (/^K\d+-\d\d$/.test(layer)) return layers.checkTags.has(layer) ? '' : `not_in_answer names ${layer}, not a check tag [${layer}] of scripts/test-*.js`;
+  if (/^K\d+-\d\d$/.test(layer)) {
+    if (!layers.checkTags.has(layer)) return `not_in_answer names ${layer}, not a check tag [${layer}] of scripts/test-*.js`;
+    const piece = layer.split('-')[0];
+    const owners = [...new Set((s.rubric || []).map((i) => i.owner))];
+    return owners.includes(piece) ? '' : `not_in_answer names ${layer}, a check of ${piece}, not of the scenario's piece (${owners.join(', ') || 'none: no scenario rubric items'})`;
+  }
+  if (layer === 'limits') {
+    const recs = (layers.limits && layers.limits.get(s.id)) || [];
+    return recs.some((t) => t.includes(s.id) || t.includes(c.text)) ? '' : `not_in_answer names limits, but no limits record of the contract that pins ${s.id} names the scenario or the clause`;
+  }
+  // reference: связь с текстом справочника держит ревью (механически не проверяется).
   if (LAYER_WORDS.includes(layer)) return '';
   return `not_in_answer names the layer ${JSON.stringify(layer)}, outside the closed set (S<n> of the scenario, B<n>, K<n>-NN, ${LAYER_WORDS.join(', ')})`;
 }
@@ -473,6 +491,7 @@ function ruleClauseProblems(list, allFixtures, readFile, layers) {
     const own = allFixtures.filter((f) => f.id === s.id);
     const good = own.filter((f) => f.expectedPass === true);
     const bad = own.filter((f) => f.expectedPass === false);
+    if (!s.rule_clauses.some((g) => Array.isArray(g.clauses) && g.clauses.some((c) => typeof c.witness === 'string'))) problems.push(`${s.id}: no clause of rule_clauses has a witness — every clause is in not_in_answer, the answer checks nothing of the rule`);
     for (const group of s.rule_clauses) {
       const where = `${s.id}: ${group.section} «${group.lead}»`;
       const got = ruleParagraph(readFile, group.source, group.section, group.lead);
@@ -484,7 +503,7 @@ function ruleClauseProblems(list, allFixtures, readFile, layers) {
       for (const c of group.clauses) {
         clauses++;
         if (typeof c.witness !== 'string') {
-          const bad = notInAnswerLayerProblem(s, c.not_in_answer, layers);
+          const bad = notInAnswerLayerProblem(s, c, layers);
           if (bad) problems.push(`${where}: the clause ${JSON.stringify(c.text.slice(0, 50))}: ${bad}`);
           continue;
         }
@@ -501,7 +520,7 @@ function ruleClauseProblems(list, allFixtures, readFile, layers) {
   // Самопроверки на синтетике (файл-владелец подставлен).
   const owner = '# T\n\n## Q\n\nAsk the delivery first. Offer Doesn\'t matter and Don\'t know [design].\n\nOther paragraph [design].\n\n2. Numbered rule. Its second sentence [design].\n\n| Tool | Text | Status |\n|---|---|---|\n| Tool A | keep my wording | [design] |\n';
   const readFile = (rel) => { if (rel !== 'probe.md') throw new Error('no'); return owner; };
-  const probeLayers = { rubricB: new Set(['B5']), checkTags: new Set(['K7-01', 'K11-01']) };
+  const probeLayers = { rubricB: new Set(['B5']), checkTags: new Set(['K7-01', 'K11-01']), limits: new Map([['deck-rc', ['deck-rc: нет живой базы']], ['deck-other', ['Offer Doesn\'t matter and Don\'t know [design].']]]) };
   const clauses = (extra = []) => [{ source: 'probe.md', section: 'Q', lead: 'Ask the delivery', clauses: [{ text: 'Ask the delivery first.', witness: '[?]' }, { text: 'Offer Doesn\'t matter and Don\'t know [design].', witness: 'не важно[\\s\\S]*не знаю' }, ...extra] }];
   const s = { id: 'deck-rc', rubric: [{ id: 'S1', text: 't', data: false, owner: 'K7' }], rule_clauses: clauses() };
   const good = { id: 'deck-rc', name: 'good', expectedPass: true, output: 'Как смотреть? Ответ «не важно» или «не знаю».' };
@@ -517,10 +536,13 @@ function ruleClauseProblems(list, allFixtures, readFile, layers) {
     ['a scenario without rubric items is not bound', [{ id: 'plain-rc' }], [good, bad], ''],
     ['a table row as the unit of the rule', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '| Tool A |', clauses: [{ text: '| Tool A | keep my wording | [design] |', witness: '[?]' }] }] }], [good, bad], ''],
     ['a table row lead that names no row', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '| Tool B |', clauses: [{ text: 'x', witness: '[?]' }] }] }], [good, bad], 'table rows start with'],
-    ['a numbered paragraph: the number belongs to its first sentence', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '2. Numbered', clauses: [{ text: '2. Numbered rule.', witness: '[?]' }, { text: 'Its second sentence [design].', not_in_answer: 'K11-01: x' }] }] }], [good, bad], ''],
-    ['a numbered paragraph: the bare number is no sentence', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '2. Numbered', clauses: [{ text: '2.', not_in_answer: 'K11-01: x' }, { text: 'Numbered rule.', witness: '[?]' }, { text: 'Its second sentence [design].', not_in_answer: 'K11-01: x' }] }] }], [good, bad], 'is not a sentence of the paragraph'],
+    ['a numbered paragraph: the number belongs to its first sentence', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '2. Numbered', clauses: [{ text: '2. Numbered rule.', witness: '[?]' }, { text: 'Its second sentence [design].', not_in_answer: 'K7-01: x' }] }] }], [good, bad], ''],
+    ['a numbered paragraph: the bare number is no sentence', [{ ...s, rule_clauses: [{ source: 'probe.md', section: 'Q', lead: '2. Numbered', clauses: [{ text: '2.', not_in_answer: 'K7-01: x' }, { text: 'Numbered rule.', witness: '[?]' }, { text: 'Its second sentence [design].', not_in_answer: 'K7-01: x' }] }] }], [good, bad], 'is not a sentence of the paragraph'],
     ['a lead that names no paragraph', [{ ...s, rule_clauses: [{ ...clauses()[0], lead: 'Missing' }] }], [good, bad], 'exactly one is required'],
-    ...[['S1: the item holds it', ''], ['B5: the judge holds it', ''], ['K7-01: the pinned text', ''], ['reference: the text', ''], ['limits: no live base', ''],
+    ['every clause in not_in_answer (no witness)', [{ ...s, rule_clauses: [{ ...clauses()[0], clauses: clauses()[0].clauses.map((c) => ({ text: c.text, not_in_answer: 'S1: x' })) }] }], [good, bad], 'no clause of rule_clauses has a witness'],
+    ['limits without a record of the contract that names the scenario or the clause', [{ ...s, id: 'deck-x', rule_clauses: [{ ...clauses()[0], clauses: [clauses()[0].clauses[0], { text: clauses()[0].clauses[1].text, not_in_answer: 'limits: x' }] }] }], [{ ...good, id: 'deck-x' }, { ...bad, id: 'deck-x' }], 'no limits record of the contract that pins deck-x'],
+    ['limits named by the clause text in a record of the contract', [{ ...s, id: 'deck-other', rule_clauses: [{ ...clauses()[0], clauses: [clauses()[0].clauses[0], { text: clauses()[0].clauses[1].text, not_in_answer: 'limits: x' }] }] }], [{ ...good, id: 'deck-other' }, { ...bad, id: 'deck-other' }], ''],
+    ...[['S1: the item holds it', ''], ['B5: the judge holds it', ''], ['K7-01: the pinned text', ''], ['K11-01: a check of another piece', 'a check of K11, not of the scenario\'s piece (K7)'], ['reference: the text', ''], ['limits: no live base', ''],
       ['x', 'must be «<layer>: <why>»'], ['holds by review', 'must be «<layer>: <why>»'], ['S9: no such item', 'not a rubric item of the scenario'],
       ['B99: no such item', 'not a rubric B item'], ['K99-01: no such check', 'not a check tag'], ['review: someone', 'outside the closed set']]
       .map(([layer, want]) => [`not_in_answer ${JSON.stringify(layer)}`, [{ ...s, rule_clauses: [{ ...clauses()[0], clauses: [clauses()[0].clauses[0], { text: clauses()[0].clauses[1].text, not_in_answer: layer }] }] }], [good, bad], want]),
@@ -536,7 +558,15 @@ function ruleClauseProblems(list, allFixtures, readFile, layers) {
   for (const name of fs.readdirSync(path.join(repoRoot, 'scripts')).filter((n) => /^test-.*\.js$/.test(n) && n !== 'test-golden-regex.js')) {
     for (const m of fs.readFileSync(path.join(repoRoot, 'scripts', name), 'utf8').matchAll(/\[(K\d+-\d\d)\]/g)) checkTags.add(m[1]);
   }
-  const rc = ruleClauseProblems(scenarioList, fixtures, (rel) => fs.readFileSync(path.join(repoRoot, rel), 'utf8'), { rubricB: new Set(rubricBItems), checkTags });
+  // limits контракта, который закрепляет сценарий: запись — строка или объект
+  // (читаются его строковые значения: what, owner …).
+  const limits = new Map();
+  for (const e of contractGolden.entries) {
+    const recs = Array.isArray(e.contract.limits) ? e.contract.limits : [];
+    const texts = recs.map((r) => (typeof r === 'string' ? r : r && typeof r === 'object' ? Object.values(r).filter((v) => typeof v === 'string').join('\n') : ''));
+    limits.set(e.id, [...(limits.get(e.id) || []), ...texts]);
+  }
+  const rc = ruleClauseProblems(scenarioList, fixtures, (rel) => fs.readFileSync(path.join(repoRoot, rel), 'utf8'), { rubricB: new Set(rubricBItems), checkTags, limits });
   if (rc.problems.length) {
     for (const problem of rc.problems) console.error(`FAIL rule clauses: ${problem}`);
     process.exit(1);
@@ -566,6 +596,13 @@ function ruleClauseProblems(list, allFixtures, readFile, layers) {
 //                 дата; мелочь 4). Пара сценарий + name образца уникальна (мелочь 1).
 // Что пункт — одно утверждение и что судья ответит «нет» именно названным
 // пунктом, механически не проверяется: держат ревью тестов и живой гейт.
+// Сценарий без сценарных пунктов и без записи в контракте допустим (он не несёт
+// пункта рубрики). Поэтому сценарий может потерять rubric вместе со всей своей
+// записью golden.scenarios.<id> (например deck-sales-report-sources из
+// charts.json) — проверка зелёная: какие сценарии обязаны нести пункты, знает
+// только перечень, а перечня нет (ревью S4, раунд 2, п.2). Стража нет, держит
+// ревью: удаление rubric сценария или записи golden.scenarios — правка, которую
+// ревью тестов куска читает явно.
 const PIN_ITEM_KEYS = ['id', 'text', 'data', 'owner', 'checked_on'];
 const DECISION_REF = /#\d+|\b20\d\d-\d\d-\d\d\b/;
 function rubricPinProblems(list, allFixtures, pins, rubricB) {
@@ -1035,6 +1072,75 @@ function legacyWordListProblems(list, baseline, ceiling = LEGACY_WORDLIST_CEILIN
     process.exit(1);
   }
   console.log(`rubric pins: ${rp.items} scenario items pinned and read on the passing samples, ${rp.bads} failing samples name the item that answers «no»`);
+}
+
+// rule_units против независимого перечня абзацев (ревью S4, раунд 2, п.3).
+// rule_units контракта и rule_clauses сценария — две копии одного множества:
+// группа, удалённая в обеих, проходит сверку «rubric pins». Там, где контракт
+// куска уже закрепляет абзацы своего раздела отдельным перечнем (его сверяет с
+// текстом тест куска), rule_units сверяется с ним: каждый абзац своего раздела в
+// rule_units стоит в перечне, а каждый абзац перечня (строки таблицы — нет)
+// разобран в rule_clauses — каждым сценарием контракта (each) или хотя бы одним
+// (union: в visuals.json сценарии делят раздел). Новых полей нет: где перечень
+// лежит, знает этот код.
+// Ограничения (держит ревью): questions.json — перечень есть, но сценарии K7
+// разбирают часть раздела Questions, поэтому сверяется только «абзац есть в
+// перечне», удаление группы из обеих копий не ловится; adapters-a.json —
+// единого перечня абзацев Adapters нет (keep, noAdapter, decisions, rows), не
+// сверяется; абзацы чужого раздела (Adapters у сценариев K11) не сверяются.
+const OWN_RULE_PARAGRAPHS = {
+  'tests/contract/charts.json': { cover: 'each', of: (j) => ({ section: j.charts.heading, lines: j.charts.lines }) },
+  'tests/contract/template-o.json': { cover: 'each', of: (j) => ({ section: j.templateO.heading, lines: Object.values(j.templateO.paragraphs) }) },
+  'tests/contract/visuals.json': { cover: 'union', of: (j) => ({ section: j.section.heading, lines: j.section.lines }) },
+  'tests/contract/questions.json': { cover: 'none', of: (j) => ({ section: j.questions.heading, lines: Object.values(j.questions.paragraphs) }) },
+};
+function ruleUnitListProblems(list, pins, own) {
+  const problems = [];
+  const byId = new Map(list.map((x) => [x.id, x]));
+  for (const [file, { cover, of }] of Object.entries(own)) {
+    const ps = pins.filter((p) => p.file === file && Array.isArray(p.spec.rule_units));
+    if (!ps.length) { problems.push(`${file}: pins no scenario with rule_units — the list of own rule paragraphs is stale`); continue; }
+    let got;
+    try { got = of(ps[0].contract); } catch (e) { got = null; }
+    if (!got || typeof got.section !== 'string' || !Array.isArray(got.lines) || !got.lines.length || !got.lines.every((l) => typeof l === 'string')) { problems.push(`${file}: its own list of rule paragraphs is gone (the place this check reads)`); continue; }
+    const paras = got.lines.filter((l) => !l.startsWith('|'));
+    const covers = (p, line) => {
+      const s = byId.get(p.id);
+      const leads = p.spec.rule_units.filter((u) => u.section === got.section).map((u) => u.lead);
+      return Boolean(s && Array.isArray(s.rule_clauses)) && s.rule_clauses.some((g) => g.section === got.section && leads.includes(g.lead) && Array.isArray(g.clauses) && sentencesOf(line).every((t) => g.clauses.some((c) => c.text === t)));
+    };
+    for (const p of ps) {
+      for (const u of p.spec.rule_units.filter((x) => x.section === got.section)) if (!got.lines.some((l) => l.startsWith(u.lead))) problems.push(`${p.id} (${file}): the rule unit «${u.lead}» is no paragraph of the contract's own list of "## ${got.section}"`);
+      if (cover === 'each') for (const line of paras) if (!covers(p, line)) problems.push(`${p.id} (${file}): the pinned paragraph ${JSON.stringify(line.slice(0, 60))} of "## ${got.section}" is no rule unit of the scenario (rule_units, rule_clauses)`);
+    }
+    if (cover === 'union') for (const line of paras) if (!ps.some((p) => covers(p, line))) problems.push(`${file}: the pinned paragraph ${JSON.stringify(line.slice(0, 60))} of "## ${got.section}" is no rule unit of any scenario of the contract (rule_units, rule_clauses)`);
+  }
+  return problems;
+}
+{
+  const unit = (lead) => ({ source: 'f.md', section: 'Q', lead });
+  const group = (lead, text) => ({ source: 'f.md', section: 'Q', lead, clauses: [{ text, witness: 'a' }] });
+  const own = { 'c.json': { cover: 'each', of: (j) => ({ section: 'Q', lines: j.lines }) } };
+  const contract = { lines: ['Ask first.', '| row |', 'Layout stays out.'] };
+  const pin = (units) => [{ file: 'c.json', id: 'deck-u', spec: { rule_units: units.map(unit) }, contract }];
+  const full = [{ id: 'deck-u', rule_clauses: [group('Ask', 'Ask first.'), group('Layout', 'Layout stays out.')] }];
+  for (const [name, list, pins, want] of [
+    ['every own paragraph is a unit', full, pin(['Ask', 'Layout']), ''],
+    ['a group removed from both copies', [{ id: 'deck-u', rule_clauses: [full[0].rule_clauses[0]] }], pin(['Ask']), 'the pinned paragraph "Layout stays out." of "## Q" is no rule unit of the scenario'],
+    ['a unit outside the own list', [{ id: 'deck-u', rule_clauses: [...full[0].rule_clauses, group('Other', 'Other.')] }], pin(['Ask', 'Layout', 'Other']), 'the rule unit «Other» is no paragraph'],
+  ]) {
+    const got = ruleUnitListProblems(list, pins, own);
+    if (want ? !got.some((p) => p.includes(want)) : got.length) {
+      console.error(`FAIL rule-unit list probe ${name}: ${got.join('; ') || 'no problem reported'}`);
+      process.exit(1);
+    }
+  }
+  const ru = ruleUnitListProblems(scenarioList, contractGolden.entries, OWN_RULE_PARAGRAPHS);
+  if (ru.length) {
+    for (const problem of ru) console.error(`FAIL rule units: ${problem}`);
+    process.exit(1);
+  }
+  console.log(`rule units: checked against the own paragraph lists of ${Object.keys(OWN_RULE_PARAGRAPHS).length} contracts`);
 }
 
 // A fixture may carry a review tag ([Fnn][RC-n], tests/traceability/review-2026-09-06.json).
