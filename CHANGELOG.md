@@ -17,6 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   across several sources. Seven Charts rows in the method rules of
   docs/sources.md; new golden scenario `deck-sales-report-sources` (AC-5).
 
+## [1.65.1] - 2026-12-09
+
+- Devin Desktop (formerly Windsurf): the coding-agents section and a new
+  `### Devin Desktop (formerly Windsurf)` context-file section use the Devin
+  Local docs. A rule file in `.devin/rules/` carries `trigger:` frontmatter
+  (`always_on`, `glob`, `model_decision`, `manual`); `AGENTS.md` and
+  `AGENTS.local.md` are always-on; the Windsurf names are legacy imports.
+  Devin Local may delegate to subagents on its own, so a prompt does not script
+  a count or fixed roles; Cascade workflows are not suggested. Quotes in `docs/sources.md`.
+
 ## [1.65.0] - 2026-12-09
 
 - Routing: Cursor is now Grok Build (renamed 2026-11-30). The row
@@ -2610,7 +2620,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
-[1.66.0]: https://github.com/azagreev/prompt-master-za/compare/v1.65.0...v1.66.0
+[1.66.0]: https://github.com/azagreev/prompt-master-za/compare/v1.65.1...v1.66.0
 [1.65.0]: https://github.com/azagreev/prompt-master-za/compare/v1.64.0...v1.65.0
 [1.64.0]: https://github.com/azagreev/prompt-master-za/compare/v1.63.2...v1.64.0
 [1.63.2]: https://github.com/azagreev/prompt-master-za/compare/v1.63.1...v1.63.2
