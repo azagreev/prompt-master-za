@@ -1547,6 +1547,7 @@ is gone from the reference fails. Whether a quote supports the claim in meaning 
 | generating a deck or slides from a prompt is desktop- and English-only (Adapters) | google.gemini-in-slides.app, https://support.google.com/docs/answer/16961475?hl=en | This feature is currently available on desktop and in English only. | 2026-12-09, Firecrawl scrape (maxAge 0) |
 | source files named with @ in the prompt (`@ProjectNotes`) (Adapters) | presentations.gemini-in-slides, https://support.google.com/docs/answer/16961475?hl=en | You can ask Gemini to use specific files to write, edit, or refine content. For example: "Create a summary slide based on @ProjectNotes." | 2026-12-09, Firecrawl scrape (maxAge 0) |
 | slide numbers for edits to existing slides (Adapters) | presentations.gemini-in-slides, https://support.google.com/docs/answer/16961475?hl=en | You can directly edit or improve one or multiple slides design or content with a prompt in Google Slides. | 2026-12-09, Firecrawl scrape (maxAge 0) |
+| Gemini in Slides: the English brief asks to keep Russian names and terms as written (Adapters) | skill decision, claims nothing about tool behaviour | — | — |
 | Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief (Adapters) | skill decision, claims nothing about tool behaviour | — | — |
 
 **Method rules**
