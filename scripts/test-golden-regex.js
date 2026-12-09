@@ -673,7 +673,7 @@ function deckLiveBaseProblems(list, allFixtures) {
 const legacyKey = (id, field, pattern) => JSON.stringify([id, field, pattern]);
 // Потолок базы: число записей на 2026-12-09. Снижать вместе с базой можно,
 // поднимать нельзя — иначе база растёт вместе с новым списком.
-const LEGACY_WORDLIST_CEILING = 235;
+const LEGACY_WORDLIST_CEILING = 227;
 function legacyWordListProblems(list, baseline, ceiling = LEGACY_WORDLIST_CEILING) {
   const problems = [];
   if (baseline.length > ceiling) problems.push(`legacy-wordlists.json: ${baseline.length} entries, the ceiling is ${ceiling} — the base only shrinks`);
