@@ -20,7 +20,8 @@
 //             decision names its tool and holds its element; the layout lines hold their A10
 //             elements; tools in the dictionary; the [practice] method row of docs/sources.md
 //   [K11b-05] registry (AC-12): exactly one ChatGPT Slides record, in its shape, source and policy
-//             window, a capability record of the chatgpt route; no other presentation record of
+//             window, a capability record of exactly the routes registry.slides.routes (chatgpt,
+//             chatgpt work; any other route holding it is a remainder); no other presentation record of
 //             openai, none of anthropic / deepseek; no DeepSeek Harness record; SKILL.md keeps
 //             `Capability fingerprint:`
 //   [K11b-06] scripts/live/routes.json and expectedLoads hold the K11b routes exactly; each loads
@@ -29,12 +30,16 @@
 //             index and text); tier, evidence, ac, attachments, checkNumbers pinned; no live base
 //             -> meaning except evidence: request; a list of wordings is never form
 //   [K11b-08] each requirement is enforced: the minimal sample without it fails the assertion
-//             and the scenario; new fails on the base sample, kept passes it
+//             and the scenario; new fails on the base sample, kept passes it; each wording of
+//             `accepts` put in place of the strip passes the assertion and the scenario (the four
+//             formats of 0002 line 271 for the DeepSeek format requirement)
 //   [K11b-09] every variant (>= 4, distinct) of each forbidden form, under every formatting of
 //             DECOR, fails the assertion and the scenario; the controls pass
 //   [K11b-10] a degenerate answer never passes (empty, empty fence, the request echoed)
 //   [K11b-11] the rubric = the pinned copy (3–5 items, owner K11, K11 a gate piece); checkedOn =
-//             the passing samples; every scenario with a K11 item is pinned here or in visuals.json
+//             the passing samples; every scenario with a K11 item is pinned here or in visuals.json;
+//             a settingItem (CJ-08): the item names every form of the setting, the forms stand in
+//             the To settings cell of their row, every passing sample names one of them
 //   [K11b-12] the data pair: reads (a file the row says the target reads, checkNumbers forbid) /
 //             text (checkNumbers allow, the table decision); A4 holds on every passing sample;
 //             the pinned a4 cases give the pinned reasons
@@ -45,6 +50,10 @@
 //   [K11b-14] the AC-12 clause of tests/golden/ac-conditions.json = the pinned copy; its detect
 //             holds exactly on `holds`; every K11b scenario carries AC-12; the decision-table row
 //             of each K11b scenario is the contract's
+//   [K11b-15] the guard of the adapter blocks (#120 class): the scenarios on the routes of
+//             golden.adapterBlocks = the contract's scenarios on them (remainder: red); the routes
+//             = the K11b routes; each scenario holds each block as a requirement of the same id and
+//             pattern; every passing sample (expectedPass true) carries every block of its route
 //
 // What this test does not repeat: the claim row and verbatim quote of every [doc] line and
 // the words of a claim in its quotes (PRS-18 D1–D4, scripts/test-contracts.js); the deck-*
@@ -76,6 +85,7 @@ const KINDS = {
   'K11b-00': 'meta', 'K11b-01': 'list', 'K11b-02': 'positive', 'K11b-03': 'list', 'K11b-04': 'positive',
   'K11b-05': 'list', 'K11b-06': 'list', 'K11b-07': 'list', 'K11b-08': 'positive', 'K11b-09': 'positive',
   'K11b-10': 'positive', 'K11b-11': 'list', 'K11b-12': 'positive', 'K11b-13': 'pinned', 'K11b-14': 'pinned',
+  'K11b-15': 'list',
 };
 const TAGS = Object.keys(KINDS);
 
@@ -142,7 +152,7 @@ const acc = isObj(c.acClause) ? c.acClause : {};
     && ((q.group === 'reference' && isStr(q.row) && isStr(q.element) && isStr(q.claim)) || (q.group === 'records' && isStr(q.record) && isStr(q.key)))), 'reference.quotes.list');
   need(isStr(reg.factsDir) && isStr(reg.evidenceDir) && isStr(reg.index), 'registry.factsDir / evidenceDir / index');
   const sl = reg.slides;
-  need(isObj(sl) && ['id', 'shard', 'vendor', 'surface', 'recommendedFor', 'route', 'claimKey', 'url', 'kind', 'window'].every((k) => isStr(sl[k])) && strArr(sl.claimHas) && sl.claimHas.length > 0 && ['short', 'production'].includes(sl.window) && isObj(sl.sample), 'registry.slides');
+  need(isObj(sl) && ['id', 'shard', 'vendor', 'surface', 'recommendedFor', 'claimKey', 'url', 'kind', 'window'].every((k) => isStr(sl[k])) && strArr(sl.routes) && sl.routes.length > 0 && strArr(sl.claimHas) && sl.claimHas.length > 0 && ['short', 'production'].includes(sl.window) && isObj(sl.sample), 'registry.slides');
   need(isObj(reg.presentationVendors) && isObj(reg.presentationVendors.onlyRecordOf) && strArr(reg.presentationVendors.noneFor), 'registry.presentationVendors');
   need(isObj(reg.harness) && isStr(reg.harness.rx) && isStr(reg.harness.skill) && isStr(reg.harness.fingerprint), 'registry.harness');
   need(isObj(routes.rows) && Object.keys(routes.rows).length > 0 && strArr(routes.adaptersCommand), 'routes.rows / adaptersCommand');
@@ -150,6 +160,8 @@ const acc = isObj(c.acClause) ? c.acClause : {};
   need(isStr(acc.id) && isObj(acc.pinned) && strArr(acc.holds) && strArr(acc.absent) && strArr(acc.notInAc) && acc.holds.length > 0 && acc.absent.length > 0, 'acClause');
   need(Object.keys(scen).length > 0, 'golden.scenarios');
   need(strArr(golden.degenerate) && golden.degenerate.length > 0, 'golden.degenerate');
+  const ab = golden.adapterBlocks;
+  need(isObj(ab) && isObj(ab.routes) && Object.keys(ab.routes).length > 0 && Object.values(ab.routes).every((r) => isObj(r) && Array.isArray(r.blocks) && r.blocks.length > 0 && r.blocks.every((b) => isObj(b) && isStr(b.id) && isStr(b.rx))), 'golden.adapterBlocks');
   need(isObj(golden.rows) && Object.values(golden.rows).every(isStr), 'golden.rows');
   const dp = golden.dataPair;
   need(isObj(dp) && isObj(dp.reads) && isObj(dp.text) && isStr(dp.reads.scenario) && dp.reads.mode === 'forbid' && isStr(dp.reads.row) && isStr(dp.reads.element) && isStr(dp.reads.ext)
@@ -157,7 +169,8 @@ const acc = isObj(c.acClause) ? c.acClause : {};
   need(Array.isArray(golden.a4) && golden.a4.length > 0 && golden.a4.every((k) => isObj(k) && isStr(k.name) && isStr(k.scenario) && isStr(k.output) && typeof k.ok === 'boolean' && strArr(k.reasons)), 'golden.a4');
   for (const [id, s] of Object.entries(scen)) {
     need(isObj(s) && isStr(s.route) && isStr(s.path) && strArr(s.ac) && isStr(s.row) && isStr(s.base) && isStr(s.minimal) && Array.isArray(s.evidence) && Array.isArray(s.rubric) && strArr(s.checkedOn), `golden.scenarios["${id}"]`);
-    need(isObj(s) && Array.isArray(s.requirements) && s.requirements.length > 0 && s.requirements.every((r) => isObj(r) && isStr(r.id) && Number.isInteger(r.mustMatch) && isStr(r.pattern) && ['new', 'kept'].includes(r.mark) && ['form', 'meaning'].includes(r.tier) && isStr(r.strip) && strArr(r.rubric) && isStr(r.unrecognized)), `golden.scenarios["${id}"].requirements`);
+    need(isObj(s) && Array.isArray(s.requirements) && s.requirements.length > 0 && s.requirements.every((r) => isObj(r) && isStr(r.id) && Number.isInteger(r.mustMatch) && isStr(r.pattern) && ['new', 'kept'].includes(r.mark) && ['form', 'meaning'].includes(r.tier) && isStr(r.strip) && strArr(r.rubric) && isStr(r.unrecognized) && (r.accepts === undefined || (strArr(r.accepts) && r.accepts.length > 0))), `golden.scenarios["${id}"].requirements`);
+    need(isObj(s) && (s.settingItem === undefined || (isObj(s.settingItem) && isStr(s.settingItem.rubric) && isStr(s.settingItem.row) && strArr(s.settingItem.names) && s.settingItem.names.length > 0 && s.settingItem.names.every(isStr))), `golden.scenarios["${id}"].settingItem`);
     need(isObj(s) && Array.isArray(s.forbidden) && s.forbidden.every((f) => isObj(f) && isStr(f.id) && Number.isInteger(f.mustNotMatch) && isStr(f.pattern) && ['form', 'meaning'].includes(f.tier) && ['below', 'fenceStart', 'fenceEnd'].includes(f.into) && typeof f.prefix === 'string' && strArr(f.variants) && strArr(f.passes) && f.passes.length > 0 && isStr(f.unrecognized)), `golden.scenarios["${id}"].forbidden`);
   }
   need(Array.isArray(c.trace), 'trace');
@@ -303,11 +316,15 @@ const recordById = new Map();
     const window = stalenessWindow(policy, r);
     const want = sl.window === 'short' ? policy.short_window_days : policy.production_window_days;
     if (window !== want) fail('K11b-05', `${sl.id}: the policy window is ${window === null ? 'unbounded' : `${window} days`}, the contract pins the ${sl.window} window of ${POLICY} (${want} days)`);
-    const route = (readJson(reg.index).routing || []).find((x) => x.alias === sl.route);
-    if (!route) fail('K11b-05', `${reg.index} has no route ${sl.route}`);
-    else {
-      if (!(route.capability_record_ids || []).includes(sl.id)) fail('K11b-05', `${sl.id} must be a capability record of the route ${sl.route} (capability_record_ids)`);
-      if ((route.candidate_record_ids || []).includes(sl.id) || route.default_record_id === sl.id) fail('K11b-05', `${sl.id} is a capability record, never a candidate or default of ${sl.route}`);
+    const routing = readJson(reg.index).routing || [];
+    for (const alias of sl.routes) {
+      const route = routing.find((x) => x.alias === alias);
+      if (!route) { fail('K11b-05', `${reg.index} has no route ${alias}`); continue; }
+      if (!(route.capability_record_ids || []).includes(sl.id)) fail('K11b-05', `${sl.id} must be a capability record of the route ${alias} (capability_record_ids)`);
+    }
+    for (const route of routing) {
+      if ((route.capability_record_ids || []).includes(sl.id) && !sl.routes.includes(route.alias)) fail('K11b-05', `${sl.id} is a capability record of the route ${route.alias}, not a route of registry.slides.routes (remainder)`);
+      if ((route.candidate_record_ids || []).includes(sl.id) || route.default_record_id === sl.id) fail('K11b-05', `${sl.id} is a capability record, never a candidate or default of ${route.alias}`);
     }
   }
   for (const p of pres) {
@@ -389,6 +406,11 @@ const ownScenarios = {};
       if (without === minimal.output) { fail('K11b-08', `${id}: strip of ${r.id} removes nothing from the minimal sample`); continue; }
       if (!evaluateScenario({ id, mustMatch: [r.pattern] }, without).length) fail('K11b-08', `${id}: requirement ${r.id} does not fail on the minimal sample without it`);
       if (!evaluateScenario(sc, without).length) fail('K11b-08', `${id}: the scenario passes the minimal sample without ${r.id}`);
+      for (const w of r.accepts || []) {
+        const swapped = minimal.output.replace(new RegExp(r.strip, 'g'), w);
+        if (evaluateScenario({ id, mustMatch: [r.pattern] }, swapped).length) fail('K11b-08', `${id}: requirement ${r.id} does not accept ${JSON.stringify(w)} (accepts)`);
+        else if (evaluateScenario(sc, swapped).length) fail('K11b-08', `${id}: the scenario fails the minimal sample with ${JSON.stringify(w)} in place of ${r.id} (accepts)`);
+      }
       if (base) {
         const onBase = evaluateScenario({ id, mustMatch: [r.pattern] }, base.output).length > 0;
         if (r.mark === 'new' && !onBase) fail('K11b-08', `${id}: requirement ${r.id} is new but passes on the base sample`);
@@ -458,6 +480,19 @@ function insert(text, into, line) {
     const checked = s.checkedOn.slice().sort();
     for (const n of passing) if (!checked.includes(n)) fail('K11b-11', `${id}: the rubric items were not read against the passing sample "${n}" (checkedOn, 0003 п.11)`);
     for (const n of checked) if (!passing.includes(n)) fail('K11b-11', `${id}: checkedOn names "${n}", which is not a passing sample of the scenario`);
+    const si = s.settingItem;
+    if (si) {
+      const item = items.find((it) => it.id === si.rubric);
+      if (!item) fail('K11b-11', `${id}: the rubric has no setting item ${si.rubric}`);
+      else for (const n of si.names) if (!item.text.includes(n)) fail('K11b-11', `${id}: the setting item ${si.rubric} must name «${n}»`);
+      const data = dataRows.find((r) => r.tool === si.row);
+      const at = (header || []).indexOf(ref.columns.settings);
+      const cell = data && at >= 0 ? data.cells[at] || '' : '';
+      for (const n of si.names) if (!cell.includes(n)) fail('K11b-11', `${id}: the setting name «${n}» is not in the ${ref.columns.settings} cell of the Adapters row "${si.row}"`);
+      for (const f of fixturesOf(id).filter((x) => x.expectedPass === true)) {
+        if (!si.names.some((n) => f.output.includes(n))) fail('K11b-11', `${id}: the passing sample "${f.name}" names no form of the setting (${si.names.join(' / ')}): the item ${si.rubric} would say bad on it`);
+      }
+    }
   }
   const visualIds = (readJson(VISUALS).golden.scenarios || []).map((x) => x.id);
   for (const x of scenarioList) {
@@ -569,6 +604,26 @@ function insert(text, into, line) {
     const e = dt.scenario_rows[id];
     const got = typeof e === 'string' ? e : (e || {}).row;
     if (got !== rowId) fail('K11b-14', `${DECISION} scenario_rows.${id} must be ${rowId}, got ${JSON.stringify(got)}`);
+  }
+}
+
+// ------------------------------------------------------------------ [K11b-15]
+{
+  const ab = golden.adapterBlocks.routes;
+  for (const r of Object.keys(ab)) if (!has(routes.rows, r)) fail('K11b-15', `adapterBlocks names the route ${r}, not a K11b route of the contract (remainder)`);
+  for (const r of Object.keys(routes.rows)) if (!has(ab, r)) fail('K11b-15', `the K11b route ${r} has no adapterBlocks entry`);
+  for (const x of scenarioList.filter((y) => has(ab, y.route))) {
+    if (!has(scen, x.id)) fail('K11b-15', `${x.id} runs on ${x.route} but is not a scenario of ${CONTRACT}: its samples are outside the guard (remainder)`);
+  }
+  for (const [id, s] of Object.entries(scen)) {
+    const blocks = (ab[s.route] || {}).blocks || [];
+    for (const b of blocks) {
+      const r = s.requirements.find((q) => q.id === b.id);
+      if (!r || r.pattern !== b.rx) fail('K11b-15', `${id}: the block ${b.id} of ${s.route} is not a requirement of the scenario with the same pattern`);
+    }
+    for (const f of fixturesOf(id).filter((x) => x.expectedPass === true)) {
+      for (const b of blocks) if (evaluateScenario({ id, mustMatch: [b.rx] }, f.output).length) fail('K11b-15', `${id}: the passing sample "${f.name}" lacks the block ${b.id} of its adapter (${s.route})`);
+    }
   }
 }
 

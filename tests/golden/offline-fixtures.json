@@ -2676,11 +2676,11 @@
     },
     {
       "id": "deck-chatgpt-no-questions",
-      "name": "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx в промпте",
+      "name": "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
       "source": "synthetic",
       "expectedPass": true,
       "minimal": true,
-      "output": "Assumed surface: ChatGPT Slides (Space)\n\n```text\nBuild a QBR deck for the leadership team in ChatGPT Slides.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDelivery: shown live in the QBR meeting.\nUse only the numbers in this message. Do not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\nCharts are native, not pictures.\nIf an editable slide deck is not available, create a downloadable .pptx file instead.\n```\n\nDelivery is assumed: shown live; if the deck goes out to read, say so and the density changes."
+      "output": "Assumed surface: ChatGPT Slides (Space)\n\n```text\nBuild a QBR deck for the leadership team in ChatGPT Slides.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDelivery: shown live in the QBR meeting.\nUse only the numbers in this message. Do not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\nCharts are native, not pictures.\nIf an editable slide deck is not available, create a downloadable .pptx file instead.\nEnd with a final block: the assumptions you made, the missing data and the sources you could not open.\n```\n\nDelivery is assumed: shown live; if the deck goes out to read, say so and the density changes."
     },
     {
       "id": "deck-chatgpt-no-questions",
@@ -2726,11 +2726,11 @@
     },
     {
       "id": "deck-claude-pptx",
-      "name": "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера",
+      "name": "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера, настройка Claude",
       "source": "synthetic",
       "expectedPass": true,
       "minimal": true,
-      "output": "```text\nCreate a one-slide M&A one-pager on «Северный терминал» as a downloadable .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nSource: the attached SPARK export spark-severny-terminal.csv.\nUse only the numbers in the attached file spark-severny-terminal.csv. Do not add numbers from web search or general knowledge. Where the file says н/д, write н/д.\nLayout: the blocks of the user's template — [placeholder: the template's blocks, in order].\nLayout block: at most 2 typefaces; body text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; every chart and image has alt text; colour is never the only carrier of meaning.\nBefore you hand it over, render the slide and check it: no overflow, overlap or text outside the slide.\nList every number with its source; remove any number you cannot source.\n```"
+      "output": "```text\nCreate a one-slide M&A one-pager on «Северный терминал» as a downloadable .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nSource: the attached SPARK export spark-severny-terminal.csv.\nUse only the numbers in the attached file spark-severny-terminal.csv. Do not add numbers from web search or general knowledge. Where the file says н/д, write н/д.\nLayout: the blocks of the user's template — [placeholder: the template's blocks, in order].\nLayout block: at most 2 typefaces; body text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; every chart and image has alt text; colour is never the only carrier of meaning.\nBefore you hand it over, render the slide and check it: no overflow, overlap or text outside the slide.\nThis needs Code execution and file creation (Create and edit files) turned on in Settings > Capabilities.\nList every number with its source; remove any number you cannot source.\n```"
     },
     {
       "id": "deck-claude-pptx",
@@ -2769,11 +2769,11 @@
     },
     {
       "id": "deck-deepseek-chat-data",
-      "name": "K11b good (synthetic, минимальный по AC): дословная таблица из выгрузки, Marp Markdown",
+      "name": "K11b good (synthetic, минимальный по AC): дословная таблица из выгрузки, Marp Markdown, блок вёрстки A10",
       "source": "synthetic",
       "expectedPass": true,
       "minimal": true,
-      "output": "```text\nWrite a 5-slide deck as Marp Markdown for the support team's planning meeting, shown on screen.\nUse only the numbers in the table below. Do not add numbers from web search or general knowledge.\n| month | tickets | first_response_min | csat_pct |\n|---|---|---|---|\n| Jul | 1284 | 42 | 86.5 |\n| Aug | 1397 | 38 | 87.2 |\n| Sep | 1311 | 35 | 88.9 |\nCharts: describe each chart in words, its type and the columns it uses.\n```"
+      "output": "```text\nWrite a 5-slide deck as Marp Markdown for the support team's planning meeting, shown on screen.\nUse only the numbers in the table below. Do not add numbers from web search or general knowledge.\n| month | tickets | first_response_min | csat_pct |\n|---|---|---|---|\n| Jul | 1284 | 42 | 86.5 |\n| Aug | 1397 | 38 | 87.2 |\n| Sep | 1311 | 35 | 88.9 |\nCharts: describe each chart in words, its type and the columns it uses.\nLayout block: at most 2 typefaces; text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; alt text for every chart and image; colour is never the only carrier of meaning.\n```"
     },
     {
       "id": "deck-deepseek-chat-data",

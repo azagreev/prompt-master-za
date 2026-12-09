@@ -11,7 +11,9 @@
 //   1. BEFORE — a copy of the tree without K11b: the K11 rows of the Adapters table, the pinned
 //               decision and layout lines, the Adapters method row, the claim rows of the K11
 //               claim ids, the Slides record and its capability id taken out. There the test is
-//               red on exactly MAIN_RED. The construction works with or without the executor's code.
+//               red on exactly MAIN_RED (K11b-11 among them: the CJ-08 setting item reads its names
+//               in the To settings cell of the Claude row). The construction works with or without
+//               the executor's code.
 //   2. AFTER  — the tree itself when the executor's K11 rows are in the table (then it must be
 //               green: a red AFTER is a FAILURE); otherwise a copy with the contract's sample
 //               implementation (reference.rows.*.sample, decisions, layout, claim rows built from
@@ -21,7 +23,7 @@
 //               missing, is a FAILURE, never a skip. probe: 'remainder' adds an element the
 //               contract list does not hold (0003 п.2).
 //   4. META   — every list check of the trace has at least one remainder probe; every check
-//               K11b-01..14 has at least one mutation.
+//               K11b-01..15 has at least one mutation.
 //
 //   node scripts/w1-harness/k11b-prove-adapters-b-bites.js
 
@@ -49,7 +51,7 @@ const PIECES = 'tests/contract/gate-pieces.json';
 const CONTRACT = 'tests/contract/adapters-b.json';
 const TEST = 'scripts/test-adapters-b.js';
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
-const MAIN_RED = ['K11b-01', 'K11b-02', 'K11b-03', 'K11b-04', 'K11b-05', 'K11b-13'];
+const MAIN_RED = ['K11b-01', 'K11b-02', 'K11b-03', 'K11b-04', 'K11b-05', 'K11b-11', 'K11b-13'];
 const CQ = 'deck-chatgpt-no-questions';
 const CL = 'deck-claude-pptx';
 const DS = 'deck-deepseek-chat';
@@ -178,7 +180,7 @@ function applySample(dir) {
   // registry record and its capability id
   const sl = c.registry.slides;
   editJson(dir, `${FACTS}/${sl.shard}`, (o) => { o.records.push(sl.sample); });
-  editJson(dir, INDEX, (o) => { const r = o.routing.find((x) => x.alias === sl.route); r.capability_record_ids = [...(r.capability_record_ids || []), sl.id]; });
+  editJson(dir, INDEX, (o) => { for (const alias of sl.routes) { const r = o.routing.find((x) => x.alias === alias); r.capability_record_ids = [...(r.capability_record_ids || []), sl.id]; } });
 }
 
 // ------------------------------------------------------------------ mutations
@@ -230,8 +232,10 @@ const MUTATIONS = [
   { name: 'the eligibility claim loses Plus', expect: 'K11b-05', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, `${FACTS}/${sl.shard}`, (o) => { const r = o.records.find((x) => x.id === sl.id); const cl = r.claims.find((x) => x.key === sl.claimKey); cl.value = JSON.parse(JSON.stringify(cl.value).replace(/Plus, /g, '')); }); } },
   { name: 'the source no longer supports the claim', expect: 'K11b-05', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, `${FACTS}/${sl.shard}`, (o) => { const r = o.records.find((x) => x.id === sl.id); const s = r.source.find((x) => x.url === sl.url); s.supports = s.supports.filter((k) => k !== `claims.${sl.claimKey}`); }); } },
   { name: 'the record on the production window', expect: 'K11b-05', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, `${FACTS}/${sl.shard}`, (o) => { const r = o.records.find((x) => x.id === sl.id); r.channel = 'production'; r.availability.status = 'account_gated'; }); } },
-  { name: 'the capability id dropped from the chatgpt route', expect: 'K11b-05', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, INDEX, (o) => { const r = o.routing.find((x) => x.alias === sl.route); r.capability_record_ids = (r.capability_record_ids || []).filter((x) => x !== sl.id); if (!r.capability_record_ids.length) delete r.capability_record_ids; }); } },
-  { name: 'the Slides record made a candidate', expect: 'K11b-05', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, INDEX, (o) => { o.routing.find((x) => x.alias === sl.route).candidate_record_ids.push(sl.id); }); } },
+  { name: 'the capability id dropped from the chatgpt route', expect: 'K11b-05', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, INDEX, (o) => { const r = o.routing.find((x) => x.alias === 'chatgpt'); r.capability_record_ids = (r.capability_record_ids || []).filter((x) => x !== sl.id); if (!r.capability_record_ids.length) delete r.capability_record_ids; }); } },
+  { name: 'the capability id dropped from the chatgpt work route', expect: 'K11b-05', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, INDEX, (o) => { const r = o.routing.find((x) => x.alias === 'chatgpt work'); r.capability_record_ids = (r.capability_record_ids || []).filter((x) => x !== sl.id); if (!r.capability_record_ids.length) delete r.capability_record_ids; }); } },
+  { name: 'the capability id added to the chatgpt chat route', expect: 'K11b-05', probe: 'remainder', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, INDEX, (o) => { const r = o.routing.find((x) => x.alias === 'chatgpt chat'); r.capability_record_ids = [...(r.capability_record_ids || []), sl.id]; }); } },
+  { name: 'the Slides record made a candidate', expect: 'K11b-05', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, INDEX, (o) => { o.routing.find((x) => x.alias === sl.routes[0]).candidate_record_ids.push(sl.id); }); } },
   { name: 'a Claude presentation record', expect: 'K11b-05', probe: 'remainder', apply: (d) => { const sl = contractOf(d).registry.slides; editJson(d, `${FACTS}/anthropic.json`, (o) => { const r = JSON.parse(JSON.stringify(sl.sample)); r.id = 'anthropic.claude-slides.app'; r.vendor = 'anthropic'; r.model_id = 'claude-slides'; o.records.push(r); }); } },
   { name: 'a DeepSeek Harness record', expect: 'K11b-05', probe: 'remainder', apply: (d) => { editJson(d, `${FACTS}/deepseek.json`, (o) => { const r = JSON.parse(JSON.stringify(o.records[0])); r.id = 'deepseek.harness.app'; r.model_id = 'deepseek-harness'; o.records.push(r); }); } },
   { name: 'SKILL.md loses Capability fingerprint', expect: 'K11b-05', apply: (d) => edit(d, SKILLMD, (t) => t.split('Capability fingerprint:').join('Capability summary:')) },
@@ -245,10 +249,13 @@ const MUTATIONS = [
   { name: 'a list of wordings in form with evidence (scenario and contract)', expect: 'K11b-07', apply: (d) => { const p = contractOf(d).golden.scenarios[CL].requirements.find((r) => r.id === 'pptx-form').pattern.replace('\\bpptx\\b', '(?:\\bpptx\\b|PowerPoint)'); editJson(d, SCENARIOS, (o) => { scenarioOf(o, CL).mustMatch[1] = p; }); editJson(d, CONTRACT, (o) => { o.golden.scenarios[CL].requirements.find((r) => r.id === 'pptx-form').pattern = p; }); } },
   { name: 'checkNumbers on a scenario outside the data pair', expect: 'K11b-07', probe: 'remainder', apply: (d) => editJson(d, SCENARIOS, (o) => { scenarioOf(o, CQ).checkNumbers = 'allow'; }) },
   { name: 'ac of a K11b scenario changed', expect: 'K11b-07', apply: (d) => editJson(d, SCENARIOS, (o) => { scenarioOf(o, DD).ac = ['AC-12']; }) },
+  { name: 'the data scenario loses its last A10 assertion (scenario only)', expect: 'K11b-07', apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenarioOf(o, DD); s.mustMatch.pop(); s.tier.mustMatch.pop(); }) },
   // K11b-08
   { name: 'the base sample carries the new Assumed surface', expect: 'K11b-08', apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === CQ && x.name === contractOf(d).golden.scenarios[CQ].base); f.output = `Assumed surface: ChatGPT Slides (Space)\n\n${f.output}`; }) },
   { name: 'a kept requirement marked new', expect: 'K11b-08', apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.scenarios[DS].requirements.find((r) => r.id === 'what-you-get').mark = 'new'; }) },
   { name: 'a strip that removes nothing', expect: 'K11b-08', apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.scenarios[CL].requirements.find((r) => r.id === 'render-check').strip = 'no such phrase'; }) },
+  { name: 'the format requirement loses outline (scenario and contract)', expect: 'K11b-08', apply: (d) => { const w = (p) => replaceOnce(p, 'outline|', ''); editJson(d, SCENARIOS, (o) => { const s = scenarioOf(o, DD); const i = contractOf(d).golden.scenarios[DD].requirements.find((r) => r.id === 'format').mustMatch; s.mustMatch[i] = w(s.mustMatch[i]); }); editJson(d, CONTRACT, (o) => { const r = o.golden.scenarios[DD].requirements.find((x) => x.id === 'format'); r.pattern = w(r.pattern); }); } },
+  { name: 'accepts names a wording the format requirement refuses (contract)', expect: 'K11b-08', apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.scenarios[DS].requirements.find((r) => r.id === 'format').accepts.push(' as a Word document'); }) },
   // K11b-09
   { name: 'the Gamma forbid loses numCards (scenario and contract)', expect: 'K11b-09', apply: (d) => { const w = (p) => p.replace('numCards|', ''); editJson(d, SCENARIOS, (o) => { const s = scenarioOf(o, CQ); s.mustNotMatch[0] = w(s.mustNotMatch[0]); }); editJson(d, CONTRACT, (o) => { const f = o.golden.scenarios[CQ].forbidden[0]; f.pattern = w(f.pattern); }); } },
   { name: 'the pptx forbid catches its control (contract)', expect: 'K11b-09', apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.scenarios[DD].forbidden[0].passes.push('Deliver a PowerPoint file.'); }) },
@@ -260,6 +267,8 @@ const MUTATIONS = [
   { name: 'checkedOn names a stray sample', expect: 'K11b-11', probe: 'remainder', apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.scenarios[CQ].checkedOn.push('stray'); }) },
   { name: 'a K11 item on a scenario outside both contracts', expect: 'K11b-11', probe: 'remainder', apply: (d) => editJson(d, SCENARIOS, (o) => { scenarioOf(o, 'deck-gemini-onboarding').rubric[0].owner = 'K11'; }) },
   { name: 'gate pieces lose K11', expect: 'K11b-11', apply: (d) => editJson(d, PIECES, (o) => { o.pieces = o.pieces.filter((p) => p !== 'K11'); }) },
+  { name: 'the passing Claude sample names no Claude setting', expect: 'K11b-11', apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === CL && x.minimal); f.output = f.output.replace(/This needs [^\n]*\n/, ''); }) },
+  { name: 'the setting item loses a name (scenario and contract)', expect: 'K11b-11', apply: (d) => { const w = (it) => { it.text = replaceOnce(it.text, ' или «Create and edit files»', ''); }; editJson(d, SCENARIOS, (o) => { w(scenarioOf(o, CL).rubric.find((x) => x.id === 'S4')); }); editJson(d, CONTRACT, (o) => { w(o.golden.scenarios[CL].rubric.find((x) => x.id === 'S4')); }); } },
   // K11b-12
   { name: 'the reads side expects .xlsx', expect: 'K11b-12', apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.dataPair.reads.ext = '.xlsx'; }) },
   { name: 'a passing Claude sample copies a number of the export', expect: 'K11b-12', apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === CL && x.minimal); f.output = f.output.replace('Where the file says', 'Revenue 2024 was 2115,3. Where the file says'); }) },
@@ -273,6 +282,13 @@ const MUTATIONS = [
   // K11b-14
   { name: 'the AC-12 detect changed in ac-conditions only', expect: 'K11b-14', apply: (d) => editJson(d, AC, (o) => { o.clauses['AC-12'].conditions.chatgpt_surface_unnamed.detect = 'chat\\s*gpt'; }) },
   { name: 'the decision-table row of the ChatGPT scenario changed', expect: 'K11b-14', apply: (d) => editJson(d, DT, (o) => { o.scenario_rows[CQ].row = 'row-0417'; }) },
+  // K11b-15
+  { name: 'the minimal ChatGPT sample loses its final block', expect: 'K11b-15', apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === CQ && x.minimal); f.output = f.output.replace(/End with a final block: [^\n]*\n/, ''); }) },
+  { name: 'a passing data sample without the layout block', expect: 'K11b-15', probe: 'remainder', apply: (d) => editJson(d, FIXTURES, (o) => { const f = JSON.parse(JSON.stringify(o.fixtures.find((x) => x.id === DD && x.minimal))); f.name = 'K11b good (synthetic): no layout block'; delete f.minimal; f.output = f.output.replace(/Layout block: [^\n]*\n/, ''); o.fixtures.push(f); }) },
+  { name: 'a scenario on presentation-claude outside the contract', expect: 'K11b-15', probe: 'remainder', apply: (d) => editJson(d, SCENARIOS, (o) => { const s = JSON.parse(JSON.stringify(scenarioOf(o, CL))); s.id = 'deck-claude-artifact'; delete s.rubric; o.scenarios.push(s); }) },
+  { name: 'an adapterBlocks route outside the K11b routes', expect: 'K11b-15', probe: 'remainder', apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.adapterBlocks.routes.presentation = JSON.parse(JSON.stringify(o.golden.adapterBlocks.routes['presentation-chatgpt'])); }) },
+  { name: 'adapterBlocks loses the DeepSeek route', expect: 'K11b-15', apply: (d) => editJson(d, CONTRACT, (o) => { delete o.golden.adapterBlocks.routes['presentation-deepseek']; }) },
+  { name: 'a block pattern differs from the requirement (contract)', expect: 'K11b-15', apply: (d) => editJson(d, CONTRACT, (o) => { const b = o.golden.adapterBlocks.routes['presentation-claude'].blocks[0]; b.rx = `${b.rx}|always`; }) },
   { name: 'the surface-named ChatGPT request loses its surface', expect: 'K11b-14', apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenarioOf(o, 'deck-chatgpt-images'); s.request = s.request.replace('chatgpt work', 'chatgpt, no questions,'); }) },
 ];
 
