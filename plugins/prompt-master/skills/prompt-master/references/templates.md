@@ -701,13 +701,14 @@ Sections (one card each unless noted; each title is a claim, its evidence below)
   1. [card 1 claim title + the evidence it shows]
   2. [card 2 claim title + the evidence it shows]
   3. [continue — name every card]
+Data and charts: [each card with numbers: its message → chart type; the data as a table, a source reference (file, sheet, range) or [placeholder]; chart and layout directions stay here and in Visuals, never in Sections]
 Closing: [the last card asks for the action from Goal / outcome; appendix or backup cards after it]
 Tone: [authoritative / energetic / plain — matches audience]
 Text density: [registry-supported value for the selected surface that fits the Delivery profile]
 Visuals: [specific direction per section — charts, product shots, diagrams; avoid generic AI art / stock handshakes / abstract gradients]
 Exclusions: [topics, claims, or sections to leave out]
 Language: [output language]
-Data: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers]
+Data: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers; several sources → one storyline, each source cited under the claim it supports]
 ```
 
 **Surface setup:** resolve mode, card-boundary mechanism, card-count range/default, density values, dimensions, visuals, theme, and other controls from the selected Gamma fact record. Use only claims supported for that exact app/API surface; do not transfer an enum or delimiter between surfaces. Put controls in the UI/request setup and state intent in the brief. Deliver an `Assumed settings:` note listing only supported knobs the user did not specify, each with its registry-selected value and change location. If the record or claim is missing/stale, leave the control `[unverified]` and do not invent a default.

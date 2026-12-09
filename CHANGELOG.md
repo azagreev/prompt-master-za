@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Presentation charts (K8): the `Charts` section of the presentation reference
+  picks the chart from the message (message → relation → chart table), one
+  chart per conclusion with numbers, chart capacity, several sources as one
+  storyline, and layout kept out of the slide text. Template O gains a
+  `Data and charts` field after `Sections`, and `Data` asks for one storyline
+  across several sources. Seven Charts rows in the method rules of
+  docs/sources.md; new golden scenario `deck-sales-report-sources` (AC-5).
+
 ## [1.63.0] - 2026-12-08
 
 - Presentation brief (Template O): new `Key message`, `Delivery`, `Narrative`
