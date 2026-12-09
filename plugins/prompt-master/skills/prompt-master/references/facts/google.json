@@ -849,6 +849,174 @@
           ]
         }
       ]
+    },
+    {
+      "id": "google.gemini-nano-banana-3.images-api",
+      "vendor": "google",
+      "model_id": "gemini-nano-banana-3",
+      "surface": "images-api",
+      "channel": "production",
+      "availability": {
+        "status": "public",
+        "scope": [
+          "images-api"
+        ],
+        "regions": [
+          "global"
+        ],
+        "sunset_on": null
+      },
+      "recommended_for": [
+        "image_generation",
+        "image_editing",
+        "character_consistency"
+      ],
+      "prompting_constraints": [],
+      "claims": [
+        {
+          "key": "image_capabilities",
+          "value": [
+            "native alpha transparency: RGBA PNG output and alpha-preserving edits via response_format.background (auto, opaque, transparent)",
+            "layer decomposition into 3 to 6 full-canvas raster PNG layers in one request",
+            "object segmentation onto transparent RGBA PNGs",
+            "promptable dense visual perception: pixel-aligned maps for segmentation, monocular metric depth and 3D surface normals",
+            "direct upsampling of 1 to 14 images to 2K, 4K or 8K",
+            "layered SVG generation (image/svg+xml) with a flattened PNG preview",
+            "hard mask-based editing with a binary PNG mask",
+            "the seven features above are available only on gemini-nano-banana-3 with the v1beta API version",
+            "Google Web and Image Search grounding",
+            "up to 14 reference images (up to 4 characters for consistency, up to 10 objects for fidelity)",
+            "configurable thinking levels (minimal, medium default, high)"
+          ]
+        },
+        {
+          "key": "reference_image_limit",
+          "value": 14
+        },
+        {
+          "key": "watermark",
+          "value": "SynthID by default"
+        },
+        {
+          "key": "aspect_ratios",
+          "value": [
+            "1:1",
+            "1:4",
+            "1:8",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:1",
+            "4:3",
+            "4:5",
+            "5:4",
+            "8:1",
+            "9:16",
+            "16:9",
+            "21:9"
+          ]
+        },
+        {
+          "key": "resolutions",
+          "value": [
+            "1K",
+            "2K",
+            "4K",
+            "8K"
+          ]
+        },
+        {
+          "key": "size_constraints",
+          "value": "1K is the default; resolution tiers are defined by pixel area, so 16:9 at 8K outputs 10880x6120; 512px (0.5K) is not supported"
+        },
+        {
+          "key": "modalities",
+          "value": [
+            "text-in",
+            "image-in",
+            "video-in",
+            "image-out",
+            "text-out"
+          ]
+        },
+        {
+          "key": "context_window_tokens",
+          "value": 131072
+        },
+        {
+          "key": "max_output_tokens",
+          "value": 65536
+        },
+        {
+          "key": "unsupported_parameters",
+          "value": [
+            "function calling",
+            "structured outputs",
+            "code execution",
+            "context caching",
+            "URL context",
+            "Live API",
+            "Flex and Priority inference"
+          ]
+        },
+        {
+          "key": "eligibility",
+          "value": "paid tier only; not available on the Free tier"
+        },
+        {
+          "key": "pricing_snapshot",
+          "value": "paid tier: input $1.50/1M tokens (text/image/video); output $7.50/1M (text and thinking) and $30.00/1M (images), equivalent to $0.0336 per 1K, $0.0504 per 2K, $0.113 per 4K and $0.3402 per 8K image"
+        },
+        {
+          "key": "version_released_on",
+          "value": "2026-12-08"
+        }
+      ],
+      "last_verified": "2026-12-09",
+      "source": [
+        {
+          "url": "https://aistudio.google.com/docs/models/gemini-nano-banana-3",
+          "kind": "official_docs",
+          "supports": [
+            "model_id",
+            "channel",
+            "availability",
+            "recommended_for",
+            "claims.image_capabilities",
+            "claims.resolutions",
+            "claims.modalities",
+            "claims.context_window_tokens",
+            "claims.max_output_tokens",
+            "claims.unsupported_parameters",
+            "claims.eligibility",
+            "claims.pricing_snapshot"
+          ]
+        },
+        {
+          "url": "https://aistudio.google.com/docs/image-generation",
+          "kind": "official_docs",
+          "supports": [
+            "model_id",
+            "recommended_for",
+            "claims.image_capabilities",
+            "claims.reference_image_limit",
+            "claims.watermark",
+            "claims.aspect_ratios",
+            "claims.resolutions",
+            "claims.size_constraints"
+          ]
+        },
+        {
+          "url": "https://aistudio.google.com/docs/changelog",
+          "kind": "official_docs",
+          "supports": [
+            "channel",
+            "availability",
+            "claims.eligibility",
+            "claims.version_released_on"
+          ]
+        }
+      ]
     }
   ]
 }

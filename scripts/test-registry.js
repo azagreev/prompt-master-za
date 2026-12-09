@@ -604,7 +604,7 @@ try {
     'haiku': 'anthropic.claude-haiku-5-5.api',
     'kimi': 'moonshot-ai.kimi-k3-1-pro.api',
     'moonshot': 'moonshot-ai.kimi-k3-1-pro.api',
-    'nano banana': 'google.gemini-nano-banana-2-1.images-api',
+    'nano banana': 'google.gemini-nano-banana-3.images-api',
     'openai-api': 'openai.gpt-6-2-astra.api',
     'openai-multi-agent': 'openai.gpt-6-1-sol.api',
     'openai-reasoning': 'openai.gpt-6-2-astra.api',
