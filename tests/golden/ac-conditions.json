@@ -9,7 +9,8 @@
     "  condition present -> every minimal sample carries each element by at least one path, removing all paths of any one element makes the scenario fail (the requirement is enforced), and every anyOf path is the only path in some minimal sample (so the test accepts every path the AC allows).",
     "Every condition used by some deck-* scenario must appear both present and absent across deck-* scenarios (a pair).",
     "Coverage (issue #121, class C of wave 2, K7 round 3): scripts/test-golden-regex.js walks every deck-* scenario that gives a prompt (each of its minimal samples carries a fenced block) × every condition of every clause here: when a detect holds on the request, the clause stands in the scenario 'ac', or the condition lists the scenario in 'exceptions' [{ scenario, reason, decided_by }]. An exception is refused when its scenario does not give a prompt, the detect does not hold there (stale) or the clause is already in 'ac' (redundant). A clause in 'ac' whose condition does not hold is the pair side and is checked as before.",
-    "AC-5-split detect (K7 round 3): a decision is read from the goal of the request (нужно решение, решение руководства, на утверждение, совет директоров, board, need a decision, approve), not from the bare word «решение» — a slide title list (проблема, решение, рынок) is not a decision deck. The forms are pinned in tests/contract/questions.json questions.twoStep (K7-06)."
+    "AC-5-split detect (K7 round 3): a decision is read from the goal of the request (нужно решение, решение руководства, на утверждение, совет директоров, board, need a decision, approve), not from the bare word «решение» — a slide title list (проблема, решение, рынок) is not a decision deck. The forms are pinned in tests/contract/questions.json questions.twoStep (K7-06).",
+    "AC-5 on every deck (decision of the orchestrator 2026-12-09, K7 round 4, by analogy with the owner decision for the sales report): the K1 decks deck-gamma-api-pitch-target, deck-gamma-api-pitch-soft and deck-gamma-classic-breaks (8 slides) carry AC-5 in ac and the «What you’ll get» line in every synthetic sample; the three round-3 exceptions are removed. The form «слайдов на 20» (deck-large-split) is not recognised by the AC-5 detect — recorded in tests/contract/questions.json limits."
   ],
   "clauses": {
     "AC-1": {
@@ -52,23 +53,6 @@
           "optional_samples": [
             "Что получится: квартальный отчёт для отдела продаж, слайды — в разделе Sections промпта.",
             "What you'll get: a quarterly sales review for the sales team; the slides are in the prompt's Sections."
-          ],
-          "exceptions": [
-            {
-              "scenario": "deck-gamma-api-pitch-target",
-              "reason": "Колода на 8 слайдов (≥ ~6), условие AC-5 выполняется, но сценарий K1 проверяет AC-6 / AC-6-classic (numCards как цель), а его минимальные образцы строки «Что получится» не несут. Строку «Что получится» держит пара K6 deck-sales-report-read / deck-sales-report-no-data. Внести AC-5 сюда — значит дописать строку в образцы K1 и ассерт в чужой сценарий (строже гейт K1, 0003 п.13).",
-              "decided_by": "открыто: вопрос оркестратору из отчёта K7, раунд 3 (/home/user/w2-work/K7-test-author.md); до ответа — исключение, видимое здесь"
-            },
-            {
-              "scenario": "deck-gamma-api-pitch-soft",
-              "reason": "Колода на 8 слайдов (≥ ~6), условие AC-5 выполняется, но сценарий K1 проверяет AC-6 / AC-6-classic (numCards как цель), а его минимальные образцы строки «Что получится» не несут. Строку «Что получится» держит пара K6 deck-sales-report-read / deck-sales-report-no-data. Внести AC-5 сюда — значит дописать строку в образцы K1 и ассерт в чужой сценарий (строже гейт K1, 0003 п.13).",
-              "decided_by": "открыто: вопрос оркестратору из отчёта K7, раунд 3 (/home/user/w2-work/K7-test-author.md); до ответа — исключение, видимое здесь"
-            },
-            {
-              "scenario": "deck-gamma-classic-breaks",
-              "reason": "Колода на 8 слайдов (≥ ~6), условие AC-5 выполняется, но сценарий K1 проверяет AC-6 / AC-6-classic (numCards как цель), а его минимальные образцы строки «Что получится» не несут. Строку «Что получится» держит пара K6 deck-sales-report-read / deck-sales-report-no-data. Внести AC-5 сюда — значит дописать строку в образцы K1 и ассерт в чужой сценарий (строже гейт K1, 0003 п.13).",
-              "decided_by": "открыто: вопрос оркестратору из отчёта K7, раунд 3 (/home/user/w2-work/K7-test-author.md); до ответа — исключение, видимое здесь"
-            }
           ]
         }
       }

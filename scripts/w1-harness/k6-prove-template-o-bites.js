@@ -485,10 +485,24 @@ const MUTATIONS = [
       editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; });
       editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.minimal === true && x.expectedPass === true); if (!f) throw new Error('no minimal read sample'); f.source = 'live'; });
     } },
-  { name: 'read: a meaning requirement with an empty noGate', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement two-step-fork: noGate must be a non-empty reason',
-    apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'two-step-fork').noGate = ' '; }) },
-  { name: 'read: noGate next to a rubric gate', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement two-step-fork names a rubric gate and noGate at once',
+  // K7 round 4 (orchestrator decision 2026-12-09): a meaning requirement without a gate only through
+  // the closed list noGateFor { scenario, requirement, decision }; the open field noGate is refused.
+  { name: 'read: the pair two-step-fork leaves noGateFor', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement two-step-fork is tier meaning but names no rubric gate, and noGateFor does not list the pair',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.noGateFor = o.noGateFor.filter((e) => !(e.scenario === READ && e.requirement === 'two-step-fork')); }) },
+  { name: 'probe: read key-message loses its gate, the pair is outside noGateFor', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message is tier meaning but names no rubric gate, and noGateFor does not list the pair', probe: 'remainder',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const r = requirementOf(o, READ, 'key-message'); if (r.tier !== 'meaning') throw new Error('key-message is not meaning'); r.rubric = []; }) },
+  { name: 'read: the noGateFor entry moves to another requirement (what-you-get)', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement two-step-fork is tier meaning but names no rubric gate, and noGateFor does not list the pair',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const e = o.noGateFor.find((x) => x.scenario === READ && x.requirement === 'two-step-fork'); if (!e) throw new Error('no entry'); e.requirement = 'what-you-get'; }) },
+  { name: 'read: the moved entry is stale on its new requirement (it has a gate)', run: TEST, expect: '[K6-20] noGateFor names deck-sales-report-read/what-you-get, but the requirement names the rubric gate',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const e = o.noGateFor.find((x) => x.scenario === READ && x.requirement === 'two-step-fork'); if (!e) throw new Error('no entry'); e.requirement = 'what-you-get'; }) },
+  { name: 'read: a gate next to the noGateFor entry (stale entry)', run: TEST, expect: '[K6-20] noGateFor names deck-sales-report-read/two-step-fork, but the requirement names the rubric gate S4',
     apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'two-step-fork').rubric = ['S4']; }) },
+  { name: 'read: the open field noGate comes back on a requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message carries the open field noGate',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const r = requirementOf(o, READ, 'key-message'); r.rubric = []; r.noGate = 'any reason'; }) },
+  { name: 'noGateFor entry without a dated decision', run: TEST, expect: 'noGateFor must list { scenario, requirement, decision }',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.noGateFor[0].decision = 'решение владельца'; }) },
+  { name: 'noGateFor names a requirement that does not exist (stale)', run: TEST, expect: '[K6-20] noGateFor names deck-sales-report-read/nope, not a requirement of a K6 scenario',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.noGateFor.push({ scenario: READ, requirement: 'nope', decision: 'решение 2026-12-09' }); }) },
   { name: 'страж 1: read loses its live samples (they become synthetic), the form tier is refused again', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form',
     apply: (d) => {
       editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; });

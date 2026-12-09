@@ -39,7 +39,8 @@
 //           the base is the main answer source: live when there is one (scenarios with a synthetic base = openLiveBaseFor);
 //           no passing source: live sample → every requirement meaning except evidence: request; kept on a synthetic
 //           base only meaning;
-//           a meaning requirement names its rubric gate and what it leaves unrecognised (#103)
+//           a meaning requirement names its rubric gate and what it leaves unrecognised (#103); without a gate
+//           only when the closed list noGateFor names (scenario, requirement, decision) — K7 round 4
 //   [K6-21] each requirement is enforced: its mustMatch and the scenario fail on the minimal sample without it
 //   [K6-22] forbidden = mustNotMatch of the scenario (set equality); every mustNotMatch is meaning with a rubric gate;
 //           every variant (pairwise distinct, ≥ 4) of each forbidden family fails its assertion and the scenario;
@@ -200,6 +201,7 @@ try {
   need(obj(af) && str(af.source) && strs(af.labels) && obj(af.inFence) && Object.values(af.inFence).every(str) && strs(af.owners) && str(af.whatYouGetLine) && strs(af.rejects), 'golden.aboveFence needs source, labels, inFence (label: evidence), owners, whatYouGetLine and rejects (#102)');
   need(str(contract.openLiveBase) && /живая база/.test(contract.openLiveBase), 'openLiveBase must hold the line «Открыто: живая база» with its condition of removal (0003 п.8, #103)');
   need(Array.isArray(contract.openLiveBaseFor) && contract.openLiveBaseFor.every(str), 'openLiveBaseFor must list the K6 scenarios whose base is still synthetic (strings; may be empty)');
+  need(Array.isArray(contract.noGateFor) && contract.noGateFor.every((e) => obj(e) && str(e.scenario) && str(e.requirement) && str(e.decision) && /\b20\d\d-\d\d-\d\d\b/.test(e.decision) && Object.keys(e).length === 3), 'noGateFor must list { scenario, requirement, decision } — the decision names its date (YYYY-MM-DD); may be empty (K7 round 4)');
   // #97 п.1: every check has a trace row with its set and the fate of the unrecognised.
   const trace = Array.isArray(contract.trace) ? contract.trace : [];
   need(trace.length > 0, 'trace must list every check with its set and the fate of an unrecognised element (#97 п.1)');
@@ -527,6 +529,7 @@ try {
   const one = (s, field, i) => ({ id: s.id, [field]: [s[field][i]] });
   const rubricBIds = new Set((readJson(RUBRIC).rubric_items || []).map((i) => i.item_id).filter((x) => /^B\d+$/.test(x)));
   const fails = (scn, text) => evaluateScenario(scn, text).length > 0;
+  const noGateFor = new Set((Array.isArray(contract.noGateFor) ? contract.noGateFor : []).map((e) => `${e && e.scenario}\u0000${e && e.requirement}`));
   for (const [id, spec] of Object.entries(golden)) {
     const s = byId.get(id);
     if (!s) { fail('K6-20', `scenario ${id} is missing from tests/golden/scenarios.json`); continue; }
@@ -568,13 +571,13 @@ try {
         if (r.tier === 'meaning') {
           const gates = Array.isArray(r.rubric) ? r.rubric : [];
           const items = new Set((s.rubric || []).map((x) => x.id));
-          // noGate: a meaning requirement without a rubric item only with a written reason and the
-          // decision behind it (K7 round 3: the AC-5-split line the owner put into this scenario
-          // on 2026-12-09, when the rubric already holds 5 items); never next to a gate.
-          const noGate = typeof r.noGate === 'string' && r.noGate.trim() !== '';
-          if (r.noGate !== undefined && !noGate) fail('K6-20', `${id}: requirement ${r.id}: noGate must be a non-empty reason naming the decision`);
-          if (noGate && gates.length) fail('K6-20', `${id}: requirement ${r.id} names a rubric gate and noGate at once`);
-          if (!gates.length && !noGate) fail('K6-20', `${id}: requirement ${r.id} is tier meaning but names no rubric gate (#103: the item that judges what the regex does not recognise)`);
+          // A meaning requirement without a rubric item: only when the closed list noGateFor names the
+          // pair (scenario, requirement) with the decision behind it (K7 round 4, orchestrator decision
+          // 2026-12-09 on the owner decision of 2026-12-09 about the AC-5-split line in read). The open
+          // per-requirement field noGate is refused: a reason alone would open a bypass of K6-20.
+          if (r.noGate !== undefined) fail('K6-20', `${id}: requirement ${r.id} carries the open field noGate — a requirement without a gate is named only by the closed list noGateFor { scenario, requirement, decision }`);
+          const listed = noGateFor.has(`${id}\u0000${r.id}`);
+          if (!gates.length && !listed) fail('K6-20', `${id}: requirement ${r.id} is tier meaning but names no rubric gate, and noGateFor does not list the pair (#103: the item that judges what the regex does not recognise)`);
           for (const x of gates) if (!(items.has(x) || (/^B\d+$/.test(x) && rubricBIds.has(x)))) fail('K6-20', `${id}: requirement ${r.id} names the gate ${JSON.stringify(x)}, neither an item of the scenario rubric nor of rubric B`);
           if (typeof r.unrecognized !== 'string' || !r.unrecognized.trim()) fail('K6-20', `${id}: requirement ${r.id} is tier meaning but does not say what it leaves unrecognised (#97 п.1, #103)`);
         }
@@ -717,6 +720,22 @@ try {
     }
   }
   for (const x of contract.openLiveBaseFor) if (!own(golden, x)) fail('K6-20', `openLiveBaseFor names ${x}, not a K6 scenario (golden.scenarios)`);
+  // noGateFor is a closed list (K7 round 4): every entry names a K6 requirement of tier meaning that
+  // names no rubric gate; a stale entry (no such requirement, a form tier, a gate already there) or a
+  // repeated pair fails, so the entry cannot move to another requirement unnoticed.
+  {
+    const seen = new Set();
+    for (const e of contract.noGateFor) {
+      const key = `${e.scenario}/${e.requirement}`;
+      if (seen.has(key)) fail('K6-20', `noGateFor names ${key} twice`);
+      seen.add(key);
+      const g = own(golden, e.scenario) ? golden[e.scenario] : null;
+      const r = g && Array.isArray(g.requirements) ? g.requirements.find((x) => x.id === e.requirement) : null;
+      if (!r) { fail('K6-20', `noGateFor names ${key}, not a requirement of a K6 scenario (stale entry)`); continue; }
+      if (r.tier !== 'meaning') fail('K6-20', `noGateFor names ${key}, a requirement of tier ${r.tier} — the list is for meaning requirements without a gate (stale entry)`);
+      if (Array.isArray(r.rubric) && r.rubric.length) fail('K6-20', `noGateFor names ${key}, but the requirement names the rubric gate ${r.rubric.join(', ')} — the entry is stale`);
+    }
+  }
 
   // ------------------------------------------- [K6-25] scenario items, read on the samples
   // 0003 п.11 (#108): a scenario item is one statement with a named object, read before the tests are

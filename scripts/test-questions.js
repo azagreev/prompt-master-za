@@ -23,7 +23,8 @@
 //   [K7-09] new fails on the base, kept passes; every requirement is enforced (strip)
 //   [K7-10] every forbidden family (lines × style × position) fails; controls pass
 //   [K7-11] a degenerate answer never passes
-//   [K7-12] scenario rubric items = pinned copy, read against every passing sample (0003 п.11)
+//   [K7-12] scenario rubric items = pinned copy, read against every passing sample (0003 п.11); a requirement
+//           gated by ≥ 2 scenario items names in absentNo which item answers «no» without the element
 //   [K7-13] the owner decision of 2026-12-08: the «more than 3 questions» guard stands only
 //           where the request sets no question budget (an explicit budget is asked in layers
 //           of up to 4 per turn, SKILL.md)
@@ -377,6 +378,19 @@ for (const [id, g] of Object.entries(golden)) {
       if (!fails(s, stripped)) fail('K7-09', `${id}: ${r.id} — the passing sample "${f.name.slice(0, 60)}" without the element still passes the scenario`);
     }
     for (const gate of r.rubric) if (!/^B\d+$/.test(gate) && !(s.rubric || []).some((i) => i.id === gate)) fail('K7-12', `${id}: ${r.id} names the gate ${gate}, not an item of the scenario rubric or of rubric B`);
+    // Which item answers «no» when the element is absent (K7 round 4, closure minor 4; the K8-15 form
+    // «one item or several»): a requirement with two or more scenario items among its gates names it —
+    // absentNo is one item id, or { several: [ids], why } when the absence makes more than one item «no».
+    {
+      const sItems = r.rubric.filter((x) => !/^B\d+$/.test(x));
+      const an = r.absentNo;
+      if (an === undefined) { if (sItems.length >= 2) fail('K7-12', `${id}: ${r.id} has the scenario items ${sItems.join(', ')} as gates but does not say which answers «no» when the element is absent (absentNo: one item or { several, why })`); }
+      else if (isStr(an)) { if (!sItems.includes(an)) fail('K7-12', `${id}: ${r.id} absentNo ${JSON.stringify(an)} is not a scenario item among its gates`); }
+      else if (isObj(an) && isArr(an.several) && an.several.length >= 2 && isStr(an.why) && Object.keys(an).length === 2) {
+        for (const x of an.several) if (!sItems.includes(x)) fail('K7-12', `${id}: ${r.id} absentNo.several names ${JSON.stringify(x)}, not a scenario item among its gates`);
+        if (new Set(an.several).size !== an.several.length) fail('K7-12', `${id}: ${r.id} absentNo.several repeats an item`);
+      } else fail('K7-12', `${id}: ${r.id} absentNo must be one item id or { several: [≥ 2 ids], why }`);
+    }
   }
 
   // [K7-10]
