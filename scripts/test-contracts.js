@@ -561,8 +561,8 @@ const cases = [
     // the caller sets the shape of the reply.
     requireMatch(sources.skill, /It does not waive security\/approval or compatibility\. Sent by an agent or script, not a person = `no questions` \(intent\.md Caller\); how the target prompt runs is not a sign\./, '[INT-48a] SKILL.md: an agent or script caller means no questions; the target running unattended is not a sign');
     const caller = markdownSection(sources.intent, 'Caller');
-    requireMatch(caller, /SKILL\.md applies `no questions` even when the caller asks you to ask: deliver the prompt, list the open forks as statements by SKILL\.md Output format item 4, and say in one item 5 line that the request to ask was not applied/, '[INT-48b] a request to ask from an agent or script: prompt, forks, one item 5 line');
-    requireMatch(caller, /When the caller says how to return the result \(only the prompt, a JSON object, a file\), use that shape and put the open forks and the item 5 line where it allows, else right after it; never drop them\./, '[INT-48c] the caller sets the shape of the reply; forks and the item 5 line are never dropped');
+    requireMatch(caller, /SKILL\.md applies `no questions` even when the caller asks you to ask: deliver the prompt, list the open forks by SKILL\.md Output format item 4, and say in one item 5 line that the request to ask was not applied/, '[INT-48b] a request to ask from an agent or script: prompt, forks, one item 5 line');
+    requireMatch(caller, /When the caller says how to return the result \(only the prompt, a JSON object, a file\), use that shape and put the open forks and the item 5 line inside it where it has room for them; an explicit shape outranks the note \(SKILL\.md precedence: explicit user constraints over output contract\)\./, '[INT-48c] the caller sets the shape of the reply; it outranks the item 4 note by SKILL.md precedence');
     requireMatch(caller, /When the calling agent works for a person, the forks are that person's to answer: the agent relays them and does not choose for them\./, '[INT-48d] forks of an agent with a person belong to the person');
   },
 
