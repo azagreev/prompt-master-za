@@ -123,6 +123,19 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   `done`/`blocked`; important claims are rechecked before integration.
 - Reserve a late correctness/diagnostic review for risky work. Treat hosted
   session topology and built-in tool names as registry-owned facts.
+- The prompt is the `system` prompt of the agent the session runs. The agent
+  decides when to delegate and when to start a workflow run. When workflows are
+  on (type `multiagent_20261001`; the `coordinator` type and Bedrock have no
+  runs), the prompt names the tasks that call for a run (work with many pieces,
+  parallel work) and the small tasks the agent does itself; it may add how a
+  run splits work, but writes no per-agent packets for a run.
+- Agents listed under `subagents.predefined_agents` get work by direct
+  delegation; a run uses only `workflows.predefined_agents` or inline agents.
+- A listed (predefined) agent uses its own model, system prompt, tools, MCP
+  servers, and skills, so its packet omits an allowed-tools list; name its tool
+  limits as its definition in `Recommended setup:` with the `multiagent` block.
+  An inline agent has no definition and uses the model, tools, MCP servers, and
+  skills of the agent the session runs, so its packet keeps the tool line.
 - Mode: `multi-agent root`; the coordinator's message follows Template P in
   [templates.md](../templates.md), resolved after the surface per
   `## Execution Mode` in [agentic.md](../agentic.md).
