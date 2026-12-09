@@ -37,9 +37,9 @@ intelligence/orchestration mode that enables proactive delegation when the
 selected model, account, and runtime support it. It is not a model identity and
 does not establish whether another surface supports an `Ultra` reasoning effort.
 At other Work intelligence levels, delegation needs an explicit request. Codex
-follows a direct user request or applicable project/skill instruction,
-independently of whether that client/model combination exposes Ultra as a
-reasoning option. For API and Codex, resolve model, effort, and delegation
+follows a direct user request or applicable project/skill instruction, and with
+Ultra it may also decide on its own when to bring in subagents (per the GPT-6.2
+Codex guide; the subagents page names only the request/instruction trigger). For API and Codex, resolve model, effort, and delegation
 through the selected capability record, explicit request, and active
 configuration; do not infer capability from a model name or copy Work settings
 across surfaces. Do not let prompt text override governing instructions.

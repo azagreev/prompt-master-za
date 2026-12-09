@@ -912,7 +912,7 @@
       "prompting_constraints": ["outcome_first","no_cot","surface_specific"],
       "claims": [
         {"key":"effort_levels","value":["low","medium","high","xhigh"]},
-        {"key":"app_modes","value":{"deep_single_agent":"max where the selected model supports it","parallel_subagents":"Explicit request or applicable AGENTS.md/skill instruction","ultra_access":"Codex lists a model's supported Max or Ultra options under /model > More reasoning; the cited pages do not say whether GPT-6.2 Astra offers Ultra. Ultra is a Codex/Work orchestration level, not an API reasoning.effort value.","starting_effort":"Start with the effort your client selects; adjust to the task"}},
+        {"key":"app_modes","value":{"deep_single_agent":"max where the selected model supports it","parallel_subagents":"Explicit request or applicable AGENTS.md/skill instruction; the GPT-6.2 prompting guide adds that with Ultra Codex decides on its own when to bring in subagents, while the subagents page names only the request/instruction triggers, so a prompt must work with and without delegation","ultra_access":"Codex lists a model's supported Max or Ultra options under /model > More reasoning; the cited pages do not say whether GPT-6.2 Astra offers Ultra. Ultra is a Codex/Work orchestration level, not an API reasoning.effort value.","starting_effort":"Start with the effort your client selects; adjust to the task"}},
         {"key":"platforms_supported","value":["Codex in desktop app","Codex CLI"]},
         {"key":"minimum_client_version","value":"Codex CLI 0.166.0"},
         {"key":"eligibility","value":{"requires":"Choose from the models available to your plan, seat, and workspace settings; a starting default does not grant access","rollout":"Plus, Pro, Business, Enterprise and Edu; off by default in Enterprise and Edu until an administrator enables it"}}
@@ -922,6 +922,7 @@
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/model-selection","kind":"official_docs","supports":["recommended_for","claims.effort_levels"]},
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/subagents","kind":"official_docs","supports":["claims.app_modes"]},
+        {"url":"https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra","kind":"official_docs","supports":["claims.app_modes"]},
         {"url":"https://developers.openai.com/api/docs/guides/latest-model","kind":"official_docs","supports":["prompting_constraints"]},
         {"url":"https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex","kind":"official_docs","supports":["claims.minimum_client_version"]},
         {"url":"https://learn.chatgpt.com/docs/pricing","kind":"official_docs","supports":["claims.eligibility"]}
@@ -938,7 +939,7 @@
       "prompting_constraints": ["outcome_first","no_cot","surface_specific"],
       "claims": [
         {"key":"effort_levels","value":["low","medium","high","xhigh"]},
-        {"key":"app_modes","value":{"deep_single_agent":"max where the selected model supports it","parallel_subagents":"Explicit request or applicable AGENTS.md/skill instruction","ultra_access":"Codex lists a model's supported Max or Ultra options under /model > More reasoning; the cited pages do not say whether GPT-6.2 Sol offers Ultra. Ultra is a Codex/Work orchestration level, not an API reasoning.effort value.","starting_effort":"Start with the effort your client selects; adjust to the task"}},
+        {"key":"app_modes","value":{"deep_single_agent":"max where the selected model supports it","parallel_subagents":"Explicit request or applicable AGENTS.md/skill instruction; the GPT-6.2 prompting guide adds that with Ultra Codex decides on its own when to bring in subagents, while the subagents page names only the request/instruction triggers, so a prompt must work with and without delegation","ultra_access":"Codex lists a model's supported Max or Ultra options under /model > More reasoning; the cited pages do not say whether GPT-6.2 Sol offers Ultra. Ultra is a Codex/Work orchestration level, not an API reasoning.effort value.","starting_effort":"Start with the effort your client selects; adjust to the task"}},
         {"key":"platforms_supported","value":["Codex in desktop app","Codex CLI"]},
         {"key":"minimum_client_version","value":"Codex CLI 0.166.0"},
         {"key":"eligibility","value":{"requires":"Choose from the models available to your plan, seat, and workspace settings; a starting default does not grant access","rollout":"Plus, Pro, Business, Enterprise and Edu; off by default in Enterprise and Edu until an administrator enables it"}}
@@ -948,6 +949,7 @@
         {"url":"https://learn.chatgpt.com/docs/models","kind":"official_docs","supports":["model_id","surface","channel","availability","recommended_for","claims.effort_levels","claims.app_modes","claims.platforms_supported"]},
         {"url":"https://learn.chatgpt.com/docs/model-selection","kind":"official_docs","supports":["recommended_for","claims.effort_levels"]},
         {"url":"https://learn.chatgpt.com/docs/agent-configuration/subagents","kind":"official_docs","supports":["recommended_for","claims.app_modes"]},
+        {"url":"https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra","kind":"official_docs","supports":["claims.app_modes"]},
         {"url":"https://developers.openai.com/api/docs/guides/latest-model","kind":"official_docs","supports":["prompting_constraints"]},
         {"url":"https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex","kind":"official_docs","supports":["claims.minimum_client_version"]},
         {"url":"https://learn.chatgpt.com/docs/pricing","kind":"official_docs","supports":["claims.eligibility"]}
