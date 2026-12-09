@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.63.1] - 2026-12-09
+
+- Fact registry: Gemini Nano Banana 3 (`gemini-nano-banana-3`, GA and Stable
+  since 2026-12-08, paid tier only) added as `google.gemini-nano-banana-3.images-api`:
+  native alpha transparency, layer decomposition, object segmentation, dense
+  visual perception, direct upsampling, layered SVG and hard-mask editing (v1beta
+  only), 1K/2K/4K/8K output, 14 aspect ratios, up to 14 reference images, pricing.
+  The `nano banana` route now defaults to it ("Use Nano Banana 3 for new
+  projects", Google image-generation guide); Nano Banana 2.1 stays a candidate
+  (no announced shutdown). Nano Banana 3 is also a candidate of `gemini`,
+  `google` and `image`. Evidence quotes of Nano Banana 2.1 and 3.1 Flash Image
+  updated where the guide now names Nano Banana 3.
+
 ## [1.63.0] - 2026-12-08
 
 - Presentation brief (Template O): new `Key message`, `Delivery`, `Narrative`
@@ -2503,6 +2516,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.63.1]: https://github.com/azagreev/prompt-master-za/compare/v1.63.0...v1.63.1
 [1.63.0]: https://github.com/azagreev/prompt-master-za/compare/v1.62.0...v1.63.0
 [1.62.0]: https://github.com/azagreev/prompt-master-za/compare/v1.61.0...v1.62.0
 [1.61.0]: https://github.com/azagreev/prompt-master-za/compare/v1.60.0...v1.61.0
