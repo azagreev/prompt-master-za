@@ -29,16 +29,16 @@
 //   [K8-09] forbidden = mustNotMatch (set); every family has a position axis (two Sections
 //           items or more); every variant fails its assertion and the scenario on every
 //           minimal sample
-//   [K8-10] the scenario rubric = its pinned copy (with owner); gates name scenario items or K8 B items
+//   [K8-10] gates name scenario items or K8 B items
 //   [K8-11] degenerate answers never pass
 //   [K8-12] the AC-5 condition several_sources = acCondition; detect holds exactly for holdsFor
 //   [K8-13] the items owned by K8 in all scenarios = the items of the K8 scenario; each of them
 //           is owned by K8; K8 is in the gate registry of the tree (Q1 decision, #107, #115)
-//   [K8-14] rule clauses (class B, #110): every clause of every Charts rule line has a record in
-//           golden.rule_clauses — a witness that holds on every passing sample and fails on at
-//           least one failing sample, or not_in_answer with a named layer
-//   [K8-15] bad samples (class D, #108): every expectedPass:false sample of the scenario names
-//           the one rubric item that answers «no», or says it holds several defects
+//
+// The scenario rubric items are checked for every piece by scripts/test-golden-regex.js
+// (S4, docs/PROCESS.md раздел 8): the pinned copy with checked_on (0003 п.11) and badSamples
+// (#108) under golden.scenarios.<id> of this contract, rule_clauses (0003 п.12, #110, #120)
+// of the scenario in tests/golden/scenarios.json over the paragraphs of «## Charts».
 
 const fs = require('fs');
 const path = require('path');
@@ -56,7 +56,7 @@ const MAP = 'tests/contract/presentations-sections.json';
 const TAGS = {
   'K8-00': 'meta', 'K8-01': 'list', 'K8-02': 'positive', 'K8-03': 'list', 'K8-04': 'list', 'K8-05': 'list',
   'K8-06': 'list', 'K8-07': 'list', 'K8-08': 'positive', 'K8-09': 'list', 'K8-10': 'list', 'K8-11': 'positive',
-  'K8-12': 'positive', 'K8-13': 'list', 'K8-14': 'list', 'K8-15': 'list',
+  'K8-12': 'positive', 'K8-13': 'list',
 };
 
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8').replace(/\r\n?/g, '\n');
@@ -109,12 +109,8 @@ try { c = readJson(CONTRACT); } catch (e) { fail('K8-00', `${CONTRACT} is not re
   need(obj(g) && str(g.scenario) && str(g.route) && str(g.base), 'golden needs scenario, route and base');
   need(Array.isArray(g && g.requirements) && g.requirements.length > 0 && g.requirements.every((r) => obj(r) && str(r.id) && Number.isInteger(r.mustMatch) && str(r.mark) && str(r.tier) && str(r.strip) && typeof r.wordList === 'boolean'), 'golden.requirements: every requirement needs id, mustMatch (index), mark, tier, strip and wordList (true/false)');
   need(Array.isArray(g && g.forbidden) && g.forbidden.length > 0 && g.forbidden.every((f) => obj(f) && str(f.id) && Number.isInteger(f.mustNotMatch) && str(f.tier) && obj(f.family) && str(f.family.kind) && obj(f.family.axes)), 'golden.forbidden: every entry needs id, mustNotMatch (index), tier and family { kind, axes }');
-  need(Array.isArray(g && g.rubric) && g.rubric.every((x) => obj(x) && str(x.id) && str(x.text) && typeof x.data === 'boolean' && str(x.owner)), 'golden.rubric must be the pinned items { id, text, data, owner }');
   need(Array.isArray(g && g.passes) && g.passes.length > 0 && g.passes.every((p) => obj(p) && str(p.name)), 'golden.passes must list control edits (non-empty)');
   need(Array.isArray(g && g.mustFail) && g.mustFail.length > 0 && g.mustFail.every((m) => obj(m) && str(m.name) && str(m.requirement) && Array.isArray(m.edits) && m.edits.length > 0 && m.edits.every((e) => obj(e) && str(e.find) && typeof e.replace === 'string')), 'golden.mustFail: every entry needs name, requirement and edits [{ find, replace }]');
-  const witnessOk = (w) => obj(w) && Object.keys(w).length === 1 && (Number.isInteger(w.mustMatch) || Number.isInteger(w.mustNotMatch) || str(w.match) || str(w.notMatch));
-  need(Array.isArray(g && g.rule_clauses) && g.rule_clauses.length > 0 && g.rule_clauses.every((r) => obj(r) && str(r.rule) && str(r.clause) && ((witnessOk(r.witness) && r.not_in_answer === undefined) || (r.witness === undefined && obj(r.not_in_answer) && str(r.not_in_answer.layer) && str(r.not_in_answer.why)))), 'golden.rule_clauses: every record needs rule, clause and either witness { mustMatch | mustNotMatch | match | notMatch } or not_in_answer { layer, why }');
-  need(Array.isArray(g && g.badSamples) && g.badSamples.length > 0 && g.badSamples.every((b) => obj(b) && str(b.name) && ((str(b.item) && b.several === undefined) || (b.item === undefined && str(b.several)))), 'golden.badSamples: every record needs name and either item (one rubric item) or several (why)');
   need(strs(c.limits), 'limits must list the open limits of K8 (strings)');
   need(Array.isArray(g && g.degenerate) && g.degenerate.length > 0 && g.degenerate.every((d) => typeof d === 'string'), 'golden.degenerate must list degenerate answers');
   const a = g && g.acCondition;
@@ -412,11 +408,7 @@ function editItem(text, index, fn) {
 
 // ------------------------------------------------------------------ [K8-10]
 {
-  const items = (scenario.rubric || []).map((x) => ({ id: x.id, text: x.text, data: x.data, owner: x.owner }));
-  const pinned = g.rubric.map((x) => ({ id: x.id, text: x.text, data: x.data, owner: x.owner }));
-  for (const x of items) if (!pinned.some((p) => same(p, x))) fail('K8-10', `${g.scenario}: rubric item ${x.id} differs from its pinned copy or is not pinned: ${String(x.text).slice(0, 60)}`);
-  for (const p of pinned) if (!items.some((x) => same(p, x))) fail('K8-10', `${g.scenario}: the pinned rubric item ${p.id} is not in the scenario`);
-  const ids = new Set(items.map((x) => x.id));
+  const ids = new Set((scenario.rubric || []).map((x) => x.id));
   for (const r of [...g.requirements, ...g.forbidden]) for (const x of (Array.isArray(r.rubric) ? r.rubric : [])) {
     if (/^S\d$/.test(x) && !ids.has(x)) fail('K8-10', `${g.scenario}: ${r.id} is gated by ${x}, not an item of the scenario rubric`);
     if (/^B\d+$/.test(x) && !ch.ownedRubric.includes(x)) fail('K8-10', `${g.scenario}: ${r.id} is gated by ${x}, not a rubric B item of K8`);
@@ -466,57 +458,6 @@ for (const d of g.degenerate) {
   let pieces = null;
   try { pieces = readJson(o.registry).pieces; } catch (e) { fail('K8-13', `${o.registry} is not readable JSON: ${e.message}`); }
   if (pieces !== null && !(Array.isArray(pieces) && pieces.includes(o.piece))) fail('K8-13', `${o.registry} does not list ${o.piece}, yet ${o.piece} owns scenario items (0003 DoD «живой гейт», #115)`);
-}
-
-// ------------------------------------------------------------------ [K8-14]
-// Class B (#110; strah B1 of the wave-2 class analysis): every clause of the rule the
-// scenario's why names is read against the samples. Until the section exists, the owner's
-// text is charts.lines (the copy the section is written from).
-{
-  const good = fixtures.filter((f) => f.expectedPass === true);
-  const bad = fixtures.filter((f) => f.expectedPass === false);
-  const clauses = [];
-  for (const line of ch.lines) {
-    if (isTableLine(line) || /:$/.test(line)) continue;
-    const key = Object.keys(ch.rules).find((k) => ch.rules[k].must.every((m) => line.includes(m)));
-    if (!key) continue; // K8-04 names a line outside charts.rules
-    const text = line.replace(/\s*\[(?:research|practice|heuristic|doc|design)\b[^\]]*\]\.?\s*$/, '').replace(/\.$/, '');
-    for (const part of text.split(/;\s+|(?<=[.!?])\s+(?=[A-ZА-ЯЁ«"])/)) if (part.trim()) clauses.push({ rule: key, clause: part.trim() });
-  }
-  const recs = g.rule_clauses;
-  const k = (x) => `${x.rule}: ${x.clause}`;
-  for (const x of clauses) if (!recs.some((r) => k(r) === k(x))) fail('K8-14', `the clause of ${x.rule} has no rule_clauses record: ${JSON.stringify(x.clause.slice(0, 90))}`);
-  for (const r of recs) if (!clauses.some((x) => k(r) === k(x))) fail('K8-14', `rule_clauses holds a clause that no Charts rule line has: ${r.rule}: ${JSON.stringify(r.clause.slice(0, 90))}`);
-  const layers = new Set([...ch.ownedRubric, ...(scenario.rubric || []).map((x) => x.id), 'reference', 'limits']);
-  for (const r of recs) {
-    if (r.not_in_answer) {
-      if (!layers.has(r.not_in_answer.layer)) fail('K8-14', `${r.rule}: not_in_answer names the layer ${r.not_in_answer.layer}, not a K8 rubric item, scenario item, reference or limits`);
-      continue;
-    }
-    const w = r.witness;
-    const probe = Number.isInteger(w.mustMatch) ? (mm[w.mustMatch] !== undefined ? { mustMatch: [mm[w.mustMatch]] } : null)
-      : Number.isInteger(w.mustNotMatch) ? (mnm[w.mustNotMatch] !== undefined ? { mustNotMatch: [mnm[w.mustNotMatch]] } : null)
-        : w.match ? { mustMatch: [w.match] } : { mustNotMatch: [w.notMatch] };
-    if (!probe) { fail('K8-14', `${r.rule}: the witness names an assertion the scenario does not have`); continue; }
-    for (const f of good) if (!passes(probe, f.output)) fail('K8-14', `${r.rule}: the witness does not hold on the passing sample "${f.name.slice(0, 40)}…" — the sample breaks the clause ${JSON.stringify(r.clause.slice(0, 60))}`);
-    if (bad.length && bad.every((f) => passes(probe, f.output))) fail('K8-14', `${r.rule}: the witness holds on every failing sample — it is empty for ${JSON.stringify(r.clause.slice(0, 60))}`);
-  }
-}
-
-// ------------------------------------------------------------------ [K8-15]
-// Class D (#108): one defect — one rubric item that answers «no».
-{
-  const bad = fixtures.filter((f) => f.expectedPass === false);
-  const items = new Set([...(scenario.rubric || []).map((x) => x.id), ...rubricIds]);
-  for (const f of bad) {
-    const hits = g.badSamples.filter((b) => f.name.startsWith(b.name));
-    if (hits.length !== 1) fail('K8-15', `the failing sample "${f.name.slice(0, 60)}…" has ${hits.length} badSamples records, exactly one names its rubric item`);
-  }
-  for (const b of g.badSamples) {
-    const n = bad.filter((f) => f.name.startsWith(b.name)).length;
-    if (n !== 1) fail('K8-15', `the badSamples record "${b.name}" names ${n} failing samples, exactly one`);
-    if (b.item !== undefined && !items.has(b.item)) fail('K8-15', `the badSamples record "${b.name}" names ${b.item}, neither a scenario item nor a rubric B item — one defect needs one item`);
-  }
 }
 
 finish();

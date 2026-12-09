@@ -411,11 +411,7 @@ const MUTATIONS = [
   { name: 'forbidden: the control is caught (pattern catches bare «preserve»)', expect: 'K10-09', apply: bothForbidden(KW, 'api-fields', (f) => { f.pattern = `${f.pattern}|\\bpreserve\\b`; }) },
   // K10-10
   { name: 'the slide cap no longer bound to the fence (the echoed request passes)', expect: 'K10-10', apply: bothRequirement(CP, 'slide-cap', (r) => { const p = r.pattern.replace(/^\^\(\?:\(\?!```\)\[\\s\\S\]\)\*```\[\^\\n\]\*\\n\(\?:\(\?!```\)\[\\s\\S\]\)\*\?/, ''); if (p === r.pattern) throw new Error('slide-cap is not fence-bound'); r.pattern = p; }) },
-  // K10-11
-  { name: 'rubric item edited in the scenario only', expect: 'K10-11', apply: scenarioEdit(GM, (s) => { s.rubric[0].text += ' И заголовки слайдов тоже.'; }) },
-  { name: 'rubric item owner changed in the scenario only', expect: 'K10-11', apply: scenarioEdit(CP, (s) => { s.rubric[1].owner = 'K6'; }) },
-  { name: 'checkedOn names a sample that is not a passing sample', expect: 'K10-11', probe: 'remainder', apply: contractEdit((o) => { o.golden.scenarios[CP].checkedOn.push('K10 good (synthetic): a sample nobody wrote'); }) },
-  { name: 'checkedOn misses a passing sample', expect: 'K10-11', apply: contractEdit((o) => { o.golden.scenarios[RS].checkedOn.pop(); }) },
+  // K10-11 moved to the shared check of the scenario rubric items (S4): scripts/test-golden-regex.js, mutations in scripts/w1-harness/k3-prove-presentations-bite.js
   // K10-12
   { name: 'keep-wording request names the API', expect: 'K10-12', apply: scenarioEdit(KW, (s) => { const r = s.request.replace('в гамме', 'через Gamma API'); if (r === s.request) throw new Error('anchor «в гамме» not in the request'); s.request = r; }) },
   { name: 'pair: the present scenario names no API', expect: 'K10-12', apply: contractEdit((o) => { o.golden.apiPair.present = 'deck-sales-report-read'; }) },
