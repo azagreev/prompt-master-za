@@ -516,6 +516,14 @@ try {
     anti_slop: ASTRA_TAGGED,
     implied_action: ASTRA_TAGGED,
     tool_applicability_required: FABLE_TAGGED,
+    // Spec 0006: only API records whose vendor documents an anti-early-stop
+    // block for unattended runs. The Codex and app records stay untagged.
+    early_stop_guard: [
+      'anthropic.claude-fable-5-2.api',
+      'anthropic.claude-opus-5-5.api',
+      'openai.gpt-6-2-astra.api',
+      'openai.gpt-6-2-sol.api',
+    ],
   };
   for (const [tag, owners] of Object.entries(TAG_OWNERS)) {
     for (const id of owners) {
