@@ -1452,6 +1452,13 @@ const cases = [
       assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-6-2-(astra|sol)\.api$/.test(id) || id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
       assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([betaRecords[0].id]), `${alias} must attach its beta capability record`);
     }
+    // Spec 0007: Managed Agents runs on every Claude model (multiagent-orchestration
+    // supportedModels), so the route picks a model and attaches the beta runtime record.
+    const cmaRoute = routes.get('managed-agents');
+    assert(cmaRoute?.default_record_id === 'anthropic.claude-opus-5-5.api', 'managed-agents must select a production Claude model');
+    assert(JSON.stringify(cmaRoute.capability_record_ids) === JSON.stringify(['anthropic.managed-agents-2026-04-01.api']), 'managed-agents must attach its beta runtime record as a capability');
+    const claudeApi = routes.get('claude').candidate_record_ids.filter((id) => surfaceOf.get(id) === 'api');
+    assert(JSON.stringify(cmaRoute.candidate_record_ids) === JSON.stringify(claudeApi), 'managed-agents candidates must equal the API candidates of the claude route');
 
     const chatgpt = markdownSection(profileBundles['hosted-text.md'], 'ChatGPT Chat and Work');
     const api = markdownSection(profileBundles['hosted-text.md'], 'OpenAI API');
@@ -1862,6 +1869,21 @@ const cases = [
     const row = sources.profileIndex.split('\n').find((l) => l.startsWith('| **Grok Build (formerly Cursor)**')) || '';
     const aliases = (row.split('|')[2] || '').split(',').map((x) => x.trim());
     assert(/\[coding-agents\]/.test(row) && aliases.includes('Cursor'), `${tag} tool-profiles row Grok Build must keep the alias Cursor and route to coding-agents`);
+  },
+
+  // Review of deferred tasks (2026-12-09): templates.md lists the model-decided
+  // delegation modes in two places, the Vendor-managed swarm carve-out and
+  // Template P. A mode added to one and not the other routes the same target to
+  // two different prompt shapes.
+  function modelDecidedModeListsAgree() {
+    const tag = '[model-decided-modes]';
+    const t = collapseWs(sources.templates);
+    const carve = (t.match(/\*\*Vendor-managed swarm carve-out\.\*\*[^\n]*?This is the opposite/) || [''])[0];
+    const tplP = (t.match(/\*\*When the model decides delegation\*\* \(([^)]*\([^)]*\)[^)]*|[^)]*)\)/) || ['', ''])[1];
+    assert(carve && tplP, `${tag} both the carve-out and Template P's model-decided bullet must exist`);
+    for (const mode of ['Work Ultra', 'Codex with Ultra', 'use subagents as needed', 'Responses Multi-agent']) {
+      assert(carve.includes(mode) && tplP.includes(mode), `${tag} '${mode}' must appear in both the carve-out and Template P's model-decided list`);
+    }
   },
 
   // T-11 [F06][RC-4] + G-05 — the multi-host mode file describes each host it

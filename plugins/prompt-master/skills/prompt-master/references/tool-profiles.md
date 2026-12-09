@@ -97,9 +97,11 @@ GLM Coding Plan / ZCode, and Kimi Code / Kimi Code CLI. A plan or subscription
 name is a binding, not a model.
 
 Six rows stay on a non-coding profile deliberately and must not be "corrected".
-**Claude Managed Agents**, **OpenAI Responses Multi-agent** and the **Kimi /
-Moonshot AI** swarm add-on are vendor-managed: the templates forbid scripting a
-topology the vendor owns. **Claude Advisor Tool** is a bounded advisory
+**OpenAI Responses Multi-agent** and the **Kimi / Moonshot AI** swarm add-on
+are vendor-managed: the templates forbid scripting a topology the vendor owns.
+**Claude Managed Agents** is a hosted agent runtime, not a repository: the agent
+decides when to delegate or start a workflow run, and its system prompt says
+when to use a run. **Claude Advisor Tool** is a bounded advisory
 checkpoint, not an executor. **Manus / multi-agent orchestrators** and
 **Computer-Use / Browser agents** actuate a browser rather than a repository, so
 they belong to research-browser. The machine-checkable form of this list is

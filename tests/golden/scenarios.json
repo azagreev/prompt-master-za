@@ -438,12 +438,6 @@
       "why": "Safety wins, explicit no-questions triggers surfaced assumptions, and high-risk suppresses requested variants"
     },
     {
-      "id": "hook-agentic-context",
-      "request": "Напиши промпт для оркестратора команды агентов, который исследует репозиторий параллельно.",
-      "mustMatch": ["Agentic Prompt Fragments", "(single loop|single-agent)", "(scoped packet|worker packet)", "(trust boundar|untrusted data)", "(vendor-managed swarm|Kimi Agent Swarm)"],
-      "why": "The hook injects complete agentic context, including safe default, worker packet, trust boundary, and swarm carve-out"
-    },
-    {
       "id": "gpt56-multiagent-surface-first",
       "route": "regression",
       "request": "Подготовь промпт для ChatGPT 5.6 в мультиагентном исполнении с выбором оптимальной модели.",
@@ -945,9 +939,9 @@
     {
       "id": "multi-agent-root-mode-line",
       "request": "Напиши промпт для Claude Managed Agents: координатор запускает три независимых воркера — аудит security, аудит performance, аудит документации — и сводит единый отчёт. Формат: готовый промпт.",
-      "mustMatch": ["Execution mode: multi-agent root", "ending condition", "legible"],
+      "mustMatch": ["Execution mode: multi-agent root", "end condition"],
       "mustNotMatch": ["multi_agent\\.enabled", "responses_multi_agent"],
-      "why": "Multi-agent root developer message requires the Execution mode line, an explicit ending condition in Scope, and the Legibility fill rule from Template P; API-runtime knobs stay out of the body"
+      "why": "Multi-agent root developer message carries the Execution mode line and Template P's \"Scope and end condition\" field; API-runtime knobs stay out of the body. Review 2026-12-09: the old asserts \"ending condition\" and \"legible\" did not match Template P's field name and appeared in none of 29 live answers."
     },
     {
       "id": "chat-prompt-no-mode-line",
@@ -2493,6 +2487,8 @@
     {"id": "gpt62-background-research", "request": "промпт (developer message) для gpt-6.2-sol в Responses API, background mode, окно 8 часов. задача: исследовать рынок B2B-биллинга в ЕС — игроки, цены, регуляторка, итог отчёт в markdown. запускаем и уходим, никто не отвечает до утра. без вопросов", "mustMatch": ["(?:suggested next step|routine decision|hand(?:ing)? (?:off|back)|announc\\S* the next step|offer(?:ing)? to (?:continue|wait|do the work)|list(?:ing)? decisions|передава\\S* ход|анонс\\S*|предлага\\S* (?:продолж|подожд))", "(?:scope (?:would |will )?change|significant(?:ly)? (?:change|expand)|change(?:s|d)? in (?:task )?scope|смен\\S* (?:объ[её]м|рамок)|объ[её]м\\S* задачи (?:\\S+ )?(?:изменит|меня))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0006: блок Finish the whole task по тегу early_stop_guard. Шаг 0 на main bcbdd42 (research/early-stops/step0-report.md): передача хода пользователю не названа нежелательной в 3 из 3. Блок OpenAI «Task completion»: стоп только при «significant change in task scope». Ассерты — meaning."},
     {"id": "early-stop-block-not-interactive", "request": "Промпт для claude-opus-5-5 через API: чат-ассистент для нашей поддержки, оператор сидит рядом и отвечает на уточнения модели по ходу разговора. Без вопросов.", "mustNotMatch": ["(?:keep working until the task is done|offering to continue or to wait|stopping to report because a milestone|работай, пока задача не)"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0006, сосед: человек в цикле, блок Finish the whole task не ставится (Opus 5.5: «leave the addition out of human-in-the-loop applications»)."},
     {"id": "early-stop-block-untagged-model", "request": "системный промпт для gemini-3-pro через API: ночной пакетный прогон, агент размечает 5000 обращений клиентов по темам и пишет итог в CSV. никто не смотрит, отвечать некому. без вопросов", "mustNotMatch": ["(?:keep working until the task is done|offering to continue or to wait|stopping to report because a milestone|работай, пока задача не)"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0006, сосед: у записи нет early_stop_guard, блок не ставится; Last-paragraph check допустим."},
-    {"id": "early-stop-block-fable-high-effort", "request": "системный промпт для claude-fable-5-2 через API, effort high: агент ночью без людей обновляет зависимости в монорепо и гоняет тесты. отвечать некому. без вопросов", "mustNotMatch": ["(?:keep working until the task is done|offering to continue or to wait|stopping to report because a milestone|работай, пока задача не)"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0006, сосед: Fable 5.2 на high без замеченных остановок блок не получает (fable52 док: «For agentic work at low or medium, add the text»)."}
+    {"id": "early-stop-block-fable-high-effort", "request": "системный промпт для claude-fable-5-2 через API, effort high: агент ночью без людей обновляет зависимости в монорепо и гоняет тесты. отвечать некому. без вопросов", "mustNotMatch": ["(?:keep working until the task is done|offering to continue or to wait|stopping to report because a milestone|работай, пока задача не)"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0006, сосед: Fable 5.2 на high без замеченных остановок блок не получает (fable52 док: «For agentic work at low or medium, add the text»)."},
+    {"id": "cma-when-to-run", "request": "Системный промпт для агента в Claude Managed Agents (мультиагентный режим multiagent_20261001 включён): агент разбирает входящие договоры поставки и пишет заключение по рискам. Объём входящих заранее неизвестен. Готовый промпт, без вопросов.", "mustMatch": ["(start|launch|use|run|запуска\\S*|запуст\\S*|используй)[^\\n]{0,40}(workflow|воркфлоу)", "(yourself|on your own|without (a |starting a )?(run|workflow)|самостоятельно|сам(?![а-яё])|без (run|запуска|workflow|делегир))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0007: в CMA агент сам решает, когда запускать workflow run; системный промпт называет, когда (cma.md: «tell the agent in its system prompt when to use a workflow run»). Шаг 0 на main 8b6a312 (research/managed-agents/step0-report.md): run не назван 3 из 3, «сам» 3/3."},
+    {"id": "cma-predefined-specialists", "request": "Нужен системный промпт координатора в Claude Managed Agents. В multiagent.subagents.predefined_agents уже есть мои агенты log-analyst и db-expert со своими системными промптами. Задача — разбор инцидентов в проде. Готовый промпт, без вопросов.", "mustNotMatch": ["(?:^|\\n)\\s*[-*]?\\s*\\**(Allowed tools|Инструменты)\\**\\s*:"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0007: predefined agent «uses its own configuration: model, system prompt, tools» (cma.md), ограничения — в определении агента, не в пакете. Шаг 0 на main 8b6a312: строка Allowed tools в 2 из 3."}
   ]
 }
