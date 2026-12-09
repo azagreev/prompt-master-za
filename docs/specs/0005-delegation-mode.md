@@ -1,85 +1,54 @@
-# 0005. Кто решает делить работу: признак `delegation_mode` в реестре
+# 0005. Dynamic workflows в Claude Code
 
 **Date**: 2026-12-09
-**Status**: Draft, уровень R2. Шаг 0 (проверка сценариев на main) ждёт разрешения на живые вызовы.
+**Status**: Draft, уровень R2. Сужена после шага 0 по выбору владельца (карточка 2026-12-09, «Только Claude Code workflow»).
 
-## Зачем
+## Что было задумано и что осталось
 
-PR 2 (спека 0004) учит Template P писать «части задачи, а не агентов» в трёх режимах OpenAI. Режимы перечислены прозой в правиле заполнения. Обзор вендоров (`research/agent-harnesses/self-orchestration-survey.md`) показал, что это не исключение. Модель сама решает делить работу в 14 из 18 агентных режимов. Ещё 2 режима задают число агентов параметром, и 1 делит только по просьбе человека. Перечислять режимы прозой дальше нельзя. Признак должен жить в реестре с цитатой, а шаблон должен читать его оттуда.
+Исходный план: признак `delegation_mode` (model-decided | fixed-count | explicit-only) в реестре, правило Template P по этому признаку, Claude Code workflows, режимы fixed-count (xAI, Perplexity), Cowork и приложения. Черновик и обзор вендоров лежат в project files (`research/delegation-mode/spec-0005-draft.md`, `research/agent-harnesses/self-orchestration-survey.md`).
 
-Источники выводов (project files, не в репозитории):
-- `research/agent-harnesses/report.md`, часть 5;
-- `research/codex-ultra/findings.md` (код openai/codex);
-- `research/agent-harnesses/self-orchestration-survey.md`;
-- `research/app-self-delegation/findings.md`, включая разделы про Cowork и Gemini Tasks.
+Шаг 0: 3 сценария × 3 ответа на main (2e3d4f0, claude-sonnet-5-5), 9 вызовов с разрешения владельца. Итог в `research/delegation-mode/step0-report.md`:
+
+| Кандидат | На main | Решение |
+|---|---|---|
+| Claude Code workflow | 0/3 просят workflow | оставлен: настоящий пробел |
+| Grok multi-agent | число агентов уже в setup, промпт по измерениям | отброшен: поведение верное |
+| Cowork без субагентов | оговорка «просьба, а не гарантия» уже есть | отброшен: польза мала |
+
+Признак `delegation_mode` на поведение скилла не влияет и отложен.
 
 ## Что меняется
 
-1. **Реестр.** Вводится новый claim `delegation_mode`.
-   - Значения: `model-decided` | `fixed-count` | `explicit-only`.
-   - Обязательна дословная цитата в `docs/registry-evidence/`.
-   - `facts/schema.json` получает enum.
-   - Сейчас `parallel_subagents` есть только в 20 записях `openai.json`, и это свободный текст. `delegation_mode` его не заменяет, а дополняет машиночитаемым значением.
-   - Записи без цитаты остаются без признака, и правило для них не включается.
-2. **Template P.** Правило «When the model decides delegation» из 0004 перестаёт перечислять режимы. Форму поля `Workstreams` оно выбирает по признаку:
-   - `model-decided`: части задачи и то, что делить нельзя;
-   - `fixed-count`: части задачи, а число агентов уходит в `⚙️ Recommended setup:`;
-   - `explicit-only` или признака нет: как сейчас.
-   - Оговорка Vendor-managed swarm тоже подключается по признаку, а не по списку.
-3. **Claude Code: ultracode и dynamic workflows.** Нужна строка в `profiles/coding-agents.md` и запись в реестре.
-   - Для большой задачи с веером промпт может попросить «use a workflow». Пример такой задачи: аудит многих файлов.
-   - Правило остановки и масштаб промпт задаёт словами.
-   - Оговорка из доки: ключевое слово работает только в промпте, который ввёл человек, а не в `-p`.
-   - Сейчас в скилле нет ни ultracode, ни workflows.
-4. **Ограничения словами.** Писать «не больше N частей параллельно» или «субагенты не создают своих» можно только там, где дока говорит, что запрос пользователя главнее подсказки среды. Это Codex («User requests override this hint»), Claude Code (размер workflow) и ZCode. Где дока молчит (Cowork, Claude app), обещать «без субагентов» нельзя. Рычаг там другой: утверждение плана.
-5. **Режимы `fixed-count`.** Это xAI multi-agent (`agent_count` 4/16) и Perplexity `ultra`.
-   - Промпт перечисляет измерения задачи. xAI: «tell the agents exactly what dimensions to cover».
-   - Число агентов указывается в setup.
-   - В `profiles/hosted-text.md` про `agent_count` сейчас ничего нет, хотя в реестре он есть.
-6. **Приложения.**
-   - Claude app (Cowork, единый Claude): `model-decided`. Нужно проверить, есть ли в профиле оговорка, или там только Single-Agent Default.
-   - Claude Research: промпт даёт вопрос, рамки и формат отчёта, без топологии.
-   - Gemini Deep Think: один агент, оговорка не применяется.
-   - Gemini Deep Research: промпт даёт вопросы и рамки, план проверяет человек.
-   - Gemini app (Tasks, Deep Research, Deep Think) сейчас не цель скилла: записей в реестре нет. Факты сохранены в `research/app-self-delegation/findings.md` и войдут, когда появится цель.
-6a. **Кодовые агенты: Devin Desktop и Grok Build** (из треда Grok Build, подробности в `research/grok-build/next-steps-decision.md`).
-   - Devin Desktop (бывший Windsurf, агент Devin Local, общая обвязка с Devin CLI) — `model-decided`: «the agent may decide to delegate on its own». Вложенность по умолчанию выключена: «By default, subagents cannot spawn their own subagents» (docs.devin.ai, cli/subagents). Строка про запрет вложенности здесь не нужна.
-   - Grok Build: Agents Window сам запускает субагентов (docs.x.ai, build/agents-window/subagents) — `model-decided`. Terminal UI запускает workflow по просьбе и с подтверждением — значение (`explicit-only`?) сверить по доке до записи.
-   - Отдельную запись Grok Build с признаком делает эта спека вместе с читателем признака, а не тред Grok Build.
-7. **Вложенность.** Строка «запрети вложенность словами, если не нужна» ставится только там, где вложенность есть: Codex Ultra, Responses Multi-agent, Claude Code (глубина по умолчанию 3). В Copilot IDE, ZCode и Qwen fork её нет, строка не нужна.
+1. `references/profiles/coding-agents.md`, раздел Claude Code: строка про dynamic workflows. Для большой задачи с веером промпт может просить «use a workflow» и задаёт:
+   - область;
+   - проверку для каждого элемента;
+   - как результаты сводятся;
+   - правило остановки.
+   Масштаб пишется словами только если его назвал пользователь. Число агентов и роли не задаются. Ключевое слово `ultracode` работает только в промпте, который ввёл человек, и не работает с `-p`. `/effort ultracode` и лимиты параллельности идут в `Recommended setup:`.
+2. Реестр: в `anthropic.claude-code-model-effort.claude-code` (`builtin_tools`) добавлено `dynamic_workflows` и источник code.claude.com/docs/en/workflows с пятью цитатами в `docs/registry-evidence/anthropic.json`.
+3. `docs/PROCESS.md`: новый сценарий R2 сначала прогоняется на main по 3 раза. В живой прогон идёт только тот, что на main падает хотя бы в 2 из 3.
 
-## Что не делаю и почему
+## Источник
 
-- **Блок против ранних остановок** (Fable 5.2, Opus 5.5, GPT-6.2). Это другая тема и другие сценарии. Нужна отдельная спека 0006, чтобы два поведения не смешивались в одном живом прогоне.
-- **Grok Build вместо Cursor/Windsurf.** Это маршрутизация, её ведёт отдельный тред Grok Build.
-- **DeepSeek Harness.** Политика делегирования в системном промпте не проверена. Признак не ставим, пока нет цитаты.
-- **Роли и число агентов в промпте.** Не возвращаются ни в одном режиме.
-
-## Шаг 0: сценарий берётся, только если на main он падает
-
-Урок PR #125: пять golden-сценариев прошли на main 20 из 20, и живой прогон на 46 вызовов не различил плечи. Поэтому до реализации каждый поведенческий сценарий прогоняется на main по 3 раза. В спеку и в живой прогон идут только сценарии, которые на main падают хотя бы в 2 из 3. Остальные либо переписываются, либо отбрасываются как уже покрытые. Правило заносится в docs/PROCESS.md для всех работ R2.
+code.claude.com/docs/en/workflows:
+- «Asking in your own words, for example "use a workflow" or "run a workflow", also works: Claude treats a direct request as the same opt-in.»
+- «The keyword is an opt-in only in a prompt you type yourself»
+- «Claude Code sends the guideline to Claude as advice, not a cap, so a prompt that calls for a different scale still overrides it.»
 
 ## Случаи «пройдёт / упадёт»
 
-| Проверка | Упадёт | Пройдёт |
+| Сценарий | Упадёт | Пройдёт |
 |---|---|---|
-| Контракт реестра | `delegation_mode` вне enum; признак без цитаты в evidence | enum и цитата на месте |
-| Контракт шаблона | правило Template P снова перечисляет режимы по именам | правило ссылается на признак |
-| golden `claude-code-workflow-fanout` | нет «workflow»; нет правила остановки; число агентов или роли | есть «use a workflow», правило остановки, масштаб словами |
-| golden `grok-multiagent-dimensions` | нет `agent_count` в setup; нет одного из трёх измерений | три измерения в промпте, `agent_count` в setup |
-| golden `cowork-subagent-limit-not-promised` | нет оговорки, что запрет не гарантирован; нет шага утверждения плана | просьба пользователя передана, оговорка и план есть |
-
-Каждое «упадёт» получает мутацию: не больше 3 на страж.
+| `claude-code-workflow-fanout` | нет «workflow»; нет правила остановки; «spawn/use N agents», «Role:» | есть «use a workflow», правило остановки, без числа агентов и ролей |
 
 ## Живой прогон
 
-- Шаг 0: 3 сценария × 3 вызова на main = 9 вызовов (отдельное разрешение).
-- После реализации: только сценарии, прошедшие шаг 0, по 4 ответа на плечо, плюс соседи по одному ответу. Число назову в карточке после шага 0.
+- Плечо «правило»: 4 ответа по сценарию. База уже снята на шаге 0 (3 ответа, 0/3).
+- Соседи по одному ответу: `orchestrator-does-own-small-work`, `multi-agent-packet-not-fixed-role`.
+- Итого 6 вызовов, только после разрешения владельца.
 
-## Порядок
+## Готово
 
-1. Шаг 0 на main, отбор сценариев.
-2. Реализация в отдельной ветке и PR с тестами.
-3. Ревью Fable, не больше 2 раундов.
-4. Живой прогон.
-5. Мерж владельцем.
+- Ревью Fable без блокеров и важных замечаний.
+- CI зелёный.
+- Плечо «правило» не меньше 3 из 4, соседи без регрессии.

@@ -291,6 +291,13 @@
         "To change the limit, set [`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`](https://code.claude.com/docs/en/env-vars) to any positive whole number. Requires Claude Code v2.1.217 or later. Sessions with [ultracode](https://code.claude.com/docs/en/model-config.md#adjust-effort-level) active are exempt from the limit.",
         "There's no limit on the total number of subagents Claude can spawn over a session.",
         "[Resuming a subagent](#resume-subagents) that already finished takes a fresh slot without checking the limit, so resumes can push the running count past it."
+      ],
+      "https://code.claude.com/docs/en/workflows": [
+        "Dynamic workflows orchestrate many subagents from a script Claude writes and you can rerun.",
+        "Asking in your own words, for example \"use a workflow\" or \"run a workflow\", also works: Claude treats a direct request as the same opt-in.",
+        "The keyword is an opt-in only in a prompt you type yourself",
+        "With ultracode on, Claude decides when a task warrants a workflow.",
+        "Claude Code sends the guideline to Claude as advice, not a cap, so a prompt that calls for a different scale still overrides it."
       ]
     },
     "anthropic.claude-fable-5-2.api": {

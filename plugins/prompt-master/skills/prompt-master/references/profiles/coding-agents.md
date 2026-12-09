@@ -134,6 +134,15 @@ Load it with
   what the agent can finish in a handful of tool calls, and never spawn one to
   re-check the agent's own output. When a single subagent can do the job, ask
   for one instead of several and state the ceiling in the prompt.
+- Dynamic workflows: for a large fan-out task (an audit across many files, a
+  broad migration, cross-checked research), the prompt may ask Claude Code to
+  "use a workflow". State the scope, the check for each item, how results merge
+  into one deliverable, and a stop rule (for example, "stop once two rounds in a
+  row find nothing new"). Give scale in words only when the user set one: a
+  prompt that names a scale overrides the size guideline. Do not set agent
+  counts or roles. The `ultracode` keyword opts in only in a prompt the user
+  types, not with `-p`; `/effort ultracode` and concurrency limits go in
+  `Recommended setup:` from the selected record, not in the prompt body.
 - Narration cadence: one sentence before the first tool call, an update only on
   a real finding or a change of direction, and a closing message that opens with
   the outcome and puts supporting detail after it.
