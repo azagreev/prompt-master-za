@@ -128,6 +128,25 @@ check('workflow: steps refuse in order — green CI, preflight, tag, release, ve
   assert(!/--force|-f\b|--clobber/.test(steps.slice(0, order[4]).join('\n')), 'no forced tag or release before the ZIP step');
 });
 
+check('workflow: the uploaded ZIP is gated on the prompt-master/ skill-folder layout (#149)', () => {
+  const provenance = fs.readFileSync(path.join(ROOT, 'scripts/validate-provenance.js'), 'utf8');
+  const packager = fs.readFileSync(path.join(ROOT, 'scripts/package-skill.ps1'), 'utf8');
+  const gate = /function verifyAssetAgainstTag[\s\S]*?\n}\n/.exec(provenance);
+  assert(gate && /assertSkillFolderLayout\(entries, folder\)/.test(gate[0]), 'the tag check behind -Upload must refuse a ZIP without the skill folder as its root');
+  assert(/validate-provenance\.js --tag/.test(packager) || /\$provenanceJs --tag \$tag --asset \$zipPath/.test(packager), '-Upload must run the tag check');
+  assert(/prompt-master\//.test(steps[stepIndex('Build and attach the ZIP')] + workflow.split('\non:')[0]), 'release.yml must name the prompt-master/ layout');
+});
+
+check('workflow: the release also carries the .skill twin, checked against the ZIP (#149)', () => {
+  const provenance = fs.readFileSync(path.join(ROOT, 'scripts/validate-provenance.js'), 'utf8');
+  const packager = fs.readFileSync(path.join(ROOT, 'scripts/package-skill.ps1'), 'utf8');
+  const gate = /function verifyAssetAgainstTag[\s\S]*?\n}\n/.exec(provenance);
+  assert(gate && /assertSkillTwin\(/.test(gate[0]), 'the tag check behind -Upload must compare the .skill twin with the ZIP');
+  assert(/--twin \$skillPath/.test(packager), '-Upload must hand the .skill to the tag check');
+  assert(/gh release upload \$tag \$zipPath \$shaPath \$skillPath \$skillShaPath/.test(packager), '-Upload must attach the .skill and its sidecar');
+  assert(/\.skill/.test(steps[stepIndex('Build and attach the ZIP')] + workflow.split('\non:')[0]), 'release.yml must name the .skill asset');
+});
+
 check('workflow: runs where pwsh exists and checks out full history with tags', () => {
   assert(/runs-on:\s*windows-2025/.test(workflow) && /shell:\s*pwsh/.test(workflow), 'pwsh runner expected');
   assert(/fetch-depth:\s*0/.test(workflow) && /fetch-tags:\s*true/.test(workflow), 'preflight needs history and tags');

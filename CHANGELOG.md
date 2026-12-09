@@ -17,6 +17,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   without `--gate` is reported as «разведка, не гейт». Not in the skill package.
 - docs/PROCESS.md section 8: shared test tools and their single owner (S6).
 
+## [1.76.1] - 2026-12-09
+
+- Release ZIP for claude.ai (#149): every entry now sits under the folder
+  `prompt-master/` (`prompt-master/SKILL.md`, `prompt-master/references/...`)
+  instead of the ZIP root. Claude's help: "The ZIP should contain the skill
+  folder as its root (not a subfolder)" and "Ensure the folder name matches
+  your skill's name"; files directly in the ZIP root are "Incorrect structure".
+  `package-skill.ps1` builds the folder (name = `name` in `SKILL.md`),
+  `validate-provenance.js --tag` and `check-dist-delivery.js` refuse an archive
+  with entries outside `prompt-master/`, and `docs/installation.md` (and `.ru`)
+  give the current upload path (Plugins → Add → Upload plugin, or
+  Customize → Skills → + → + Create skill → Upload a skill). Skill behaviour
+  is unchanged.
+- The release also carries `prompt-master-<version>.skill` (+ `.sha256`), the
+  ZIP's exact bytes under another name (#149): the owner's claude.ai "Update"
+  form refused the `.zip` ("invalid file type") and took the `.skill`; Claude's
+  help lists both for a new skill ("You can also add a `.skill` file").
+  `package-skill.ps1` writes and uploads it, `validate-provenance.js --twin`
+  and `check-dist-delivery.js` refuse a missing `.skill` or one whose bytes
+  differ from the ZIP; `docs/installation.md` (and `.ru`) say: update an
+  installed skill with `.skill` (owner's experience, not documented), add a
+  new one with `.zip` or `.skill`.
+
 ## [1.76.0] - 2026-12-09
 
 - The SKILL.md description opens with the release version (`v1.76.0. Generates ...`), because the claude.ai skill card shows only the description; `lint.js` fails when the prefix does not match the plugin version.
@@ -2800,6 +2823,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.76.1]: https://github.com/azagreev/prompt-master-za/compare/v1.76.0...v1.76.1
 [1.76.0]: https://github.com/azagreev/prompt-master-za/compare/v1.75.0...v1.76.0
 [1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.74.0...v1.75.0
 [1.74.0]: https://github.com/azagreev/prompt-master-za/compare/v1.73.0...v1.74.0
