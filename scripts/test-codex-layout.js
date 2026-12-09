@@ -14,6 +14,7 @@ const { SKILL_BODY_BUDGET_BYTES, measureSkillBodyBytes, validateSkillBodyBudget 
 const defaultRepoRoot = path.join(__dirname, '..');
 const REPO_ENTRY = '.agents/skills/prompt-master';
 const REPO_LOCATOR = '.agents/skills/prompt-master/SKILL.md';
+const CHATGPT_DESCRIPTION_MAX = 500;
 const PLUGIN_ROOT = 'plugins/prompt-master';
 const PLUGIN_SKILL = 'plugins/prompt-master/skills/prompt-master';
 const CODEX_MANIFEST = 'plugins/prompt-master/.codex-plugin/plugin.json';
@@ -151,6 +152,11 @@ function validateDescriptionParity(repoRoot, errors) {
     catch (error) { errors.push(`Description parity: ${label} is unreadable: ${error.message}`); return; }
     const description = parseFrontmatter(text, []).description;
     if (!description) { errors.push(`Description parity: ${label} has no description to compare`); return; }
+    // ChatGPT skills editor caps the description at 500 characters (owner's upload, 2026-12-09;
+    // javiersaezhurtado.com/guia-ia/skills-chatgpt). Codex and the Agent Skills spec allow 1024.
+    if ([...description].length > CHATGPT_DESCRIPTION_MAX) {
+      errors.push(`Description length: ${label} description is ${[...description].length} characters, ChatGPT accepts at most ${CHATGPT_DESCRIPTION_MAX}`);
+    }
     const tokens = descriptionTokens(description);
     const missingVerbs = TRIGGER_VERBS.filter((verb) => !tokens.verbs.includes(verb));
     const missingFiles = MEMORY_FILES.filter((name) => !tokens.files.includes(name));
@@ -340,6 +346,10 @@ function runAdversarialTests() {
       const file = path.join(root, REPO_LOCATOR);
       fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('adapt, break down', 'break down').replace('.cursor/rules, ', ''));
     }, /Description parity/],
+    ['description-over-chatgpt-limit', (root) => {
+      const file = path.join(root, PLUGIN_SKILL, 'SKILL.md');
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^(description: .*)$/m, `$1 ${'x'.repeat(CHATGPT_DESCRIPTION_MAX)}`));
+    }, /ChatGPT accepts at most 500/],
     ['escaping-manifest-path', (root) => {
       const file = path.join(root, CODEX_MANIFEST);
       const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
