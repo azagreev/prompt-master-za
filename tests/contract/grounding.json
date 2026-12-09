@@ -96,6 +96,11 @@
           "AC-5",
           "AC-14"
         ],
+        "deck": {
+          "slides": 8,
+          "decision": false,
+          "ownPlan": true
+        },
         "mustMatch": [
           "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
           "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
@@ -255,6 +260,11 @@
         "ac": [
           "AC-14"
         ],
+        "deck": {
+          "slides": null,
+          "decision": false,
+          "ownPlan": true
+        },
         "mustMatch": [
           "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
           "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
@@ -392,6 +402,11 @@
         "ac": [
           "AC-14"
         ],
+        "deck": {
+          "slides": null,
+          "decision": false,
+          "ownPlan": true
+        },
         "mustMatch": [
           "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
           "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",

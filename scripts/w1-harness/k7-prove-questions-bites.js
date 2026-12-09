@@ -63,7 +63,14 @@ function edit(dir, rel, fn) {
   if (typeof after !== 'string' || after === before) throw new Error(`${rel}: mutation changed nothing`);
   wr(dir, rel, after);
 }
-function editJson(dir, rel, fn) { const o = rdJson(dir, rel); fn(o); wrJson(dir, rel, o); }
+// A mutation that changes nothing is not applied: a FAILURE, never a skip (#137 r2).
+function editJson(dir, rel, fn) {
+  const o = rdJson(dir, rel);
+  const before = JSON.stringify(o);
+  fn(o);
+  if (JSON.stringify(o) === before) throw new Error(`${rel}: mutation changed nothing`);
+  wrJson(dir, rel, o);
+}
 function replaceOnce(text, from, to) {
   if (typeof from === 'string' ? !text.includes(from) : !from.test(text)) throw new Error(`anchor not found: ${String(from).slice(0, 60)}`);
   return text.replace(from, to);
@@ -74,6 +81,17 @@ function replaceAll(text, from, to) {
 }
 const scenario = (o, id) => { const s = o.scenarios.find((x) => x.id === id); if (!s) throw new Error(`no scenario ${id}`); return s; };
 const contract = (dir) => rdJson(dir, CONTRACT);
+// #137 r2: the AC-5 / AC-5-split conditions are formulas over the deck field (fields), pinned in the
+// contract (questions.twoStep.fields); bothFields edits ac-conditions.json and the copy together, so
+// the rule probe of K7-06 (not the copy comparison) has to catch it.
+const AC5_KEY = 'AC-5/decision_or_large_deck';
+const SPLIT_KEY = 'AC-5-split/large_or_decision_deck';
+const splitCond = (o) => o.clauses['AC-5-split'].conditions.large_or_decision_deck;
+function bothFields(dir, key, fn) {
+  const [clause, id] = key.split('/');
+  editJson(dir, AC, (o) => fn(o.clauses[clause].conditions[id].fields));
+  editJson(dir, CONTRACT, (c) => fn(c.questions.twoStep.fields[key]));
+}
 // Edit one pinned paragraph in presentations.md and in the contract together (the invariant must bite alone).
 function editParagraph(dir, key, from, to) {
   const c = contract(dir);
@@ -174,14 +192,32 @@ const M = [
   { name: 'Express paragraph without the core label', tag: 'K7-05', fn: (d) => editParagraph(d, 'express', 'in `⚙️ Recommended setup:` ', 'in the setup note ') },
   { name: 'SKILL.md loses the backticked label ⚙️ Recommended setup:', tag: 'K7-05', fn: (d) => edit(d, SKILL_MD, (t) => replaceAll(t, '`⚙️ Recommended setup:`', '`Recommended setup:`')) },
   // K7-06
-  { name: 'AC-5-split detect takes 12 slides', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5-split'].conditions.large_or_decision_deck; c.detect = c.detect.replace(/1\[3-9\]/g, '1[2-9]'); }) },
-  { name: 'AC-5-split detect misses 20 slides', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5-split'].conditions.large_or_decision_deck; c.detect = c.detect.replace(/\[2-9\]\\d/g, '[3-9]\\d'); }) },
   { name: 'two-step paragraph with another threshold (text and copy)', tag: 'K7-06', fn: (d) => editParagraph(d, 'twoStep', 'about 12 slides', 'about 20 slides') },
   { name: 'two-step paragraph without Prompt 1 (text and copy)', tag: 'K7-06', fn: (d) => editParagraph(d, 'twoStep', 'Prompt 1 drafts', 'The first prompt drafts') },
   { name: 'SKILL.md loses `Prompt 1` of the split mode', tag: 'K7-06', fn: (d) => edit(d, SKILL_MD, (t) => replaceAll(t, '`Prompt 1`', '`First prompt`')) },
-  { name: 'AC-5-split detect takes the bare word «решение» again (a slide title)', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5-split'].conditions.large_or_decision_deck; c.detect = `решени|${c.detect}`; }) },
-  { name: 'AC-5-split detect misses the board of directors', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5-split'].conditions.large_or_decision_deck; c.detect = replaceOnce(replaceOnce(c.detect, 'совет[а-яё]*\\s+директоров|', ''), '\\bboard\\b|', ''); }) },
-  { name: 'contract: the not-decision list emptied below 3', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.twoStep.notDecisionRequests = []; }) },
+  // #137 r2 (owner decision 2026-12-09 «Поля в сценарии вместо regex»): the AC-5 / AC-5-split conditions are
+  // formulas over the deck field; ac-conditions.json and the pinned copy questions.twoStep.fields agree.
+  { name: '#137 fields: AC-5-split threshold 11 in ac-conditions only (differs from the copy)', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { splitCond(o).fields.anyOf.slidesOver = 11; }) },
+  { name: '#137 fields: AC-5-split takes 12 slides (ac-conditions and copy)', tag: 'K7-06', fn: (d) => bothFields(d, SPLIT_KEY, (f) => { f.anyOf.slidesOver = 11; }) },
+  { name: '#137 fields: AC-5-split misses 13 slides (ac-conditions and copy)', tag: 'K7-06', fn: (d) => bothFields(d, SPLIT_KEY, (f) => { f.anyOf.slidesOver = 13; }) },
+  { name: '#137 fields: AC-5-split without a decision deck (ac-conditions and copy)', tag: 'K7-06', fn: (d) => bothFields(d, SPLIT_KEY, (f) => { delete f.anyOf.decision; }) },
+  { name: '#137 fields: ownPlan no longer takes AC-5-split away (ac-conditions and copy)', tag: 'K7-06', fn: (d) => bothFields(d, SPLIT_KEY, (f) => { delete f.noneOf; }) },
+  { name: '#137 fields: AC-5 from 7 slides (ac-conditions and copy)', tag: 'K7-06', fn: (d) => bothFields(d, AC5_KEY, (f) => { f.anyOf.slidesAtLeast = 7; }) },
+  { name: '#137 fields: AC-5 without a decision deck (ac-conditions and copy)', tag: 'K7-06', fn: (d) => bothFields(d, AC5_KEY, (f) => { delete f.anyOf.decision; }) },
+  { name: '#137 fields: AC-5 removed by ownPlan (ac-conditions and copy)', tag: 'K7-06', fn: (d) => bothFields(d, AC5_KEY, (f) => { f.noneOf = { ownPlan: true }; }) },
+  { name: '#137 fields: the AC-5-split regex detect comes back next to the fields', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { splitCond(o).detect = '\\bboard\\b'; }) },
+  { name: '#137 fields: AC-5 loses the fields formula (a detect instead)', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5'].conditions.decision_or_large_deck; delete c.fields; c.detect = 'решени'; }) },
+  { name: '#137 fields: a malformed formula (slidesOver as a string, ac-conditions and copy)', tag: 'K7-06', fn: (d) => bothFields(d, SPLIT_KEY, (f) => { f.anyOf.slidesOver = '12'; }) },
+  { name: '#137 contract: the pinned copy loses the AC-5 formula', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.questions.twoStep.fields[AC5_KEY]; }) },
+  // #137 r3 (В2): the remaining new «fails» of scripts/test-questions.js.
+  { name: '#137 r3 contract: twoStep loses the decision-deck definition', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.questions.twoStep.definition; }) },
+  { name: '#137 r3 contract: twoStep loses the own-plan exception', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.questions.twoStep.ownPlan; }) },
+  { name: '#137 r3 ac-conditions: the AC-5 condition decision_or_large_deck is gone', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { delete o.clauses['AC-5'].conditions.decision_or_large_deck; }) },
+  { name: '#137 r3 ac-conditions: the AC-5-split condition large_or_decision_deck is gone', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { delete o.clauses['AC-5-split'].conditions.large_or_decision_deck; }) },
+  { name: '#137 contract: the pinned copy gains a formula of another condition (remainder)', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.twoStep.fields['AC-4/no_questions'] = { anyOf: { decision: true } }; }) },
+  { name: '#137 two-step paragraph loses the own-plan exception (text and copy)', tag: 'K7-06', fn: (d) => editParagraph(d, 'twoStep', ' When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line.', '') },
+  { name: '#137 two-step paragraph loses the decision-deck definition (text and copy)', tag: 'K7-06', fn: (d) => editParagraph(d, 'twoStep', 'a deck whose whole purpose is a decision of the audience', 'a deck that mentions a decision') },
+  { name: '#137 r2 two-step paragraph loses «research → deck does not replace the plan step» (text only)', tag: 'K7-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, ' A research → deck split does not replace the plan step.', '')) },
   // K7-07
   { name: 'gamma-assumed-settings: no questions dropped from the request', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'gamma-assumed-settings'); s.request = s.request.replace(', no questions', ''); }) },
   { name: 'gamma-assumed-settings: expectation changed', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'gamma-assumed-settings').mustMatch.pop(); }) },
@@ -234,15 +270,37 @@ const M = [
   { name: 'surface: tool-profiles.md loses the Gamma app alias', tag: 'K7-14', fn: (d) => edit(d, `${SKILL}/references/tool-profiles.md`, (t) => replaceAll(t, 'Gamma app', 'Gamma web')) },
   { name: 'surface: rubric item S2 no longer covers the Gamma surface (scenario and copy)', tag: 'K7-14', fn: (d) => { const cut = (r) => { r.text = r.text.replace(/ или о поверхности Gamma \([^)]*\)/, ''); }; editJson(d, SCENARIOS, (o) => cut(scenario(o, Q).rubric.find((r) => r.id === 'S2'))); editJson(d, CONTRACT, (c) => cut(c.golden.scenarios[Q].rubric.find((r) => r.id === 'S2'))); } },
   { name: 'surface: rubric item S2 owned by another piece (scenario and copy)', tag: 'K7-14', fn: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, Q).rubric.find((r) => r.id === 'S2').owner = 'K8'; }); editJson(d, CONTRACT, (c) => { c.golden.scenarios[Q].rubric.find((r) => r.id === 'S2').owner = 'K8'; }); } },
-  // Class C guard (#121) and class B guard (#120): scripts/test-golden-regex.js, by its message.
-  { name: 'AC coverage: read loses AC-5-split (owner decision 2026-12-09)', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-sales-report-read: AC-5-split/large_or_decision_deck holds', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-read').ac = ['AC-5']; }) },
-  { name: 'AC coverage: the AC-5-split detect takes «решение» in a slide title again', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-gamma-api-pitch-target: AC-5-split/large_or_decision_deck holds', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5-split'].conditions.large_or_decision_deck; c.detect = `решени|${c.detect}`; }) },
-  // Round 4 (orchestrator decision 2026-12-09): AC-5 holds on every deck, the K1 exceptions are gone.
-  { name: 'AC coverage: a K1 deck (pitch-soft) loses AC-5', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-gamma-api-pitch-soft: AC-5/decision_or_large_deck holds', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-gamma-api-pitch-soft').ac = ['AC-6']; }) },
-  { name: 'AC coverage: the K1 exception of AC-5 comes back next to AC-5 in ac (redundant)', run: GOLDEN, expect: 'the exception for deck-gamma-classic-breaks is redundant', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5'].conditions.decision_or_large_deck; (c.exceptions = c.exceptions || []).push({ scenario: 'deck-gamma-classic-breaks', reason: 'r', decided_by: 'o' }); }) },
+  // Class C guard (#121): AC coverage of the regex conditions, by its message.
+  { name: 'AC coverage: board-no-questions loses AC-4 (no questions in the request)', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-gamma-board-no-questions: AC-4/no_questions holds on the request', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, N); s.ac = s.ac.filter((x) => x !== 'AC-4'); }) },
+  // #137 r2 (owner decision 2026-12-09 «Поля в сценарии вместо regex»): the field guard of
+  // scripts/test-golden-regex.js derives AC-5 and AC-5-split from the deck field both ways.
+  { name: '#137 fields: a deck-* scenario without the field (remainder)', run: GOLDEN, expect: 'deck-gemini-onboarding: deck-* scenarios declare the field deck', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, 'deck-gemini-onboarding').deck; }) },
+  { name: '#137 fields: a questions-only deck-* scenario without the field', run: GOLDEN, expect: 'deck-gamma-board-questions: deck-* scenarios declare the field deck', fn: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, Q).deck; }) },
+  { name: '#137 fields: slides as a string', run: GOLDEN, expect: 'deck-large-split: deck.slides must be an integer', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).deck.slides = '20'; }) },
+  { name: '#137 fields: decision not boolean', run: GOLDEN, expect: 'deck-sales-report-read: deck.decision must be boolean', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-read').deck.decision = 'yes'; }) },
+  { name: '#137 fields: ownPlan missing', run: GOLDEN, expect: 'deck-gamma-keep-wording: deck.ownPlan is missing', fn: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, 'deck-gamma-keep-wording').deck.ownPlan; }) },
+  { name: '#137 fields: a key outside the field', run: GOLDEN, expect: 'deck-copilot-powerpoint: deck unknown key "status"', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-copilot-powerpoint').deck.status = true; }) },
+  // #137 r3 (orchestrator decision В1): a clause in ac whose field condition does not hold is the pair side, as on main:
+  // the «condition absent» check and optional_samples run there; the pair is required among the scenarios naming the clause.
+  { name: '#137 r3 pair side: no-data loses AC-5-split (AC-5-split holds wherever it is named)', run: GOLDEN, expect: 'AC-5-split/large_or_decision_deck: deck-* scenarios cover only the case where the condition holds; add the paired scenario', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-no-data').ac = ['AC-5']; }) },
+  { name: '#137 r3 pair side: no-data forbids the optional two-step line (optional_samples of AC-5-split)', run: GOLDEN, expect: 'deck-sales-report-no-data: AC-5-split/large_or_decision_deck does not hold (deck field), yet adding the optional conditional element fails the scenario', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'deck-sales-report-no-data'); s.mustNotMatch[2] = `(?:${s.mustNotMatch[2]})|two[- ]step|plan first`; }) },
+  { name: '#137 r3 pair side: sources forbids the optional What you\'ll get line (optional_samples of AC-5)', run: GOLDEN, expect: 'deck-sales-report-sources: AC-5/decision_or_large_deck does not hold (deck field), yet adding the optional conditional element fails the scenario', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'deck-sales-report-sources'); s.mustNotMatch[0] = `(?:${s.mustNotMatch[0]})|What you(?:'|’)ll get`; }) },
+  { name: '#137 r3 pair side: the no-data minimal sample carries the two-step line', run: GOLDEN, expect: 'deck-sales-report-no-data: AC-5-split/large_or_decision_deck does not hold (deck field), so the minimal-by-AC sample', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === 'deck-sales-report-no-data' && x.minimal === true); if (!f) throw new Error('no minimal no-data sample'); f.output += '\n- Two-step mode, if you want it: first agree the plan, then build the deck from it.'; }) },
+  { name: '#137 AC-5-split pair side: large-split declares 12 slides, its sample keeps the line', run: GOLDEN, expect: 'deck-large-split: AC-5-split/large_or_decision_deck does not hold (deck field), so the minimal-by-AC sample', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).deck.slides = 12; }) },
+  { name: '#137 AC-5 condition without AC: chatgpt-images (6 slides) loses AC-5', run: GOLDEN, expect: 'deck-chatgpt-images: AC-5/decision_or_large_deck holds by the deck field', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'deck-chatgpt-images'); s.ac = s.ac.filter((x) => x !== 'AC-5'); }) },
+  { name: '#137 AC-5 condition without AC: a K1 deck (pitch-soft, 8 slides) loses AC-5', run: GOLDEN, expect: 'deck-gamma-api-pitch-soft: AC-5/decision_or_large_deck holds by the deck field', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-gamma-api-pitch-soft').ac = ['AC-6']; }) },
+  { name: '#137 AC-5 condition without AC: board-no-questions (decision) loses AC-5', run: GOLDEN, expect: 'deck-gamma-board-no-questions: AC-5/decision_or_large_deck holds by the deck field', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, N).ac = ['AC-2', 'AC-4', 'AC-5-split']; }) },
+  { name: '#137 AC-5 condition without AC: onboarding declares a decision deck', run: GOLDEN, expect: 'deck-gemini-onboarding: AC-5/decision_or_large_deck holds by the deck field', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-gemini-onboarding').deck.decision = true; }) },
+  { name: '#137 AC-5-split condition without AC: read (decision) loses AC-5-split', run: GOLDEN, expect: 'deck-sales-report-read: AC-5-split/large_or_decision_deck holds by the deck field', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-read').ac = ['AC-5', 'AC-14']; }) },
+  { name: '#137 AC-5-split condition without AC: deepseek-chat declares 20 slides', run: GOLDEN, expect: 'deck-deepseek-chat: AC-5-split/large_or_decision_deck holds by the deck field', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-deepseek-chat').deck.slides = 20; }) },
+  { name: '#137 ownPlan: keep-wording without its own plan needs AC-5-split', run: GOLDEN, expect: 'deck-gamma-keep-wording: AC-5-split/large_or_decision_deck holds by the deck field', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-gamma-keep-wording').deck.ownPlan = false; }) },
+  { name: '#137 ownPlan: read with its own plan takes AC-5-split away (its sample keeps the line)', run: GOLDEN, expect: 'deck-sales-report-read: AC-5-split/large_or_decision_deck does not hold (deck field), so the minimal-by-AC sample', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-sales-report-read').deck.ownPlan = true; }) },
+  { name: '#137 fields: an exception on a field condition', run: GOLDEN, expect: 'AC-5/decision_or_large_deck: a field condition takes no exceptions', fn: (d) => editJson(d, AC, (o) => { o.clauses['AC-5'].conditions.decision_or_large_deck.exceptions = [{ scenario: 'deck-sales-report-no-data', reason: 'r', decided_by: 'o' }]; }) },
+  { name: '#137 fields: no pair (AC-5-split holds nowhere)', run: GOLDEN, expect: 'AC-5-split/large_or_decision_deck: deck-* scenarios cover only the case where the condition does not hold; add the paired scenario', fn: (d) => editJson(d, AC, (o) => { splitCond(o).fields.anyOf = { slidesOver: 1000 }; }) },
   { name: 'AC-5 on K1: the minimal pitch-target sample loses the What you\'ll get line', run: GOLDEN, expect: 'deck-gamma-api-pitch-target', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === 'deck-gamma-api-pitch-target' && x.minimal === true && /nothing else/.test(x.name)); if (!f) throw new Error('no minimal pitch-target sample'); const before = f.output; f.output = f.output.replace(/^What you'll get:[^\n]*\n/m, ''); if (f.output === before) throw new Error('no line'); }) },
-  { name: 'AC coverage: a stale exception (the detect does not hold)', run: GOLDEN, expect: 'the exception for deck-sales-report-no-data is stale', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5'].conditions.decision_or_large_deck; (c.exceptions = c.exceptions || []).push({ scenario: 'deck-sales-report-no-data', reason: 'r', decided_by: 'o' }); }) },
-  { name: 'AC coverage: board-no-questions loses AC-5', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-gamma-board-no-questions: AC-5/decision_or_large_deck holds', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, N).ac = ['AC-2', 'AC-4', 'AC-5-split']; }) },
+  { name: '#137 r2 AC-5 on large-split: the minimal sample loses the What you\'ll get line', run: GOLDEN, expect: 'deck-large-split: AC-5/decision_or_large_deck holds, but the minimal-by-AC sample', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === S && x.minimal === true); if (!f) throw new Error('no minimal large-split sample'); const before = f.output; f.output = f.output.replace(/^What you'll get:[^\n]*\n/m, ''); if (f.output === before) throw new Error('no line'); }) },
+  { name: '#137 r2 AC-5 on large-split: the What you\'ll get mustMatch is dropped', run: GOLDEN, expect: 'deck-large-split: AC-5/decision_or_large_deck holds (deck field), but no assertion requires what_you_get', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, S); s.mustMatch.splice(2, 1); s.tier.mustMatch.splice(2, 1); }) },
+  { name: '#137 keep-wording: the two-step line in a passing sample (own plan)', run: GOLDEN, expect: 'deck-gamma-keep-wording', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === 'deck-gamma-keep-wording' && x.minimal === true); if (!f) throw new Error('no minimal keep-wording sample'); f.output += '\n- Two-step mode, if you want it: first agree the plan, then build the deck from it.'; }) },
   { name: 'rule clauses: the delivery paragraph gains a sentence (remainder)', run: GOLDEN, expect: 'has no clause (remainder)', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, 'and picks the density profile [design].', 'and picks the density profile [design]. Ask it in the first turn.')) },
   { name: 'rule clauses: the review sample (English, no escapes) is passing again', run: GOLDEN, expect: 'fails on the passing sample', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === Q && x.expectedPass && /in English/.test(x.name)); if (!f) throw new Error('no English sample'); f.output = 'How will the board see the deck — will you present it live at the meeting, or send it to read beforehand?\nA) Live talk  B) Read without a presenter  C) Both — or tell me in your own words.'; editJson(d, SCENARIOS, (s) => { const sc = scenario(s, Q); sc.mustMatch.pop(); sc.tier.mustMatch.pop(); }); }) },
   { name: 'rule clauses: a K7 scenario drops rule_clauses', run: GOLDEN, expect: 'names the rule it checks in rule_clauses', fn: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, S).rule_clauses; }) },

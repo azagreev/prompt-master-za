@@ -1,6 +1,12 @@
 {
   "_comment": "Отрицательные пробы validateScenarios (scripts/golden-assertions.js): [имя, сценарии, ожидаемый фрагмент ошибки]. Читают scripts/test-golden-regex.js (валидатор отвергает каждую) и scripts/test-live-harness.js LH-78 (обвязка K4 отвергает каждую через loadScenarios, #72). Поле вне схемы SCENARIO_SCHEMA (#75) — тоже проба. Новая проба добавляется здесь, а не в тест.",
   "probes": [
+    ["deck: not an object (#137)", [{ "id": "deck-f0", "mustMatch": ["a"], "deck": 20 }], "deck must be an object"],
+    ["deck: slides as a string (#137)", [{ "id": "deck-f1", "mustMatch": ["a"], "deck": { "slides": "20", "decision": false, "ownPlan": false } }], "deck.slides must be an integer"],
+    ["deck: slides zero (#137)", [{ "id": "deck-f2", "mustMatch": ["a"], "deck": { "slides": 0, "decision": false, "ownPlan": false } }], "deck.slides must be an integer"],
+    ["deck: decision not boolean (#137)", [{ "id": "deck-f3", "mustMatch": ["a"], "deck": { "slides": null, "decision": "yes", "ownPlan": false } }], "deck.decision must be boolean"],
+    ["deck: ownPlan missing (#137)", [{ "id": "deck-f4", "mustMatch": ["a"], "deck": { "slides": null, "decision": true } }], "deck.ownPlan is missing"],
+    ["deck: a key outside the field (#137)", [{ "id": "deck-f5", "mustMatch": ["a"], "deck": { "slides": null, "decision": true, "ownPlan": false, "status": true } }], "deck unknown key"],
     ["rule_clauses: a clause with both witness and not_in_answer", [{ "id": "rc1", "mustMatch": ["a"], "rule_clauses": [{ "source": "f.md", "section": "Q", "lead": "L", "clauses": [{ "text": "L.", "witness": "a", "not_in_answer": "K7-01" }] }] }], "needs exactly one of witness | not_in_answer"],
     ["rule_clauses: a malformed witness", [{ "id": "rc2", "mustMatch": ["a"], "rule_clauses": [{ "source": "f.md", "section": "Q", "lead": "L", "clauses": [{ "text": "L.", "witness": "(" }] }] }], "malformed witness"],
     ["rule_clauses: a group without its paragraph lead", [{ "id": "rc3", "mustMatch": ["a"], "rule_clauses": [{ "source": "f.md", "section": "Q", "clauses": [{ "text": "L.", "witness": "a" }] }] }], "rule_clauses[0].lead must be a non-empty string"],

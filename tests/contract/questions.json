@@ -6,7 +6,8 @@
     "Раунд 3 (решения оркестратора K7, 2026-12-09): страж класса C (#121) — цикл покрытия AC в scripts/test-golden-regex.js (все deck-* сценарии, выдающие промпт, × все условия tests/golden/ac-conditions.json; исключения — в условии, с причиной и владельцем решения); страж класса B (#120) — поле rule_clauses сценариев K7 (схема scripts/golden-assertions.js; предложения абзацев Questions и свидетель на каждом проходящем образце). Обе проверки кусаются в scripts/w1-harness/k7-prove-questions-bites.js (мутации run: GOLDEN).",
     "Раунд 4 (решения оркестратора K7, 2026-12-09): noGate в tests/contract/template-o.json заменён закрытым перечнем noGateFor (K6-20); исключения AC-5 для сценариев K1 сняты — AC-5 на всех deck-сценариях; deck-large-split two-step-fork называет absentNo (какой пункт отвечает «нет» без строки развилки; мера S4: absentNo заменён записью badSamples общей проверки рубрик, scripts/test-golden-regex.js); форма «слайдов на 20» — в limits.",
     "Раунд 5 (#127, живой гейт K7 2026-12-09; решение владельца «Считать приложением Gamma»): «в гамме» без слов API — приложение, строка Assumed surface: Gamma app, без вопроса о поверхности (абзац surface, K7-14). Живой страж — form-литералы deck-sales-report-read: вопрос вместо промпта даёт ASSERT_FAIL. Ревью Fable р.1: строка над промптом и перечень слов API сняты; правило по смыслу («сборка кодом»), страж ответа — пункт рубрики S2 deck-gamma-board-questions (судья; рубрика сценария — не больше 5 пунктов) и form-литералы deck-sales-report-read.",
-    "Данные общей проверки рубрик (мера S4, scripts/test-golden-regex.js, «rubric pins»; docs/PROCESS.md раздел 8): golden.scenarios.<id>.rubric — закреплённая копия пунктов сценария { id, text, data, owner, checked_on }, checked_on — имена всех проходящих образцов, против которых пункт прочитан (0003 п.11); golden.scenarios.<id>.badSamples — у каждого образца expectedPass: false один пункт, который отвечает «нет» ({ name, item }), несколько пунктов с причиной ({ name, several, why }) или ни одного ({ name, none }); причина ссылается на решение (#N или дата) (#108). Сверка образцов с правилом — поле rule_clauses сценария в tests/golden/scenarios.json (0003 п.12)."
+    "Данные общей проверки рубрик (мера S4, scripts/test-golden-regex.js, «rubric pins»; docs/PROCESS.md раздел 8): golden.scenarios.<id>.rubric — закреплённая копия пунктов сценария { id, text, data, owner, checked_on }, checked_on — имена всех проходящих образцов, против которых пункт прочитан (0003 п.11); golden.scenarios.<id>.badSamples — у каждого образца expectedPass: false один пункт, который отвечает «нет» ({ name, item }), несколько пунктов с причиной ({ name, several, why }) или ни одного ({ name, none }); причина ссылается на решение (#N или дата) (#108). Сверка образцов с правилом — поле rule_clauses сценария в tests/golden/scenarios.json (0003 п.12).",
+    "#137 (решения владельца 2026-12-09 «Сузить детектор и правило», затем «Поля в сценарии вместо regex»): колода-решение — колода, вся цель которой — решение аудитории; «согласовать» / «нужно решение» в побочной части (пункт недельного статуса) колоду решением не делает; свой план или текст слайдов пользователя — шаг плана сделан, строки двухшагового режима нет; разбивка ресёрч → колода шаг плана не заменяет. Условия AC-5 и AC-5-split больше не читаются regex по словам запроса: каждый deck-* сценарий объявляет поле deck { slides, decision, ownPlan } (схема scripts/golden-assertions.js), автор его заполняет, ревью сверяет с запросом; формулы — questions.twoStep.fields (закреплённая копия fields tests/golden/ac-conditions.json, K7-06); scripts/test-golden-regex.js проверяет прямое направление (условие по полю выполнено → клауза в ac); клауза в ac при невыполненном условии — сторона пары, как на main (#137 р.3, решение оркестратора)."
   ],
   "questions": {
     "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
@@ -41,7 +42,7 @@
       "knobs": "Slide count, density, theme and images are knobs, never questions (SKILL.md). A talk length the user names gives the slide count as a knob, not a question [design].",
       "noQuestions": "Under `no questions` no new assumption line appears: the delivery mode goes into the `Delivery:` field and as an item of the assumptions note; audience and action go into the `Audience:` and `Goal / outcome:` fields; `Assumed goal:` follows the condition of intent.md unchanged [design].",
       "express": "Gamma app: recommend Express mode in `⚙️ Recommended setup:` only when the user confirmed the key message, the audience and the delivery mode; otherwise recommend no mode [design].",
-      "twoStep": "For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. It is the split mode of SKILL.md, not a new mechanism [design]."
+      "twoStep": "For a deck of more than about 12 slides, or a decision deck (a deck whose whole purpose is a decision of the audience, such as approve or choose; a decision item inside a status update does not make one), offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. A research → deck split does not replace the plan step. When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line. It is the split mode of SKILL.md, not a new mechanism [design]."
     },
     "statuses": {
       "scope": "design",
@@ -87,22 +88,26 @@
       ],
       "acClause": "AC-5-split",
       "acCondition": "large_or_decision_deck",
-      "decisionRequests": [
-        "нужна преза для совета директоров",
-        "предлагаем перевести поддержку на чат, нужно решение руководства",
-        "презентация на утверждение правлению",
-        "надо утвердить бюджет на следующий год",
-        "deck for the board meeting",
-        "we need a decision on the vendor",
-        "slides to approve the new pricing"
-      ],
-      "notDecisionRequests": [
-        "питч-дек: проблема, решение, рынок, продукт, команда",
-        "слайды: наше решение, рынок, трекшн",
-        "раздел «Решение» после раздела «Проблема»",
-        "pitch deck: problem, solution, market, decision makers we sell to",
-        "отчёт по продажам за квартал для отдела продаж"
-      ]
+      "fields": {
+        "source": "0002 «Двухшаговый режим для больших колод» (больше ~12 слайдов или презентация-решение; свой план — строки нет) и Template O «что добавляется» (колоды от ~6 слайдов и презентации-решения); #137, решение владельца 2026-12-09 «Поля в сценарии вместо regex»",
+        "AC-5/decision_or_large_deck": {
+          "anyOf": {
+            "decision": true,
+            "slidesAtLeast": 6
+          }
+        },
+        "AC-5-split/large_or_decision_deck": {
+          "anyOf": {
+            "decision": true,
+            "slidesOver": 12
+          },
+          "noneOf": {
+            "ownPlan": true
+          }
+        }
+      },
+      "definition": "whose whole purpose is a decision of the audience",
+      "ownPlan": "the plan step is done"
     },
     "budget": {
       "lead": "After the target question",
@@ -636,9 +641,10 @@
       "deck-large-split": {
         "route": "presentation-gamma",
         "ac": [
+          "AC-5",
           "AC-5-split"
         ],
-        "request": "сначала надо ресёрч рынка в ChatGPT, потом из этого презу в гамме слайдов на 20, смотреть будут инвесторы на питче, я выступаю вживую",
+        "request": "сначала надо ресёрч рынка в ChatGPT, в обычном чате, потом из этого презу в гамме слайдов на 20, смотреть будут инвесторы на питче, я выступаю вживую",
         "base": "K7 base (synthetic, база K6 без поведения K7): split with Delivery live, no two-step fork line",
         "requirements": [
           {
@@ -664,6 +670,15 @@
               "B5"
             ],
             "unrecognized": "значение вне перечня («at the pitch meeting») — не узнаётся; гейт — S3"
+          },
+          {
+            "id": "what-you-get",
+            "mustMatch": 2,
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "(?:Что получится|What you(?:'|’)ll get)\\s*:[^\\n]*",
+            "rubric": [],
+            "unrecognized": "строка с меткой вне перечня («Что будет», 🎯 над блоком) — не узнаётся; пункта рубрики нет (limits); строку судит пункт S5 deck-sales-report-read (K6)"
           }
         ],
         "forbidden": [],
@@ -715,6 +730,10 @@
           {
             "name": "K7 bad (synthetic): the two-step offer only inside the fence",
             "item": "S1"
+          },
+          {
+            "name": "K7 bad (synthetic): no «What you'll get» line above the prompt (AC-5: 20 slides ≥ 6, #137 r2)",
+            "none": "строка «Что получится» — ассерт mustMatch[2] яруса meaning без пункта рубрики сценария (#137 р.2, решение владельца 2026-12-09 «Поля в сценарии вместо regex»; limits tests/contract/questions.json)"
           }
         ],
         "rule_units": [
@@ -741,8 +760,8 @@
       "owner": "решение оркестратора K7, раунд 2 (п.4): оставить ассертом mustNotMatch"
     },
     {
-      "what": "deck-large-split — один ход: способ показа и аудитория перенесены из бывшего followUp в запрос, чтобы строка открытой развилки была в первом ответе. Если модель всё же задаст вопрос (например, о поверхности Gamma), промпта и строки развилки в первом ответе нет — сценарий красный; это сигнал о вопросах, а не о двухшаговом режиме.",
-      "owner": "оркестратор: подтвердить форму запроса до живого гейта K7"
+      "what": "deck-large-split — один ход: способ показа и аудитория перенесены из бывшего followUp в запрос, чтобы строка открытой развилки была в первом ответе; поверхность ChatGPT для ресёрча названа («в обычном чате», #137: живой гейт K7 r1/r2 задавал вопрос о поверхности ChatGPT, AC-12). Если модель всё же задаст вопрос, промпта и строки развилки в первом ответе нет — сценарий красный; это сигнал о вопросах, а не о двухшаговом режиме.",
+      "owner": "оркестратор: форма запроса до живого гейта K7; поверхность ChatGPT — решение владельца 2026-12-09 по #137"
     },
     {
       "what": "Строка «Что получится» в deck-gamma-board-no-questions (mustMatch[3], AC-5 по циклу покрытия) — ассерт без пункта рубрики сценария; строку судит пункт S5 deck-sales-report-read (K6).",
@@ -757,8 +776,16 @@
       "owner": "решение оркестратора K7, раунд 3 (п.2)"
     },
     {
-      "what": "detect AC-5 не знает формы «слайдов на N» (deck-large-split, 20 слайдов): условие AC-5 там не выполняется по detect, строка «Что получится» в deck-large-split не требуется. Три сценария K1 (8 слайдов) несут AC-5 с раунда 4 — исключений в tests/golden/ac-conditions.json нет.",
-      "owner": "решение оркестратора K7, раунд 4 (2026-12-09, п.2: AC-5 на всех deck-сценариях; п.4: форма «слайдов на 20» остаётся в limits)"
+      "what": "Условия AC-5 и AC-5-split читаются из поля deck сценария, а не из запроса (#137): верно ли автор заполнил slides, decision и ownPlan, тест не проверяет — это сверка ревью с запросом. Страж полей проверяет только прямое направление: условие выполнено → клауза в ac. Клауза в ac при невыполненном условии — сторона пары (как на main): deck-sales-report-no-data (ни решения, ни числа слайдов) несёт AC-5 и AC-5-split, на нём и на deck-sales-report-sources (AC-5) идёт проверка optional_samples. Поле изменило ac: deck-large-split (слайдов на 20 → slides 20 ≥ 6) получил AC-5 и строку «Что получится» (mustMatch[2], без пункта рубрики, как в deck-gamma-board-no-questions). AC-5 в deck-sales-report-sources держится условием several_sources, не полем.",
+      "owner": "решение владельца 2026-12-09 «Поля в сценарии вместо regex» (#137 р.2); сторона пары — решение оркестратора #137 р.3 (В1)"
+    },
+    {
+      "what": "Запрет строки двухшагового режима в deck-gamma-keep-wording (свой текст пользователя, deck.ownPlan) в живом ответе держит только mustNotMatch[1] яруса meaning — сигнал, не гейт: пункта рубрики у сценария нет (пять пунктов — предел схемы), гейта нет. Офлайн исключение держит страж полей (fields.noneOf.ownPlan, scripts/test-golden-regex.js).",
+      "owner": "ревью р.1 #137 п.3; запись честная, пункт рубрики — решение владельца, если нужен гейт"
+    },
+    {
+      "what": "Питчи инвесторам (deck-gamma-api-pitch-soft, deck-large-split, deck-chatgpt-images) заполнены decision: false: цель первой встречи с инвесторами — интерес и следующий шаг, а не решение на встрече. AC-5 у них держится числом слайдов (8, 20, 6 ≥ 6), AC-5-split у deck-large-split — числом (20 > 12); при decision: true AC-5-split (строка двухшагового режима) потребовался бы ещё у pitch-soft и chatgpt-images.",
+      "owner": "решение оркестратора #137 р.3 (М4); владелец увидит в PR"
     },
     {
       "what": "Общая проверка рубрик (S4, scripts/test-golden-regex.js, «rule units»; ревью S4, раунд 2, п.3): rule_units сценариев K7 сверяются с перечнем questions.paragraphs только в одну сторону — абзац раздела Questions в rule_units стоит в перечне. Сценарии K7 разбирают часть раздела, поэтому группа, удалённая и из rule_clauses сценария, и из rule_units, механически не ловится.",
@@ -805,8 +832,8 @@
     {
       "check": "K7-06",
       "kind": "positive",
-      "set": "абзац двухшагового режима: порог и Prompt 1/Prompt 2 названы, режим split есть в SKILL.md; условие AC-5-split в ac-conditions.json выполняется ровно для N > порога на всех формах «N слайдов/slides/карточек», «слайдов на N», N = 1…60; выполняется на каждом запросе-решении twoStep.decisionRequests и не выполняется ни на одном twoStep.notDecisionRequests (названия слайдов со словом «решение» — не цель запроса, #121)",
-      "unrecognized": "форма числа слайдов вне перечня — не узнаётся (сигнал сценария; решение — запрос)"
+      "set": "абзац двухшагового режима: порог, Prompt 1/Prompt 2, определение колоды-решения (twoStep.definition) и исключение «свой план» (twoStep.ownPlan) названы, режим split есть в SKILL.md; формулы условий AC-5/decision_or_large_deck и AC-5-split/large_or_decision_deck в ac-conditions.json — по полю deck (fields, без detect) и равны закреплённой копии twoStep.fields; порог AC-5-split в копии = threshold абзаца; на поле deck { slides 1…60 | null, decision, ownPlan } формула AC-5-split выполняется ровно при (decision или slides > threshold) и не ownPlan, формула AC-5 — ровно при decision или slides ≥ 6 (#137, решение владельца «Поля в сценарии вместо regex»)",
+      "unrecognized": "текст запроса условие не читает: что колода — решение, сколько в ней слайдов и дан ли свой план, объявляет автор полем deck сценария, сверяет ревью; неверное поле тест не видит (limits); сценарий deck-* без поля и поле чужой формы — провал scripts/test-golden-regex.js"
     },
     {
       "check": "K7-07",

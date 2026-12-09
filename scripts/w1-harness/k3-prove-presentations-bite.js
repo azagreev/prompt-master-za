@@ -283,10 +283,10 @@ const MUTATIONS = [
   { name: 'S4/E a K10 witness becomes a free not_in_answer "x"', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer must name the layer that holds the clause',
     editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-gamma-restyle').rule_clauses[0].clauses[0]; if (!c.witness) throw new Error('gone'); delete c.witness; c.not_in_answer = 'x'; } },
   { name: 'S4/E a K7 not_in_answer names a check tag that no test carries', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer names K7-99, not a check tag [K7-99] of scripts/test-*.js',
-    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-large-split').rule_clauses[0].clauses.find((x) => x.not_in_answer); if (!c || !c.not_in_answer.startsWith('K7-06: ')) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K7-06: ', 'K7-99: '); } },
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-large-split').rule_clauses[0].clauses.find((x) => typeof x.not_in_answer === 'string' && x.not_in_answer.startsWith('K7-06: ')); if (!c || !c.not_in_answer.startsWith('K7-06: ')) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K7-06: ', 'K7-99: '); } },
   // Round 2, point 1 (a): the check tag belongs to the scenario's piece (owner of its items).
   { name: 'S4/E a K7 not_in_answer names an existing check tag of another piece (K10-03)', file: SCENARIOS, run: GOLDEN, expect: 'not_in_answer names K10-03, a check of K10, not of the scenario\'s piece (K7)',
-    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-large-split').rule_clauses[0].clauses.find((x) => x.not_in_answer); if (!c || !c.not_in_answer.startsWith('K7-06: ')) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K7-06: ', 'K10-03: '); } },
+    editJson(o) { const c = o.scenarios.find((x) => x.id === 'deck-large-split').rule_clauses[0].clauses.find((x) => typeof x.not_in_answer === 'string' && x.not_in_answer.startsWith('K7-06: ')); if (!c || !c.not_in_answer.startsWith('K7-06: ')) throw new Error('gone'); c.not_in_answer = c.not_in_answer.replace('K7-06: ', 'K10-03: '); } },
   // Guard F (review S4, round 2, point 1 (b), (c)): a scenario keeps a witness; limits only with a
   // record of the contract that pins the scenario.
   { name: 'S4/F the only K10 witness of deck-gamma-restyle becomes not_in_answer "S1: x" (no witness left)', file: SCENARIOS, run: GOLDEN, expect: 'deck-gamma-restyle: no clause of rule_clauses has a witness',

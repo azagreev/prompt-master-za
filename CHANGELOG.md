@@ -37,6 +37,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   windows-2025 runs, times 3 (#88 rule). With the S5 cases it went over the 120s
   default on windows-2025.
 
+## [1.77.0] - 2026-12-09
+
+- Two-step mode for presentations (#137, owner decision 2026-12-09 «Сузить
+  детектор и правило»). `references/presentations.md`, Questions: a decision
+  deck is a deck whose whole purpose is a decision of the audience (approve,
+  choose); a decision item inside a status update does not make one. When
+  the user gave their own slide plan or text (keep my wording, their own
+  sections), the plan step is done and the two-step line is not offered.
+  Spec 0002 «Двухшаговый режим для больших колод» says the same.
+- Fields instead of a regex (#137 r2, owner decision 2026-12-09 «Поля в
+  сценарии вместо regex»): every `deck-*` golden scenario declares
+  `deck: { slides, decision, ownPlan }` (schema in `scripts/golden-assertions.js`);
+  the AC-5 and AC-5-split conditions in `tests/golden/ac-conditions.json` are
+  formulas over it (`decision || slides ≥ 6`; `(decision || slides > 12) &&
+  !ownPlan`), pinned in `tests/contract/questions.json` (K7-06), and
+  `scripts/test-golden-regex.js` checks that a holding condition puts its
+  clause in `ac`; a clause in `ac` whose condition does not hold stays the
+  pair side, as before (`deck-sales-report-no-data` keeps AC-5 and AC-5-split,
+  and the optional samples are checked there). An upper bound in the request
+  («не больше 6») fills `slides`. Investor pitches carry `decision: false`
+  (orchestrator decision, recorded in the K7 limits). The regex
+  detectors and the request lists (`decisionRequests`, `notDecisionRequests`,
+  `ownPlanRequests`) are gone. `deck-large-split` gains AC-5 («What you'll
+  get»).
+  The Questions paragraph adds that a research → deck split does not replace
+  the plan step (as spec 0002 says).
+- Scenarios: `deck-gamma-keep-wording` and `deck-copilot-powerpoint` no longer
+  carry AC-5-split; keep-wording forbids the two-step line (meaning).
+  `deck-large-split` names the ChatGPT surface («в обычном чате») so the
+  first answer gives the prompt; the expected line is the plan step for 20
+  slides.
+
 ## [1.76.3] - 2026-12-09
 
 Registry re-read for issue #153 (13 records whose stored quotes the daily check no longer found).
@@ -2879,6 +2911,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.77.0]: https://github.com/azagreev/prompt-master-za/compare/v1.76.3...v1.77.0
 [1.76.3]: https://github.com/azagreev/prompt-master-za/compare/v1.76.2...v1.76.3
 [1.76.2]: https://github.com/azagreev/prompt-master-za/compare/v1.76.1...v1.76.2
 [1.76.1]: https://github.com/azagreev/prompt-master-za/compare/v1.76.0...v1.76.1

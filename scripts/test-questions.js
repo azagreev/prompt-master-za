@@ -15,9 +15,11 @@
 //   [K7-04] the delivery question offers the Delivery options of Template O plus the escapes
 //   [K7-05] Express is a mode of the gamma-app registry record; the «no mode advised» guard of
 //           deck-gamma-board-no-questions catches every registry mode, and only those
-//   [K7-06] the two-step paragraph: threshold, Prompt 1/Prompt 2 of the core split mode; the
-//           AC-5-split condition holds exactly above the threshold and on a decision request,
-//           not on a slide title with the word «решение»
+//   [K7-06] the two-step paragraph: threshold, Prompt 1/Prompt 2 of the core split mode, the
+//           decision-deck definition and the own-plan exception (#137); the AC-5 and AC-5-split
+//           conditions are formulas over the scenario field deck { slides, decision, ownPlan }
+//           (no detect), equal to the pinned copy, and hold exactly by the rule on every value
+//           (#137 r2, owner decision «Поля в сценарии вместо regex»)
 //   [K7-07] gamma-assumed-settings: `no questions` in the request, expectations kept, 0 questions
 //   [K7-08] the K7 scenarios: route, ac, followUp, pinned request; requirements/forbidden = assertions; tiers
 //   [K7-09] new fails on the base, kept passes; every requirement is enforced (strip); its gates are
@@ -39,7 +41,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { evaluateScenario, isWordList, literalInText } = require('./golden-assertions');
+const { deckConditionErrors, deckConditionHolds, evaluateScenario, isWordList, literalInText } = require('./golden-assertions');
 const { statusTags } = require('./lib/rule-status');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -58,6 +60,10 @@ const KINDS = {
   'K7-13': 'positive', 'K7-14': 'positive',
 };
 const TAGS = Object.keys(KINDS);
+// The AC-5 condition derived from the same deck field (#137); its threshold is the 0002 Template O
+// «от ~6 слайдов», a constant of the formula, pinned with it in questions.twoStep.fields.
+const FIELD_AC5 = 'AC-5/decision_or_large_deck';
+const AC5_SLIDES = 6;
 const TRACE_KINDS = ['list', 'positive', 'meta'];
 // Formatting axes of a «fails» case (0003 п.4). A constant of the code, not a contract field.
 const STYLES = {
@@ -142,7 +148,12 @@ const as = contract.assumedSettings;
     if (isObj(q.express)) for (const k of ['mode', 'facts', 'record', 'claim', 'label', 'scenario']) if (!isStr(q.express[k])) fail('K7-00', `questions.express.${k} must be a string`);
     if (isObj(q.express) && !Number.isInteger(q.express.mustNotMatch)) fail('K7-00', 'questions.express.mustNotMatch must be an index');
     if (isObj(q.twoStep) && (!Number.isInteger(q.twoStep.threshold) || q.twoStep.threshold < 2 || !isArr(q.twoStep.split) || q.twoStep.split.length !== 2 || !isStr(q.twoStep.acClause) || !isStr(q.twoStep.acCondition))) fail('K7-00', 'questions.twoStep needs threshold (integer > 1), split [2 strings], acClause, acCondition');
-    if (isObj(q.twoStep) && !['decisionRequests', 'notDecisionRequests'].every((k) => isArr(q.twoStep[k]) && q.twoStep[k].length >= 3 && q.twoStep[k].every(isStr))) fail('K7-00', 'questions.twoStep needs decisionRequests and notDecisionRequests (at least 3 strings each)');
+    if (isObj(q.twoStep) && (!isStr(q.twoStep.definition) || !isStr(q.twoStep.ownPlan))) fail('K7-00', 'questions.twoStep needs definition and ownPlan');
+    if (isObj(q.twoStep)) {
+      const f = q.twoStep.fields;
+      const want = [FIELD_AC5, `${q.twoStep.acClause}/${q.twoStep.acCondition}`];
+      if (!isObj(f) || !isStr(f.source) || !same(Object.keys(f).filter((k) => k !== 'source').sort(), [...want].sort()) || !want.every((k) => isObj(f[k]))) fail('K7-00', `questions.twoStep.fields needs source and exactly the formulas ${want.join(', ')} (#137: the conditions are read from the deck field)`);
+    }
     if (isObj(q.budget) && (!isStr(q.budget.layers) || !isStr(q.budget.skillLayers))) fail('K7-00', 'questions.budget needs layers and skillLayers');
     if (!isObj(q.decisionRows)) fail('K7-00', 'questions.decisionRows must be an object');
     const sf = q.surface;
@@ -295,22 +306,36 @@ const fixtures = readJson(FIXTURES).fixtures;
   else {
     if (!new RegExp(`(?<!\\d)${t.threshold}(?!\\d)`).test(p)) fail('K7-06', `the two-step paragraph does not name the threshold ${t.threshold}`);
     for (const lit of t.split) if (!p.includes(lit)) fail('K7-06', `the two-step paragraph does not name ${lit}`);
+    for (const lit of [t.definition, t.ownPlan]) if (!p.includes(lit)) fail('K7-06', `the two-step paragraph does not name «${lit}» (#137: the decision-deck definition and the own-plan exception)`);
   }
   for (const lit of t.split.map((l) => l.replace(/\d+$/, '1'))) if (!skill.includes(`\`${lit}\``)) fail('K7-06', `${SKILL_MD} has no \`${lit}\` of the split mode (positive evidence: the two-step mode is the core split mode)`);
   if (!/\bsplit\b/i.test(skill)) fail('K7-06', `${SKILL_MD} names no split mode`);
-  const cond = ((((readJson(AC).clauses || {})[t.acClause]) || {}).conditions || {})[t.acCondition];
-  if (!cond || !isStr(cond.detect)) fail('K7-06', `${AC} has no ${t.acClause}/${t.acCondition} detect`);
-  else {
-    const rx = new RegExp(cond.detect, 'i');
-    for (let n = 1; n <= 60; n++) {
-      for (const form of [`${n} слайдов`, `${n} slides`, `${n} карточек`, `слайдов на ${n}`, `презентация, ${n} cards`]) {
-        const text = `сделай промпт для гаммы, ${form}, для отдела продаж`;
-        if (rx.test(text) !== n > t.threshold) fail('K7-06', `${t.acClause}/${t.acCondition} ${n > t.threshold ? 'misses' : 'takes'} «${form}» (threshold ${t.threshold})`);
+  // #137 (owner decision 2026-12-09 «Поля в сценарии вместо regex»): the conditions are read from
+  // the deck field of the scenario, not from the request. The formulas in ac-conditions.json equal
+  // the pinned copy and give exactly the rule on every deck value.
+  const acData = readJson(AC);
+  const condOf = (key) => { const [cl, id] = key.split('/'); return ((((acData.clauses || {})[cl]) || {}).conditions || {})[id]; };
+  const splitKey = `${t.acClause}/${t.acCondition}`;
+  const rules = {
+    [splitKey]: (d) => (d.decision || (d.slides !== null && d.slides > t.threshold)) && !d.ownPlan,
+    [FIELD_AC5]: (d) => d.decision || (d.slides !== null && d.slides >= AC5_SLIDES),
+  };
+  for (const [key, rule] of Object.entries(rules)) {
+    const cond = condOf(key);
+    if (!cond) { fail('K7-06', `${AC} has no condition ${key}`); continue; }
+    if ('detect' in cond) fail('K7-06', `${AC}: ${key} carries a detect — the condition is read from the deck field, not from the request text (#137)`);
+    if (!isObj(cond.fields)) { fail('K7-06', `${AC}: ${key} has no fields formula`); continue; }
+    const errs = deckConditionErrors(cond.fields, key);
+    if (errs.length) { for (const e of errs) fail('K7-06', `${AC}: ${e}`); continue; }
+    if (!same(cond.fields, t.fields[key])) fail('K7-06', `${AC}: ${key} fields ${JSON.stringify(cond.fields)} differ from the pinned copy questions.twoStep.fields ${JSON.stringify(t.fields[key])}`);
+    for (const slides of [null, ...Array.from({ length: 60 }, (_, i) => i + 1)]) {
+      for (const decision of [false, true]) {
+        for (const ownPlan of [false, true]) {
+          const d = { slides, decision, ownPlan };
+          if (deckConditionHolds(cond.fields, d) !== rule(d)) fail('K7-06', `${key} ${rule(d) ? 'misses' : 'takes'} the deck ${JSON.stringify(d)} (threshold ${key === splitKey ? `> ${t.threshold}` : `≥ ${AC5_SLIDES}`}${key === splitKey ? ', own plan — no line' : ''})`);
+        }
       }
     }
-    // A decision deck is read from the goal of the request, not from a slide title (#121).
-    for (const r of t.decisionRequests) if (!rx.test(`сделай промпт для гаммы, ${r}`)) fail('K7-06', `${t.acClause}/${t.acCondition} misses the decision request «${r}»`);
-    for (const r of t.notDecisionRequests) if (rx.test(`сделай промпт для гаммы, ${r}`)) fail('K7-06', `${t.acClause}/${t.acCondition} takes «${r}» for a decision deck (a slide title is not the goal of the request)`);
   }
 }
 
