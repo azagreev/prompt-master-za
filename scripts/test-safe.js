@@ -78,6 +78,7 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/test-version-bump.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-plugin-eval-cases.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-loader.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-skill-portability.js'], group: 'fast' },
   // Added in v1.47.0, against two defect classes this repo has already paid for.
   // A rule restated in several files drifts apart with nothing watching the
   // copies: validate-rules.js gives every rule exactly one owner and scans the
