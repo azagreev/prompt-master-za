@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.63.2] - 2026-12-09
+
+- Fact registry: `anthropic.claude-code-model-effort.claude-code` gains
+  `subagent_caps` — the Claude Code environment variables that cap subagents
+  (`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, default 3 layers, `1` turns nesting
+  off; `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`, default at least 20, Claude Code
+  v2.1.217+), with verbatim quotes from the sub-agents page. The
+  `Recommended setup:` note can name a real cap where PM-061 and Template P ask
+  for a deterministic ceiling.
+- Process (docs/PROCESS.md): an R2 live run also covers the neighbouring rules'
+  scenarios within the same per-arm budget, and the R2 report records mean
+  answer length and reference loads per arm next to the pass rate.
+
 ## [1.63.1] - 2026-12-09
 
 - Fact registry: Gemini Nano Banana 3 (`gemini-nano-banana-3`, GA and Stable
@@ -2516,6 +2529,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.63.2]: https://github.com/azagreev/prompt-master-za/compare/v1.63.1...v1.63.2
 [1.63.1]: https://github.com/azagreev/prompt-master-za/compare/v1.63.0...v1.63.1
 [1.63.0]: https://github.com/azagreev/prompt-master-za/compare/v1.62.0...v1.63.0
 [1.62.0]: https://github.com/azagreev/prompt-master-za/compare/v1.61.0...v1.62.0
