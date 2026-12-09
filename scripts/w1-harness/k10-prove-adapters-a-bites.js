@@ -397,7 +397,9 @@ const MUTATIONS = [
   { name: 'scenario: a mustMatch text differs from the contract', expect: 'K10-07', apply: scenarioEdit(KW, (s) => { s.mustMatch[2] = s.mustMatch[2].replace('---', '-{3,}'); }) },
   { name: 'requirement form without live base and evidence (scenario and contract)', expect: 'K10-07', apply: bothRequirement(GM, 'keep-russian-names', (r) => { r.tier = 'form'; }) },
   { name: 'scenario without AC-7', expect: 'K10-07', apply: scenarioEdit(RS, (s) => { s.ac = ['AC-5']; }) },
-  { name: 'evidence dropped from a scenario', expect: 'K10-07', apply: scenarioEdit(CP, (s) => { delete s.evidence; s.tier.mustMatch[1] = 'meaning'; }) },
+  { name: 'evidence dropped from a scenario', expect: 'K10-07', apply: scenarioEdit(CP, (s) => { delete s.evidence; }) },
+  { name: 'word-list requirement with evidence: request back to form (scenario and contract)', expect: 'K10-07', apply: bothRequirement(CP, 'slide-cap', (r) => { r.tier = 'form'; }) },
+  { name: 'word-list requirement with evidence: request back to form (restyle, scenario and contract)', expect: 'K10-07', apply: bothRequirement(RS, 'slide-4', (r) => { r.tier = 'form'; }) },
   // K10-08
   { name: 'requirement weakened to always match (scenario and contract)', expect: 'K10-08', apply: bothRequirement(KW, 'card-breaks', (r) => { r.pattern = ALWAYS; }) },
   { name: 'requirement marked kept but fails on the base', expect: 'K10-08', apply: contractEdit((o) => { req(o, CP, 'corporate-template').mark = 'kept'; }) },

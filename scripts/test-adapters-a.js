@@ -29,7 +29,8 @@
 //   [K10-06] scripts/live/routes.json and expectedLoads of tests/contract/live-harness.json hold the
 //            K10 routes exactly; each loads the Adapters section; each K10 scenario names its route
 //   [K10-07] mustMatch / mustNotMatch of each K10 scenario = the contract (set equality by index and
-//            text); tier and evidence pinned; ac holds AC-7; no live base -> meaning except evidence: request
+//            text); tier and evidence pinned; ac holds AC-7; no live base -> meaning except evidence: request;
+//            a list of wordings is never form, live base or evidence: request (docs/PROCESS.md, section 7)
 //   [K10-08] each requirement is enforced: the minimal sample without it fails the assertion and the
 //            scenario; new fails on the base sample, kept passes it
 //   [K10-09] every variant (>= 4, distinct) of each forbidden form, under every formatting of DECOR
@@ -52,7 +53,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { evaluateScenario, validateScenarios } = require('./golden-assertions');
+const { evaluateScenario, validateScenarios, isWordList } = require('./golden-assertions');
 const { statusTags } = require('./lib/rule-status');
 const { normalize } = require('./check-registry-sources');
 
@@ -307,6 +308,8 @@ const ownScenarios = {};
     if (!same(sc.evidence || [], s.evidence)) fail('K10-07', `${id}: evidence must be ${JSON.stringify(s.evidence)}, got ${JSON.stringify(sc.evidence || [])}`);
     const live = fixturesOf(id).some((f) => f.source === 'live' && f.expectedPass === true);
     const ev = new Set(s.evidence.map((e) => e.mustMatch));
+    for (const r of s.requirements) if (r.tier === 'form' && isWordList(r.pattern)) fail('K10-07', `${id}: requirement ${r.id} is form, but the pattern is a list of wordings — meaning even with evidence: request or a live base (docs/PROCESS.md, section 7)`);
+    for (const f of s.forbidden) if (f.tier === 'form' && isWordList(f.pattern)) fail('K10-07', `${id}: forbidden ${f.id} is form, but the pattern is a list of wordings — meaning even with a live base (docs/PROCESS.md, section 7)`);
     if (!live) {
       for (const r of s.requirements) if (r.tier === 'form' && !ev.has(r.mustMatch)) fail('K10-07', `${id}: requirement ${r.id} is form without a live base and without evidence: request (0003 п.8)`);
       for (const f of s.forbidden) if (f.tier === 'form') fail('K10-07', `${id}: forbidden ${f.id} is form without a live base (0003 п.8)`);

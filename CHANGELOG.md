@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "quotes in files: N, checked: M". Quotes now back the Copilot template claim
   (open it first, sample slides), Gemini slide numbers and the Gamma Condense /
   Generate options; "before the prompt" left the Copilot row (no quote).
+- K10 golden (docs/PROCESS.md, section 7): the slide-number assertion of
+  `deck-gamma-restyle` and the slide-cap assertion of `deck-copilot-powerpoint`
+  go tier `meaning` — with `evidence: request` they are still lists of
+  wordings; K10-07 of `scripts/test-adapters-a.js` fails a word-list assertion
+  at tier `form`. `isWordList` moved to `scripts/golden-assertions.js`.
 
 ## [1.63.2] - 2026-12-09
 
