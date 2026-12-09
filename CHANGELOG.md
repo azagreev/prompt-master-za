@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- K1 samples (#105): the 27 synthetic offline samples of `deck-gamma-api-pitch-target`,
+  `deck-gamma-api-pitch-soft` and `deck-gamma-classic-breaks` put `⚙️ Recommended setup:` below
+  the prompt fence, as SKILL.md's output format does (they had it above). In the recorded live
+  deck-* answers the line is below the fence in 54 of 96 and absent in the other 42; none put it
+  above. The scenario assertions are unchanged. Not in the skill package.
 - Registry check (#153): `check-registry-sources.js --fetch` looks for a URL's quotes once per
   record even when the record lists that URL twice (the openai gpt-6-* .app/.codex records split
   their supports that way). It counted them once per entry, so "checked" (2312) exceeded
