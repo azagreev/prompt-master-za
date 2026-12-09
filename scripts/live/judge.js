@@ -23,7 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { LiveError, loadScenarios, splitBlock, insideDir, samePath, canonPath } = require('./lib');
+const { LiveError, loadScenarios, splitBlock, insideDir, samePath, canonPath, gateCheck } = require('./lib');
 const { validateEvals } = require('../skill-eval-core');
 const { normalizeOutput } = require('../golden-assertions');
 
@@ -537,6 +537,15 @@ function formLines(file) {
   return out;
 }
 
+// The first line of --verdict (#116): for a gate, the pieces line with the
+// inputs of the gate; for anything else «разведка, не гейт: <reasons>; куски:
+// <the pieces line without «гейт: »>» — never a line that starts with «гейт:».
+function headLine({ gate, scope } = {}) {
+  if (typeof gate !== 'string' || !isPlainObject(scope) || !Array.isArray(scope.reasons)) fail('JUDGE_BAD_ARGS', 'headLine needs the records of judgeVerdict (gate and scope)');
+  if (scope.gate === true && !scope.reasons.length) return `${gate}; сценарии: ${scope.scenarios}, повторы: ${scope.repeats}, модель: ${scope.model}`;
+  return `разведка, не гейт: ${scope.reasons.join('; ') || 'не подтверждён'}; куски: ${gate.replace(/^гейт: /, '')}`;
+}
+
 function judgeVerdict(args = {}) {
   // No pieces parameter (D18, #115): a caller who thinks it sets the gate learns it does not.
   if (isPlainObject(args) && Object.prototype.hasOwnProperty.call(args, 'pieces')) fail('JUDGE_BAD_ARGS', `judgeVerdict takes no pieces: the gate set is ${GATE_REL.join('/')}`);
@@ -593,10 +602,17 @@ function judgeVerdict(args = {}) {
   }));
   const records = [...perAnswer, ...perScenario];
   const line = gateLine({ pieces: gate, rubric, scenarios: [...byScenario].map(([id, { scenario }]) => ({ id, rubric: scenario.rubric })) });
+  // #116: a SET is a gate only when its meta.json matches the repository
+  // (lib.gateCheck: --gate, the scenarios and routes files, the set of
+  // scenarios, the repeats, the model); otherwise it is a reconnaissance.
+  const scope = { ...gateCheck({ meta, repo: root }), scenarios: meta.tasks.length, repeats: meta.repeats, model: meta.model };
   fs.appendFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
-  // The gate line goes to stdout and the PR summary, not to results.jsonl.
+  // Neither goes to results.jsonl: gate — the pieces line (gateLine); scope —
+  // { gate, reasons, scenarios, repeats, model }; headLine(records) is the
+  // first line of --verdict, copied into the PR summary.
   Object.defineProperty(records, 'gate', { value: line, enumerable: false });
+  Object.defineProperty(records, 'scope', { value: scope, enumerable: false });
   return records;
 }
 
-module.exports = { loadRubricB, loadGatePieces, gateLine, hasData, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };
+module.exports = { loadRubricB, loadGatePieces, gateLine, headLine, hasData, passRule, checkVerdict, repeatsVerdict, prepareJudge, judgeVerdict };

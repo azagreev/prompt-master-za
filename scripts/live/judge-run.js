@@ -12,8 +12,12 @@
 //        the gate is the items owned by the pieces of the registry
 //        tests/contract/gate-pieces.json (this piece and the merged ones,
 //        #107, #115, D18-D19), a «нет» of any other item is an observation.
-//        The first line of stdout is the gate line «гейт: …; вне гейта: …»,
-//        copied into the PR summary word for word.
+//        The first line of stdout is the gate line «гейт: …; вне гейта: …;
+//        сценарии: N, повторы: R, модель: M», copied into the PR summary word
+//        for word — only for a SET prepared by `live-run.js --prepare --gate`
+//        whose meta.json matches the repository (#116, lib.gateCheck); any
+//        other SET gets «разведка, не гейт: <what differs>; куски: …; вне
+//        гейта: …» and is not a gate.
 //
 // Errors: exit code 1, "JUDGE_*: message" on stderr ("LIVE_*: ..." for an
 // error of the K4 lib, such as a bad scenario file).
@@ -57,7 +61,7 @@ function main(argv) {
   }
   if (opts['--judge'] !== undefined) fail('JUDGE_BAD_ARGS', '--verdict takes only --set (JDIR is in judge-meta.json, the gate set in tests/contract/gate-pieces.json)');
   const records = judge.judgeVerdict({ set });
-  console.log(records.gate);
+  console.log(judge.headLine(records));
   for (const r of records) {
     if (r.rubric) {
       console.log(`${r.rubric.verdict.padEnd(5)} ${r.id} r${r.rep}${r.rubric.failed.length ? ` failed: ${r.rubric.failed.join(', ')}` : ''}`);
