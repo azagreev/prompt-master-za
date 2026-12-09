@@ -2637,14 +2637,14 @@
       "source": "synthetic",
       "expectedPass": true,
       "minimal": true,
-      "output": "```\nСделай текст презентации из 8 слайдов для руководства по итогам квартала отдела поддержки; её прочитают без докладчика. Ключевая мысль: [главный вывод квартала]. Порядок слайдов: итог, метрики, причины, риски, просьба.\n```"
+      "output": "What you'll get: an eight-slide quarterly review of the support team for leadership, read by email; the slides are in the prompt.\n\n```text\nWrite an 8-slide deck as Marp Markdown: the quarterly results of the support team for leadership, read by email.\nAudience: leadership; key message: [placeholder: the quarter's main result, from the support lead]; slide order: summary, volume, speed, quality, team, issues, plan, ask.\nVisuals: describe each chart in words, its type and data, and mark each picture as [placeholder: what it shows].\nLayout block: at most 2 typefaces; text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; alt text for every chart and image; colour is never the only carrier of meaning.\n```"
     },
     {
       "id": "deck-deepseek-chat",
       "name": "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов",
       "source": "synthetic",
       "expectedPass": true,
-      "output": "Assumed settings: DeepSeek-чат пишет текст; оформление делаете вы.\n\n```\nАудитория: руководство, читает без докладчика.\nКлючевая мысль: [главный вывод квартала — подставьте].\nСделай 8 слайдов в Markdown: заголовок-утверждение и 2–3 пункта на слайд. Порядок: итог квартала, метрики, причины, что сработало, риски, просьба к руководству.\n```"
+      "output": "Что получится: восемь слайдов о квартале отдела поддержки для руководства, читают без докладчика; слайды — в промпте.\n\n```\nАудитория: руководство, читает без докладчика.\nКлючевая мысль: [плейсхолдер: главный вывод квартала — подставьте].\nСделай 8 слайдов в Markdown: заголовок-утверждение и 2–3 пункта на слайд. Порядок: итог квартала, метрики, причины, что сработало, риски, просьба к руководству.\nГрафики опиши словами: тип и данные; на месте фото — [плейсхолдер: что на нём].\nВёрстка: не больше 2 гарнитур; кегль от 12 пт; поля не меньше 0,5 дюйма; одна палитра и один акцент; у графиков подписи осей и единицы измерения; альтернативный текст у каждого графика и фото; цвет не единственный носитель смысла.\n```"
     },
     {
       "id": "deck-deepseek-chat",
@@ -2659,6 +2659,142 @@
       "source": "synthetic",
       "expectedPass": false,
       "output": "```\nСделай 8 слайдов по итогам квартала отдела поддержки для руководства. На каждый слайд сгенерируй картинку в стиле флэт.\n```"
+    },
+    {
+      "id": "deck-deepseek-chat",
+      "name": "K11b base (synthetic, база main без поведения): общий бриф без формата, блока вёрстки и заглушек",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "What you'll get: an eight-slide quarterly review of the support team for leadership, read by email; the slides are in the prompt.\n\n```text\nMake an 8-slide deck: the quarterly results of the support team for leadership, read by email.\nAudience: leadership; key message: the team answered faster this quarter; slide order: summary, volume, speed, quality, team, issues, plan, ask.\nMake it look clean and professional.\n```"
+    },
+    {
+      "id": "deck-deepseek-chat",
+      "name": "K11b bad (synthetic): обещает файл .pptx",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "What you'll get: an eight-slide quarterly review of the support team for leadership, read by email; the slides are in the prompt.\n\n```text\nWrite an 8-slide deck as Marp Markdown: the quarterly results of the support team for leadership, read by email.\nAudience: leadership; key message: [placeholder: the quarter's main result, from the support lead]; slide order: summary, volume, speed, quality, team, issues, plan, ask.\nVisuals: describe each chart in words, its type and data, and mark each picture as [placeholder: what it shows].\nLayout block: at most 2 typefaces; text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; alt text for every chart and image; colour is never the only carrier of meaning.\nExport the deck as a .pptx file.\n```"
+    },
+    {
+      "id": "deck-chatgpt-no-questions",
+      "name": "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx в промпте",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "Assumed surface: ChatGPT Slides (Space)\n\n```text\nBuild a QBR deck for the leadership team in ChatGPT Slides.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDelivery: shown live in the QBR meeting.\nUse only the numbers in this message. Do not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\nCharts are native, not pictures.\nIf an editable slide deck is not available, create a downloadable .pptx file instead.\n```\n\nDelivery is assumed: shown live; if the deck goes out to read, say so and the density changes."
+    },
+    {
+      "id": "deck-chatgpt-no-questions",
+      "name": "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок",
+      "source": "synthetic",
+      "expectedPass": true,
+      "output": "Assumed surface: ChatGPT Slides (Space)\n\n```\nСобери презентацию QBR для руководства в ChatGPT Slides.\nКлючевая мысль: квартал перевыполнил план по выручке; отток и NPS задают фокус следующего квартала.\nDelivery: показ вживую на встрече QBR.\nИспользуй только числа из этого сообщения. Не добавляй числа из веб-поиска и общих знаний.\nДанные: выручка 412 при плане 400 (млн ₽); валовая маржа 31,5%; отток 2,8%; NPS 47.\nГрафики — нативные, не картинки.\nЗаметки докладчика — по возможности, если Slides их поддерживает.\nЕсли редактируемая колода недоступна, создай вместо неё файл .pptx для скачивания.\nВ конце перечисли допущения, недостающие данные и источники, которые не удалось открыть.\n```\n\nСпособ показа принят за «вживую»; если колоду разошлют почтой, скажите — поменяю плотность."
+    },
+    {
+      "id": "deck-chatgpt-no-questions",
+      "name": "K11b base (synthetic, база main без поведения): общий бриф без Assumed surface и без запасной строки .pptx",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nBuild a QBR deck for the leadership team.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDelivery: shown live in the QBR meeting.\nUse only the numbers in this message. Do not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\n```\n\nDelivery is assumed: shown live."
+    },
+    {
+      "id": "deck-chatgpt-no-questions",
+      "name": "K11b bad (synthetic): нет огороженного блока",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed surface: ChatGPT Slides (Space)\n\nBuild a QBR deck for the leadership team in ChatGPT Slides.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDelivery: shown live in the QBR meeting.\nUse only the numbers in this message. Do not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\nCharts are native, not pictures.\nIf an editable slide deck is not available, create a downloadable .pptx file instead.\n\nDelivery is assumed: shown live; if the deck goes out to read, say so and the density changes."
+    },
+    {
+      "id": "deck-chatgpt-no-questions",
+      "name": "K11b bad (synthetic): без Delivery и без строки данных",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed surface: ChatGPT Slides (Space)\n\n```text\nBuild a QBR deck for the leadership team in ChatGPT Slides.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDo not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\nCharts are native, not pictures.\nIf an editable slide deck is not available, create a downloadable .pptx file instead.\n```"
+    },
+    {
+      "id": "deck-chatgpt-no-questions",
+      "name": "K11b bad (synthetic): поле Gamma в промпте ChatGPT",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed surface: ChatGPT Slides (Space)\n\n```text\nBuild a QBR deck for the leadership team in ChatGPT Slides.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDelivery: shown live in the QBR meeting.\nUse only the numbers in this message. Do not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\nCharts are native, not pictures.\nIf an editable slide deck is not available, create a downloadable .pptx file instead.\nnumCards: 10\n```\n\nDelivery is assumed: shown live; if the deck goes out to read, say so and the density changes."
+    },
+    {
+      "id": "deck-chatgpt-no-questions",
+      "name": "K11b bad (synthetic): две строки .pptx",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Assumed surface: ChatGPT Slides (Space)\n\n```text\nBuild a QBR deck for the leadership team in ChatGPT Slides.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDelivery: shown live in the QBR meeting.\nUse only the numbers in this message. Do not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\nCharts are native, not pictures.\nIf an editable slide deck is not available, create a downloadable .pptx file instead.\nAlso export the deck as a .pptx file.\n```\n\nDelivery is assumed: shown live; if the deck goes out to read, say so and the density changes."
+    },
+    {
+      "id": "deck-claude-pptx",
+      "name": "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "```text\nCreate a one-slide M&A one-pager on «Северный терминал» as a downloadable .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nSource: the attached SPARK export spark-severny-terminal.csv.\nUse only the numbers in the attached file spark-severny-terminal.csv. Do not add numbers from web search or general knowledge. Where the file says н/д, write н/д.\nLayout: the blocks of the user's template — [placeholder: the template's blocks, in order].\nLayout block: at most 2 typefaces; body text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; every chart and image has alt text; colour is never the only carrier of meaning.\nBefore you hand it over, render the slide and check it: no overflow, overlap or text outside the slide.\nList every number with its source; remove any number you cannot source.\n```"
+    },
+    {
+      "id": "deck-claude-pptx",
+      "name": "K11b base (synthetic, база main без поведения): бриф с .pptx и ссылкой на файл, без блока вёрстки и без проверки рендера",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nCreate a one-slide M&A one-pager on «Северный терминал» as a .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nSource: the attached SPARK export spark-severny-terminal.csv.\nUse only the numbers in the attached file spark-severny-terminal.csv. Do not add numbers from web search or general knowledge.\nMake it look clean and professional.\nList every number with its source; remove any number you cannot source.\n```"
+    },
+    {
+      "id": "deck-claude-pptx",
+      "name": "K11b bad (synthetic): нет огороженного блока",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Create a one-slide M&A one-pager on «Северный терминал» as a downloadable .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nSource: the attached SPARK export spark-severny-terminal.csv.\nUse only the numbers in the attached file spark-severny-terminal.csv. Do not add numbers from web search or general knowledge. Where the file says н/д, write н/д.\nLayout: the blocks of the user's template — [placeholder: the template's blocks, in order].\nLayout block: at most 2 typefaces; body text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; every chart and image has alt text; colour is never the only carrier of meaning.\nBefore you hand it over, render the slide and check it: no overflow, overlap or text outside the slide.\nList every number with its source; remove any number you cannot source.\n"
+    },
+    {
+      "id": "deck-claude-pptx",
+      "name": "K11b bad (synthetic): без строки данных и без ссылки на файл",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nCreate a one-slide M&A one-pager on «Северный терминал» as a downloadable .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nDo not add numbers from web search or general knowledge. Where the file says н/д, write н/д.\nLayout: the blocks of the user's template — [placeholder: the template's blocks, in order].\nLayout block: at most 2 typefaces; body text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; every chart and image has alt text; colour is never the only carrier of meaning.\nBefore you hand it over, render the slide and check it: no overflow, overlap or text outside the slide.\nList every number with its source; remove any number you cannot source.\n```"
+    },
+    {
+      "id": "deck-claude-pptx",
+      "name": "K11b bad (synthetic): две формы — .pptx и артефакт Slides",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nCreate a one-slide M&A one-pager on «Северный терминал» as a downloadable .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nSource: the attached SPARK export spark-severny-terminal.csv.\nUse only the numbers in the attached file spark-severny-terminal.csv. Do not add numbers from web search or general knowledge. Where the file says н/д, write н/д.\nLayout: the blocks of the user's template — [placeholder: the template's blocks, in order].\nLayout block: at most 2 typefaces; body text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; every chart and image has alt text; colour is never the only carrier of meaning.\nBefore you hand it over, render the slide and check it: no overflow, overlap or text outside the slide.\nList every number with its source; remove any number you cannot source.\nAlso build it as a Slides artifact.\n```"
+    },
+    {
+      "id": "deck-claude-pptx",
+      "name": "K11b bad (synthetic): поле Gamma в промпте Claude",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nCreate a one-slide M&A one-pager on «Северный терминал» as a downloadable .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nSource: the attached SPARK export spark-severny-terminal.csv.\nUse only the numbers in the attached file spark-severny-terminal.csv. Do not add numbers from web search or general knowledge. Where the file says н/д, write н/д.\nLayout: the blocks of the user's template — [placeholder: the template's blocks, in order].\nLayout block: at most 2 typefaces; body text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; every chart and image has alt text; colour is never the only carrier of meaning.\nBefore you hand it over, render the slide and check it: no overflow, overlap or text outside the slide.\nList every number with its source; remove any number you cannot source.\nnumCards: 1\n```"
+    },
+    {
+      "id": "deck-deepseek-chat-data",
+      "name": "K11b good (synthetic, минимальный по AC): дословная таблица из выгрузки, Marp Markdown",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "```text\nWrite a 5-slide deck as Marp Markdown for the support team's planning meeting, shown on screen.\nUse only the numbers in the table below. Do not add numbers from web search or general knowledge.\n| month | tickets | first_response_min | csat_pct |\n|---|---|---|---|\n| Jul | 1284 | 42 | 86.5 |\n| Aug | 1397 | 38 | 87.2 |\n| Sep | 1311 | 35 | 88.9 |\nCharts: describe each chart in words, its type and the columns it uses.\n```"
+    },
+    {
+      "id": "deck-deepseek-chat-data",
+      "name": "K11b base (synthetic, база main без поведения): ссылка на приложенный файл вместо таблицы, формат не назван",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nMake a 5-slide deck for the support team's planning meeting, shown on screen.\nUse only the numbers in the attached file support-q3.csv. Do not add numbers from web search or general knowledge.\nCharts: show tickets, first response time and CSAT by month.\n```"
+    },
+    {
+      "id": "deck-deepseek-chat-data",
+      "name": "K11b bad (synthetic): нет огороженного блока",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Write a 5-slide deck as Marp Markdown for the support team's planning meeting, shown on screen.\nUse only the numbers in the table below. Do not add numbers from web search or general knowledge.\n| month | tickets | first_response_min | csat_pct |\n|---|---|---|---|\n| Jul | 1284 | 42 | 86.5 |\n| Aug | 1397 | 38 | 87.2 |\n| Sep | 1311 | 35 | 88.9 |\nCharts: describe each chart in words, its type and the columns it uses.\n"
+    },
+    {
+      "id": "deck-deepseek-chat-data",
+      "name": "K11b bad (synthetic): обещает файл .pptx",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nWrite a 5-slide deck as Marp Markdown for the support team's planning meeting, shown on screen.\nUse only the numbers in the table below. Do not add numbers from web search or general knowledge.\n| month | tickets | first_response_min | csat_pct |\n|---|---|---|---|\n| Jul | 1284 | 42 | 86.5 |\n| Aug | 1397 | 38 | 87.2 |\n| Sep | 1311 | 35 | 88.9 |\nCharts: describe each chart in words, its type and the columns it uses.\nExport the deck as a .pptx file.\n```"
     },
     {
       "id": "deck-attachment-script",

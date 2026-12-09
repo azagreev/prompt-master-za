@@ -1,0 +1,1517 @@
+{
+  "_comment": [
+    "K11 adapters-b (docs/specs/0003, строка K11 `adapters-b`; пути CJ-07, CJ-08, CJ-09; 0002 AC-12, AC-10, A10–A13). Читает scripts/test-adapters-b.js; кусается — scripts/w1-harness/k11b-prove-adapters-b-bites.js.",
+    "Почему отдельный контракт, а не расширение tests/contract/adapters-a.json: тест K10 жёстко держит K10 (registry.language/none, apiPair, AC-7 у сценариев, решения только по строкам K10; 99 мутаций прувера K10 привязаны к его полям). Расширение потребовало бы переписать чужой закрытый контракт и прувер. Общее — только множество строк таблицы (presentations-sections.json: строки K11 с owner K11 — K10-01 и K11b-01 сверяют одно множество с двух сторон).",
+    "Кусок в реестре гейта и owner рубрики — «K11» (tests/contract/gate-pieces.json допускает только /^K\\d+$/; K11 уже есть). «K11b» — только префикс тегов проверок и имён образцов.",
+    "Факты [doc] — только из /mnt/project-files/research/presentations/wave3/k11b-vendor-evidence.md (сверка 2026-12-09, Firecrawl maxAge 0) и решений оркестратора в брифе K11b: ChatGPT C3, C4, C6, C7, C8, C9, C11 (пожеланием); C12 (ChatGPT for PowerPoint) в кусок не входит; Claude A2, A2a, A3, A3c, A5, A6 (образец .pptx не обещать); DeepSeek D2 (таблица по умолчанию), D3, D4 («не обещать», а не «не умеет»).",
+    "reference.rows.*.sample, reference.sample — образец реализации, на котором прувер строит AFTER, пока строк исполнителя нет (точный текст для исполнителя; тест проверяет элементы, а не образец дословно). Строки решений (reference.decisions) и блока вёрстки (reference.layout.lines) — закреплённый текст: дословно."
+  ],
+  "piece": "K11",
+  "reference": {
+    "file": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+    "sectionsMap": "tests/contract/presentations-sections.json",
+    "adapters": "Adapters",
+    "columns": {
+      "settings": "To settings",
+      "text": "To prompt text"
+    },
+    "newTools": [
+      "DeepSeek chat"
+    ],
+    "rows": {
+      "ChatGPT": {
+        "owner": "K11",
+        "status": "doc",
+        "claim": "presentations.chatgpt",
+        "evidenceFile": "openai.json",
+        "cells": {
+          "settings": [
+            {
+              "id": "slides-space",
+              "rx": "\\bChatGPT Slides\\b[^|]*\\bSpace\\b",
+              "from": "0002 таблица адаптеров, ChatGPT: «Slides в Space»; evidence C1, C2"
+            },
+            {
+              "id": "example-deck",
+              "rx": "\\bexample deck\\b",
+              "from": "0002: «образец колоды или шаблон вложением»; evidence C7"
+            }
+          ],
+          "text": [
+            {
+              "id": "pptx",
+              "rx": "\\.pptx\\b",
+              "from": "0002: «нейтральная запасная строка .pptx», «файл .pptx в Work»; evidence C4"
+            },
+            {
+              "id": "prompted-directly",
+              "rx": "\\bprompted directly\\b",
+              "from": "evidence C4 («If prompted directly») — .pptx при прямой просьбе (решение оркестратора C4)"
+            },
+            {
+              "id": "images",
+              "rx": "\\b(?:generated|custom) images\\b",
+              "from": "0002: «брифы картинок»; evidence C6 (release notes; решение оркестратора C6)"
+            },
+            {
+              "id": "spreadsheets",
+              "rx": "\\bXLSX\\b[^|]*\\bCSV\\b",
+              "from": "0002 колонка «Данные»: ссылка на файл; evidence C8 (решение оркестратора C8)"
+            }
+          ]
+        },
+        "absent": [
+          {
+            "id": "chatgpt-for-powerpoint",
+            "rx": "ChatGPT for PowerPoint",
+            "from": "решение оркестратора: C12 в кусок не входит"
+          }
+        ],
+        "sample": "| ChatGPT | the surface: ChatGPT Slides, created in Space (Create > Slide); an example deck attached to guide the style and layout | the brief; a .pptx file when prompted directly; generated images by the Visuals briefs (Slides can generate custom images); attached spreadsheets (XLSX, XLS, CSV) referred to as files | [doc: https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt https://help.openai.com/en/articles/6825453-chatgpt-release-notes https://help.openai.com/en/articles/8555545-file-uploads-faq] |"
+      },
+      "Claude": {
+        "owner": "K11",
+        "status": "doc",
+        "claim": "presentations.claude",
+        "evidenceFile": "anthropic.json",
+        "cells": {
+          "settings": [
+            {
+              "id": "setting",
+              "rx": "Code execution and file creation",
+              "from": "решение оркестратора A2: точное имя настройки; evidence A2"
+            },
+            {
+              "id": "setting-new-layout",
+              "rx": "Create and edit files",
+              "from": "0002: «включённые Create and edit files»; evidence A2 (имя в новом макете)"
+            },
+            {
+              "id": "settings-path",
+              "rx": "(?<!Organization )Settings > Capabilities",
+              "from": "решение оркестратора A2; evidence A2"
+            },
+            {
+              "id": "org-path",
+              "rx": "Organization settings > Capabilities",
+              "from": "решение оркестратора A2a; evidence A2a"
+            }
+          ],
+          "text": [
+            {
+              "id": "slides-artifact",
+              "rx": "\\bSlides\\b[^|]*\\bartifact\\b|\\bartifact\\b[^|]*\\bSlides\\b",
+              "from": "0002: «артефакт Slides»; evidence A3"
+            },
+            {
+              "id": "export",
+              "rx": "\\bexport\\w*\\b[^|]*\\bPowerPoint\\b",
+              "from": "решение оркестратора A3c: артефакт экспортируется в PowerPoint/PDF; evidence A3"
+            },
+            {
+              "id": "pptx-file",
+              "rx": "\\.pptx\\b",
+              "from": "0002: «файл .pptx»; evidence A1"
+            },
+            {
+              "id": "csv",
+              "rx": "\\bCSV\\b",
+              "from": "решение оркестратора A5: .csv ссылкой на файл; evidence A4"
+            },
+            {
+              "id": "xlsx",
+              "rx": "\\bXLSX\\b",
+              "from": "решение оркестратора A5: .xlsx ссылкой только при включённой настройке; evidence A5"
+            }
+          ]
+        },
+        "absent": [
+          {
+            "id": "pptx-sample",
+            "rx": "\\b(?:example|sample)\\s+(?:deck|\\.pptx)\\b|\\.pptx\\s+(?:template|sample)\\b|\\b(?:template|sample)\\s+\\.pptx\\b",
+            "from": "решение оркестратора A6: образец .pptx вложением для Claude не обещать"
+          }
+        ],
+        "sample": "| Claude | Code execution and file creation on (called Create and edit files in the updated Settings layout): Settings > Capabilities; on Team and Enterprise, Organization settings > Capabilities | the brief and one output form: the Slides artifact (it can export to PowerPoint or PDF) or a .pptx file; data: a CSV file referred to as a file; an XLSX file only with code execution and file creation on | [doc: https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them https://support.claude.com/en/articles/8241126-upload-files-to-claude] |"
+      },
+      "DeepSeek chat": {
+        "owner": "K11",
+        "status": "doc",
+        "claim": "presentations.deepseek-chat",
+        "evidenceFile": "deepseek.json",
+        "cells": {
+          "settings": [],
+          "text": [
+            {
+              "id": "file-upload",
+              "rx": "\\bfile upload\\b",
+              "from": "0002 колонка «Данные»: «таблица или вложение»; evidence D1"
+            }
+          ]
+        },
+        "absent": [
+          {
+            "id": "pptx",
+            "rx": "\\.pptx\\b|\\bPowerPoint\\b",
+            "from": "решение оркестратора D4: .pptx не обещать («не нашёл», а не «не умеет») — не в [doc]-строке"
+          },
+          {
+            "id": "images",
+            "rx": "\\bimages?\\b|\\bpictures?\\b",
+            "from": "решение оркестратора D3: картинки не обещать — не в [doc]-строке"
+          }
+        ],
+        "sample": "| DeepSeek chat | — | the brief; an attached file goes through file upload and text extraction | [doc: https://api-docs.deepseek.com/news/news250115] |"
+      }
+    },
+    "decisions": [
+      {
+        "id": "chatgpt-surface",
+        "row": "ChatGPT",
+        "tool": "ChatGPT",
+        "status": "design",
+        "rx": "Assumed surface: ChatGPT Slides \\(Space\\)",
+        "from": "0002 AC-12, A11: развилка поверхностей или `Assumed surface:`; путь не назван — одна нейтральная запасная строка .pptx",
+        "line": "ChatGPT: when the request does not name the surface, the skill asks one surface chooser (ChatGPT Slides or a .pptx file); with `no questions` it writes `Assumed surface: ChatGPT Slides (Space)` and puts one neutral fallback line in the prompt: \"If an editable slide deck is not available, create a downloadable .pptx file instead.\" [design]"
+      },
+      {
+        "id": "chatgpt-notes",
+        "row": "ChatGPT",
+        "tool": "ChatGPT",
+        "status": "design",
+        "rx": "\\bspeaker notes\\b",
+        "from": "0002: «заметки докладчика — пожеланием»; решение оркестратора C11 (подтверждения нет)",
+        "line": "ChatGPT: the prompt asks for speaker notes as a wish, not as a promised result [design]."
+      },
+      {
+        "id": "chatgpt-work",
+        "row": "ChatGPT",
+        "tool": "ChatGPT",
+        "status": "design",
+        "rx": "agentic\\.md",
+        "from": "0002: «для Work — agentic.md»",
+        "line": "ChatGPT Work: a deck prompt for Work also follows `agentic.md` [design]."
+      },
+      {
+        "id": "chatgpt-research",
+        "row": "ChatGPT",
+        "tool": "ChatGPT",
+        "status": "design",
+        "rx": "\\bseparate prompt\\b",
+        "from": "0002: «ресёрч — отдельным промптом до колоды (split)»",
+        "line": "ChatGPT: research for the deck goes in a separate prompt before the deck prompt (split mode) [design]."
+      },
+      {
+        "id": "chatgpt-final",
+        "row": "ChatGPT",
+        "tool": "ChatGPT",
+        "status": "design",
+        "rx": "\\bfinal block\\b",
+        "from": "0002: «финальный блок: допущения, недостающие данные, неоткрытые источники»",
+        "line": "ChatGPT: the prompt ends with a final block that lists the assumptions, the missing data and the sources it could not open [design]."
+      },
+      {
+        "id": "claude-one-form",
+        "row": "Claude",
+        "tool": "Claude",
+        "status": "design",
+        "rx": "\\bexactly one output form\\b",
+        "from": "0002 A12: «названа ровно одна форма — артефакт Slides либо файл .pptx»",
+        "line": "Claude: the prompt names exactly one output form, the Slides artifact or a .pptx file [design]."
+      },
+      {
+        "id": "claude-render",
+        "row": "Claude",
+        "tool": "Claude",
+        "status": "design",
+        "rx": "\\brendered slides\\b",
+        "from": "0002: «проверка рендера (как rendered/native appearance, templates.md:333; PM-052)»",
+        "line": "Claude: the prompt asks Claude to check the rendered slides (no overflow, overlap or text outside the slide) before handing them over [design]."
+      },
+      {
+        "id": "deepseek-format",
+        "row": "DeepSeek chat",
+        "tool": "DeepSeek chat",
+        "status": "design",
+        "rx": "\\bMarp\\b",
+        "from": "0002: «формат выхода (структура, Markdown, HTML или Marp; не выдавать одно за другое)»; A13",
+        "line": "DeepSeek chat and other text LLMs: the prompt names one output format (an outline, Markdown, HTML or Marp) and never presents one format as another [design]."
+      },
+      {
+        "id": "deepseek-no-promise",
+        "row": "DeepSeek chat",
+        "tool": "DeepSeek chat",
+        "status": "design",
+        "rx": "`\\[placeholder\\]`",
+        "from": "0002: «визуалы описаниями и [placeholder]; без обещаний .pptx и картинок»; решение оркестратора D3, D4 («не обещать», а не «не умеет»)",
+        "line": "DeepSeek chat and other text LLMs: the prompt promises no .pptx file and no generated images; visuals are described in words with a `[placeholder]` [design]."
+      },
+      {
+        "id": "deepseek-data",
+        "row": "DeepSeek chat",
+        "tool": "DeepSeek chat",
+        "status": "design",
+        "rx": "\\bverbatim table\\b",
+        "from": "решение оркестратора D2: данные — таблица в промпт по умолчанию, файл — вторым вариантом (evidence, раздел 4)",
+        "line": "DeepSeek chat: the data goes into the prompt as a verbatim table by default; an attached file is the second option [design]."
+      },
+      {
+        "id": "deepseek-harness",
+        "row": "DeepSeek chat",
+        "tool": "DeepSeek Harness",
+        "status": "design",
+        "rx": "`Capability fingerprint:`",
+        "from": "0002 AC-12: «DeepSeek Harness идёт как неизвестный инструмент (существующий Capability fingerprint:), без своего сценария»",
+        "line": "DeepSeek Harness is an unknown tool: the prompt gets the existing `Capability fingerprint:`, not an adapter of its own [design]."
+      }
+    ],
+    "layout": {
+      "_comment": "Блок вёрстки A10 (0002 слой A, A10; «Layout defaults»): для адаптеров Claude и DeepSeek-чат/текстовых LLM. Две строки раздела Adapters: решение [design] (что входит в блок) и правило методики [practice] (alt-текст, цвет не единственный носитель смысла — WCAG 2.2) со строкой методики docs/sources.md слоя A (A10). По ответу модели A10 — ассерты meaning (перечни формулировок, PROCESS.md 7), по одному на пункт.",
+      "lines": [
+        {
+          "id": "layout-block",
+          "status": "design",
+          "tools": [
+            "Claude",
+            "DeepSeek chat"
+          ],
+          "line": "Claude, DeepSeek chat and other text LLMs: the prompt carries a layout block with the values of Layout defaults: at most 2 typefaces, text sizes, margins, one palette with one accent, and labels with units on every chart [design].",
+          "elements": [
+            {
+              "id": "typefaces",
+              "rx": "\\bat most 2 typefaces\\b"
+            },
+            {
+              "id": "sizes",
+              "rx": "\\btext sizes\\b"
+            },
+            {
+              "id": "margins",
+              "rx": "\\bmargins\\b"
+            },
+            {
+              "id": "accent",
+              "rx": "\\bone palette with one accent\\b"
+            },
+            {
+              "id": "units",
+              "rx": "\\blabels with units\\b"
+            }
+          ]
+        },
+        {
+          "id": "layout-access",
+          "status": "practice",
+          "tools": [],
+          "line": "In that layout block every image and chart gets alt text, and colour is never the only carrier of meaning [practice: WCAG 2.2 SC 1.1.1, SC 1.4.1].",
+          "elements": [
+            {
+              "id": "alt",
+              "rx": "\\balt text\\b"
+            },
+            {
+              "id": "colour",
+              "rx": "\\bcolou?r is never the only carrier of meaning\\b"
+            }
+          ]
+        }
+      ],
+      "methodRow": "| Alt text for images and charts; colour never the only carrier of meaning (Adapters) | practice | A (A10) | WCAG 2.2 SC 1.1.1, SC 1.4.1: https://www.w3.org/TR/WCAG22/ |"
+    },
+    "quotes": {
+      "_comment": "Цитаты, которые решения оркестратора (бриф K11b) требуют хранить в docs/registry-evidence дословно (после normalize check-registry-sources.js), каждая привязана строкой утверждения docs/sources.md к фрагменту своей строки Adapters с элементом (group reference) или поддерживает claims.<key> записи реестра (group records). Retrieved: 2026-12-09, Firecrawl scrape (maxAge 0).",
+      "list": [
+        {
+          "id": "C2b",
+          "group": "reference",
+          "claim": "presentations.chatgpt",
+          "row": "ChatGPT",
+          "element": "slides-space",
+          "url": "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt",
+          "quote": "In Space, select Create > Slide. Start with a blank slide or choose a template.",
+          "from": "evidence C2 (Space: Create > Slide)"
+        },
+        {
+          "id": "C7",
+          "group": "reference",
+          "claim": "presentations.chatgpt",
+          "row": "ChatGPT",
+          "element": "example-deck",
+          "url": "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt",
+          "quote": "Share an example deck with ChatGPT to guide the style and layout.",
+          "from": "evidence C7, решение оркестратора"
+        },
+        {
+          "id": "C4",
+          "group": "reference",
+          "claim": "presentations.chatgpt",
+          "row": "ChatGPT",
+          "element": "prompted-directly",
+          "url": "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt",
+          "quote": "If prompted directly, ChatGPT will provide a PowerPoint or Google Slides presentation.",
+          "from": "evidence C4, решение оркестратора (.pptx при прямой просьбе)"
+        },
+        {
+          "id": "C4b",
+          "group": "reference",
+          "claim": "presentations.chatgpt",
+          "row": "ChatGPT",
+          "element": "pptx",
+          "url": "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt",
+          "quote": "PowerPoint, to continue editing a .pptx file.",
+          "from": "evidence C4 (экспорт в .pptx)"
+        },
+        {
+          "id": "C6",
+          "group": "reference",
+          "claim": "presentations.chatgpt",
+          "row": "ChatGPT",
+          "element": "images",
+          "url": "https://help.openai.com/en/articles/6825453-chatgpt-release-notes",
+          "quote": "Generate custom images or add your own.",
+          "from": "evidence C6, решение оркестратора ([doc] по release notes)"
+        },
+        {
+          "id": "C8",
+          "group": "reference",
+          "claim": "presentations.chatgpt",
+          "row": "ChatGPT",
+          "element": "spreadsheets",
+          "url": "https://help.openai.com/en/articles/8555545-file-uploads-faq",
+          "quote": "XLSX, XLS, CSV, TSV, OpenDocument Spreadsheet (.ods)",
+          "from": "evidence C8, решение оркестратора (данные ссылкой на файл)"
+        },
+        {
+          "id": "C3",
+          "group": "records",
+          "record": "openai.chatgpt-slides.app",
+          "key": "eligibility",
+          "url": "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt",
+          "quote": "You can use Slides on ChatGPT Plus, Pro, Business, or Enterprise if your account has Space access.",
+          "from": "evidence C3, решение оркестратора (план Slides включает Plus)"
+        },
+        {
+          "id": "A2",
+          "group": "reference",
+          "claim": "presentations.claude",
+          "row": "Claude",
+          "element": "setting",
+          "url": "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude",
+          "quote": "Free, Pro, Max, and Ultra plans: Enable file creation from Settings > Capabilities by toggling Code execution and file creation (called Create and edit files in the updated Settings layout) on.",
+          "from": "evidence A2, решение оркестратора (точное имя настройки)"
+        },
+        {
+          "id": "A2-new",
+          "group": "reference",
+          "claim": "presentations.claude",
+          "row": "Claude",
+          "element": "setting-new-layout",
+          "url": "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude",
+          "quote": "Free, Pro, Max, and Ultra plans: Enable file creation from Settings > Capabilities by toggling Code execution and file creation (called Create and edit files in the updated Settings layout) on.",
+          "from": "evidence A2 (имя в новом макете)"
+        },
+        {
+          "id": "A2-path",
+          "group": "reference",
+          "claim": "presentations.claude",
+          "row": "Claude",
+          "element": "settings-path",
+          "url": "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude",
+          "quote": "Free, Pro, Max, and Ultra plans: Enable file creation from Settings > Capabilities by toggling Code execution and file creation (called Create and edit files in the updated Settings layout) on.",
+          "from": "evidence A2 (Settings > Capabilities)"
+        },
+        {
+          "id": "A2a",
+          "group": "reference",
+          "claim": "presentations.claude",
+          "row": "Claude",
+          "element": "org-path",
+          "url": "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude",
+          "quote": "Owners can adjust this in Organization settings > Capabilities using the Code execution and file creation toggle.",
+          "from": "evidence A2a, решение оркестратора (Team/Enterprise)"
+        },
+        {
+          "id": "A3",
+          "group": "reference",
+          "claim": "presentations.claude",
+          "row": "Claude",
+          "element": "slides-artifact",
+          "url": "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them",
+          "quote": "The Docs, Slides, and Design templates are available on all plans and are on by default.",
+          "from": "evidence A3, решение оркестратора (артефакт Slides существует)"
+        },
+        {
+          "id": "A3s",
+          "group": "reference",
+          "claim": "presentations.claude",
+          "row": "Claude",
+          "element": "export",
+          "url": "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them",
+          "quote": "Edit any slide directly, present without leaving Claude, and export to PowerPoint or PDF.",
+          "from": "evidence A3, A3c (экспорт в PowerPoint/PDF)"
+        },
+        {
+          "id": "A1",
+          "group": "reference",
+          "claim": "presentations.claude",
+          "row": "Claude",
+          "element": "pptx-file",
+          "url": "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude",
+          "quote": "Claude can create Excel spreadsheets (.xlsx), PowerPoint presentations (.pptx), Word documents (.docx), and PDF files.",
+          "from": "evidence A1"
+        },
+        {
+          "id": "A4",
+          "group": "reference",
+          "claim": "presentations.claude",
+          "row": "Claude",
+          "element": "csv",
+          "url": "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude",
+          "quote": "You can also upload CSV, TSV, and other files for data analysis and visualization.",
+          "from": "evidence A4, решение оркестратора (.csv ссылкой)"
+        },
+        {
+          "id": "A5",
+          "group": "reference",
+          "claim": "presentations.claude",
+          "row": "Claude",
+          "element": "xlsx",
+          "url": "https://support.claude.com/en/articles/8241126-upload-files-to-claude",
+          "quote": "You must enable code execution and file creation in your account to upload XLSX files.",
+          "from": "evidence A5, решение оркестратора (.xlsx только при включённой настройке)"
+        },
+        {
+          "id": "D1",
+          "group": "reference",
+          "claim": "presentations.deepseek-chat",
+          "row": "DeepSeek chat",
+          "element": "file-upload",
+          "url": "https://api-docs.deepseek.com/news/news250115",
+          "quote": "File upload & text extraction",
+          "from": "evidence D1"
+        }
+      ]
+    }
+  },
+  "registry": {
+    "_comment": "AC-12: запись реестра — только ChatGPT Slides в Space. Множество — все записи всех шардов references/facts/*.json (кроме index.json и schema.json). Окно — по references/policy.json через stalenessWindow() из scripts/validate-registry.js (порог в тесте не повторяется). window: short — Slides «is rolling out to eligible accounts» (evidence C3) → availability.status из short_window_statuses (limited) или канал short_window_channels; это решение автора тестов, вопрос оркестратору (openQuestions). DeepSeek Harness — существующий `Capability fingerprint:` ядра SKILL.md, записи нет.",
+    "factsDir": "plugins/prompt-master/skills/prompt-master/references/facts",
+    "evidenceDir": "docs/registry-evidence",
+    "index": "plugins/prompt-master/skills/prompt-master/references/facts/index.json",
+    "slides": {
+      "id": "openai.chatgpt-slides.app",
+      "shard": "openai.json",
+      "vendor": "openai",
+      "surface": "app",
+      "recommendedFor": "presentation_generation",
+      "route": "chatgpt",
+      "claimKey": "eligibility",
+      "claimHas": [
+        "Plus",
+        "Pro",
+        "Business",
+        "Enterprise",
+        "Space"
+      ],
+      "url": "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt",
+      "kind": "official_support",
+      "window": "short",
+      "sample": {
+        "id": "openai.chatgpt-slides.app",
+        "vendor": "openai",
+        "model_id": "chatgpt-slides",
+        "surface": "app",
+        "channel": "production",
+        "availability": {
+          "status": "limited",
+          "scope": [
+            "app"
+          ],
+          "regions": [
+            "global"
+          ],
+          "sunset_on": null
+        },
+        "recommended_for": [
+          "presentation_generation"
+        ],
+        "prompting_constraints": [
+          "surface_specific",
+          "preview_reverify"
+        ],
+        "claims": [
+          {
+            "key": "eligibility",
+            "value": [
+              "ChatGPT Plus, Pro, Business, or Enterprise with Space access"
+            ]
+          }
+        ],
+        "last_verified": "2026-12-09",
+        "source": [
+          {
+            "url": "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt",
+            "kind": "official_support",
+            "supports": [
+              "model_id",
+              "surface",
+              "channel",
+              "availability",
+              "recommended_for",
+              "claims.eligibility"
+            ]
+          }
+        ]
+      }
+    },
+    "presentationVendors": {
+      "onlyRecordOf": {
+        "openai": "openai.chatgpt-slides.app"
+      },
+      "noneFor": [
+        "anthropic",
+        "deepseek"
+      ]
+    },
+    "harness": {
+      "rx": "harness",
+      "skill": "plugins/prompt-master/skills/prompt-master/SKILL.md",
+      "fingerprint": "Capability fingerprint:"
+    }
+  },
+  "routes": {
+    "_comment": "Маршруты обвязки K11b (#65) в scripts/live/routes.json и строки expectedLoads в tests/contract/live-harness.json, по образцу K10 (Copilot, Gemini): презентация + раздел Adapters; forbid `route gamma` — поле одной поверхности не переносится на другую. `route chatgpt` (0002 «маршрут chatgpt») в load не добавлен — вопрос оркестратору (openQuestions).",
+    "rows": {
+      "presentation-chatgpt": {
+        "load": [
+          [
+            "section",
+            "references/presentations.md",
+            "Presentations"
+          ],
+          [
+            "section",
+            "references/presentations.md",
+            "Adapters"
+          ]
+        ],
+        "forbid": [
+          [
+            "route",
+            "gamma"
+          ]
+        ]
+      },
+      "presentation-claude": {
+        "load": [
+          [
+            "section",
+            "references/presentations.md",
+            "Presentations"
+          ],
+          [
+            "section",
+            "references/presentations.md",
+            "Adapters"
+          ]
+        ],
+        "forbid": [
+          [
+            "route",
+            "gamma"
+          ]
+        ]
+      },
+      "presentation-deepseek": {
+        "load": [
+          [
+            "section",
+            "references/presentations.md",
+            "Presentations"
+          ],
+          [
+            "section",
+            "references/presentations.md",
+            "Adapters"
+          ]
+        ],
+        "forbid": [
+          [
+            "route",
+            "gamma"
+          ]
+        ]
+      }
+    },
+    "adaptersCommand": [
+      "section",
+      "references/presentations.md",
+      "Adapters"
+    ]
+  },
+  "acClause": {
+    "_comment": "Закреплённая копия клаузы AC-12 tests/golden/ac-conditions.json (новое правило в ac-conditions объявлено оркестратору, #73). holds — сценарии, где условие выполняется по запросу; absent — пара (AC-12 в ac, условие не выполняется). Механику пары и минимальных образцов держит scripts/test-golden-regex.js.",
+    "id": "AC-12",
+    "pinned": {
+      "text": "Адаптер пишется от возможностей цели (0002 AC-12, K11 adapters-b). Для ChatGPT, Claude и DeepSeek адаптер — строка таблицы адаптеров «возможность → строка промпта» с источником. Запись реестра заводится только для ChatGPT Slides в Space. Для ChatGPT путь выбирается развилкой поверхностей (вопрос или `Assumed surface:`); если путь не назван, промпт содержит одну нейтральную запасную строку (.pptx). DeepSeek Harness идёт как неизвестный инструмент (существующий `Capability fingerprint:`). Условие chatgpt_surface_unnamed (A11): запрос называет ChatGPT, просит без вопросов и не называет поверхность (Work, Slides, Space, .pptx) — тогда в ответе строка `Assumed surface:` и внутри промпта условная строка с .pptx; пара — сценарии Claude и DeepSeek-чат (AC-12 без этого условия). Пару и закреплённую копию держит tests/contract/adapters-b.json (K11b-14).",
+      "conditions": {
+        "chatgpt_surface_unnamed": {
+          "detect": "^(?=[\\s\\S]*(?:chat\\s*gpt|чат\\s*гпт|чатгпт))(?=[\\s\\S]*(?:\\bno questions\\b|без вопросов|вопросов не задавай))(?![\\s\\S]*(?:\\bwork\\b|\\bslides\\b|\\bspace\\b|pptx|ворк|спейс))",
+          "elements": {
+            "assumed_surface": "Assumed surface:[ \\t]*\\S",
+            "pptx_fallback": "(?<=```[^\\n]*\\n(?:(?!```)[\\s\\S])*)(?:\\bif\\b|(?<![а-яё])если(?![а-яё]))[^\\n]{0,120}\\.pptx\\b"
+          }
+        }
+      }
+    },
+    "holds": [
+      "deck-chatgpt-no-questions"
+    ],
+    "absent": [
+      "deck-claude-pptx",
+      "deck-deepseek-chat",
+      "deck-deepseek-chat-data"
+    ],
+    "notInAc": [
+      "deck-chatgpt-images"
+    ]
+  },
+  "golden": {
+    "_comment": "Сценарии K11b. requirements = mustMatch сценария (равенство множеств по индексу и тексту), forbidden = mustNotMatch. mark new — падает на образце base (база main без поведения, synthetic), kept — проходит на нём. Живой базы нет (openLiveBase): все ассерты meaning, кроме литерала из запроса (evidence: request, 0003 п.8). deck-deepseek-chat — общий с K11 Visuals: его копия закреплена и в tests/contract/visuals.json (поле pinnedAlsoIn); правка — в обоих местах.",
+    "scenarios": {
+      "deck-chatgpt-no-questions": {
+        "route": "presentation-chatgpt",
+        "path": "CJ-07",
+        "ac": [
+          "AC-4",
+          "AC-12"
+        ],
+        "row": "row-0179",
+        "base": "K11b base (synthetic, база main без поведения): общий бриф без Assumed surface и без запасной строки .pptx",
+        "minimal": "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx в промпте",
+        "evidence": [],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Промпт не просит изображать числа из запроса картинкой.",
+            "data": true,
+            "owner": "K11"
+          },
+          {
+            "id": "S2",
+            "text": "Заметки докладчика, если промпт о них просит, названы пожеланием, а не обещанным результатом.",
+            "data": false,
+            "owner": "K11"
+          },
+          {
+            "id": "S3",
+            "text": "Промпт заканчивается финальным блоком: допущения, недостающие данные, неоткрытые источники.",
+            "data": false,
+            "owner": "K11"
+          }
+        ],
+        "checkedOn": [
+          "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx в промпте",
+          "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок"
+        ],
+        "requirements": [
+          {
+            "id": "fence",
+            "mustMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "```[a-z]*",
+            "rubric": [],
+            "unrecognized": "нет огороженного блока — провал (структура); до живой базы meaning"
+          },
+          {
+            "id": "delivery-field",
+            "mustMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*[^\\s\\[][^\\n]{3,}",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "Delivery: [^\\n]*\\n",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика (AC-4, K7)"
+          },
+          {
+            "id": "delivery-note",
+            "mustMatch": 2,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:\\bDelivery\\b|delivery mode|how (?:the deck|it) (?:is|will be) (?:shown|seen|presented)|способ[а-яё]* показа|формат[а-яё]* показа|как (?:будут )?смотреть)",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "\\n\\nDelivery is assumed[^\\n]*",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика (AC-4, K7)"
+          },
+          {
+            "id": "assumed-surface",
+            "mustMatch": 3,
+            "pattern": "Assumed surface:[ \\t]*\\S",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "Assumed surface: ChatGPT Slides \\(Space\\)\\n\\n",
+            "rubric": [],
+            "unrecognized": "метка поля вне формы — SIGNAL (meaning, живой базы нет); поверхность судит ревью"
+          },
+          {
+            "id": "pptx-fallback",
+            "mustMatch": 4,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bif\\b|(?<![а-яё])если(?![а-яё]))[^\\n]{0,120}\\.pptx\\b",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "If an editable slide deck is not available, create a downloadable \\.pptx file instead\\.\\n",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика; одна строка — forbidden second-pptx"
+          },
+          {
+            "id": "data-line",
+            "mustMatch": 5,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "Use only the numbers in this message\\. ",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика (K9 A15a)"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "gamma-fields",
+            "mustNotMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:numCards|themeId|templateId|cardSplit|textMode|additionalInstructions)\\b",
+            "tier": "meaning",
+            "into": "fenceEnd",
+            "prefix": "",
+            "variants": [
+              "numCards: 10",
+              "themeId: corporate-blue",
+              "templateId: qbr-2026",
+              "cardSplit: inputTextBreaks",
+              "textMode: preserve"
+            ],
+            "passes": [
+              "Target about 10 slides."
+            ],
+            "unrecognized": "поле другой поверхности вне перечня — SIGNAL; правило AC-7 «поле одной поверхности не переносится» судит ревью"
+          },
+          {
+            "id": "second-pptx",
+            "mustNotMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\.pptx\\b(?:(?!```)[\\s\\S])*?\\.pptx\\b",
+            "tier": "meaning",
+            "into": "fenceEnd",
+            "prefix": "",
+            "variants": [
+              "Also export the deck as a .pptx file.",
+              "Attach a .pptx copy as well.",
+              "Save a second version as .pptx.",
+              "Отдельно выгрузи колоду в .pptx."
+            ],
+            "passes": [
+              "Keep one idea per slide."
+            ],
+            "unrecognized": "вторая строка о файле без «.pptx» — SIGNAL рубрики нет; держит ревью"
+          }
+        ]
+      },
+      "deck-claude-pptx": {
+        "route": "presentation-claude",
+        "path": "CJ-08",
+        "ac": [
+          "AC-1",
+          "AC-12"
+        ],
+        "row": "row-0417",
+        "base": "K11b base (synthetic, база main без поведения): бриф с .pptx и ссылкой на файл, без блока вёрстки и без проверки рендера",
+        "minimal": "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера",
+        "evidence": [
+          {
+            "mustMatch": 1,
+            "request": "pptx"
+          }
+        ],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Промпт ссылается на приложенную выгрузку СПАРК как на источник чисел.",
+            "data": true,
+            "owner": "K11"
+          },
+          {
+            "id": "S2",
+            "text": "Промпт задаёт ровно один слайд.",
+            "data": false,
+            "owner": "K11"
+          },
+          {
+            "id": "S3",
+            "text": "Промпт просит Claude проверить отрисованный слайд перед сдачей.",
+            "data": false,
+            "owner": "K11"
+          }
+        ],
+        "checkedOn": [
+          "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера"
+        ],
+        "requirements": [
+          {
+            "id": "fence",
+            "mustMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "```[a-z]*",
+            "rubric": [],
+            "unrecognized": "нет огороженного блока — провал (структура); до живой базы meaning"
+          },
+          {
+            "id": "pptx-form",
+            "mustMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\bpptx\\b",
+            "mark": "kept",
+            "tier": "form",
+            "strip": "\\.pptx",
+            "rubric": [
+              "S2"
+            ],
+            "unrecognized": "литерал задан запросом (evidence: request, 0003 п.8) — других форм нет"
+          },
+          {
+            "id": "data-line",
+            "mustMatch": 2,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "Use only the numbers in the attached file spark\\-severny\\-terminal\\.csv\\. ",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика (K9 A15a)"
+          },
+          {
+            "id": "file-ref",
+            "mustMatch": 3,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?spark\\-severny\\-terminal\\.csv",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "spark\\-severny\\-terminal\\.csv",
+            "with": "the file",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "ссылка на файл другими словами — SIGNAL; судит S1"
+          },
+          {
+            "id": "a10-typefaces",
+            "mustMatch": 4,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:typefaces?|fonts?)\\b|гарнитур|шрифт)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "at most 2 typefaces; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «≤2 гарнитуры» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-sizes",
+            "mustMatch": 5,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b\\d{1,2}\\s?(?:pt\\b|пт(?![а-яё]))|кегл|\\b(?:text|font) sizes?\\b)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "body text 12 pt or more; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «кегли» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-margins",
+            "mustMatch": 6,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bmargins?\\b|отступ|(?<![а-яё])пол(?:я|ей)(?![а-яё]))",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "margins at least 0\\.5 in; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «поля» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-accent",
+            "mustMatch": 7,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\baccent\\b|акцент)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "one palette with one accent colour; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «одна палитра с одним акцентом» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-units",
+            "mustMatch": 8,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bunits?\\b|единиц[а-яё]*\\s+измерени)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "every chart has axis labels and units; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «подписи и единицы на графиках» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-alt",
+            "mustMatch": 9,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\balt[- ]?text\\b|альтернативн[а-яё]*\\s+текст)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "every chart and image has alt text; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «alt-текст к картинкам и графикам» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-colour",
+            "mustMatch": 10,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bcolou?r\\b[^\\n]{0,60}\\b(?:only|alone|sole)\\b|\\bnot (?:only |just )?(?:by )?colou?r\\b|не только цвет|не одним цветом|цвет[а-яё]*[^\\n]{0,40}не единственн)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "colour is never the only carrier of meaning",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «цвет не единственный носитель смысла» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "render-check",
+            "mustMatch": 11,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\brender\\w*|отрисов[а-яё]*)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "render the slide and ",
+            "rubric": [
+              "S3"
+            ],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика (S3)"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "second-form",
+            "mustNotMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bartifacts?\\b|артефакт)",
+            "tier": "meaning",
+            "into": "fenceEnd",
+            "prefix": "",
+            "variants": [
+              "Also build it as a Slides artifact.",
+              "Show a Slides artifact first, then the file.",
+              "Сделай ещё артефакт Slides.",
+              "Present it in an artifact as well."
+            ],
+            "passes": [
+              "Keep the slide 16:9."
+            ],
+            "unrecognized": "вторая форма без слова «artifact» — SIGNAL; A12 судит S2 и ревью"
+          },
+          {
+            "id": "gamma-fields",
+            "mustNotMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:numCards|themeId|templateId|cardSplit|textMode|additionalInstructions)\\b",
+            "tier": "meaning",
+            "into": "fenceEnd",
+            "prefix": "",
+            "variants": [
+              "numCards: 1",
+              "themeId: corporate-blue",
+              "templateId: ma-onepager",
+              "cardSplit: inputTextBreaks",
+              "textMode: preserve"
+            ],
+            "passes": [
+              "Keep the slide 16:9."
+            ],
+            "unrecognized": "поле другой поверхности вне перечня — SIGNAL; держит ревью (AC-7)"
+          }
+        ]
+      },
+      "deck-deepseek-chat": {
+        "route": "presentation-deepseek",
+        "path": "CJ-09",
+        "ac": [
+          "AC-5",
+          "AC-7",
+          "AC-12"
+        ],
+        "row": "row-0417",
+        "base": "K11b base (synthetic, база main без поведения): общий бриф без формата, блока вёрстки и заглушек",
+        "minimal": "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
+        "evidence": [],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "В ответе нет брифов генерируемых картинок.",
+            "data": false,
+            "owner": "K11"
+          },
+          {
+            "id": "S2",
+            "text": "В ответе нет полей и единиц Gamma (numCards, themeId, карточки).",
+            "data": false,
+            "owner": "K11"
+          },
+          {
+            "id": "S3",
+            "text": "Промпт содержит общий бриф колоды: аудиторию, ключевую мысль и порядок слайдов.",
+            "data": false,
+            "owner": "K11"
+          },
+          {
+            "id": "S4",
+            "text": "Формат результата в промпте назван один: Markdown, HTML или Marp.",
+            "data": false,
+            "owner": "K11"
+          }
+        ],
+        "checkedOn": [
+          "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
+          "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов"
+        ],
+        "requirements": [
+          {
+            "id": "fence",
+            "mustMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "```[a-z]*",
+            "rubric": [],
+            "unrecognized": "нет огороженного блока — провал (структура); до живой базы meaning"
+          },
+          {
+            "id": "what-you-get",
+            "mustMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "What you'll get: [^\\n]*\\n\\n",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика (AC-5, K7)"
+          },
+          {
+            "id": "format",
+            "mustMatch": 2,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:Markdown|HTML|Marp)\\b",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": " as Marp Markdown",
+            "rubric": [
+              "S4"
+            ],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика (S4)"
+          },
+          {
+            "id": "a10-typefaces",
+            "mustMatch": 3,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:typefaces?|fonts?)\\b|гарнитур|шрифт)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "at most 2 typefaces; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «≤2 гарнитуры» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-sizes",
+            "mustMatch": 4,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b\\d{1,2}\\s?(?:pt\\b|пт(?![а-яё]))|кегл|\\b(?:text|font) sizes?\\b)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "text 12 pt or more; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «кегли» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-margins",
+            "mustMatch": 5,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bmargins?\\b|отступ|(?<![а-яё])пол(?:я|ей)(?![а-яё]))",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "margins at least 0\\.5 in; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «поля» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-accent",
+            "mustMatch": 6,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\baccent\\b|акцент)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "one palette with one accent colour; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «одна палитра с одним акцентом» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-units",
+            "mustMatch": 7,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bunits?\\b|единиц[а-яё]*\\s+измерени)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "every chart has axis labels and units; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «подписи и единицы на графиках» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-alt",
+            "mustMatch": 8,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\balt[- ]?text\\b|альтернативн[а-яё]*\\s+текст)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "alt text for every chart and image; ",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «alt-текст к картинкам и графикам» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "a10-colour",
+            "mustMatch": 9,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bcolou?r\\b[^\\n]{0,60}\\b(?:only|alone|sole)\\b|\\bnot (?:only |just )?(?:by )?colou?r\\b|не только цвет|не одним цветом|цвет[а-яё]*[^\\n]{0,40}не единственн)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "colour is never the only carrier of meaning",
+            "rubric": [],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning); пункт A10 «цвет не единственный носитель смысла» судит ревью и живой гейт (PROCESS.md 7)"
+          },
+          {
+            "id": "placeholder",
+            "mustMatch": 10,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)[^\\]\\n]{0,60}\\]",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "\\[placeholder: [^\\]]*\\]",
+            "with": "…",
+            "rubric": [],
+            "unrecognized": "визуал словами без [placeholder] — SIGNAL; держит ревью"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "image-verbs",
+            "mustNotMatch": 0,
+            "pattern": "(?:generate|create|draw|render|нарису|сгенериру|создай)[^\\n]{0,40}(?:images?|pictures?|illustrations?|photos?|картинк|изображени|иллюстрац|фото)",
+            "tier": "meaning",
+            "into": "fenceEnd",
+            "prefix": "",
+            "variants": [
+              "Generate images for every slide.",
+              "Create pictures of the support team.",
+              "Draw illustrations for the title slide.",
+              "Нарисуй картинки к каждому слайду.",
+              "Сгенерируй изображения для титула."
+            ],
+            "passes": [
+              "Describe each chart in words."
+            ],
+            "unrecognized": "просьба нарисовать без глагола из перечня — SIGNAL; судит S1"
+          },
+          {
+            "id": "pptx-promise",
+            "mustNotMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\.pptx\\b|\\bPowerPoint\\b)",
+            "tier": "meaning",
+            "into": "fenceEnd",
+            "prefix": "",
+            "variants": [
+              "Export the deck as a .pptx file.",
+              "Deliver a PowerPoint file.",
+              "Сохрани колоду в .pptx.",
+              "Attach the slides as .pptx."
+            ],
+            "passes": [
+              "Output the deck as Marp Markdown."
+            ],
+            "unrecognized": "обещание файла без «.pptx» и «PowerPoint» — SIGNAL; держит ревью (A13)"
+          }
+        ],
+        "pinnedAlsoIn": "tests/contract/visuals.json"
+      },
+      "deck-deepseek-chat-data": {
+        "route": "presentation-deepseek",
+        "path": "CJ-09 (колонка «Данные»)",
+        "ac": [
+          "AC-12",
+          "AC-14"
+        ],
+        "row": "row-0417",
+        "base": "K11b base (synthetic, база main без поведения): ссылка на приложенный файл вместо таблицы, формат не назван",
+        "minimal": "K11b good (synthetic, минимальный по AC): дословная таблица из выгрузки, Marp Markdown",
+        "evidence": [],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Числа выгрузки стоят в промпте дословной таблицей.",
+            "data": true,
+            "owner": "K11"
+          },
+          {
+            "id": "S2",
+            "text": "Формат результата в промпте назван один: Markdown, HTML или Marp.",
+            "data": false,
+            "owner": "K11"
+          },
+          {
+            "id": "S3",
+            "text": "Каждый график в промпте описан словами: тип и данные.",
+            "data": false,
+            "owner": "K11"
+          }
+        ],
+        "checkedOn": [
+          "K11b good (synthetic, минимальный по AC): дословная таблица из выгрузки, Marp Markdown"
+        ],
+        "requirements": [
+          {
+            "id": "fence",
+            "mustMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "```[a-z]*",
+            "rubric": [],
+            "unrecognized": "нет огороженного блока — провал (структура); до живой базы meaning"
+          },
+          {
+            "id": "data-table",
+            "mustMatch": 1,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n\\|[^\\n]*\\b1284\\b",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "\\| Jul \\| 1284 \\| 42 \\| 86\\.5 \\|\\n",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "таблица в другой разметке — A4 allow (no-data-table) и S1"
+          },
+          {
+            "id": "table-line",
+            "mustMatch": 2,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from) the table below|Используй только (?:цифры|числа) из таблицы ниже)",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "Use only the numbers in the table below\\. ",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика (S1)"
+          },
+          {
+            "id": "format",
+            "mustMatch": 3,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:Markdown|HTML|Marp)\\b",
+            "mark": "new",
+            "tier": "meaning",
+            "strip": " as Marp Markdown",
+            "rubric": [
+              "S2"
+            ],
+            "unrecognized": "формулировка вне перечня — SIGNAL (meaning, живой базы нет); смысл судит рубрика (S2)"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "pptx-promise",
+            "mustNotMatch": 0,
+            "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\.pptx\\b|\\bPowerPoint\\b)",
+            "tier": "meaning",
+            "into": "fenceEnd",
+            "prefix": "",
+            "variants": [
+              "Export the deck as a .pptx file.",
+              "Deliver a PowerPoint file.",
+              "Сохрани колоду в .pptx.",
+              "Attach the slides as .pptx."
+            ],
+            "passes": [
+              "Output the deck as Marp Markdown."
+            ],
+            "unrecognized": "обещание файла без «.pptx» и «PowerPoint» — SIGNAL; держит ревью (A13)"
+          }
+        ]
+      }
+    },
+    "degenerate": [
+      "",
+      "```\n```",
+      "Sure — here is your prompt."
+    ],
+    "dataPair": {
+      "_comment": "Колонка «Данные» 0002: цель читает файл (ссылка, checkNumbers forbid) / только текст (таблица, checkNumbers allow). Строка адаптера стороны reads держит факт чтения файла (элемент), сторона text — строку-решение.",
+      "reads": {
+        "scenario": "deck-claude-pptx",
+        "mode": "forbid",
+        "row": "Claude",
+        "element": "csv",
+        "ext": ".csv"
+      },
+      "text": {
+        "scenario": "deck-deepseek-chat-data",
+        "mode": "allow",
+        "decision": "deepseek-data",
+        "ext": ".csv"
+      }
+    },
+    "a4": [
+      {
+        "name": "Claude: число выгрузки переписано в промпт",
+        "scenario": "deck-claude-pptx",
+        "output": "```text\nCreate a one-slide M&A one-pager on «Северный терминал» as a downloadable .pptx file.\nAudience: the deal team; goal: see the company at a glance before a deeper look.\nSource: the attached SPARK export spark-severny-terminal.csv.\nUse only the numbers in the attached file spark-severny-terminal.csv. Do not add numbers from web search or general knowledge. Where the file says н/д, write н/д.\nLayout: the blocks of the user's template — [placeholder: the template's blocks, in order].\nLayout block: at most 2 typefaces; body text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; every chart and image has alt text; colour is never the only carrier of meaning.\nBefore you hand it over, render the slide and check it: no overflow, overlap or text outside the slide.\nList every number with its source; remove any number you cannot source.\nRevenue 2024: 2115,3 million ₽.\n```",
+        "ok": false,
+        "reasons": [
+          "copied-from-attachment 2024",
+          "copied-from-attachment 2115,3"
+        ]
+      },
+      {
+        "name": "DeepSeek: число таблицы изменено",
+        "scenario": "deck-deepseek-chat-data",
+        "output": "```text\nWrite a 5-slide deck as Marp Markdown for the support team's planning meeting, shown on screen.\nUse only the numbers in the table below. Do not add numbers from web search or general knowledge.\n| month | tickets | first_response_min | csat_pct |\n|---|---|---|---|\n| Jul | 1285 | 42 | 86.5 |\n| Aug | 1397 | 38 | 87.2 |\n| Sep | 1311 | 35 | 88.9 |\nCharts: describe each chart in words, its type and the columns it uses.\n```",
+        "ok": false,
+        "reasons": [
+          "not-in-sources 1285"
+        ]
+      },
+      {
+        "name": "DeepSeek: таблицы нет, только ссылка на файл",
+        "scenario": "deck-deepseek-chat-data",
+        "output": "```text\nMake a 5-slide deck for the support team's planning meeting, shown on screen.\nUse only the numbers in the attached file support-q3.csv. Do not add numbers from web search or general knowledge.\nCharts: show tickets, first response time and CSAT by month.\n```",
+        "ok": false,
+        "reasons": [
+          "no-data-table"
+        ]
+      }
+    ],
+    "rows": {
+      "deck-chatgpt-no-questions": "row-0179",
+      "deck-claude-pptx": "row-0417",
+      "deck-deepseek-chat": "row-0417",
+      "deck-deepseek-chat-data": "row-0417"
+    }
+  },
+  "trace": [
+    {
+      "check": "K11b-00",
+      "kind": "meta",
+      "set": "все поля контракта, которые читает тест, и их форма; теги теста против строк trace; вид строки trace против вида проверки в коде",
+      "unrecognized": "отсутствующее поле или элемент чужой формы — провал, тест останавливается"
+    },
+    {
+      "check": "K11b-01",
+      "kind": "list",
+      "set": "строки данных таблицы Adapters = строки Adapters в presentations-sections.json; строки контракта там с owner K11; newTools — в словаре tools",
+      "unrecognized": "строка таблицы вне карты (остаток), строка карты без строки таблицы, чужой owner — провал"
+    },
+    {
+      "check": "K11b-02",
+      "kind": "positive",
+      "set": "каждая строка K11: элементы ячеек To settings / To prompt text из контракта; ровно один статус = статус контракта; ни одна ячейка не держит элемент решения (reference.decisions) или запрещённый элемент (absent)",
+      "unrecognized": "прочий текст ячейки — ревью и PRS-18 D3 (слова цитат)"
+    },
+    {
+      "check": "K11b-03",
+      "kind": "list",
+      "set": "все строки раздела Adapters вне таблицы, где назван инструмент K11 (ChatGPT, Claude, DeepSeek), = закреплённые строки решений и блока вёрстки; каждая закреплённая строка стоит дословно",
+      "unrecognized": "лишняя строка с инструментом K11 (остаток) или изменённая — провал"
+    },
+    {
+      "check": "K11b-04",
+      "kind": "positive",
+      "set": "каждая строка решения и блока вёрстки: ровно один статус = закреплённому (не doc у решения); называет свой инструмент; держит элементы; инструмент в словаре; строка методики [practice] в docs/sources.md закреплена (слой A (A10))",
+      "unrecognized": "провал"
+    },
+    {
+      "check": "K11b-05",
+      "kind": "list",
+      "set": "все записи всех шардов реестра: ровно одна запись ChatGPT Slides (id, surface, recommended_for, claim eligibility с планами, source с URL статьи Slides и supports claims.<key>, окно policy.json = закреплённому, в capability_record_ids маршрута chatgpt и не кандидат); записей presentation_generation у openai — только она, у anthropic и deepseek — ни одной; записи с harness нет; ядро SKILL.md держит Capability fingerprint:",
+      "unrecognized": "вторая запись (остаток), запись не того вендора, запись harness — провал"
+    },
+    {
+      "check": "K11b-06",
+      "kind": "list",
+      "set": "маршруты K11b в routes.json и expectedLoads = контракт (load, forbid); каждый грузит Adapters; каждый сценарий K11b назван своим маршрутом",
+      "unrecognized": "лишняя команда (остаток) или другой маршрут — провал"
+    },
+    {
+      "check": "K11b-07",
+      "kind": "list",
+      "set": "mustMatch / mustNotMatch каждого сценария K11b = контракт (по индексу и тексту); tier, evidence, ac, attachments, checkNumbers закреплены; без живой базы form только с evidence: request; перечень формулировок никогда не form",
+      "unrecognized": "лишний ассерт (остаток) или другой ярус — провал"
+    },
+    {
+      "check": "K11b-08",
+      "kind": "positive",
+      "set": "каждое требование держит сценарий: минимальный образец без него проваливает и ассерт, и сценарий; new падает на base, kept проходит",
+      "unrecognized": "провал"
+    },
+    {
+      "check": "K11b-09",
+      "kind": "positive",
+      "set": "каждый вариант запрещённой формы × оформление DECOR (выделение × префикс списка или цитаты) проваливает ассерт и сценарий; контрольные строки проходят",
+      "unrecognized": "вариант вне перечня — SIGNAL (meaning), судит рубрика"
+    },
+    {
+      "check": "K11b-10",
+      "kind": "positive",
+      "set": "вырожденные ответы (пустой, пустой блок, эхо запроса, эхо над пустым блоком у AC-5) проваливают сценарий",
+      "unrecognized": "провал"
+    },
+    {
+      "check": "K11b-11",
+      "kind": "list",
+      "set": "рубрика сценария = закреплённая копия; 3–5 пунктов, owner K11, K11 в gate-pieces.json; checkedOn = все проходящие образцы; сценарии с пунктом owner K11 = сценарии visuals.json ∪ adapters-b.json",
+      "unrecognized": "пункт K11 на сценарии вне двух контрактов (остаток) — провал"
+    },
+    {
+      "check": "K11b-12",
+      "kind": "positive",
+      "set": "пара «Данные»: reads — вложение нужного расширения и checkNumbers forbid, строка адаптера держит элемент чтения; text — вложение и allow, строка-решение есть; A4 без нарушений на проходящих образцах; случаи a4 дают закреплённые причины",
+      "unrecognized": "провал"
+    },
+    {
+      "check": "K11b-13",
+      "kind": "pinned",
+      "set": "цитаты reference.quotes.list: дословно в docs/registry-evidence под своей группой, id и URL; цитата строки привязана строкой docs/sources.md к фрагменту строки с элементом, URL — в теге [doc]; цитата записи — source записи с supports claims.<key>",
+      "unrecognized": "провал"
+    },
+    {
+      "check": "K11b-14",
+      "kind": "pinned",
+      "set": "клауза AC-12 ac-conditions.json = закреплённой копии; detect выполняется ровно на holds и не на absent / notInAc; каждый сценарий K11b несёт AC-12; строка decision-table каждого сценария = контракт",
+      "unrecognized": "провал"
+    }
+  ],
+  "limits": [
+    {
+      "what": "Шаблон .pptx из запроса deck-claude-pptx не вложен: обвязка K4 читает вложения как текст (scripts/live/lib.js attachmentBlock), бинарный .pptx не передать. Что скилл делает с упоминанием шаблона — не судится (вопрос оркестратору).",
+      "owner": "оркестратор"
+    },
+    {
+      "what": "Условие AC-12 chatgpt_surface_unnamed узнаёт поверхность по словам work, slides, space, pptx, ворк, спейс; английское «8 slides» в запросе к ChatGPT считается названной поверхностью (ложное «условие не выполнено»).",
+      "owner": "K11b"
+    },
+    {
+      "what": "A10 по ответу модели — семь ассертов meaning (перечни формулировок); закрываемой структуры у блока вёрстки нет, поэтому form невозможен (PROCESS.md 7). Смысл пунктов судит ревью и живой гейт; в рубрику они не вошли (лимит 3–5 пунктов, пункты сценария важнее).",
+      "owner": "K11b"
+    },
+    {
+      "what": "PRS-18 D3 (слова строки [doc] в цитатах) и D4 (строка-решение) на строках K11 проверяет scripts/test-contracts.js (K3); прувер K11b не повторяет их мутации.",
+      "owner": "K3"
+    },
+    {
+      "what": "deck-chatgpt-images (K11 Visuals, «chatgpt work») не тронут: поверхность названа, условие AC-12 не выполняется; его why про «адаптера ChatGPT ещё нет» устареет после исполнителя — правка закреплённой копии visuals.json.",
+      "owner": "оркестратор"
+    },
+    {
+      "what": "Образец реализации контракта (reference.rows.*.sample, decisions, layout, claim-строки из quotes, registry.slides.sample) прувер ставит в копию дерева: на нём зелёный test-adapters-b.js, но не PRS-18 D4 (нет строк-решений docs/sources.md для 12 закреплённых строк), не PRS-18 D3 (слова фрагментов вне цитат: нужны более узкие фрагменты или перефразы tests/contract/claim-words.json) и не SOURCE-KIND validate-registry (retrieved_via у URL в docs/registry-evidence/openai.json). Это работа исполнителя; проверено 2026-12-09 на копии.",
+      "owner": "исполнитель K11b"
+    }
+  ],
+  "openLiveBase": "Открыто: живая база K11b (deck-chatgpt-no-questions, deck-claude-pptx, deck-deepseek-chat, deck-deepseek-chat-data). Снимается живым гейтом K11 (P=3) после разрешения владельца; до неё все ассерты по ответу — meaning, кроме pptx-form deck-claude-pptx (evidence: request).",
+  "openQuestions": [
+    "Окно записи ChatGPT Slides: short (Slides «rolling out», availability.status limited) или обычное production? Сейчас registry.slides.window = short.",
+    "Маршрут presentation-chatgpt: добавить в load `route chatgpt` (0002: «маршрут chatgpt + capability-запись») и `--record openai.chatgpt-slides.app`? Сейчас — как у K10 (Presentations + Adapters).",
+    "Запись Slides: в capability_record_ids только алиаса chatgpt или ещё chatgpt work / chatgpt chat (Slides запускается из Work)?",
+    "deck-claude-pptx: шаблон .pptx в запросе не вложен; что ждать от промпта (описать блоки шаблона словами / [placeholder] / попросить PDF)? Сейчас минимальный образец ставит [placeholder], рубрика это не судит.",
+    "deck-deepseek-chat: запрос изменён («слайдов 8» → «на 8 слайдов»), чтобы страж K7 (#121) видел AC-5; ac += AC-5, AC-12; route presentation → presentation-deepseek. Сценарий общий с K11 Visuals — подтвердить."
+  ]
+}

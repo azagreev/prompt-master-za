@@ -154,7 +154,10 @@
     "regression": { "load": ["pm-load.js section references/intent.md Intent"], "forbid": ["pm-load.js section references/presentations.md Presentations"] },
     "presentation-gamma-adapter": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters", "pm-load.js route gamma", "pm-load.js template O"], "forbid": [] },
     "presentation-copilot": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters"], "forbid": ["pm-load.js route gamma"] },
-    "presentation-gemini": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters"], "forbid": ["pm-load.js route gamma"] }
+    "presentation-gemini": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters"], "forbid": ["pm-load.js route gamma"] },
+    "presentation-chatgpt": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters"], "forbid": ["pm-load.js route gamma"] },
+    "presentation-claude": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters"], "forbid": ["pm-load.js route gamma"] },
+    "presentation-deepseek": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters"], "forbid": ["pm-load.js route gamma"] }
   },
 
   "portedFrom": {

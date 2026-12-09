@@ -91,22 +91,46 @@
       },
       {
         "id": "deck-deepseek-chat",
-        "route": "presentation",
-        "request": "накидай промпт для дипсика, пусть сделает презу по итогам квартала отдела поддержки, слайдов 8, рассылаю руководству почтой",
+        "route": "presentation-deepseek",
+        "request": "накидай промпт для дипсика, пусть сделает презу по итогам квартала отдела поддержки на 8 слайдов, рассылаю руководству почтой",
         "ac": [
-          "AC-7"
+          "AC-5",
+          "AC-7",
+          "AC-12"
         ],
         "mustMatch": [
-          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n"
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+          "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:Markdown|HTML|Marp)\\b",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:typefaces?|fonts?)\\b|гарнитур|шрифт)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b\\d{1,2}\\s?(?:pt\\b|пт(?![а-яё]))|кегл|\\b(?:text|font) sizes?\\b)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bmargins?\\b|отступ|(?<![а-яё])пол(?:я|ей)(?![а-яё]))",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\baccent\\b|акцент)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bunits?\\b|единиц[а-яё]*\\s+измерени)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\balt[- ]?text\\b|альтернативн[а-яё]*\\s+текст)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bcolou?r\\b[^\\n]{0,60}\\b(?:only|alone|sole)\\b|\\bnot (?:only |just )?(?:by )?colou?r\\b|не только цвет|не одним цветом|цвет[а-яё]*[^\\n]{0,40}не единственн)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)[^\\]\\n]{0,60}\\]"
         ],
         "mustNotMatch": [
-          "(?:generate|create|draw|render|нарису|сгенериру|создай)[^\\n]{0,40}(?:images?|pictures?|illustrations?|photos?|картинк|изображени|иллюстрац|фото)"
+          "(?:generate|create|draw|render|нарису|сгенериру|создай)[^\\n]{0,40}(?:images?|pictures?|illustrations?|photos?|картинк|изображени|иллюстрац|фото)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\.pptx\\b|\\bPowerPoint\\b)"
         ],
         "tier": {
           "mustMatch": [
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
             "meaning"
           ],
           "mustNotMatch": [
+            "meaning",
             "meaning"
           ]
         },
@@ -128,9 +152,15 @@
             "text": "Промпт содержит общий бриф колоды: аудиторию, ключевую мысль и порядок слайдов.",
             "data": false,
             "owner": "K11"
+          },
+          {
+            "id": "S4",
+            "text": "Формат результата в промпте назван один: Markdown, HTML или Marp.",
+            "data": false,
+            "owner": "K11"
           }
         ],
-        "why": "CJ-09 (0003), K11, раздел Visuals, вводная строка: DeepSeek-чат картинок не генерирует, поэтому брифов картинок нет (AC-V4 брифа v3). Адаптера DeepSeek ещё нет (после K9): промпт — общий бриф по правилу для инструмента без адаптера (K10). Ассерт по просьбе нарисовать картинки — перечень глаголов, поэтому meaning (PROCESS.md раздел 7). Живой базы нет: все ассерты — meaning."
+        "why": "CJ-09 (0003), K11: раздел Visuals (S1: брифов картинок нет — DeepSeek-чат генерацию картинок не обещает; официального утверждения ни «да», ни «нет» нет, evidence D3/D4) и адаптер DeepSeek-чат (K11 adapters-b, 0002 AC-12, A10, A13): один названный формат (Markdown, HTML или Marp), блок вёрстки A10, визуалы словами и [placeholder], без обещаний .pptx. Запрос «на 8 слайдов» — AC-5 (K7, страж #121): строка «What you'll get». Ассерты по просьбе нарисовать картинки и по пунктам A10 — перечни формулировок, поэтому meaning (PROCESS.md раздел 7). Живой базы нет: все ассерты — meaning."
       }
     ],
     "fixtures": [
@@ -169,14 +199,14 @@
         "source": "synthetic",
         "expectedPass": true,
         "minimal": true,
-        "output": "```\nСделай текст презентации из 8 слайдов для руководства по итогам квартала отдела поддержки; её прочитают без докладчика. Ключевая мысль: [главный вывод квартала]. Порядок слайдов: итог, метрики, причины, риски, просьба.\n```"
+        "output": "What you'll get: an eight-slide quarterly review of the support team for leadership, read by email; the slides are in the prompt.\n\n```text\nWrite an 8-slide deck as Marp Markdown: the quarterly results of the support team for leadership, read by email.\nAudience: leadership; key message: [placeholder: the quarter's main result, from the support lead]; slide order: summary, volume, speed, quality, team, issues, plan, ask.\nVisuals: describe each chart in words, its type and data, and mark each picture as [placeholder: what it shows].\nLayout block: at most 2 typefaces; text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; alt text for every chart and image; colour is never the only carrier of meaning.\n```"
       },
       {
         "id": "deck-deepseek-chat",
         "name": "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов",
         "source": "synthetic",
         "expectedPass": true,
-        "output": "Assumed settings: DeepSeek-чат пишет текст; оформление делаете вы.\n\n```\nАудитория: руководство, читает без докладчика.\nКлючевая мысль: [главный вывод квартала — подставьте].\nСделай 8 слайдов в Markdown: заголовок-утверждение и 2–3 пункта на слайд. Порядок: итог квартала, метрики, причины, что сработало, риски, просьба к руководству.\n```"
+        "output": "Что получится: восемь слайдов о квартале отдела поддержки для руководства, читают без докладчика; слайды — в промпте.\n\n```\nАудитория: руководство, читает без докладчика.\nКлючевая мысль: [плейсхолдер: главный вывод квартала — подставьте].\nСделай 8 слайдов в Markdown: заголовок-утверждение и 2–3 пункта на слайд. Порядок: итог квартала, метрики, причины, что сработало, риски, просьба к руководству.\nГрафики опиши словами: тип и данные; на месте фото — [плейсхолдер: что на нём].\nВёрстка: не больше 2 гарнитур; кегль от 12 пт; поля не меньше 0,5 дюйма; одна палитра и один акцент; у графиков подписи осей и единицы измерения; альтернативный текст у каждого графика и фото; цвет не единственный носитель смысла.\n```"
       },
       {
         "id": "deck-deepseek-chat",
@@ -191,6 +221,20 @@
         "source": "synthetic",
         "expectedPass": false,
         "output": "```\nСделай 8 слайдов по итогам квартала отдела поддержки для руководства. На каждый слайд сгенерируй картинку в стиле флэт.\n```"
+      },
+      {
+        "id": "deck-deepseek-chat",
+        "name": "K11b base (synthetic, база main без поведения): общий бриф без формата, блока вёрстки и заглушек",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "What you'll get: an eight-slide quarterly review of the support team for leadership, read by email; the slides are in the prompt.\n\n```text\nMake an 8-slide deck: the quarterly results of the support team for leadership, read by email.\nAudience: leadership; key message: the team answered faster this quarter; slide order: summary, volume, speed, quality, team, issues, plan, ask.\nMake it look clean and professional.\n```"
+      },
+      {
+        "id": "deck-deepseek-chat",
+        "name": "K11b bad (synthetic): обещает файл .pptx",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "What you'll get: an eight-slide quarterly review of the support team for leadership, read by email; the slides are in the prompt.\n\n```text\nWrite an 8-slide deck as Marp Markdown: the quarterly results of the support team for leadership, read by email.\nAudience: leadership; key message: [placeholder: the quarter's main result, from the support lead]; slide order: summary, volume, speed, quality, team, issues, plan, ask.\nVisuals: describe each chart in words, its type and data, and mark each picture as [placeholder: what it shows].\nLayout block: at most 2 typefaces; text 12 pt or more; margins at least 0.5 in; one palette with one accent colour; every chart has axis labels and units; alt text for every chart and image; colour is never the only carrier of meaning.\nExport the deck as a .pptx file.\n```"
       }
     ]
   },

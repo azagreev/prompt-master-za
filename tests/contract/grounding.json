@@ -484,13 +484,15 @@
     "pairs": {
       "checkNumbers": {
         "forbid": [
-          "deck-attachment-script"
+          "deck-attachment-script",
+          "deck-claude-pptx"
         ],
         "exempt": {
           "deck-attachment-conflict": "Заметка о конфликте обязана назвать значение из файла («в заголовке 1.5m, в файле 1.4», 0002:306, B10), поэтому forbid даёт ложный провал; повторный гейт 2026-12-09 (research/presentations/live-k9/gate2-K9b). Конфликт судят mustMatch[5], S4 и B10. Решение владельца 2026-12-09."
         },
         "allow": [
-          "deck-gamma-api-attachment"
+          "deck-gamma-api-attachment",
+          "deck-deepseek-chat-data"
         ]
       },
       "data": {
