@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.70.0] - 2026-12-09
+
+- Presentation visuals (K11): new `## Visuals` section in
+  `references/presentations.md` with a model-neutral image brief (job, subject,
+  composition with aspect ratio, what to leave out), no numbers or text drawn
+  into images, deck style as one scene sentence, a named text zone for
+  background images, and no image model named unless the user named it. Method
+  rows in `docs/sources.md` may now cite a deck scenario rubric item
+  (`S (<scenario>:Sn)`), checked by PRS-19. Golden scenarios
+  `deck-chatgpt-images` and `deck-deepseek-chat`; gate piece K11.
+
 ## [1.68.0] - 2026-12-09
 
 - Presentation adapters (K10): rows for the Gamma app (keep my wording, one
@@ -2655,6 +2666,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
 
+[1.70.0]: https://github.com/azagreev/prompt-master-za/compare/v1.69.0...v1.70.0
 [1.68.0]: https://github.com/azagreev/prompt-master-za/compare/v1.67.0...v1.68.0
 [1.66.0]: https://github.com/azagreev/prompt-master-za/compare/v1.65.1...v1.66.0
 [1.65.1]: https://github.com/azagreev/prompt-master-za/compare/v1.65.0...v1.65.1
