@@ -106,10 +106,10 @@
     "google.gemini-3-1-flash-image.images-api": {
       "https://aistudio.google.com/docs/image-generation": [
         "Nano Banana 2 : The Gemini 3.1 Flash Image model ( gemini-3.1-flash-image ).",
-        "Gemini Nano Banana 2.1 and Gemini 3.1 Flash Image add the integration of Google Image Search Grounding alongside Web Search.",
+        "Gemini Nano Banana 3, Gemini Nano Banana 2.1, and Gemini 3.1 Flash Image add Google Image Search grounding alongside Web Search.",
         "Up to 4 images of characters to maintain character consistency",
         "All generated images include a SynthID watermark",
-        "Gemini Nano Banana 2.1 and Gemini 3.1 Flash Image add 1:4, 4:1, 1:8, and 8:1 aspect ratios",
+        "Gemini Nano Banana 3, Gemini Nano Banana 2.1, and Gemini 3.1 Flash Image add 1:4, 4:1, 1:8, and 8:1 aspect ratios",
         "Gemini 3.1 Flash Image adds the smaller 512px (0.5K) resolution"
       ],
       "https://aistudio.google.com/docs/models/gemini-3.1-flash-image": [
@@ -338,16 +338,16 @@
     "google.gemini-nano-banana-2-1.images-api": {
       "https://aistudio.google.com/docs/image-generation": [
         "Nano Banana 2.1 : The Gemini Nano Banana 2.1 model ( gemini-nano-banana-2.1 ).",
-        "Recommended for all new projects to use Nano Banana 2.1.",
-        "Gemini Nano Banana 2.1 and Gemini 3.1 Flash Image add the integration of Google Image Search Grounding alongside Web Search.",
+        "An update to Nano Banana 2 for high-efficiency image generation and conversational editing.",
+        "Gemini Nano Banana 3, Gemini Nano Banana 2.1, and Gemini 3.1 Flash Image add Google Image Search grounding alongside Web Search.",
         "Up to 4 images of characters to maintain character consistency",
         "Up to 10 images of objects with high-fidelity to include in the final image",
         "Mix up to 14 reference images",
         "All generated images include a SynthID watermark",
-        "Gemini Nano Banana 2.1 and Gemini 3.1 Flash Image add 1:4, 4:1, 1:8, and 8:1 aspect ratios",
+        "Gemini Nano Banana 3, Gemini Nano Banana 2.1, and Gemini 3.1 Flash Image add 1:4, 4:1, 1:8, and 8:1 aspect ratios",
         "Gemini Nano Banana 2.1 minimal, medium, high medium",
-        "Built-in generation capabilities for 1K, 2K, and 4K visuals.",
-        "(not supported on Gemini Nano Banana 2.1)",
+        "Built-in generation capabilities for 1K, 2K, and 4K visuals across Nano Banana models.",
+        "(not supported on Gemini Nano Banana 3 or Gemini Nano Banana 2.1)",
         "1:1 1024x1024 1120 2048x2048 1680 4096x4096 2520 1:4 512x2048 1120 1024x4096 1680 2048x8192 2520 1:8 384x3072 1120 768x6144 1680 1536x12288 2520 2:3 848x1264 1120 1696x2528 1680 3392x5056 2520",
         "3:2 1264x848 1120 2528x1696 1680 5056x3392 2520 3:4 896x1200 1120 1792x2400 1680 3584x4800 2520 4:1 2048x512 1120 4096x1024 1680 8192x2048 2520 4:3 1200x896 1120 2400x1792 1680 4800x3584 2520",
         "4:5 928x1152 1120 1856x2304 1680 3712x4608 2520 5:4 1152x928 1120 2304x1856 1680 4608x3712 2520 8:1 3072x384 1120 6144x768 1680 12288x1536 2520 9:16 768x1376 1120 1536x2752 1680 3072x5504 2520",
@@ -361,6 +361,68 @@
         "Configurable Thinking levels",
         "Enhanced text rendering and infographic layout accuracy",
         "Output Image and Text"
+      ]
+    },
+    "google.gemini-nano-banana-3.images-api": {
+      "https://aistudio.google.com/docs/models/gemini-nano-banana-3": [
+        "Gemini Nano Banana 3 (gemini-nano-banana-3) is Google's image generation and editing model with native alpha transparency, layer decomposition, and object segmentation.",
+        "Model code gemini-nano-banana-3",
+        "Stable: gemini-nano-banana-3",
+        "Native alpha transparency for RGBA PNG generation and alpha-preserving edits with the response_format.background field (\"auto\", \"opaque\", or \"transparent\")",
+        "Layer decomposition that splits an image into 3 to 6 full-canvas raster layers in one request",
+        "Object segmentation for single-object, multi-object, and visual-markup cutouts onto transparent backgrounds",
+        "Promptable dense visual perception for pixel-aligned RGB maps, including dense instance segmentation, steerable monocular metric depth, and camera-space 3D surface normals",
+        "1K (default), 2K, 4K, and 8K output resolutions",
+        "Grounding with Google Web and Image Search",
+        "Configurable Thinking levels (minimal, medium default, and high)",
+        "Inputs Text, Image, and Video",
+        "Output Image and Text",
+        "Input token limit 131,072",
+        "Output token limit 65,536",
+        "Function calling Not supported",
+        "Structured outputs Not supported",
+        "Code execution Not supported",
+        "Context caching Not supported",
+        "URL context Not supported",
+        "Live API Not supported",
+        "Flex inference Not supported",
+        "Priority inference Not supported",
+        "Input price Not available $1.50 (text/image/video)",
+        "$7.50 (text and thinking)",
+        "$30.00 (images)",
+        "Equivalent to $0.0336 per 1K image,",
+        "$0.0504 per 2K image,",
+        "$0.113 per 4K image,",
+        "and $0.3402 per 8K image."
+      ],
+      "https://aistudio.google.com/docs/image-generation": [
+        "The latest high-efficiency image generation and editing model.",
+        "Use Nano Banana 3 for new projects.",
+        "Available only on Gemini Nano Banana 3 (gemini-nano-banana-3) using the v1beta API version",
+        "Split an image into 3 to 6 full-canvas raster PNG layers in one request on Gemini Nano Banana 3",
+        "Isolate one or more objects onto transparent RGBA PNGs on Gemini Nano Banana 3",
+        "Upscale 1 to 14 images (or images from a prior turn) to 2K, 4K, or 8K on Gemini Nano Banana 3",
+        "Generate a self-contained, editable layered SVG (image/svg+xml) alongside a flattened PNG preview on Gemini Nano Banana 3",
+        "Constrain edits to white pixels of a binary PNG mask while keeping unmasked pixels preserved on Gemini Nano Banana 3",
+        "Gemini Nano Banana 3 adds 8K resolution output.",
+        "Gemini Nano Banana 3, Gemini Nano Banana 2.1, and Gemini 3.1 Flash Image add Google Image Search grounding alongside Web Search.",
+        "Gemini Nano Banana 3, Gemini Nano Banana 2.1, and Gemini 3.1 Flash Image add 1:4, 4:1, 1:8, and 8:1 aspect ratios",
+        "Up to 4 images of characters to maintain character consistency",
+        "Up to 10 images of objects with high-fidelity to include in the final image",
+        "Mix up to 14 reference images",
+        "All generated images include a SynthID watermark",
+        "(not supported on Gemini Nano Banana 3 or Gemini Nano Banana 2.1)",
+        "gemini-nano-banana-3 defines resolution tiers by pixel area rather than standard UHD dimensions, so 16:9 at 8K outputs 10880x6120",
+        "1:1 1024x1024 1120 2048x2048 1680 4096x4096 3780 8192x8192 11340 1:4 512x2048 1120 1024x4096 1680 2048x8192 3780 4096x16384 11340 1:8 352x2816 1120 704x5632 1680 1408x11264 3780 2816x22528 11340",
+        "2:3 832x1248 1120 1664x2496 1680 3328x4992 3780 6656x9984 11340 3:2 1248x832 1120 2496x1664 1680 4992x3328 3780 9984x6656 11340 3:4 864x1152 1120 1752x2336 1680 3504x4672 3780 7008x9344 11340",
+        "4:1 2048x512 1120 4096x1024 1680 8192x2048 3780 16384x4096 11340 4:3 1152x864 1120 2336x1752 1680 4672x3504 3780 9344x7008 11340 4:5 895x1120 1120 1817x2272 1680 3634x4544 3780 7268x9088 11340",
+        "5:4 1120x895 1120 2272x1817 1680 4544x3634 3780 9088x7268 11340 8:1 2816x352 1120 5632x704 1680 11264x1408 3780 22528x2816 11340 9:16 756x1344 1120 1530x2720 1680 3060x5440 3780 6120x10880 11340",
+        "16:9 1344x756 1120 2720x1530 1680 5440x3060 3780 10880x6120 11340 21:9 1493x640 1120 3061x1312 1680 6122x2624 3780 12244x5248 11340"
+      ],
+      "https://aistudio.google.com/docs/changelog": [
+        "Gemini Nano Banana 3 (gemini-nano-banana-3) generally available (GA)",
+        "on the paid tier (no Free tier) for image generation and editing with the Interactions API and generateContent.",
+        "gemini-nano-banana-2.1 remains available with no announced shutdown date."
       ]
     },
     "google.gemini-in-slides.app": {

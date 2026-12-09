@@ -1471,6 +1471,22 @@ verbatim quote per cited source in `docs/registry-evidence/<vendor>.json`.
 - Anthropic Sonnet 5, a Mythos 5.2 app record; OpenAI gpt-image-2.5-*; xAI grok-4.6; Seedream
   5.0 pro/flash; Kling 3.0 turbo.
 
+## Nano Banana 3 — 2026-12-09 (v1.63.1)
+
+Record `google.gemini-nano-banana-3.images-api`, read 2026-12-09 by Firecrawl scrape (maxAge 0) of
+https://aistudio.google.com/docs/models/gemini-nano-banana-3, https://aistudio.google.com/docs/image-generation
+and https://aistudio.google.com/docs/changelog (section "December 8, 2026"). Quotes in
+`docs/registry-evidence/google.json`.
+
+- `nano banana` → Nano Banana 3: "Use Nano Banana 3 for new projects." (image-generation guide). The
+  earlier quote "Recommended for all new projects to use Nano Banana 2.1." is gone from that page.
+  Nano Banana 2.1 stays a candidate: "gemini-nano-banana-2.1 remains available with no announced
+  shutdown date." (changelog).
+- Paid tier only ("no Free tier"); the seven new features (alpha, layers, segmentation, dense
+  perception, upsampling, layered SVG, hard mask) need the `v1beta` API version.
+- SynthID: the guide's general statement "All generated images include a SynthID watermark" covers
+  it; the model page itself does not mention SynthID.
+
 ## registry-sources CI job — root-cause fix (2026-12-04)
 
 The refresh PR step gated on the full `validate-registry.js`, which fails whenever any record is
