@@ -132,14 +132,14 @@ const MUTATIONS = [
   { name: 'section: block lines 1 and 2 swapped', tag: 'K9-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 4)}\n\n${line(d, 5)}`, `${line(d, 5)}\n\n${line(d, 4)}`)) },
   // K9-02
   { name: 'AC-10: the textMode rule with two statuses (text and copy)', tag: 'K9-02', fn: (d) => editLine(d, 12, '[design].', '[heuristic] [design].') },
-  { name: 'AC-10: the computed-numbers rule loses its practice status (text and copy)', tag: 'K9-02', fn: (d) => editLine(d, 5, ' [practice: company-onepage-ma data contract].', '.') },
+  { name: 'AC-10: the computed-numbers rule loses its design status (text and copy)', tag: 'K9-02', fn: (d) => editLine(d, 5, ' [design].', '.') },
   { name: 'AC-10: the block lead-in gets a status (text and copy)', tag: 'K9-02', fn: (d) => editLine(d, 3, 'of the prompt:', 'of the prompt [design]:') },
   // K9-03
   { name: 'anchors: the section copies a run of Grounding anchors (text and copy)', tag: 'K9-03', fn: (d) => editLine(d, 10, ' [design].', '; do not fabricate citations or statistics [design].') },
   { name: 'anchors: the reference no longer names quality-gate.md (text and copy)', tag: 'K9-03', fn: (d) => editLine(d, 0, ' in `references/quality-gate.md`', '') },
   // K9-04
-  { name: 'sources: the self-check method row dropped', tag: 'K9-04', fn: (d) => edit(d, SOURCES, (t) => replaceOnce(t, `${contract(d).sources.methodRows[1]}\n`, '')) },
-  { name: 'sources: an extra Data grounding method row (remainder)', tag: 'K9-04', fn: (d) => edit(d, SOURCES, (t) => replaceOnce(t, `${contract(d).sources.methodRows[2]}\n`, `${contract(d).sources.methodRows[2]}\n| Round to whole millions (Data grounding) | practice | B (B10) | blog |\n`)) },
+  { name: 'sources: the self-check method row dropped', tag: 'K9-04', fn: (d) => edit(d, SOURCES, (t) => replaceOnce(t, `${contract(d).sources.methodRows[0]}\n`, '')) },
+  { name: 'sources: an extra Data grounding method row (remainder)', tag: 'K9-04', fn: (d) => edit(d, SOURCES, (t) => replaceOnce(t, `${contract(d).sources.methodRows[1]}\n`, `${contract(d).sources.methodRows[1]}\n| Round to whole millions (Data grounding) | practice | B (B10) | blog |\n`)) },
   { name: 'sources: a [doc] claim row of Data grounding outside the contract (remainder)', tag: 'K9-04', fn: (d) => edit(d, SOURCES, (t) => replaceOnce(t, `${contract(d).sources.decisionRows[0]}\n`, `${contract(d).sources.decisionRows[0]}\n| Gamma reads xlsx attachments (Data grounding) | gamma.x, https://developers.gamma.app/x | reads files | 2026-12-09, guess |\n`)) },
   // K9-05
   { name: 'schema: checkNumbers dropped from SCENARIO_SCHEMA', tag: 'K9-05', fn: (d) => edit(d, ASSERT, (t) => t.replace(/\n\s*checkNumbers: \{ required: false,[^\n]*\n/, '\n')) },

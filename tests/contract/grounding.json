@@ -1,11 +1,11 @@
 {
   "_comment": [
     "K9 `grounding` (docs/specs/0003, строка K9 таблицы кусков; docs/specs/0002 «Числа только из данных клиента (Data grounding)», AC-14, AC-10, рубрика B10). Читает scripts/test-grounding.js; кусается — scripts/w1-harness/k9-prove-grounding-bites.js. Правка текста правила = правка этого файла (PROCESS.md раздел 4: ключевые фразы; раздел закрыт целиком, как Visuals K11).",
-    "section.lines — точный текст раздела «## Data grounding» references/presentations.md, строка за строкой (абзацы через пустую строку). statuses — статус каждой строки (null — вводная строка списка, она кончается «:» и не правило, PRS-19). [doc] в разделе нет: утверждение о поведении Gamma из 0002 («веб-поиск агента не выключается») без цитаты в docs/registry-evidence не вошло (#119, вопрос Q1). Grounding anchors не дублируется: строка 0 ссылается на quality-gate.md (K9-03).",
+    "section.lines — точный текст раздела «## Data grounding» references/presentations.md, строка за строкой (абзацы через пустую строку). statuses — статус каждой строки (null — вводная строка списка, она кончается «:» и не правило, PRS-19). [doc] в разделе нет: утверждение о поведении Gamma из 0002 («веб-поиск агента не выключается») без цитаты в docs/registry-evidence снято (решение р.2 по Q1, limits). Grounding anchors не дублируется: строка 0 ссылается на quality-gate.md (K9-03).",
     "sources.methodRows — строки таблицы методики docs/sources.md для правил [practice] раздела; sources.decisionRows — строки-решения таблицы утверждений для строки, называющей Gamma (PRS-18 D4).",
     "golden — закреплённые копии сценариев CJ-04 и их образцов (все synthetic, живой базы нет: ярус meaning, кроме литералов из запроса — evidence: request, PROCESS.md раздел 7). read — что K9 добавляет в deck-sales-report-read (A15e, checkNumbers, AC-14). a15 — карта A15a–A15e (0002, слой A) на утверждения сценариев. pairs — пары условий AC-14 по полям сценария (ac-conditions.json AC-14: conditions пусты, пары здесь).",
     "a4 — плохие входы A4 на сценариях K9 (вход = ходы пользователя, как их собирает scripts/live/lib.js buildTask); хорошие образцы всех сценариев с checkNumbers обязаны давать violations = [] (K9-08). Поведение вердикта живого прогона — случаи LH-97, LH-98 контракта K4 (tests/contract/live-harness.json, R13).",
-    "spec0002 — сверка раздела 0002 со строкой куска на равенство множеств (0003 п.10): каждая непустая строка раздела 0002 несёт хотя бы одну цитату отсюда; where — line:<индекс section.lines> | test:<проверка> | layer:<кто держит> | open:<вопрос>."
+    "spec0002 — сверка раздела 0002 со строкой куска на равенство множеств (0003 п.10): каждая непустая строка раздела 0002 несёт хотя бы одну цитату отсюда; where — line:<индекс section.lines> | test:<проверка> | layer:<кто держит> | limit:<индекс limits> | open:<вопрос>."
   ],
   "piece": "K9",
   "section": {
@@ -21,14 +21,14 @@
       "Numbers the user wrote in the message are carried over verbatim: the same values, units and precision [design].",
       "With the user's data the prompt carries a Data grounding block of four lines, in the language of the prompt:",
       "1. One source line: \"Use only the numbers in [the attached file / the table below / this message]. Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
-      "2. Computed numbers are marked: a sum, share or growth comes with its formula and source numbers next to it or in the notes; percent and percentage points stay apart; units, scale, currency and period come from the data and are not converted silently; a missing value is \"n/a\", never zero, and a true zero stays apart from \"n/a\"; close metrics are not mixed (revenue and GMV, EBITDA and adjusted EBITDA, an announced deal and a closed one); a small or negative value stays visible on the chart with its label [practice: company-onepage-ma data contract].",
+      "2. Computed numbers are marked: a sum, share or growth comes with its formula and source numbers next to it or in the notes; percent and percentage points stay apart; units, scale, currency and period come from the data and are not converted silently; a missing value is \"n/a\", never zero, and a true zero stays apart from \"n/a\"; close metrics are not mixed (revenue and GMV, EBITDA and adjusted EBITDA, an announced deal and a closed one); a small or negative value stays visible on the chart with its label [design].",
       "3. Charts and tables are native, not pictures, because a number inside a picture cannot be checked; a short source line (file, sheet, page) sits on the slide with the number, or in the speaker notes when the target has notes [design].",
       "4. Conclusions come only from the materials: \"Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question. Call something strong, leading or an advantage only with its metric, comparison baseline and period from the materials.\" A slide or column title matches its content: a list of products is not called advantages [design].",
       "When the target writes the deck text itself (a chat model or another text LLM), the prompt ends with a self-check: \"List every number with its source; remove any number you cannot source.\" [practice: Anthropic, reduce hallucinations]",
       "For a large or multi-sheet file, the prompt first asks to list the numbers the deck needs with their place in the source; the two-step mode fits it: a plan with the numbers to confirm, then the deck [practice: Anthropic, reduce hallucinations].",
       "When the skill cannot read an attachment, it does not guess the numbers: the prompt points to the file, and the note under the prompt tells the user [design].",
       "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
-      "`textMode: preserve` is written only when the user named the Gamma API; with it, the missing and computed numbers are listed in the note under the prompt [design].",
+      "`textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`); with it, the missing and computed numbers are listed in the note under the prompt [design].",
       "When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt does not settle it silently [design]."
     ],
     "statuses": [
@@ -37,7 +37,7 @@
       "design",
       null,
       "design",
-      "practice",
+      "design",
       "design",
       "design",
       "practice",
@@ -60,12 +60,11 @@
   "sources": {
     "file": "docs/sources.md",
     "methodRows": [
-      "| Computed numbers marked: formula and source numbers, n/a never zero, close metrics apart (Data grounding) | practice | B (B10) | company-onepage-ma data contract (the owner's project, 2026-12-07; spec 0002 «Числа только из данных клиента», block line 2) |",
       "| Self-check of a target that writes the deck text: every number with its source (Data grounding) | practice | B (B10) | Anthropic, Reduce hallucinations (verify with citations): https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations |",
       "| Large or multi-sheet file: list the needed numbers with their place first (Data grounding) | practice | B (B10) | Anthropic, Reduce hallucinations (extract quotes first for long documents), above |"
     ],
     "decisionRows": [
-      "| `textMode: preserve` is written only when the user named the Gamma API (Data grounding) | skill decision, claims nothing about tool behaviour | — | — |"
+      "| `textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`) (Data grounding) | skill decision, claims nothing about tool behaviour | — | — |"
     ]
   },
   "golden": {
@@ -542,7 +541,7 @@
       },
       {
         "quote": "Для Gamma это просьба, не гарантия: веб-поиск агента не выключается.",
-        "where": "open:Q1"
+        "where": "limit:3"
       },
       {
         "quote": "2. **Вычисленное помечается:**",
@@ -578,7 +577,7 @@
       },
       {
         "quote": "B7 для таких запросов — «н/п».",
-        "where": "open:Q2"
+        "where": "layer:K5 — tests/contract/rubric-b-text.json и tests/skill-evals/review-rubric.json: B7 not_applicable { when: judge } (решение р.2 по Q2; держат RJ-10, RJ-14)"
       },
       {
         "quote": "Поле `textMode: preserve` пишется, только если пользователь назвал Gamma API. При `preserve` генератор текст не дописывает: недостающее и вычисленное перечисляются в заметке скилла под промптом.",
@@ -706,7 +705,7 @@
     {
       "check": "K9-12",
       "kind": "list",
-      "set": "все непустые строки раздела 0002 «Числа только из данных клиента» несут цитату spec0002; цитата дословна; where указывает на существующую строку, проверку или вопрос",
+      "set": "все непустые строки раздела 0002 «Числа только из данных клиента» несут цитату spec0002; цитата дословна; where указывает на существующую строку, проверку, предел (limits) или вопрос",
       "unrecognized": "строка 0002 без цитаты (остаток) — провал"
     }
   ],
@@ -722,28 +721,36 @@
     {
       "what": "A4 unverified[] шумит: число карточек, номера слайдов и подобное дают SIGNAL почти в каждом ответе — так задано 0002 («прочие числа … сигнал»).",
       "owner": "0002, решение владельца 2026-12-07"
+    },
+    {
+      "what": "0002, строка 1 блока: «Для Gamma это просьба, не гарантия: веб-поиск агента не выключается» — утверждение о поведении Gamma без цитаты в документации (docs/registry-evidence); в правила не вошло (решение р.2 по Q1, #119). Вернётся только строкой [doc] с цитатой в docs/sources.md.",
+      "owner": "K9; владелец registry-evidence — источник цитаты"
+    },
+    {
+      "what": "Строка 2 блока (вычисленное помечается) взята из контракта данных company-onepage-ma (проект владельца, 2026-12-07; 0002 «Числа только из данных клиента», блок, строка 2). У источника нет публичного URL, поэтому статус [design], а не [practice]; строки методики в docs/sources.md у правила нет (решение р.2 по Q5).",
+      "owner": "K9"
     }
   ],
-  "questions": [
+  "decided": [
     {
       "id": "Q1",
-      "text": "0002, строка 1 блока: «Для Gamma это просьба, не гарантия: веб-поиск агента не выключается» — утверждение о поведении Gamma, цитаты в docs/registry-evidence нет; в текст правила не вошло (AC-10, #119). Нужна цитата (тогда [doc] со строкой sources.md) или решение снять."
+      "text": "Снять из правил; записано в limits[3]."
     },
     {
       "id": "Q2",
-      "text": "0002: «B7 для таких запросов — н/п» (сценарий клиента). В tests/contract/rubric-b-text.json у B7 not_applicable: null (владелец B7 — K6, судья — K5). K9 текст судьи не правит; без решения B7 по сценарию клиента может дать «нет» (B7 некритичный)."
+      "text": "B7 not_applicable { when: judge, text: «когда пользователь дал свой сценарий слайдов и просит сохранить его формулировки» } в rubric-b-text.json, review-rubric.json, rubric-judge.json (контракт K5)."
     },
     {
       "id": "Q3",
-      "text": "Строка textMode повторяет 0002: «назвал Gamma API». В presentations.md адаптер есть только у Gamma 5 API (принимает files); textMode — поле Classic (/v1.0/generations). Сценарий deck-gamma-api-attachment называет Classic явно. Уточнить в правиле «Gamma Classic API»?"
+      "text": "Строка 12: «Gamma Classic API (`/v1.0/generations`)», статус [design], строка-решение sources.md без утверждения о поведении API."
     },
     {
       "id": "Q4",
-      "text": "В раздел вошли правила 0002 сверх перечня брифа: числа сообщения дословно (2), большие файлы (9), нечитаемое вложение (10), конфликт сценария и данных (13) — по 0003 п.10 раздел 0002 = строка куска. Подтвердить."
+      "text": "Строки 2, 9, 10, 13 из 0002 подтверждены."
     },
     {
       "id": "Q5",
-      "text": "Статус строки 2 блока — [practice: company-onepage-ma data contract]: источник — проект владельца без публичного URL. Оставить practice или [design]?"
+      "text": "Строка 5 — [design]; происхождение в limits[4]; строка методики company-onepage-ma снята."
     }
   ]
 }

@@ -326,10 +326,11 @@ if (!(readJson(PIECES).pieces || []).includes(c.piece)) fail('K9-11', `${PIECES}
     const quotes = sp.quotes.map((q) => q.quote);
     for (const q of sp.quotes) {
       if (!part.includes(q.quote)) fail('K9-12', `the quote is not verbatim in the 0002 section: ${q.quote.slice(0, 80)}`);
-      const m = /^(line|test|layer|open):(.+)$/.exec(q.where || '');
-      if (!m) { fail('K9-12', `where of «${q.quote.slice(0, 40)}» must be line: | test: | layer: | open:`); continue; }
+      const m = /^(line|test|layer|limit|open):(.+)$/.exec(q.where || '');
+      if (!m) { fail('K9-12', `where of «${q.quote.slice(0, 40)}» must be line: | test: | layer: | limit: | open:`); continue; }
       if (m[1] === 'line' && !(Number.isInteger(+m[2]) && s.lines[+m[2]] !== undefined)) fail('K9-12', `«${q.quote.slice(0, 40)}» names line ${m[2]}, not a pinned line`);
       if (m[1] === 'test' && !CHECKS.includes(m[2]) && !c.live.cases.includes(m[2])) fail('K9-12', `«${q.quote.slice(0, 40)}» names ${m[2]}, not a K9 check or live case`);
+      if (m[1] === 'limit' && !(/^\d+$/.test(m[2]) && (c.limits || [])[+m[2]])) fail('K9-12', `«${q.quote.slice(0, 40)}» names limit ${m[2]}, not a limit of the contract`);
       if (m[1] === 'open' && !(c.questions || []).some((x) => x.id === m[2])) fail('K9-12', `«${q.quote.slice(0, 40)}» names ${m[2]}, not a question of the contract`);
     }
     for (const l of lines) if (!quotes.some((q) => l.includes(q))) fail('K9-12', `a line of the 0002 section has no spec0002 quote (remainder, 0003 п.10): ${l.slice(0, 100)}`);
