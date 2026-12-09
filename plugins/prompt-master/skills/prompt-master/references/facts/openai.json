@@ -1065,7 +1065,8 @@
       ],
       "last_verified": "2026-12-09",
       "source": [
-        {"url":"https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt","kind":"official_support","supports":["model_id","surface","channel","availability","recommended_for","claims.eligibility"]}
+        {"url":"https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt","kind":"official_support","supports":["model_id","surface","channel","availability","recommended_for","claims.eligibility"]},
+        {"url":"https://help.openai.com/en/articles/6825453-chatgpt-release-notes","kind":"official_support","supports":["availability"]}
       ]
     }
   ]

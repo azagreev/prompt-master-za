@@ -537,7 +537,8 @@
       "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them": [
         "The Docs, Slides, and Design templates are available on all plans and are on by default.",
         "Claude needs Cloud code execution and file creation (called Create and edit files in the updated Settings layout) only to create or edit artifacts in chat.",
-        "Edit any slide directly, present without leaving Claude, and export to PowerPoint or PDF."
+        "Edit any slide directly, present without leaving Claude, and export to PowerPoint or PDF.",
+        "Turn it on in Settings > Capabilities (Free, Pro, Max, Ultra) or Organization settings > Capabilities (Team, Enterprise)."
       ],
       "https://support.claude.com/en/articles/8241126-upload-files-to-claude": [
         "You must enable code execution and file creation in your account to upload XLSX files."
