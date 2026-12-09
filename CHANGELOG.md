@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Registry evidence (S5, #122): freshness is counted per quote. Every quote source in
+  `docs/registry-evidence` (groups `records` and `reference`) carries `verified_on`; a
+  `reference` claim names its `window_kind`. `check-registry-sources.js --offline` fails on a
+  source without a date and on a date older than the window `policy.json` gives its kind;
+  `--fetch --bump` moves `verified_on` of every confirmed source. Not in the skill package.
+
 ## [1.68.0] - 2026-12-09
 
 - Presentation adapters (K10): rows for the Gamma app (keep my wording, one

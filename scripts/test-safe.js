@@ -167,6 +167,12 @@ const DEFAULT_CHECKS = [
   // (tests/contract/rubric-b-text.json); the judge is the orchestrator's
   // subagent, the harness never calls a model.
   { command: process.execPath, args: ['scripts/test-live-judge.js'], group: 'provers' },
+  // Added for S5 (issue #122): quote dates. The harness copies check-registry-
+  // sources.js and its test, damages the date/window/--bump code one way at a
+  // time (at most 3 per guard, docs/PROCESS.md section 3) and requires the named
+  // case of test-registry-sources.js to fail. ~24s on Linux (each mutation runs
+  // the whole suite), so it sits with the provers, not in fast.
+  { command: process.execPath, args: ['scripts/w1-harness/s5-prove-quote-dates-bites.js'], group: 'provers' },
   // The proof copies the tree, runs one named mutation per contract case and
   // disables every fail('JUDGE_…') site in turn; on a red tree it proves the
   // tests on the sample (scripts/w1-harness/k5-sample). ~5s on Linux, 4 workers.

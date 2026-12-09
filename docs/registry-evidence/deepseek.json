@@ -61,5 +61,21 @@
         "When using JSON Output, you must also instruct the model to produce JSON yourself via a system or user message."
       ]
     }
+  },
+  "verified_on": {
+    "records": {
+      "deepseek.deepseek-v4-pro.api": {
+        "https://api-docs.deepseek.com/updates/": "2026-12-08",
+        "https://api-docs.deepseek.com/quick_start/pricing/": "2026-12-08",
+        "https://api-docs.deepseek.com/guides/thinking_mode/": "2026-12-08",
+        "https://api-docs.deepseek.com/api/create-chat-completion/": "2026-12-08"
+      },
+      "deepseek.deepseek-flash.api": {
+        "https://api-docs.deepseek.com/updates/": "2026-12-08",
+        "https://api-docs.deepseek.com/quick_start/pricing/": "2026-12-08",
+        "https://api-docs.deepseek.com/guides/thinking_mode/": "2026-12-08",
+        "https://api-docs.deepseek.com/api/create-chat-completion/": "2026-12-08"
+      }
+    }
   }
 }

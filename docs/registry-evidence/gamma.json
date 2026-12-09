@@ -120,5 +120,28 @@
         "The agent may land a card or two off, and the result is not validated against it."
       ]
     }
+  },
+  "verified_on": {
+    "records": {
+      "gamma.gamma-app.app": {
+        "https://gamma.app/products/presentations": "2026-12-07",
+        "https://developers.gamma.app/agent-gamma-5/create-agent-generation": "2026-12-07",
+        "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma": "2026-12-07",
+        "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it": "2026-12-07",
+        "https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work": "2026-12-07",
+        "https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma": "2026-12-07",
+        "https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai": "2026-12-07"
+      },
+      "gamma.generate-api.generate-api": {
+        "https://developers.gamma.app": "2026-12-08",
+        "https://developers.gamma.app/llms-full.txt": "2026-12-08",
+        "https://developers.gamma.app/guides/generate-api-parameters-explained": "2026-12-08"
+      },
+      "gamma.gamma-5-agent.generate-api": {
+        "https://developers.gamma.app": "2026-12-08",
+        "https://developers.gamma.app/agent-gamma-5/create-agent-generation": "2026-12-08",
+        "https://developers.gamma.app/get-started/migrate-from-classic-to-gamma-5": "2026-12-08"
+      }
+    }
   }
 }

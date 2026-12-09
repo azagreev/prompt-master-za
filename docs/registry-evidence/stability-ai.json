@@ -49,5 +49,24 @@
         "sd3-medium -> sd3.5-medium"
       ]
     }
+  },
+  "verified_on": {
+    "records": {
+      "stability-ai.sd3-5-large.api": {
+        "https://docs.stability.ai/api-reference/generate/stable-diffusion-35": "2026-12-08"
+      },
+      "stability-ai.sd3-5-large-turbo.api": {
+        "https://docs.stability.ai/api-reference/generate/stable-diffusion-35": "2026-12-08"
+      },
+      "stability-ai.sd3-5-medium.api": {
+        "https://docs.stability.ai/api-reference/generate/stable-diffusion-35": "2026-12-08"
+      },
+      "stability-ai.sd3-5-flash.api": {
+        "https://docs.stability.ai/api-reference/generate/stable-diffusion-35": "2026-12-08"
+      },
+      "stability-ai.sd3-0-family.api": {
+        "https://docs.stability.ai/release-notes": "2026-12-08"
+      }
+    }
   }
 }

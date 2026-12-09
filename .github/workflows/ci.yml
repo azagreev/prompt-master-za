@@ -203,6 +203,15 @@ jobs:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/validate-registry.js --horizon 14
 
+      - name: Quote freshness (offline)
+        # S5 (#122): every stored quote has its own verified_on and the window
+        # policy.json gives its kind, including the `reference` group that has
+        # no registry record. Same calendar rule as the step above.
+        continue-on-error: ${{ github.event_name == 'schedule' }}
+        env:
+          NO_LIVE_MODEL_CALLS: '1'
+        run: node scripts/check-registry-sources.js --offline
+
   # Quote-anchored refresh (v1.54.0). Re-reads every cited page and looks for the
   # quotes stored in docs/registry-evidence/. Records whose quotes are all still
   # there get last_verified=today on a bot branch with a PR; records whose quotes
@@ -273,7 +282,7 @@ jobs:
             exit 0
           fi
           if url=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$title" -f head="$BRANCH" -f base="$base" \
-              -f body="Automated by the registry-sources job: every stored quote of these records was found again on its cited page, so last_verified moved to today. Nothing else changed. Pushes made with GITHUB_TOKEN do not start CI; close and reopen or push to run the gate." \
+              -f body="Automated by the registry-sources job: every stored quote of these records was found again on its cited page, so last_verified moved to today; verified_on in docs/registry-evidence moved for every quote source found again (records and reference). Nothing else changed. Pushes made with GITHUB_TOKEN do not start CI; close and reopen or push to run the gate." \
               --jq .html_url 2>"$RUNNER_TEMP/pr.err"); then
             echo "Refresh PR opened: $url" >> "$GITHUB_STEP_SUMMARY"
             exit 0
