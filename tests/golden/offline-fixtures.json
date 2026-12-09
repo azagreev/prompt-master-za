@@ -2261,7 +2261,7 @@
     },
     {
       "id": "deck-large-split",
-      "name": "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the answer, two-step fork line under the prompt",
+      "name": "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the request, two-step fork line under the prompt",
       "expectedPass": true,
       "source": "synthetic",
       "minimal": true,
@@ -2283,7 +2283,7 @@
     },
     {
       "id": "deck-large-split",
-      "name": "K7 bad (synthetic): Delivery read although the user answered «вживую»",
+      "name": "K7 bad (synthetic): Delivery read although the request says «вживую»",
       "expectedPass": false,
       "source": "synthetic",
       "output": "Assumed settings: card count 20 (target) — Gamma: Cards; theme — workspace default (Gamma: Theme).\n\n```\nPrompt 1 — market research in ChatGPT:\nResearch the market for [product]: size, growth, the main competitors and the customers' main problem. Cite a source for every number; mark a number you cannot source as [placeholder]. Output a short report with one claim per section, each with its evidence.\n\nPrompt 2 — the deck in Gamma (paste the report from Prompt 1 below it):\nRole: founder pitching investors\nAudience: investors at the pitch\nGoal / outcome: investors take the next meeting\nKey message: [product] answers a growing market's main problem better than the competitors in the report.\nDelivery: read without a presenter — full sentences, short paragraphs\nNarrative: problem → solution → market → business model → team → traction → ask\nCard count target: 20 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below): build them from the report of Prompt 1, one claim per card.\nClosing: ask the investors for the next meeting\nData: use only the numbers in the report of Prompt 1; anything missing is a [placeholder]\n```\n\n🎯 Target: ChatGPT, then Gamma (app), 💡 research first, then a live pitch deck from it.\nOpen forks:\n- Two-step mode for the deck: first run Prompt 2 as a plan only (claim titles and their evidence, no layout), agree it, then build the 20 cards from the agreed plan."

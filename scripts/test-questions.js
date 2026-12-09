@@ -18,7 +18,7 @@
 //   [K7-06] the two-step paragraph: threshold, Prompt 1/Prompt 2 of the core split mode; the
 //           AC-5-split condition holds exactly above the threshold
 //   [K7-07] gamma-assumed-settings: `no questions` in the request, expectations kept, 0 questions
-//   [K7-08] the K7 scenarios: route, ac, followUp; requirements/forbidden = assertions; tiers
+//   [K7-08] the K7 scenarios: route, ac, followUp, pinned request; requirements/forbidden = assertions; tiers
 //   [K7-09] new fails on the base, kept passes; every requirement is enforced (strip)
 //   [K7-10] every forbidden family (lines × style × position) fails; controls pass
 //   [K7-11] a degenerate answer never passes
@@ -147,7 +147,8 @@ const as = contract.assumedSettings;
     if (!isObj(g) || !isStr(g.route) || !isArr(g.ac) || !isStr(g.base) || !isArr(g.requirements) || !isArr(g.forbidden) || !isArr(g.rubric)) { fail('K7-00', `golden.scenarios.${id} needs route, ac[], base, requirements[], forbidden[], rubric[]`); continue; }
     g.requirements.forEach((r, i) => { if (!isObj(r) || !isStr(r.id) || !Number.isInteger(r.mustMatch) || !['new', 'kept'].includes(r.mark) || !['form', 'meaning'].includes(r.tier) || !isStr(r.strip) || !isArr(r.rubric) || !isStr(r.unrecognized)) fail('K7-00', `${id}: requirements[${i}] needs id, mustMatch, mark new|kept, tier, strip, rubric[], unrecognized`); });
     g.forbidden.forEach((r, i) => { if (!isObj(r) || !isStr(r.id) || !Number.isInteger(r.mustNotMatch) || !['form', 'meaning'].includes(r.tier) || !(r.rubric === null || isStr(r.rubric)) || !isArr(r.lines) || !r.lines.length || !isArr(r.styles) || !r.styles.every((s) => own(STYLES, s)) || !isArr(r.positions) || !r.positions.every((p) => POSITIONS.includes(p)) || !isArr(r.controls) || !isStr(r.unrecognized)) fail('K7-00', `${id}: forbidden[${i}] needs id, mustNotMatch, tier, rubric (id or null), lines[], styles[] of ${Object.keys(STYLES)}, positions[] of ${POSITIONS}, controls[], unrecognized`); });
-    g.rubric.forEach((r, i) => { if (!isObj(r) || !isStr(r.id) || !isStr(r.text) || typeof r.data !== 'boolean' || !isArr(r.checked_on)) fail('K7-00', `${id}: rubric[${i}] needs id, text, data, checked_on[]`); });
+    g.rubric.forEach((r, i) => { if (!isObj(r) || !isStr(r.id) || !isStr(r.text) || typeof r.data !== 'boolean' || !isStr(r.owner) || !isArr(r.checked_on)) fail('K7-00', `${id}: rubric[${i}] needs id, text, data, owner, checked_on[]`); });
+    if (g.request !== undefined && !isStr(g.request)) fail('K7-00', `golden.scenarios.${id}.request, when pinned, must be a string`);
   }
   if (!isArr(contract.trace)) fail('K7-00', 'trace must be an array');
   else {
@@ -333,6 +334,7 @@ for (const [id, g] of Object.entries(golden)) {
   if (s.route !== g.route) fail('K7-08', `${id}: route ${s.route}, pinned ${g.route}`);
   if (!same(s.ac, g.ac)) fail('K7-08', `${id}: ac ${JSON.stringify(s.ac)}, pinned ${JSON.stringify(g.ac)}`);
   if ((s.followUp || null) !== (g.followUp || null)) fail('K7-08', `${id}: followUp ${JSON.stringify(s.followUp)}, pinned ${JSON.stringify(g.followUp)}`);
+  if (g.request !== undefined && s.request !== g.request) fail('K7-08', `${id}: request ${JSON.stringify(s.request)}, pinned ${JSON.stringify(g.request)} (one turn: the request names what the questions would ask)`);
   const mm = s.mustMatch || [];
   const mn = s.mustNotMatch || [];
   const reqIdx = g.requirements.map((r) => r.mustMatch).sort((a, b) => a - b);
@@ -406,6 +408,7 @@ for (const [id, g] of Object.entries(golden)) {
     const p = pinned.get(i.id);
     if (!p) { fail('K7-12', `${id}: the scenario item ${i.id} has no pinned copy (remainder)`); continue; }
     if (p.text !== i.text || p.data !== i.data) fail('K7-12', `${id}: the scenario item ${i.id} differs from its pinned copy — the new text was not read against the passing samples (0003 п.11)`);
+    if (i.owner !== p.owner) fail('K7-12', `${id}: the scenario item ${i.id} has owner ${JSON.stringify(i.owner)}, pinned ${JSON.stringify(p.owner)} (#107: the gate judges an item by its piece)`);
   }
   for (const k of pinned.keys()) if (!items.some((i) => i.id === k)) fail('K7-12', `${id}: the pinned item ${k} is not an item of the scenario rubric`);
   const names = new Set(passing.map((f) => f.name));

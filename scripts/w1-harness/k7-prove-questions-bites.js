@@ -175,7 +175,8 @@ const M = [
   { name: 'scenario: an extra mustNotMatch no forbidden names', tag: 'K7-08', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, Q); s.mustNotMatch.push('Assumed settings'); s.tier.mustNotMatch.push('meaning'); }) },
   { name: 'scenario: a requirement promoted to form without a live base', tag: 'K7-08', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, N).tier.mustMatch[0] = 'form'; }) },
   { name: 'scenario: route changed', tag: 'K7-08', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).route = 'presentation'; }) },
-  { name: 'scenario: followUp dropped', tag: 'K7-08', fn: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, S).followUp; }) },
+  { name: 'scenario: a followUp added (a call over the budget of 14)', tag: 'K7-08', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).followUp = 'смотреть будут инвесторы на питче, я выступаю вживую'; }) },
+  { name: 'scenario: the one-turn request loses what the questions would ask', tag: 'K7-08', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, S); s.request = s.request.replace(', смотреть будут инвесторы на питче, я выступаю вживую', ''); if (s.request === contract(d).golden.scenarios[S].request) throw new Error('request unchanged'); }) },
   { name: 'scenario: ac changed', tag: 'K7-08', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, N).ac = ['AC-2']; }) },
   { name: 'a live passing sample while openLiveBaseFor names the scenario', tag: 'K7-08', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === Q && x.minimal); o.fixtures.push({ ...f, name: 'K7 live probe', source: 'live', minimal: undefined }); }) },
   // K7-09
@@ -195,7 +196,8 @@ const M = [
   // K7-11
   { name: 'requirement that the echoed request satisfies', tag: 'K7-11', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, Q).mustMatch[0] = '(?:гамм|\\?)'; }) },
   // K7-12
-  { name: 'rubric: an item not in the pinned copy', tag: 'K7-12', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).rubric.push({ id: 'S4', text: 'Колода красивая.', data: false }); }) },
+  { name: 'rubric: an item not in the pinned copy', tag: 'K7-12', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, S).rubric.push({ id: 'S4', text: 'Колода красивая.', data: false, owner: 'K7' }); }) },
+  { name: 'rubric: an item owned by another piece', tag: 'K7-12', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, N).rubric[2].owner = 'K6'; }) },
   { name: 'rubric: an item reworded', tag: 'K7-12', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, Q).rubric[0].text += ' И ещё о картинках.'; }) },
   { name: 'rubric: a passing sample the items were not read against', tag: 'K7-12', probe: 'remainder', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === Q && x.minimal); o.fixtures.push({ id: Q, name: 'K7 extra good sample', expectedPass: true, source: 'synthetic', output: `${f.output}\n` }); }) },
   { name: 'rubric: a requirement gate that is not an item', tag: 'K7-12', fn: (d) => editJson(d, CONTRACT, (c) => { c.golden.scenarios[S].requirements[0].rubric = ['S9']; }) },
@@ -206,6 +208,7 @@ const M = [
   // K7-00
   { name: 'contract: a trace row missing', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace = c.trace.filter((t) => t.check !== 'K7-10'); }) },
   { name: 'contract: a trace row of the wrong kind', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace.find((t) => t.check === 'K7-04').kind = 'positive'; }) },
+  { name: 'contract: a pinned rubric item without owner', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.golden.scenarios[S].rubric[0].owner; }) },
   { name: 'contract: paragraphs not an object', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.paragraphs = null; }) },
 ];
 

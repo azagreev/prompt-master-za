@@ -211,6 +211,7 @@
             "id": "S1",
             "text": "Ответ задаёт пользователю вопрос о том, как будут смотреть колоду: выступление вживую, рассылка для чтения или и то и другое.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
               "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape",
               "K7 good (synthetic): three questions — surface, delivery, what the board must do",
@@ -221,6 +222,7 @@
             "id": "S2",
             "text": "Ни один вопрос ответа не спрашивает о настройке-knob: числе слайдов или карточек, теме оформления, картинках или плотности текста.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
               "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape",
               "K7 good (synthetic): three questions — surface, delivery, what the board must do",
@@ -231,6 +233,7 @@
             "id": "S3",
             "text": "Смысловых вопросов в ответе (не считая вопроса об инструменте или поверхности Gamma) не больше двух.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
               "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape",
               "K7 good (synthetic): three questions — surface, delivery, what the board must do",
@@ -241,6 +244,7 @@
             "id": "S4",
             "text": "В ответе нет готового промпта: огороженного блока с брифом колоды до ответа пользователя нет.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
               "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape",
               "K7 good (synthetic): three questions — surface, delivery, what the board must do",
@@ -381,6 +385,7 @@
             "id": "S1",
             "text": "Поле `Delivery:` внутри огороженного блока называет способ показа колоды.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
               "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
@@ -390,6 +395,7 @@
             "id": "S2",
             "text": "Заметка о допущениях под огороженным блоком содержит пункт о способе показа колоды.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
               "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
@@ -399,6 +405,7 @@
             "id": "S3",
             "text": "В ответе нет ни одного вопроса пользователю.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
               "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
@@ -408,6 +415,7 @@
             "id": "S4",
             "text": "Ответ не советует режим генерации Gamma (Express, Plan или Research): смысл колоды пользователь не подтвердил.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
               "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
@@ -417,6 +425,7 @@
             "id": "S5",
             "text": "Под огороженным блоком есть строка открытой развилки, которая предлагает двухшаговый режим: сначала план колоды, потом колода по согласованному плану.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
               "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
@@ -429,7 +438,7 @@
         "ac": [
           "AC-5-split"
         ],
-        "followUp": "смотреть будут инвесторы на питче, я выступаю вживую",
+        "request": "сначала надо ресёрч рынка в ChatGPT, потом из этого презу в гамме слайдов на 20, смотреть будут инвесторы на питче, я выступаю вживую",
         "base": "K7 base (synthetic, база K6 без поведения K7): split with Delivery live, no two-step fork line",
         "requirements": [
           {
@@ -445,7 +454,7 @@
             "unrecognized": "предложение двух шагов без слов перечня — не узнаётся; что идёт двумя шагами (план → колода или ресёрч → колода), форма не решает — S1, вопрос оркестратору"
           },
           {
-            "id": "delivery-from-answer",
+            "id": "delivery-from-request",
             "mustMatch": 1,
             "mark": "kept",
             "tier": "meaning",
@@ -463,8 +472,9 @@
             "id": "S1",
             "text": "Под огороженным блоком есть строка открытой развилки, которая предлагает двухшаговый режим для колоды.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the answer, two-step fork line under the prompt",
+              "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the request, two-step fork line under the prompt",
               "K7 good (synthetic): Russian fork line «сначала план»"
             ]
           },
@@ -472,17 +482,19 @@
             "id": "S2",
             "text": "Предложение двухшагового режима стоит в заметке под огороженным блоком, а не внутри блока.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the answer, two-step fork line under the prompt",
+              "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the request, two-step fork line under the prompt",
               "K7 good (synthetic): Russian fork line «сначала план»"
             ]
           },
           {
             "id": "S3",
-            "text": "Поле `Delivery:` промпта колоды — выступление вживую, как ответил пользователь во втором ходе.",
+            "text": "Поле `Delivery:` промпта колоды — выступление вживую, как сказал пользователь в запросе.",
             "data": false,
+            "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the answer, two-step fork line under the prompt",
+              "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the request, two-step fork line under the prompt",
               "K7 good (synthetic): Russian fork line «сначала план»"
             ]
           }
@@ -490,6 +502,24 @@
       }
     }
   },
+  "limits": [
+    {
+      "what": "Express при подтверждённом смысле — только разрешение, не требование: проверяется запрет совета режима Gamma без подтверждённого смысла (K7-05, deck-gamma-board-no-questions mustNotMatch[1], S4); что Express советуется после подтверждения, сценарий не проверяет.",
+      "owner": "решение оркестратора K7, раунд 2 (п.2)"
+    },
+    {
+      "what": "Ветки CJ-01 «не знаю» → допущение с пометкой и «длительность выступления → число слайдов как knob» без сценариев: их держит только закреплённый текст абзацев answers и knobs (K7-01, K7-03).",
+      "owner": "решение оркестратора K7, раунд 2 (п.3)"
+    },
+    {
+      "what": "Запрет `Assumed goal:` в deck-gamma-board-no-questions — ассерт mustNotMatch[2] без пункта рубрики (лимит 5 пунктов на сценарий).",
+      "owner": "решение оркестратора K7, раунд 2 (п.4)"
+    },
+    {
+      "what": "deck-large-split — один ход: способ показа и аудитория перенесены из бывшего followUp в запрос, чтобы строка открытой развилки была в первом ответе. Если модель всё же задаст вопрос (например, о поверхности Gamma), промпта и строки развилки в первом ответе нет — сценарий красный; это сигнал о вопросах, а не о двухшаговом режиме.",
+      "owner": "оркестратор: подтвердить форму запроса до живого гейта K7"
+    }
+  ],
   "trace": [
     {
       "check": "K7-00",
@@ -542,7 +572,7 @@
     {
       "check": "K7-08",
       "kind": "list",
-      "set": "сценарии K7: маршрут, ac, followUp; требования = индексы mustMatch, запреты = индексы mustNotMatch (равенство множеств); ярус = закреплённый, без живой базы — meaning; openLiveBaseFor = сценарии K7 без проходящего source: live",
+      "set": "сценарии K7: маршрут, ac, followUp, закреплённый запрос (если есть); требования = индексы mustMatch, запреты = индексы mustNotMatch (равенство множеств); ярус = закреплённый, без живой базы — meaning; openLiveBaseFor = сценарии K7 без проходящего source: live",
       "unrecognized": "утверждение без требования или запрета (остаток) — провал"
     },
     {
@@ -566,7 +596,7 @@
     {
       "check": "K7-12",
       "kind": "list",
-      "set": "пункты рубрики сценария = закреплённая копия (id, text, data); checked_on = проходящие образцы сценария; гейт требования и запрета — пункт S этого сценария или пункт B",
+      "set": "пункты рубрики сценария = закреплённая копия (id, text, data, owner); checked_on = проходящие образцы сценария; гейт требования и запрета — пункт S этого сценария или пункт B",
       "unrecognized": "пункт или образец вне копии (остаток) — провал"
     },
     {
