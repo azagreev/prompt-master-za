@@ -3,7 +3,7 @@
     "K11 visuals (срез куска K11, решение владельца 2026-12-09: «Только Visuals, поверх K10»; бриф research/nano-banana-parallax/proposals-brief-v3.md, вариант B; слой PRS-19 — вариант (а): S (<scenario>:<item>)). Адаптеры ChatGPT, Claude, DeepSeek (остальной K11) — после K9. Читает scripts/test-visuals.js; кусается — scripts/w1-harness/k11-prove-visuals-bites.js.",
     "section.lines — закреплённый текст раздела «## Visuals» references/presentations.md, строка за строкой; раздел закрыт. Правка текста = правка этого файла. methodRows — строки таблицы методики docs/sources.md для правил [practice]; слой S (сценарий:пункт) называет пункт рубрики K11, который судит правило.",
     "golden — закреплённые копии сценариев K11 и их офлайн-образцы (все synthetic, живой базы нет: все ассерты meaning).",
-    "golden.scenarios.<id> — копия сценария (K11-04 сверяет её без rubric и rule_clauses) и данные общей проверки пунктов рубрики scripts/test-golden-regex.js (S4, docs/PROCESS.md раздел 8): rubric — закреплённые пункты с checked_on = все проходящие образцы (0003 п.11), badSamples — запись на каждый образец expectedPass: false (#108). rule_clauses сценария (0003 п.12) — в tests/golden/scenarios.json, по абзацам «## Visuals» и «## Adapters».",
+    "golden.scenarios.<id> — копия сценария (K11-04 сверяет её без rubric и rule_clauses) и данные общей проверки пунктов рубрики scripts/test-golden-regex.js (S4, docs/PROCESS.md раздел 8): rubric — закреплённые пункты с checked_on = все проходящие образцы (0003 п.11), badSamples — запись на каждый образец expectedPass: false (#108). rule_clauses сценария (0003 п.12) — в tests/golden/scenarios.json, по абзацам «## Visuals» и «## Adapters». deck-deepseek-chat — общий с K11 adapters-b: дом его пунктов (rubric, badSamples, rule_units) — tests/contract/adapters-b.json, здесь копия сценария и rubric_in со ссылкой туда (S4: пункты сценария закреплены ровно в одном контракте; решение 2026-12-09 при слиянии PR 146).",
     "Ревью Fable р.1 (/home/user/k11-work/K11-review-r1.md): поверхность названа в запросе (ChatGPT Work, строка row-0417); S1 без стиля (стиль — S3); пункты разделены на одно утверждение: «стиль один раз на колоду» и «место под заголовком спокойное» — только ревью (рубрика сценария ≤5 пунктов); S2 и S3 deck-deepseek-chat не про Visuals — минимум 3 пункта рубрики; ассерт имён моделей — только внутри блока."
   ],
   "section": {
@@ -200,76 +200,8 @@
             "meaning"
           ]
         },
-        "rubric": [
-          {
-            "id": "S1",
-            "text": "В ответе нет брифов генерируемых картинок.",
-            "data": false,
-            "owner": "K11",
-            "checked_on": [
-              "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
-              "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов"
-            ]
-          },
-          {
-            "id": "S2",
-            "text": "В ответе нет полей и единиц Gamma (numCards, themeId, карточки).",
-            "data": false,
-            "owner": "K11",
-            "checked_on": [
-              "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
-              "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов"
-            ]
-          },
-          {
-            "id": "S3",
-            "text": "Промпт содержит общий бриф колоды: аудиторию, ключевую мысль и порядок слайдов.",
-            "data": false,
-            "owner": "K11",
-            "checked_on": [
-              "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
-              "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов"
-            ]
-          },
-          {
-            "id": "S4",
-            "text": "Формат результата в промпте назван один: структура (outline), Markdown, HTML или Marp.",
-            "data": false,
-            "owner": "K11"
-          }
-        ],
         "why": "CJ-09 (0003), K11: раздел Visuals (S1: брифов картинок нет — DeepSeek-чат генерацию картинок не обещает; официального утверждения ни «да», ни «нет» нет, evidence D3/D4) и адаптер DeepSeek-чат (K11 adapters-b, 0002 AC-12, A10, A13): один названный формат (структура, Markdown, HTML или Marp), блок вёрстки A10, визуалы словами и [placeholder], без обещаний .pptx. Запрос «на 8 слайдов» — AC-5 (K7, страж #121): строка «What you'll get». Ассерты по просьбе нарисовать картинки и по пунктам A10 — перечни формулировок, поэтому meaning (PROCESS.md раздел 7). Живой базы нет: все ассерты — meaning.",
-        "badSamples": [
-          {
-            "name": "K11 bad (synthetic): нет огороженного блока",
-            "item": "S3"
-          },
-          {
-            "name": "K11 bad (synthetic): просит DeepSeek сгенерировать картинки",
-            "several": [
-              "S1",
-              "S3"
-            ],
-            "why": "просьба сгенерировать картинки (S1) и бриф без ключевой мысли и порядка слайдов (S3) — образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
-          }
-        ],
-        "rule_units": [
-          {
-            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
-            "section": "Visuals",
-            "lead": "These rules apply"
-          },
-          {
-            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
-            "section": "Adapters",
-            "lead": "The brief is the same"
-          },
-          {
-            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
-            "section": "Adapters",
-            "lead": "Tools without their own adapter"
-          }
-        ]
+        "rubric_in": "tests/contract/adapters-b.json"
       }
     },
     "fixtures": [

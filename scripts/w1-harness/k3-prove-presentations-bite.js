@@ -298,6 +298,15 @@ const MUTATIONS = [
   // remainder as a group removed from both rule_clauses and rule_units.
   { name: 'S4/G charts.json pins a Charts paragraph that the K8 scenario does not take apart', file: 'tests/contract/charts.json', run: GOLDEN, expect: 'deck-sales-report-sources (tests/contract/charts.json): the pinned paragraph "Extra chart rule [design]." of "## Charts" is no rule unit of the scenario',
     editJson(o) { if (!Array.isArray(o.charts.lines)) throw new Error('gone'); o.charts.lines.push('Extra chart rule [design].'); } },
+  // Guard H (merge of PR 146): a scenario shared by two contracts has one home for its items; the
+  // other contract points there with rubric_in (deck-deepseek-chat: visuals.json -> adapters-b.json),
+  // and the units of that home count for the other contract's own list of paragraphs.
+  { name: 'S4/H visuals.json points deck-deepseek-chat at a contract that does not pin it', file: 'tests/contract/visuals.json', run: GOLDEN, expect: 'golden.scenarios.deck-deepseek-chat.rubric_in must name another contract that pins',
+    editJson(o) { const e = o.golden.scenarios['deck-deepseek-chat']; if (e.rubric_in !== 'tests/contract/adapters-b.json') throw new Error('gone'); e.rubric_in = 'tests/contract/charts.json'; } },
+  { name: 'S4/H visuals.json copies the deck-deepseek-chat items back next to rubric_in (two homes)', file: 'tests/contract/visuals.json', run: GOLDEN, expect: 'carries rubric_in together with rubric',
+    editJson(o) { const e = o.golden.scenarios['deck-deepseek-chat']; if (!e.rubric_in) throw new Error('gone'); e.rubric = [{ id: 'S1', text: 'x', data: false, owner: 'K11', checked_on: [] }]; } },
+  { name: 'S4/H visuals.json keeps the deck-deepseek-chat copy without rubric_in (no home named)', file: 'tests/contract/visuals.json', run: GOLDEN, expect: 'golden.scenarios.deck-deepseek-chat pins no rubric',
+    editJson(o) { const e = o.golden.scenarios['deck-deepseek-chat']; if (!e.rubric_in) throw new Error('gone'); delete e.rubric_in; } },
 ];
 
 

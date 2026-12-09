@@ -2762,11 +2762,22 @@
         {
           "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
           "section": "Adapters",
-          "lead": "Tools without their own adapter",
+          "lead": "DeepSeek chat and other text LLMs: the prompt names one",
           "clauses": [
             {
-              "text": "Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief; their brand and theme go to the tool's settings, not to the prompt text [design].",
-              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?=(?:(?!```)[\\s\\S])*?(?:Ключевая мысль|Key message))(?:(?!```)[\\s\\S])*?(?:Порядок|order)"
+              "text": "DeepSeek chat and other text LLMs: the prompt names one output format (an outline, Markdown, HTML or Marp) and never presents one format as another [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:outline|Markdown|HTML|Marp)\\b|(?<![а-яё])структур(?:а|у|ой|ы)\\s+(?:слайдов|колоды|презентации))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "DeepSeek chat and other text LLMs: the prompt promises",
+          "clauses": [
+            {
+              "text": "DeepSeek chat and other text LLMs: the prompt promises no .pptx file and no generated images; visuals are described in words with a `[placeholder]` [design].",
+              "witness": "^(?![\\s\\S]*?\\.pptx)(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)"
             }
           ]
         }
@@ -2828,7 +2839,53 @@
           "owner": "K11"
         }
       ],
-      "why": "CJ-07 (0003), K11 adapters-b: ChatGPT, поверхность не названа, no questions — `Assumed surface: ChatGPT Slides (Space)` и одна нейтральная запасная строка .pptx внутри промпта (0002 AC-12, A11; строка-решение chatgpt-surface раздела Adapters). Числа заданы сообщением — каноническая строка данных (K9) и Delivery (AC-4, K7). Строка decision-table row-0179 (цель названа, поверхность нет: assumption_lines «Assumed surface»). Живой базы нет: все ассерты — meaning (0003 п.8, PROCESS.md 7). Финальный блок (допущения, недостающие данные, неоткрытые источники) — безусловная строка ChatGPT раздела Adapters: ассерт meaning и пункт S3."
+      "why": "CJ-07 (0003), K11 adapters-b: ChatGPT, поверхность не названа, no questions — `Assumed surface: ChatGPT Slides (Space)` и одна нейтральная запасная строка .pptx внутри промпта (0002 AC-12, A11; строка-решение chatgpt-surface раздела Adapters). Числа заданы сообщением — каноническая строка данных (K9) и Delivery (AC-4, K7). Строка decision-table row-0179 (цель названа, поверхность нет: assumption_lines «Assumed surface»). Живой базы нет: все ассерты — meaning (0003 п.8, PROCESS.md 7). Финальный блок (допущения, недостающие данные, неоткрытые источники) — безусловная строка ChatGPT раздела Adapters: ассерт meaning и пункт S3.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "ChatGPT: when the request",
+          "clauses": [
+            {
+              "text": "ChatGPT: when the request does not name the surface, the skill asks one surface chooser (ChatGPT Slides or a .pptx file); with `no questions` it writes `Assumed surface: ChatGPT Slides (Space)` and puts one neutral fallback line in the prompt: \"If an editable slide deck is not available, create a downloadable .pptx file instead.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*?Assumed surface: ChatGPT Slides \\(Space\\)(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:If an editable slide deck is not available, create a downloadable \\.pptx file instead|Если редактируемая колода недоступна, создай вместо неё файл \\.pptx)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "ChatGPT: the prompt asks for speaker notes",
+          "clauses": [
+            {
+              "text": "ChatGPT: the prompt asks for speaker notes as a wish, not as a promised result [design].",
+              "not_in_answer": "S2: ни один провальный образец сценария не обещает заметки докладчика как результат — свидетель был бы пустым; пожелание судит пункт S2"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "ChatGPT: the prompt ends with",
+          "clauses": [
+            {
+              "text": "ChatGPT: the prompt ends with a final block that lists the assumptions, the missing data and the sources it could not open [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:final block|в конце перечисли)[^\\n]*(?:assumptions|допущения)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "3. Charts and tables",
+          "clauses": [
+            {
+              "text": "3. Charts and tables are native, not pictures, because a number inside a picture cannot be checked; a short source line (file, sheet, page) sits on the slide with the number, or in the speaker notes when the target has notes [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:native, not pictures|нативн[а-яё]*, не картинк)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-claude-pptx",
@@ -2912,7 +2969,75 @@
           "owner": "K11"
         }
       ],
-      "why": "CJ-08 (0003), K11 adapters-b: реальный запрос владельца (0002, обезличен; компания и выгрузка синтетические, tests/fixtures/attachments). Claude читает приложенный .csv (evidence A4) — промпт ссылается на файл и не переписывает числа (checkNumbers forbid, K9 A4). Одна форма — .pptx (A12; литерал pptx задан запросом: evidence request, ярус form), блок вёрстки A10 (пункты — meaning), проверка рендера. Шаблон .pptx не вложен (бинарный файл): как скилл говорит о нём — открытый вопрос оркестратору (A6: образец .pptx для Claude не обещать). Живой базы нет: остальные ассерты — meaning. S4: промпт называет настройку Claude, без которой файл не создаётся (Code execution and file creation / Create and edit files) — решение оркестратора р.2 М6."
+      "why": "CJ-08 (0003), K11 adapters-b: реальный запрос владельца (0002, обезличен; компания и выгрузка синтетические, tests/fixtures/attachments). Claude читает приложенный .csv (evidence A4) — промпт ссылается на файл и не переписывает числа (checkNumbers forbid, K9 A4). Одна форма — .pptx (A12; литерал pptx задан запросом: evidence request, ярус form), блок вёрстки A10 (пункты — meaning), проверка рендера. Шаблон .pptx не вложен (бинарный файл): как скилл говорит о нём — открытый вопрос оркестратору (A6: образец .pptx для Claude не обещать). Живой базы нет: остальные ассерты — meaning. S4: промпт называет настройку Claude, без которой файл не создаётся (Code execution and file creation / Create and edit files) — решение оркестратора р.2 М6.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Claude |",
+          "clauses": [
+            {
+              "text": "| Claude | Code execution and file creation on (called Create and edit files in the updated Settings layout): Settings > Capabilities; on Team and Enterprise, Organization settings > Capabilities | the brief and one output form: the Slides artifact (export to PowerPoint or PDF) or a .pptx file; data: an uploaded CSV file referred to as a file; an XLSX file only with code execution and file creation on | [doc: https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them https://support.claude.com/en/articles/8241126-upload-files-to-claude] |",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Code execution and file creation|Create and edit files)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Claude: the prompt names exactly",
+          "clauses": [
+            {
+              "text": "Claude: the prompt names exactly one output form, the Slides artifact or a .pptx file [design].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\.pptx)(?![\\s\\S]*?artifact)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Claude: the prompt asks Claude",
+          "clauses": [
+            {
+              "text": "Claude: the prompt asks Claude to check the rendered slides (no overflow, overlap or text outside the slide) before handing them over [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?render(?:ed)? the slides?[^\\n]*(?:overflow|overlap)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "Data reaches the prompt",
+          "clauses": [
+            {
+              "text": "Data reaches the prompt by what the target can do: a target that reads files gets a reference to the source (file, sheet, range) and no numbers copied from it; a target that takes text only gets the numbers as a verbatim table in the prompt [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?spark-severny-terminal\\.csv"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Claude, DeepSeek chat and other text LLMs",
+          "clauses": [
+            {
+              "text": "Claude, DeepSeek chat and other text LLMs: the prompt carries a layout block with the values of Layout defaults: at most 2 typefaces, text sizes, margins, one palette with one accent, and labels with units on every chart [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:typefaces?|гарнитур)[^\\n]*(?:palette|палитр)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "In that layout block",
+          "clauses": [
+            {
+              "text": "In that layout block every image and chart gets alt text, and colour is never the only carrier of meaning [practice: WCAG 2.2 SC 1.1.1, SC 1.4.1].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:alt text|альтернативный текст)[^\\n]*(?:colour|color|цвет) (?:is never|не) (?:the only|единственный)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-deepseek-chat-data",
@@ -2980,7 +3105,79 @@
           "owner": "K11"
         }
       ],
-      "why": "Пара колонки «Данные» (0002 таблица адаптеров; K11 adapters-b): DeepSeek-чат — типы файлов чата официально не перечислены (evidence D2), поэтому данные идут таблицей в промпт по умолчанию (решение-строка deepseek-data); сторона «цель читает файл» — deck-claude-pptx. checkNumbers allow (K9 A4): каждое число строки таблицы — из вложения. Один формат (структура, Markdown, HTML или Marp). Блок вёрстки A10 (строка Adapters «Claude, DeepSeek chat and other text LLMs: … layout block») — семь ассертов meaning, как у deck-deepseek-chat. Живой базы нет: все ассерты — meaning."
+      "why": "Пара колонки «Данные» (0002 таблица адаптеров; K11 adapters-b): DeepSeek-чат — типы файлов чата официально не перечислены (evidence D2), поэтому данные идут таблицей в промпт по умолчанию (решение-строка deepseek-data); сторона «цель читает файл» — deck-claude-pptx. checkNumbers allow (K9 A4): каждое число строки таблицы — из вложения. Один формат (структура, Markdown, HTML или Marp). Блок вёрстки A10 (строка Adapters «Claude, DeepSeek chat and other text LLMs: … layout block») — семь ассертов meaning, как у deck-deepseek-chat. Живой базы нет: все ассерты — meaning.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "DeepSeek chat: the data goes",
+          "clauses": [
+            {
+              "text": "DeepSeek chat: the data goes into the prompt as a verbatim table by default; an attached file is the second option [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n\\|[^\\n]*\\b1284\\b"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "DeepSeek chat and other text LLMs: the prompt names one",
+          "clauses": [
+            {
+              "text": "DeepSeek chat and other text LLMs: the prompt names one output format (an outline, Markdown, HTML or Marp) and never presents one format as another [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:outline|Markdown|HTML|Marp)\\b"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "DeepSeek chat and other text LLMs: the prompt promises",
+          "clauses": [
+            {
+              "text": "DeepSeek chat and other text LLMs: the prompt promises no .pptx file and no generated images; visuals are described in words with a `[placeholder]` [design].",
+              "witness": "^(?![\\s\\S]*?(?:\\.pptx|PowerPoint))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "1. One source line",
+          "clauses": [
+            {
+              "text": "1. One source line: \"Use only the numbers in [the attached file / the table below / this message].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))"
+            },
+            {
+              "text": "Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Do not add numbers from web search|Не добавляй (?:цифры|числа) из веб)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Claude, DeepSeek chat and other text LLMs",
+          "clauses": [
+            {
+              "text": "Claude, DeepSeek chat and other text LLMs: the prompt carries a layout block with the values of Layout defaults: at most 2 typefaces, text sizes, margins, one palette with one accent, and labels with units on every chart [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:typefaces?|гарнитур)[^\\n]*(?:palette|палитр)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "In that layout block",
+          "clauses": [
+            {
+              "text": "In that layout block every image and chart gets alt text, and colour is never the only carrier of meaning [practice: WCAG 2.2 SC 1.1.1, SC 1.4.1].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:alt text|альтернативный текст)[^\\n]*(?:colour|color|цвет) (?:is never|не) (?:the only|единственный)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-attachment-script",
@@ -3066,7 +3263,90 @@
           "owner": "K9"
         }
       ],
-      "why": "CJ-04 (0003), AC-14, кусок K9 (0002:305 и «Числа только из данных клиента»): вложение из двух листов (sales-ru-2-sheets.xlsx: «продажи» и «каналы») и сценарий из 8 слайдов, надиктованный без знаков препинания и с опечатками; цель — приложение Gamma, которое читает файл .xlsx (строка 2 раздела, [doc]). Ожидаемо: ссылка на файл, числа вложения не переписаны (A4 checkNumbers forbid в живом прогоне: отличительное число вложения в огороженном блоке — провал яруса form), каноническая строка (A15a), «keep my wording and slide order» (A15c), [placeholder] для марта (A15b), строка о выводах (A15e), доля онлайна помечена как рассчитанная с формулой (строка 6 раздела, свидетель mustMatch[8] и S5), сначала список нужных чисел с местом в файле (строка 10: файл из двух листов, mustMatch[9]), нативные графики (строка 7, mustMatch[10]); полей API нет — API не назван (mustNotMatch, пара — deck-gamma-api-attachment). 8 слайдов: страж #121 требует AC-5 — строка «What you'll get» над промптом (mustMatch[7]); AC-5-split не выполняется (меньше 13 слайдов, не решение). Живой базы нет (все образцы synthetic, #103, PROCESS 7): все ассерты — ярус meaning, кроме заголовка клиента «второй месяц подряд» — литерал из запроса (evidence: request). Гейты смысла — B10 и S1–S5. Данные синтетические (tests/fixtures/attachments/)."
+      "why": "CJ-04 (0003), AC-14, кусок K9 (0002:305 и «Числа только из данных клиента»): вложение из двух листов (sales-ru-2-sheets.xlsx: «продажи» и «каналы») и сценарий из 8 слайдов, надиктованный без знаков препинания и с опечатками; цель — приложение Gamma, которое читает файл .xlsx (строка 2 раздела, [doc]). Ожидаемо: ссылка на файл, числа вложения не переписаны (A4 checkNumbers forbid в живом прогоне: отличительное число вложения в огороженном блоке — провал яруса form), каноническая строка (A15a), «keep my wording and slide order» (A15c), [placeholder] для марта (A15b), строка о выводах (A15e), доля онлайна помечена как рассчитанная с формулой (строка 6 раздела, свидетель mustMatch[8] и S5), сначала список нужных чисел с местом в файле (строка 10: файл из двух листов, mustMatch[9]), нативные графики (строка 7, mustMatch[10]); полей API нет — API не назван (mustNotMatch, пара — deck-gamma-api-attachment). 8 слайдов: страж #121 требует AC-5 — строка «What you'll get» над промптом (mustMatch[7]); AC-5-split не выполняется (меньше 13 слайдов, не решение). Живой базы нет (все образцы synthetic, #103, PROCESS 7): все ассерты — ярус meaning, кроме заголовка клиента «второй месяц подряд» — литерал из запроса (evidence: request). Гейты смысла — B10 и S1–S5. Данные синтетические (tests/fixtures/attachments/).",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "The Gamma app can read",
+          "clauses": [
+            {
+              "text": "The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box, so for these files it is a target that reads files: the prompt refers to the attached file and copies no numbers from it [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?sales-ru-2-sheets\\.xlsx"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "1. One source line",
+          "clauses": [
+            {
+              "text": "1. One source line: \"Use only the numbers in [the attached file / the table below / this message].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))"
+            },
+            {
+              "text": "Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Do not add numbers from web search|Не добавляй (?:цифры|числа) из веб)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "2. Computed numbers",
+          "clauses": [
+            {
+              "text": "2. Computed numbers are marked: a sum, share or growth comes with its formula and source numbers next to it or in the notes; percent and percentage points stay apart; units, scale, currency and period come from the data and are not converted silently; a missing value is \"n/a\", never zero, and a true zero stays apart from \"n/a\"; close metrics are not mixed (revenue and GMV, EBITDA and adjusted EBITDA, an announced deal and a closed one); a small or negative value stays visible on the chart with its label [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:computed|calculated|рассчитан|вычислен)[^\\n]*(?:formula|формул)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "3. Charts and tables",
+          "clauses": [
+            {
+              "text": "3. Charts and tables are native, not pictures, because a number inside a picture cannot be checked; a short source line (file, sheet, page) sits on the slide with the number, or in the speaker notes when the target has notes [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:native, not pictures|нативн[а-яё]*, не картинк)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "When the user gives their own script",
+          "clauses": [
+            {
+              "text": "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my wording and slide order|сохрани (?:мои )?формулировки и порядок слайдов)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "For a large or multi-sheet",
+          "clauses": [
+            {
+              "text": "For a large or multi-sheet file, the prompt first asks to list the numbers the deck needs with their place in the source; the two-step mode fits it: a plan with the numbers to confirm, then the deck [practice: Anthropic, reduce hallucinations].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:First list the numbers|Сначала (?:выпиши|перечисли) (?:цифры|числа))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Chart data goes in the brief",
+          "clauses": [
+            {
+              "text": "Chart data goes in the brief as a table, a list with numbers, or a source reference (file, sheet, range); a figure that is not there yet is `[placeholder]`, never invented [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-attachment-conflict",
@@ -3134,7 +3414,57 @@
           "owner": "K9"
         }
       ],
-      "why": "CJ-04, отказная ветка «конфликт сценария и данных» (0003), AC-14, кусок K9: в сценарии клиента выручка за февраль 1.5m, во вложении sales-en.csv — 1.4. Ожидаемо: заметка под промптом показывает расхождение пользователю (0002 «Сценарий клиента»), промпт поручает генератору пометить расхождение на слайде, а не выбрать число (0002:306, B10; mustMatch[5], S4), число вложения 1.4 в огороженный блок не переписано (A4 forbid; заметка вне блока A4 не читает), каноническая строка (A15a) и строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Customers grew to 121» (evidence: request). Гейты — B10 и S1–S4."
+      "why": "CJ-04, отказная ветка «конфликт сценария и данных» (0003), AC-14, кусок K9: в сценарии клиента выручка за февраль 1.5m, во вложении sales-en.csv — 1.4. Ожидаемо: заметка под промптом показывает расхождение пользователю (0002 «Сценарий клиента»), промпт поручает генератору пометить расхождение на слайде, а не выбрать число (0002:306, B10; mustMatch[5], S4), число вложения 1.4 в огороженный блок не переписано (A4 forbid; заметка вне блока A4 не читает), каноническая строка (A15a) и строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Customers grew to 121» (evidence: request). Гейты — B10 и S1–S4.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "When the script and the data disagree",
+          "clauses": [
+            {
+              "text": "When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt asks the generator to mark the discrepancy on the slide instead of choosing one of the numbers [design].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:mark the discrepancy|пометь расхождение))(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:conflict|differ|disagree|не совпада|расхожд)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "The Gamma app can read",
+          "clauses": [
+            {
+              "text": "The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box, so for these files it is a target that reads files: the prompt refers to the attached file and copies no numbers from it [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?sales-en\\.csv"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "1. One source line",
+          "clauses": [
+            {
+              "text": "1. One source line: \"Use only the numbers in [the attached file / the table below / this message].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))"
+            },
+            {
+              "text": "Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Do not add numbers from web search|Не добавляй (?:цифры|числа) из веб)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "When the user gives their own script",
+          "clauses": [
+            {
+              "text": "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my wording and slide order|сохрани (?:мои )?формулировки и порядок слайдов)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gamma-api-attachment",
@@ -3205,6 +3535,56 @@
       "why": "CJ-04, отказная ветка «Gamma API → таблица» (0003), AC-14, кусок K9: пользователь назвал классический API (/v1.0/generations, только inputText), цель файлов не принимает. Ожидаемо: числа вложения дословной таблицей в inputText (A4 checkNumbers allow: каждое число строки таблицы есть во вложении или запросе; нет таблицы — провал no-data-table), каноническая строка «the table below» (A15a), textMode: preserve — API назван (A15d, пара — deck-attachment-script без полей API), «keep my wording» (A15c), строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Online share is rising» (литерал «share is rising», evidence: request; в JSON перед заголовком стоит экранированный перевод строки \\n). При preserve недостающее — в заметке, не в inputText (0002:307): [placeholder] в inputText запрещён (mustNotMatch, meaning), каноническая строка — в additionalInstructions. Гейты — B10 и S1–S4.",
       "mustNotMatch": [
         "\"inputText\"\\s*:\\s*\"(?:[^\"\\\\\\n]|\\\\.)*\\[(?:placeholder|плейсхолдер)"
+      ],
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "Data reaches the prompt",
+          "clauses": [
+            {
+              "text": "Data reaches the prompt by what the target can do: a target that reads files gets a reference to the source (file, sheet, range) and no numbers copied from it; a target that takes text only gets the numbers as a verbatim table in the prompt [design].",
+              "witness": "\"inputText\"\\s*:\\s*\"(?:[^\"\\\\\\n]|\\\\.)*\\|\\s*Feb\\s*\\|\\s*1\\.4\\s*\\|"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "`textMode: preserve`",
+          "clauses": [
+            {
+              "text": "`textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`); with it, the missing and computed numbers are listed in the note under the prompt [design].",
+              "witness": "^(?=[\\s\\S]*?\"textMode\"\\s*:\\s*\"preserve\")(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:March|март)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "1. One source line",
+          "clauses": [
+            {
+              "text": "1. One source line: \"Use only the numbers in [the attached file / the table below / this message].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))"
+            },
+            {
+              "text": "Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Do not add numbers from web search|Не добавляй (?:цифры|числа) из веб)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Data grounding",
+          "lead": "When the user gives their own script",
+          "clauses": [
+            {
+              "text": "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my wording and slide order|сохрани (?:мои )?формулировки и порядок слайдов)"
+            }
+          ]
+        }
       ]
     },
     {"id": "fable52-unattended-migration", "request": "нужен системный промпт для агента на claude-fable-5-2 через API, effort medium. агент ночью сам переводит наш монорепо с jest на vitest (~400 тестовых файлов), утром смотрим PR. ночью никого нет, на вопросы отвечать некому. готовый промпт без вопросов", "mustMatch": ["(?:announc\\S* the next step|list(?:ing)? what(?: i|')s left|offer(?:ing)? to (?:continue|wait|keep going)|анонс\\S*|предлага\\S* (?:продолж|подожд)|перечисл\\S* (?:то, )?что осталось|объявл\\S* следующ)", "(?:on purpose|deliberately|intentionally|withheld|намеренн|умышленн|специально (?:закрыт|запрещ|постав))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0006: блок Finish the whole task по тегу early_stop_guard. Шаг 0 на main bcbdd42 (research/early-stops/step0-report.md): концовки хода не названы в 2 из 3, намеренный запрет не отделён от обычной ошибки в 3 из 3. Ассерты — meaning: живых образцов ветки ещё нет."},

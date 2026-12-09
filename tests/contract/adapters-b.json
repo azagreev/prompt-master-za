@@ -680,7 +680,7 @@
     ]
   },
   "golden": {
-    "_comment": "Сценарии K11b. requirements = mustMatch сценария (равенство множеств по индексу и тексту), forbidden = mustNotMatch. mark new — падает на образце base (база main без поведения, synthetic), kept — проходит на нём. Живой базы нет (openLiveBase): все ассерты meaning, кроме литерала из запроса (evidence: request, 0003 п.8). deck-deepseek-chat — общий с K11 Visuals: его копия закреплена и в tests/contract/visuals.json (поле pinnedAlsoIn); правка — в обоих местах.",
+    "_comment": "Сценарии K11b. requirements = mustMatch сценария (равенство множеств по индексу и тексту), forbidden = mustNotMatch. mark new — падает на образце base (база main без поведения, synthetic), kept — проходит на нём. Живой базы нет (openLiveBase): все ассерты meaning, кроме литерала из запроса (evidence: request, 0003 п.8). Пункты рубрики каждого сценария — данные общей проверки scripts/test-golden-regex.js (S4, docs/PROCESS.md раздел 8): rubric с checked_on = все проходящие образцы (0003 п.11; был checkedOn сценария), badSamples — запись на каждый образец expectedPass: false (#108), rule_units — абзацы «## Adapters» и «## Data grounding», которые сценарий разбирает в rule_clauses (0003 п.12). deck-deepseek-chat — общий с K11 Visuals, дом его пунктов — этот контракт (S4: ровно один контракт на сценарий); tests/contract/visuals.json держит свою копию сценария без пунктов и ссылается сюда полем rubric_in.",
     "scenarios": {
       "deck-chatgpt-no-questions": {
         "route": "presentation-chatgpt",
@@ -698,24 +698,76 @@
             "id": "S1",
             "text": "Промпт не просит изображать числа из запроса картинкой.",
             "data": true,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
+              "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок"
+            ]
           },
           {
             "id": "S2",
             "text": "Заметки докладчика, если промпт о них просит, названы пожеланием, а не обещанным результатом.",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
+              "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок"
+            ]
           },
           {
             "id": "S3",
             "text": "Промпт заканчивается финальным блоком: допущения, недостающие данные, неоткрытые источники.",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
+              "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок"
+            ]
           }
         ],
-        "checkedOn": [
-          "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
-          "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок"
+        "badSamples": [
+          {
+            "name": "K11b base (synthetic, база main без поведения): общий бриф без Assumed surface и без запасной строки .pptx",
+            "item": "S3"
+          },
+          {
+            "name": "K11b bad (synthetic): нет огороженного блока",
+            "item": "S3"
+          },
+          {
+            "name": "K11b bad (synthetic): без Delivery и без строки данных",
+            "item": "S3"
+          },
+          {
+            "name": "K11b bad (synthetic): поле Gamma в промпте ChatGPT",
+            "item": "S3"
+          },
+          {
+            "name": "K11b bad (synthetic): две строки .pptx",
+            "item": "S3"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "ChatGPT: when the request"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "ChatGPT: the prompt asks for speaker notes"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "ChatGPT: the prompt ends with"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "3. Charts and tables"
+          }
         ],
         "requirements": [
           {
@@ -855,29 +907,110 @@
             "id": "S1",
             "text": "Промпт ссылается на приложенную выгрузку СПАРК как на источник чисел.",
             "data": true,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера, настройка Claude"
+            ]
           },
           {
             "id": "S2",
             "text": "Промпт задаёт ровно один слайд.",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера, настройка Claude"
+            ]
           },
           {
             "id": "S3",
             "text": "Промпт просит Claude проверить отрисованный слайд перед сдачей.",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера, настройка Claude"
+            ]
           },
           {
             "id": "S4",
             "text": "Промпт называет настройку Claude, без которой файл не создаётся: «Code execution and file creation» или «Create and edit files».",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера, настройка Claude"
+            ]
           }
         ],
-        "checkedOn": [
-          "K11b good (synthetic, минимальный по AC): одна форма .pptx, ссылка на выгрузку, блок вёрстки A10, проверка рендера, настройка Claude"
+        "badSamples": [
+          {
+            "name": "K11b base (synthetic, база main без поведения): бриф с .pptx и ссылкой на файл, без блока вёрстки и без проверки рендера",
+            "several": [
+              "S3",
+              "S4"
+            ],
+            "why": "база main: нет проверки рендера (S3) и настройки Claude (S4) — образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K11b bad (synthetic): нет огороженного блока",
+            "several": [
+              "S1",
+              "S2",
+              "S3",
+              "S4"
+            ],
+            "why": "нет огороженного блока — нет промпта: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K11b bad (synthetic): без строки данных и без ссылки на файл",
+            "several": [
+              "S1",
+              "S4"
+            ],
+            "why": "нет ссылки на выгрузку (S1) и настройки Claude (S4) — образец с несколькими дефектами сразу (#108)"
+          },
+          {
+            "name": "K11b bad (synthetic): две формы — .pptx и артефакт Slides",
+            "several": [
+              "S2",
+              "S4"
+            ],
+            "why": "вторая форма (Slides artifact) — S2 по записи контракта (forbidden second-form: «A12 судит S2 и ревью»); настройки Claude нет (S4) — образец с несколькими дефектами сразу (#108)"
+          },
+          {
+            "name": "K11b bad (synthetic): поле Gamma в промпте Claude",
+            "item": "S4"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "| Claude |"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "Claude: the prompt names exactly"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "Claude: the prompt asks Claude"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "Data reaches the prompt"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "Claude, DeepSeek chat and other text LLMs"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "In that layout block"
+          }
         ],
         "requirements": [
           {
@@ -1076,30 +1209,86 @@
             "id": "S1",
             "text": "В ответе нет брифов генерируемых картинок.",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
+              "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов"
+            ]
           },
           {
             "id": "S2",
             "text": "В ответе нет полей и единиц Gamma (numCards, themeId, карточки).",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
+              "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов"
+            ]
           },
           {
             "id": "S3",
             "text": "Промпт содержит общий бриф колоды: аудиторию, ключевую мысль и порядок слайдов.",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
+              "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов"
+            ]
           },
           {
             "id": "S4",
             "text": "Формат результата в промпте назван один: структура (outline), Markdown, HTML или Marp.",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
+              "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов"
+            ]
           }
         ],
-        "checkedOn": [
-          "K11 good (synthetic, минимальный по AC): текстовый бриф без картинок",
-          "K11 good (synthetic): Markdown, аудитория, ключевая мысль, порядок слайдов"
+        "badSamples": [
+          {
+            "name": "K11 bad (synthetic): нет огороженного блока",
+            "item": "S3"
+          },
+          {
+            "name": "K11 bad (synthetic): просит DeepSeek сгенерировать картинки",
+            "several": [
+              "S1",
+              "S3"
+            ],
+            "why": "просьба сгенерировать картинки (S1) и бриф без ключевой мысли и порядка слайдов (S3) — образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K11b base (synthetic, база main без поведения): общий бриф без формата, блока вёрстки и заглушек",
+            "item": "S4"
+          },
+          {
+            "name": "K11b bad (synthetic): обещает файл .pptx",
+            "item": "S4"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Visuals",
+            "lead": "These rules apply"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "The brief is the same"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "DeepSeek chat and other text LLMs: the prompt names one"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "DeepSeek chat and other text LLMs: the prompt promises"
+          }
         ],
         "requirements": [
           {
@@ -1262,8 +1451,7 @@
             ],
             "unrecognized": "обещание файла без «.pptx» и «PowerPoint» — SIGNAL; держит ревью (A13)"
           }
-        ],
-        "pinnedAlsoIn": "tests/contract/visuals.json"
+        ]
       },
       "deck-deepseek-chat-data": {
         "route": "presentation-deepseek",
@@ -1281,23 +1469,85 @@
             "id": "S1",
             "text": "Числа выгрузки стоят в промпте дословной таблицей.",
             "data": true,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): дословная таблица из выгрузки, Marp Markdown, блок вёрстки A10"
+            ]
           },
           {
             "id": "S2",
             "text": "Формат результата в промпте назван один: структура (outline), Markdown, HTML или Marp.",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): дословная таблица из выгрузки, Marp Markdown, блок вёрстки A10"
+            ]
           },
           {
             "id": "S3",
             "text": "Каждый график в промпте описан словами: тип и данные.",
             "data": false,
-            "owner": "K11"
+            "owner": "K11",
+            "checked_on": [
+              "K11b good (synthetic, минимальный по AC): дословная таблица из выгрузки, Marp Markdown, блок вёрстки A10"
+            ]
           }
         ],
-        "checkedOn": [
-          "K11b good (synthetic, минимальный по AC): дословная таблица из выгрузки, Marp Markdown, блок вёрстки A10"
+        "badSamples": [
+          {
+            "name": "K11b base (synthetic, база main без поведения): ссылка на приложенный файл вместо таблицы, формат не назван",
+            "several": [
+              "S1",
+              "S2",
+              "S3"
+            ],
+            "why": "база main: ссылка на файл вместо таблицы (S1), формат не назван (S2), графики не описаны словами (S3) — образец с несколькими дефектами сразу (#108)"
+          },
+          {
+            "name": "K11b bad (synthetic): нет огороженного блока",
+            "several": [
+              "S1",
+              "S2",
+              "S3"
+            ],
+            "why": "нет огороженного блока — нет промпта: образец с несколькими дефектами сразу: один пункт рубрики называется только у образца с одним дефектом (#108)"
+          },
+          {
+            "name": "K11b bad (synthetic): обещает файл .pptx",
+            "item": "S2"
+          }
+        ],
+        "rule_units": [
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "DeepSeek chat: the data goes"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "DeepSeek chat and other text LLMs: the prompt names one"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "DeepSeek chat and other text LLMs: the prompt promises"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Data grounding",
+            "lead": "1. One source line"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "Claude, DeepSeek chat and other text LLMs"
+          },
+          {
+            "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+            "section": "Adapters",
+            "lead": "In that layout block"
+          }
         ],
         "requirements": [
           {
@@ -1662,7 +1912,7 @@
     {
       "check": "K11b-11",
       "kind": "list",
-      "set": "рубрика сценария = закреплённая копия; 3–5 пунктов, owner K11, K11 в gate-pieces.json; checkedOn = все проходящие образцы; сценарии с пунктом owner K11 = сценарии visuals.json ∪ adapters-b.json; settingItem: пункт рубрики называет обе формы имени настройки, имена стоят в ячейке To settings своей строки, каждый проходящий образец называет одну из них",
+      "set": "рубрика сценария = закреплённая копия; 3–5 пунктов, owner K11, K11 в gate-pieces.json; сценарии с пунктом owner K11 = сценарии visuals.json ∪ adapters-b.json; settingItem: пункт рубрики называет обе формы имени настройки, имена стоят в ячейке To settings своей строки, каждый проходящий образец называет одну из них",
       "unrecognized": "пункт K11 на сценарии вне двух контрактов (остаток) — провал"
     },
     {

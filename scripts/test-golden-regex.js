@@ -593,7 +593,13 @@ function ruleClauseProblems(list, allFixtures, readFile, layers) {
 //                 rule_units (ревью S4, раунд 1, важное 1);
 //   no_rubric   — вместо rubric/badSamples/rule_units: почему у названного в
 //                 контракте сценария нет сценарных пунктов, с решением (#N или
-//                 дата; мелочь 4). Пара сценарий + name образца уникальна (мелочь 1).
+//                 дата; мелочь 4). Пара сценарий + name образца уникальна (мелочь 1);
+//   rubric_in   — вместо rubric/badSamples/rule_units: сценарий общий для двух
+//                 контрактов, его пункты закрепляет другой контракт (путь
+//                 tests/contract/<file>.json, где golden.scenarios.<id>.rubric
+//                 есть). Контракт держит свои данные сценария (копию и т. п.),
+//                 рубрику не копирует: дом у пунктов один (deck-deepseek-chat:
+//                 visuals.json -> adapters-b.json после PR 146).
 // Что пункт — одно утверждение и что судья ответит «нет» именно названным
 // пунктом, механически не проверяется: держат ревью тестов и живой гейт.
 // Сценарий без сценарных пунктов и без записи в контракте допустим (он не несёт
@@ -619,6 +625,14 @@ function rubricPinProblems(list, allFixtures, pins, rubricB) {
   const byId = new Map();
   for (const p of pins) {
     const at = `${p.file}: golden.scenarios.${p.id}`;
+    if ('rubric_in' in p.spec) {
+      // Ссылка на дом пунктов в другом контракте: сама пунктов не закрепляет.
+      const home = p.spec.rubric_in;
+      if (['rubric', 'no_rubric', 'badSamples', 'rule_units'].some((k) => k in p.spec)) problems.push(`${at} carries rubric_in together with rubric, no_rubric, badSamples or rule_units — the items have one home`);
+      else if (!isStr(home) || home === p.file || !pins.some((q) => q.file === home && q.id === p.id && 'rubric' in q.spec)) problems.push(`${at}.rubric_in must name another contract that pins golden.scenarios.${p.id}.rubric, got ${JSON.stringify(home)}`);
+      else if (!withRubric.has(p.id)) problems.push(`${at}.rubric_in: the scenario carries no scenario rubric items (stale reference)`);
+      continue;
+    }
     if ('no_rubric' in p.spec) {
       // Сценарий без пунктов в контракте — только с причиной (ревью S4, раунд 1, мелочь 4).
       if ('rubric' in p.spec) problems.push(`${at} carries both rubric and no_rubric`);
@@ -1058,6 +1072,12 @@ function legacyWordListProblems(list, baseline, ceiling = LEGACY_WORDLIST_CEILIN
     ['no_rubric with a decision', [s, { id: 'deck-none' }], pin(spec(), [{ file: 'd.json', id: 'deck-none', spec: { no_rubric: 'пара без пунктов, решение 2026-12-09' } }]), ''],
     ['no_rubric without a decision', [s, { id: 'deck-none' }], pin(spec(), [{ file: 'd.json', id: 'deck-none', spec: { no_rubric: 'так' } }]), 'no_rubric must say why'],
     ['no_rubric for a scenario with items', [s], [{ file: 'c.json', id: 'deck-rp', spec: { no_rubric: 'решение 2026-12-09' } }], 'the scenario carries scenario rubric items — pin them'],
+    ['rubric_in names the contract that pins the items', [s], pin(spec(), [{ file: 'd.json', id: 'deck-rp', spec: { route: 'core', rubric_in: 'c.json' } }]), ''],
+    ['rubric_in names a contract that does not pin the scenario', [s], pin(spec(), [{ file: 'd.json', id: 'deck-rp', spec: { rubric_in: 'e.json' } }]), '.rubric_in must name another contract that pins'],
+    ['rubric_in names itself', [s], [{ file: 'c.json', id: 'deck-rp', spec: { rubric_in: 'c.json' } }], '.rubric_in must name another contract that pins'],
+    ['rubric_in next to a copy of the items', [s], pin(spec(), [{ file: 'd.json', id: 'deck-rp', spec: { ...spec(), rubric_in: 'c.json' } }]), 'carries rubric_in together with rubric'],
+    ['rubric_in and its home both point away (no home)', [s], [{ file: 'c.json', id: 'deck-rp', spec: { rubric_in: 'd.json' } }, { file: 'd.json', id: 'deck-rp', spec: { rubric_in: 'c.json' } }], 'no contract pins the scenario rubric'],
+    ['rubric_in for a scenario without items', [s, { id: 'deck-none' }], pin(spec(), [{ file: 'c.json', id: 'deck-none', spec: { rubric: [] } }, { file: 'd.json', id: 'deck-none', spec: { rubric_in: 'c.json' } }]), 'carries no scenario rubric items (stale reference)'],
   ]) {
     const got = rubricPinProblems(list, fxsOver || fxs, pins, ['B5']).problems;
     const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
@@ -1098,10 +1118,16 @@ function ruleUnitListProblems(list, pins, own) {
   const problems = [];
   const byId = new Map(list.map((x) => [x.id, x]));
   for (const [file, { cover, of }] of Object.entries(own)) {
-    const ps = pins.filter((p) => p.file === file && Array.isArray(p.spec.rule_units));
+    // Сценарии контракта — и те, чьи пункты (и rule_units) закреплены в другом
+    // контракте по ссылке rubric_in: их абзацы этого раздела тоже на счету контракта.
+    const mine = pins.filter((p) => p.file === file);
+    const ps = [
+      ...mine.filter((p) => Array.isArray(p.spec.rule_units)),
+      ...mine.filter((p) => typeof p.spec.rubric_in === 'string').map((p) => pins.find((q) => q.file === p.spec.rubric_in && q.id === p.id && Array.isArray(q.spec.rule_units))).filter(Boolean),
+    ];
     if (!ps.length) { problems.push(`${file}: pins no scenario with rule_units — the list of own rule paragraphs is stale`); continue; }
     let got;
-    try { got = of(ps[0].contract); } catch (e) { got = null; }
+    try { got = of(mine[0].contract); } catch (e) { got = null; }
     if (!got || typeof got.section !== 'string' || !Array.isArray(got.lines) || !got.lines.length || !got.lines.every((l) => typeof l === 'string')) { problems.push(`${file}: its own list of rule paragraphs is gone (the place this check reads)`); continue; }
     const paras = got.lines.filter((l) => !l.startsWith('|'));
     const covers = (p, line) => {
@@ -1124,12 +1150,15 @@ function ruleUnitListProblems(list, pins, own) {
   const contract = { lines: ['Ask first.', '| row |', 'Layout stays out.'] };
   const pin = (units) => [{ file: 'c.json', id: 'deck-u', spec: { rule_units: units.map(unit) }, contract }];
   const full = [{ id: 'deck-u', rule_clauses: [group('Ask', 'Ask first.'), group('Layout', 'Layout stays out.')] }];
-  for (const [name, list, pins, want] of [
+  for (const [name, list, pins, want, cover] of [
     ['every own paragraph is a unit', full, pin(['Ask', 'Layout']), ''],
     ['a group removed from both copies', [{ id: 'deck-u', rule_clauses: [full[0].rule_clauses[0]] }], pin(['Ask']), 'the pinned paragraph "Layout stays out." of "## Q" is no rule unit of the scenario'],
     ['a unit outside the own list', [{ id: 'deck-u', rule_clauses: [...full[0].rule_clauses, group('Other', 'Other.')] }], pin(['Ask', 'Layout', 'Other']), 'the rule unit «Other» is no paragraph'],
+    // rubric_in: the units of a scenario whose items another contract pins count for this one.
+    ['union over a scenario pinned by rubric_in', full, [{ file: 'u.json', id: 'deck-u', spec: { rubric_in: 'd.json' }, contract }, { file: 'd.json', id: 'deck-u', spec: { rule_units: [unit('Ask'), unit('Layout')] }, contract: {} }], '', 'union'],
+    ['union: the referenced home drops a paragraph', [{ id: 'deck-u', rule_clauses: [full[0].rule_clauses[0]] }], [{ file: 'u.json', id: 'deck-u', spec: { rubric_in: 'd.json' }, contract }, { file: 'd.json', id: 'deck-u', spec: { rule_units: [unit('Ask')] }, contract: {} }], 'u.json: the pinned paragraph "Layout stays out." of "## Q" is no rule unit of any scenario', 'union'],
   ]) {
-    const got = ruleUnitListProblems(list, pins, own);
+    const got = ruleUnitListProblems(list, pins, cover === 'union' ? { 'u.json': { cover: 'union', of: own['c.json'].of } } : own);
     if (want ? !got.some((p) => p.includes(want)) : got.length) {
       console.error(`FAIL rule-unit list probe ${name}: ${got.join('; ') || 'no problem reported'}`);
       process.exit(1);

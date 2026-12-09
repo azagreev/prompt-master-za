@@ -20,6 +20,7 @@
 // (S4, docs/PROCESS.md раздел 8): the pinned copy with checked_on (0003 п.11) and badSamples
 // (#108) under golden.scenarios.<id> of this contract, rule_clauses (0003 п.12, #120) of the
 // scenario in tests/golden/scenarios.json over the paragraphs of «## Visuals» and «## Adapters».
+// deck-deepseek-chat keeps its items in tests/contract/adapters-b.json (rubric_in here).
 
 const fs = require('fs');
 const path = require('path');
@@ -92,8 +93,10 @@ for (const want of c.methodRows) {
 
 // [K11-04]
 // golden.scenarios.<id>: the copy of the scenario; its rubric, badSamples and rule_units are the
-// data of the shared check (test-golden-regex.js), rule_clauses live in the scenario only.
-const SHARED = ['rubric', 'badSamples', 'rule_clauses', 'rule_units'];
+// data of the shared check (test-golden-regex.js), rule_clauses live in the scenario only. A
+// scenario shared with adapters-b (deck-deepseek-chat) has its items at home there: here the copy
+// carries rubric_in, which the shared check reads.
+const SHARED = ['rubric', 'badSamples', 'rule_clauses', 'rule_units', 'rubric_in'];
 const strip = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !SHARED.includes(k)));
 const pinned = Object.entries(c.golden.scenarios).map(([id, p]) => ({ id, ...p }));
 for (const p of pinned) {
