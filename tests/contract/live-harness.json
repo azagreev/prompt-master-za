@@ -150,7 +150,10 @@
     "presentation": { "load": ["pm-load.js section references/presentations.md Presentations"], "forbid": [] },
     "presentation-gamma": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js route gamma", "pm-load.js template O"], "forbid": [] },
     "core": { "load": [], "forbid": ["pm-load.js section references/presentations.md Presentations"] },
-    "regression": { "load": ["pm-load.js section references/intent.md Intent"], "forbid": ["pm-load.js section references/presentations.md Presentations"] }
+    "regression": { "load": ["pm-load.js section references/intent.md Intent"], "forbid": ["pm-load.js section references/presentations.md Presentations"] },
+    "presentation-gamma-adapter": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters", "pm-load.js route gamma", "pm-load.js template O"], "forbid": [] },
+    "presentation-copilot": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters"], "forbid": ["pm-load.js route gamma"] },
+    "presentation-gemini": { "load": ["pm-load.js section references/presentations.md Presentations", "pm-load.js section references/presentations.md Adapters"], "forbid": ["pm-load.js route gamma"] }
   },
 
   "portedFrom": {

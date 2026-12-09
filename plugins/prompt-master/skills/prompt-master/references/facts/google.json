@@ -1017,6 +1017,24 @@
           ]
         }
       ]
+    },
+    {
+      "id": "google.gemini-in-slides.app",
+      "vendor": "google",
+      "model_id": "gemini-in-slides",
+      "surface": "app",
+      "channel": "production",
+      "availability": { "status": "account_gated", "scope": ["app"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["presentation_generation"],
+      "prompting_constraints": ["surface_specific", "preview_reverify"],
+      "claims": [
+        { "key": "prompt_boundaries", "value": ["generating a presentation, or creating and editing slides with a prompt: desktop and English only"] }
+      ],
+      "last_verified": "2026-12-09",
+      "source": [
+        { "url": "https://support.google.com/docs/answer/17111393?hl=en", "kind": "official_support", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.prompt_boundaries"] },
+        { "url": "https://support.google.com/docs/answer/16961475?hl=en", "kind": "official_support", "supports": ["claims.prompt_boundaries"] }
+      ]
     }
   ]
 }

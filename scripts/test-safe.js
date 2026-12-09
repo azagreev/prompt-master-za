@@ -137,6 +137,15 @@ const DEFAULT_CHECKS = [
   // Linux: ~0.3s and ~5s.
   { command: process.execPath, args: ['scripts/test-charts.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/w1-harness/k8-prove-charts-bites.js'], group: 'fast' },
+  // Added for K10 adapters-a (spec 0003, row K10; 0002 AC-7, AC-10; #65): the
+  // Adapters rows of Copilot in PowerPoint, Gemini in Slides and Gamma app, the
+  // pinned no-adapter rule, the Gemini language record, the K10 live routes and
+  // the K10 golden (tests/contract/adapters-a.json). The harness copies the tree,
+  // builds a sample implementation from the contract, damages one requirement at
+  // a time and requires the named check (or PRS-18/19, deck bite) to fail; an
+  // unapplied mutation fails, never skips. Linux: ~0.3s and ~10s.
+  { command: process.execPath, args: ['scripts/test-adapters-a.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/k10-prove-adapters-a-bites.js'], group: 'fast' },
   // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
   // conditional references by route, attachments[], the second turn, the SET
   // prepared without the CLI, meta.json — and the refusal of the live mode

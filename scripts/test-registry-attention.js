@@ -161,6 +161,18 @@ check('builder: quote_missing and fetch_failed are listed with url, error and mi
   assert(!body.includes('v.ok') && !body.includes('v.none') && !body.includes('https://a'), 'confirmed or no-evidence items leaked');
 });
 
+check('builder: a reference claim (no facts record) that failed or did not render needs a person too (PR 129 review)', () => {
+  const ref = [
+    { id: 'copilot-template', vendor: 'microsoft', status: 'fetch_failed', sources: [{ url: 'https://ref-down', status: 'fetch_failed', error: 'HTTP 503' }] },
+    { id: 'copilot-ok', vendor: 'microsoft', status: 'confirmed', sources: [{ url: 'https://ref-ok', status: 'confirmed' }] },
+  ];
+  const body = attention.buildAttention({ sources: { report: { errors: [], records: [REPORT.records[0]], reference: ref } } });
+  assert(body.includes('`copilot-template` (fetch_failed)') && body.includes('https://ref-down: HTTP 503'), body);
+  assert(!body.includes('copilot-ok') && !body.includes('https://ref-ok'), 'confirmed reference leaked');
+  // Reverse: the same report without the reference group gives an empty body.
+  assert(attention.buildAttention({ sources: { report: { errors: [], records: [REPORT.records[0]] } } }) === '', 'expected empty without reference');
+});
+
 check('builder: a record with one vanished and one unrendered source shows each source in its own section (PR 69 review)', () => {
   const mixed = { id: 'v.mixed', status: 'quote_missing', sources: [
     { url: 'https://gone', status: 'quote_missing', missing: ['old text'], seen_by: 'rendered' },

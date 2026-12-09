@@ -1,0 +1,310 @@
+{
+  "functionWords": [
+    "a",
+    "an",
+    "the",
+    "and",
+    "or",
+    "nor",
+    "but",
+    "of",
+    "to",
+    "in",
+    "on",
+    "at",
+    "by",
+    "for",
+    "from",
+    "with",
+    "without",
+    "as",
+    "is",
+    "are",
+    "be",
+    "been",
+    "was",
+    "were",
+    "it",
+    "its",
+    "this",
+    "that",
+    "these",
+    "those",
+    "which",
+    "who",
+    "what",
+    "when",
+    "where",
+    "than",
+    "then",
+    "so",
+    "if",
+    "not",
+    "no",
+    "only",
+    "into",
+    "onto",
+    "per",
+    "via",
+    "your",
+    "you",
+    "their",
+    "them",
+    "they",
+    "our",
+    "we",
+    "us",
+    "i",
+    "my",
+    "me",
+    "one",
+    "two"
+  ],
+  "paraphrases": [
+    {
+      "section": "Layout defaults",
+      "fragment": "Gamma 5 may differ by a card or two",
+      "word": "differ",
+      "quote": "the agent may deviate"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "above the plan maximum the request fails with 400",
+      "word": "above",
+      "quote": "a higher value"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "above the plan maximum the request fails with 400",
+      "word": "request",
+      "quote": "a higher value returns 400"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "above the plan maximum the request fails with 400",
+      "word": "fails",
+      "quote": "returns 400"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "`themeId` or `templateId` (never both: the pair fails with 400)",
+      "word": "never",
+      "quote": "Do not send themeId with templateId"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "`themeId` or `templateId` (never both: the pair fails with 400)",
+      "word": "both",
+      "quote": "themeId with templateId"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "`themeId` or `templateId` (never both: the pair fails with 400)",
+      "word": "pair",
+      "quote": "themeId with templateId"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "Slide-by-slide when the text marks its slides with `---`",
+      "word": "text",
+      "quote": "each block of content"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "Slide-by-slide when the text marks its slides with `---`",
+      "word": "marks",
+      "quote": "where you put a --- line"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "keep my wording, one slide per section",
+      "word": "wording",
+      "quote": "Keep my text exactly as written"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "keep my wording, one slide per section",
+      "word": "section",
+      "quote": "each block of content",
+      "why": "needs the Slide-by-slide quote (11016396) bound to this claim"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "with `---` between sections",
+      "word": "between",
+      "quote": "only where you put a --- line"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "with `---` between sections",
+      "word": "sections",
+      "quote": "each block of content"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "the default generator takes text handling from the prompt",
+      "word": "default",
+      "quote": "Click Use classic generator",
+      "why": "the classic generator is the one you switch to; the one in front of you is the default"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "the default generator takes text handling from the prompt",
+      "word": "takes",
+      "quote": "say what you want in your prompt"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "targeted edits in Edit with Agent (the agent fixes just that, without reworking the rest)",
+      "word": "targeted",
+      "quote": "Ask for a small change and the AI fixes just that"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "restyle by request, not a new generation",
+      "word": "new",
+      "quote": "without reworking the rest of your gamma",
+      "why": "needs the A6d quote bound to this claim: the change is made in the existing gamma"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "restyle by request, not a new generation",
+      "word": "generation",
+      "quote": "without reworking the rest of your gamma",
+      "why": "the same"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "the organization's template, opened first (Copilot keeps its theme and layouts)",
+      "word": "keeps",
+      "quote": "retain the presentation's theme and design"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "the brief (many languages are supported; quality is highest in English)",
+      "word": "brief",
+      "quote": "describe the presentation you want Copilot to create"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "answers to Copilot's clarifying questions (audience, length, template, imagery), or skip them and let Copilot decide",
+      "word": "length",
+      "quote": "how long the deck should be"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "a Word file as the source (Word or PDF with a Microsoft Copilot license), one file at a time",
+      "word": "source",
+      "quote": "based on the content of an existing Word document"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "an existing deck as the style reference (uploaded to match a presentation style)",
+      "word": "reference",
+      "quote": "to match a presentation style"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "new slides follow the current theme",
+      "word": "follow",
+      "quote": "will be generated using your current theme"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "generating a deck or slides from a prompt is desktop- and English-only",
+      "word": "generating",
+      "quote": "This feature is currently available on desktop and in English only",
+      "why": "the page is about generating a deck (17111393) or slides (16961475) with a prompt; \"This feature\" is that subject"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "generating a deck or slides from a prompt is desktop- and English-only",
+      "word": "deck",
+      "quote": "This feature is currently available on desktop and in English only",
+      "why": "the page is about generating a deck (17111393) or slides (16961475) with a prompt; \"This feature\" is that subject"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "generating a deck or slides from a prompt is desktop- and English-only",
+      "word": "slides",
+      "quote": "This feature is currently available on desktop and in English only",
+      "why": "the page is about generating a deck (17111393) or slides (16961475) with a prompt; \"This feature\" is that subject"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "generating a deck or slides from a prompt is desktop- and English-only",
+      "word": "prompt",
+      "quote": "This feature is currently available on desktop and in English only",
+      "why": "the page is about generating a deck (17111393) or slides (16961475) with a prompt; \"This feature\" is that subject"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "source files named with @ in the prompt (`@ProjectNotes`)",
+      "word": "source",
+      "quote": "use specific files to write, edit, or refine content"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "source files named with @ in the prompt (`@ProjectNotes`)",
+      "word": "named",
+      "quote": "based on @ProjectNotes"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "source files named with @ in the prompt (`@ProjectNotes`)",
+      "word": "prompt",
+      "quote": "You can ask Gemini"
+    },
+    {
+      "section": "Adapters",
+      "fragment": "slide numbers for edits to existing slides",
+      "word": "numbers",
+      "quote": "across slides 2 and 4",
+      "why": "needs the quote \"Change bullet points across slides 2 and 4 into concise summaries.\" stored and bound (orchestrator decision r2, K10 п.1)"
+    },
+    {
+      "record": "gamma.gamma-app.app",
+      "key": "app_modes",
+      "word": "after",
+      "quote": "waits for your go-ahead before building"
+    },
+    {
+      "record": "gamma.gamma-app.app",
+      "key": "app_modes",
+      "word": "approval",
+      "quote": "your go-ahead"
+    },
+    {
+      "record": "gamma.gamma-app.app",
+      "key": "card_modes",
+      "word": "count",
+      "quote": "the number of slides you've selected"
+    },
+    {
+      "record": "gamma.gamma-app.app",
+      "key": "prompt_boundaries",
+      "word": "expand",
+      "quote": "adding helpful details",
+      "why": "needs A1d (Generate) stored under the import article (orchestrator decision r2, K10 п.2)"
+    },
+    {
+      "record": "gamma.gamma-app.app",
+      "key": "prompt_boundaries",
+      "word": "said",
+      "quote": "say what you want in your prompt"
+    },
+    {
+      "record": "gamma.gamma-app.app",
+      "key": "prompt_boundaries",
+      "word": "exist",
+      "quote": "these options appear on the outline page"
+    },
+    {
+      "record": "gamma.gamma-app.app",
+      "key": "prompt_boundaries",
+      "word": "existing",
+      "quote": "to edit that slide"
+    }
+  ],
+  "_comment": "PRS-18 D3, words (scripts/test-contracts.js; issue #119, class A of wave 2). functionWords: the closed list of words that state no fact; a word not listed here and not in the bound quotes of its claim needs a paraphrase. paraphrases: \"word <- substring of a bound quote\", per claim (section + fragment of a claim row of docs/sources.md, or record + key of a registry record a claim row cites). The substring must be in the claim's bound quotes; a paraphrase no word uses fails. Review reads this list instead of the whole reference."
+}
