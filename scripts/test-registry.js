@@ -587,7 +587,7 @@ try {
   // "flagship" rows in traceability.md claim to prevent.
   // Pin EVERY default, not just the two flagships. The argument for pinning the
   // flagships — "the generic contract still passes if a default reverts to an
-  // older-but-healthy record" — applies verbatim to the other 33. Changing a
+  // older-but-healthy record" — applies verbatim to all the others. Changing a
   // default is a deliberate act and should require editing this map.
   const PINNED_DEFAULTS = {
     // Advisor Tool (2026-12-09, owner's card): the route picks the executor; the

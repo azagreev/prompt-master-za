@@ -1198,6 +1198,12 @@
     },
     {
       "id": "advisor-route-setup-plain",
+      "name": "English: the registry returned no selected record",
+      "expectedPass": false,
+      "output": "```\nYou are the executor planning a database schema migration.\n```\n\n⚙️ Recommended setup: executor claude-sonnet-5-5 with an Opus-tier advisor.\n\nNote: the route returned no selected record, so the model is a guess.\n"
+    },
+    {
+      "id": "advisor-route-setup-plain",
       "name": "setup names only the advisor id, executor is a model class",
       "expectedPass": false,
       "output": "```\nYou are the executor planning a database schema migration. Consult the advisor after orientation.\n```\n\n⚙️ Recommended setup: a Sonnet-class executor with claude-opus-5-5 as the advisor in the `advisor_20260301` tool.\n"
