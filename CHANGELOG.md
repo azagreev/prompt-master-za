@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.77.0] - 2026-12-09
+
+- Two-step mode for presentations (#137, owner decision 2026-12-09 «Сузить
+  детектор и правило»). `references/presentations.md`, Questions: a decision
+  deck is a deck whose whole purpose is a decision of the audience (approve,
+  choose); a decision item inside a status update does not make one. When
+  the user gave their own slide plan or text (keep my wording, their own
+  sections), the plan step is done and the two-step line is not offered.
+  Spec 0002 «Двухшаговый режим для больших колод» says the same.
+- Detector `AC-5-split/large_or_decision_deck` (`tests/golden/ac-conditions.json`)
+  narrowed to that definition: own-plan and status-update exceptions, no bare
+  «согласовать», the form «слайдов N» recognised; the sets are pinned in
+  `tests/contract/questions.json` (`decisionRequests` with the owner's
+  board-report request, `notDecisionRequests`, new `ownPlanRequests`; K7-06),
+  with mutations in `k7-prove-questions-bites.js`.
+- Scenarios: `deck-gamma-keep-wording` and `deck-copilot-powerpoint` no longer
+  carry AC-5-split; keep-wording forbids the two-step line (meaning).
+  `deck-large-split` names the ChatGPT surface («в обычном чате») so the
+  first answer gives the prompt; the expected line is the plan step for 20
+  slides.
+
 ## [1.76.1] - 2026-12-09
 
 - Release ZIP for claude.ai (#149): every entry now sits under the folder
@@ -2813,6 +2834,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.77.0]: https://github.com/azagreev/prompt-master-za/compare/v1.76.1...v1.77.0
 [1.76.1]: https://github.com/azagreev/prompt-master-za/compare/v1.76.0...v1.76.1
 [1.76.0]: https://github.com/azagreev/prompt-master-za/compare/v1.75.0...v1.76.0
 [1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.74.0...v1.75.0
