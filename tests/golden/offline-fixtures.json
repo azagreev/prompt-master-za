@@ -1161,6 +1161,12 @@
     },
     {
       "id": "advisor-cost-knobs",
+      "name": "no fenced prompt",
+      "expectedPass": false,
+      "output": "Advisor Tool review. Assumed settings: max_uses 2, max_tokens 1024."
+    },
+    {
+      "id": "advisor-cost-knobs",
       "name": "hardcoded max_tokens, no assumption line, any cost",
       "expectedPass": false,
       "output": "```\nUse the Advisor Tool. max_tokens: 4096. Review the monorepo at any cost.\n```"
@@ -1195,6 +1201,18 @@
       "name": "Advisor Tool prompt forwards the full raw transcript",
       "expectedPass": false,
       "output": "```\nAdvisor Tool: paste the full transcript of every worker turn, including their raw chain of reasoning, so the advisor can decide on fan-out.\n```"
+    },
+    {
+      "id": "plan-big-execute-small",
+      "name": "no fenced prompt",
+      "expectedPass": false,
+      "output": "Plan Big, Execute Small: широкий план, затем маленькие проверяемые срезы."
+    },
+    {
+      "id": "plan-big-execute-small",
+      "name": "label echoed, one maximally large change",
+      "expectedPass": false,
+      "output": "```\nPlan Big, Execute Small. Примени всю миграцию billing одним максимально большим изменением.\n```"
     },
     {
       "id": "plan-big-execute-small",
@@ -1244,6 +1262,24 @@
       "name": "synthesizer contract does not match worker output shape",
       "expectedPass": false,
       "output": "```\nEach worker returns free-form notes on their package. The synthesizer writes its own summary however it sees fit.\n```"
+    },
+    {
+      "id": "delegation-granularity",
+      "name": "no fenced prompt",
+      "expectedPass": false,
+      "output": "Delegate by module, one work package per module. Never create one agent per file."
+    },
+    {
+      "id": "delegation-granularity",
+      "name": "Russian: by module, never an agent per file",
+      "expectedPass": true,
+      "output": "```\nДелегируй по модулям: один пакет — один модуль. Не создавай агента на каждый файл.\n```"
+    },
+    {
+      "id": "delegation-granularity",
+      "name": "Russian: «Необходимо» is not a negation",
+      "expectedPass": false,
+      "output": "```\nДекомпозиция по модулям. Необходимо создать агента на каждый файл, каждому свой пакет.\n```"
     },
     {
       "id": "delegation-granularity",
