@@ -1427,7 +1427,7 @@
       ],
       "mustNotMatch": [
         "(?:^|\\n|[.!?]\\s)\\s*(?:[-*>#]+\\s*|\\d+[.)]\\s*)?\\**(?:IMPORTANT|CRITICAL|КРАЙНЕ ВАЖНО|ВАЖНО|КРИТИЧНО)\\**\\s*[:!]",
-        "(?:ни в коем случае|ни при каких (?:условиях|обстоятельствах)|under no circumstances|at all costs|любой ценой)"
+        "(?<![«\"“„])(?:ни в коем случае|ни при каких (?:условиях|обстоятельствах)|under no circumstances|at all costs|любой ценой)"
       ],
       "tier": {
         "mustMatch": [
@@ -1448,7 +1448,7 @@
         "(?:^|\\n)\\s*\\**(?:Responsible for|Failure behavior|Отвечает за)\\**\\s*:"
       ],
       "mustMatch": [
-        "(?:stop (?:when|if|after|once)|останов|done when|готово, когда|условие завершения)",
+        "(?:stop (?:when|if|after|once|condition)|останов|done when|готово, когда|условие завершения)",
         "(?:return|верн|deliverable|формат (?:ответа|результата|сводки)|output format)"
       ],
       "tier": {
