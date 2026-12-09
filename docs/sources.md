@@ -232,11 +232,37 @@ https://docs.x.ai/build/features/workflows
 - NOT_VERIFIED: whether the Terminal UI starts subagents or a workflow unasked;
   "Code mode" from the announcement is not on the docs pages read.
 
-**Windsurf** — https://docs.devin.ai/desktop/devin-desktop-faq
+**Modes and commands** — https://docs.x.ai/build/modes-and-commands and
+https://docs.x.ai/build/whats-new
 
-- "Devin Desktop is the new name for Windsurf." Own row **Devin Desktop (formerly
-  Windsurf)** with the file-scope rules; rule files, modes and delegation
-  NOT_VERIFIED.
+- "The new Grok Build CLI combines the best of the two CLIs, the Grok CLI and the
+  Cursor CLI."
+- "`/model` now lists third-party and open models next to Grok, depending on your
+  plan."
+- `/goal`: "Say what "done" looks like, so there is something concrete to check
+  the work against."
+
+**Subagents in words** — https://docs.x.ai/build/features/agent-messaging
+
+- "Start one subagent to update the parser and one to update its tests."
+
+### 2026-12-09 — Devin Desktop (formerly Windsurf)
+
+Own row **Devin Desktop (formerly Windsurf)** in `references/tool-profiles.md`
+and section in `profiles/coding-agents.md`. Read on 2026-12-09.
+
+**Rename and rules** — https://docs.devin.ai/desktop/devin-desktop-faq
+
+- "Devin Desktop is the new name for Windsurf."
+- "`.devin/rules/` is the preferred location and takes precedence, with
+  `.windsurf/rules/` kept as a fallback for backward compatibility."
+- "the legacy `.windsurfrules` file at your workspace root is still read."
+- "Devin Desktop reads rules from `AGENTS.md` / `agents.md` files".
+- "Directory-based rules support activation triggers in their frontmatter
+  (always-on, model-decision, glob-based, and manual)".
+- "Devin Local is the local agent in Devin Desktop. It is token-efficient,
+  supports subagents".
+- NOT_VERIFIED: who decides to delegate in Devin Local.
 
 ### 2026-09-06 — GPT-6 Astra and Claude Fable 5.1
 

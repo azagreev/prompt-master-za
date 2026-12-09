@@ -25476,11 +25476,12 @@
       }
     },
     "cursor-old-name-routes": {
-      "row": "row-0481",
+      "row": "row-0311",
       "expected_output": {
         "questions_to_ask": 0,
         "ask_target_surface_slot": false,
         "assumption_lines": [
+          "Assumed surface: [surface]",
           "Assumed output format: [format] — change if needed"
         ],
         "labels": [

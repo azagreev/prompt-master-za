@@ -1736,6 +1736,38 @@ const cases = [
     );
   },
 
+  // v1.65.0 — Grok Build (formerly Cursor) is a coding agent with two surfaces,
+  // and "Grok" in SKILL.md and hosted-text means chat/API only. A section that
+  // loses the surfaces or the workflow placement sends one surface's mechanics
+  // to the other; "any Grok prompt" pulls Grok Build into chat format rules.
+  function grokBuildProfileCarriesSurfaces() {
+    const tag = '[grok-build]';
+    const coding = profileBundles['coding-agents.md'];
+    const grok = collapseWs(requireSection(coding, 'Grok Build (formerly Cursor)', 2, `${tag} profiles/coding-agents.md`));
+    for (const token of ['Agents Window', 'Terminal UI', 'Assumed surface:', 'use a workflow', '--agent-budget', 'setup note', 'path anchor']) {
+      assert(grok.includes(token), `${tag} '## Grok Build (formerly Cursor)' must name ${token}`);
+    }
+    assert(
+      /--agent-budget N`\) applies to a named workflow[^.]*belongs in a setup note, never in the prompt body/.test(grok),
+      `${tag} --agent-budget must stay a setup-note knob of a named workflow, never prompt body`
+    );
+    const devin = collapseWs(requireSection(coding, 'Devin Desktop (formerly Windsurf)', 2, `${tag} profiles/coding-agents.md`));
+    for (const token of ['.devin/rules/', '.windsurf/rules/', 'AGENTS.md', 'path anchor']) {
+      assert(devin.includes(token), `${tag} '## Devin Desktop (formerly Windsurf)' must name ${token}`);
+    }
+    assert(!/Assumed surface/.test(devin) && /do not ask about the Agents Window or the Terminal UI/.test(devin), `${tag} Devin Desktop must not inherit Grok Build surfaces`);
+
+    const skill = collapseWs(sources.skill);
+    assert(!/any Grok prompt/.test(skill), `${tag} SKILL.md must not say "any Grok prompt": Grok Build is not chat/API`);
+    assert(/any Grok chat\/API prompt ask it/.test(skill), `${tag} SKILL.md format rule must be scoped to Grok chat/API`);
+    assert(/settings-as-knobs tools \([^)]*Grok chat\/API/.test(skill), `${tag} SKILL.md knob tools must name Grok chat/API, not Grok`);
+    const hosted = collapseWs(requireSection(profileBundles['hosted-text.md'], 'Grok / xAI text', 2, `${tag} profiles/hosted-text.md`));
+    assert(/Grok chat\/API only\. Grok Build is a coding agent: route it to \[coding-agents\.md\]/.test(hosted), `${tag} hosted-text Grok section must send Grok Build to coding-agents`);
+    const row = sources.profileIndex.split('\n').find((l) => l.startsWith('| **Grok Build (formerly Cursor)**')) || '';
+    const aliases = (row.split('|')[2] || '').split(',').map((x) => x.trim());
+    assert(/\[coding-agents\]/.test(row) && aliases.includes('Cursor'), `${tag} tool-profiles row Grok Build must keep the alias Cursor and route to coding-agents`);
+  },
+
   // T-11 [F06][RC-4] + G-05 — the multi-host mode file describes each host it
   // promises, and Claude-only mechanics stay inside the Claude Code section.
   function contextFilesCarryPerHostMechanics() {

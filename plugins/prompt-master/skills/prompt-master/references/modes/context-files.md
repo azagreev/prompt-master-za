@@ -101,10 +101,10 @@ write for both.
   working directory and every `*.md` file in `.grok/rules/`. It "does not load
   `.mdc` files at all", and frontmatter such as `globs` or `alwaysApply` is
   stripped, so every rule loads in every session.
-- **Both surfaces:** `AGENTS.md`, "which both surfaces read". Grok Build "supports
-  AGENTS.md in the project root and subdirectories", where a nested file applies
-  "when working with files in that directory or its children" and the more
-  specific file wins. Default to `AGENTS.md` when the surface is unknown; offer
+- **Both surfaces:** `AGENTS.md`, "which both surfaces read". In the Agents Window
+  a nested file applies "when working with files in that directory or its
+  children"; the Terminal UI loads the files from the repository root down to
+  the working directory, deeper files winning on conflicts. Default to `AGENTS.md` when the surface is unknown; offer
   `.cursor/rules/*.mdc` only for scoped rules in the Agents Window, and a
   `.grok/rules/*.md` copy only for the Terminal UI.
 - **`CURSOR.md`:** not documented on either rules page. Accept it as a

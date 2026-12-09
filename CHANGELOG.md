@@ -16,12 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   request that says "Grok Build" is no longer read as a Grok chat prompt. The
   format-first rule and the settings-as-knobs note apply to Grok chat/API only.
 - Coding-agents profile: the Grok Build section resolves the surface first.
-  Agents Window delegates to subagents on its own; in the Terminal UI a prompt
+  The Agents Window can launch subagents on its own; in the Terminal UI a prompt
   may ask for a workflow over independent pieces, and `--agent-budget` stays in a
   setup note.
 - Routing: Windsurf, renamed Devin Desktop on 2026-06-02, gets its own row
   **Devin Desktop (formerly Windsurf)** with the file-scope rules and no
-  surface question; its rule files and modes are marked unverified. The
+  surface question; its rule files (`.devin/rules/`, `.windsurf/rules/`,
+  `.windsurfrules`, `AGENTS.md`) come from the Devin Desktop FAQ. The
   **Devin / SWE-agent** row is the autonomous agent, not Devin Desktop.
 - Context files: `### Grok Build (formerly Cursor)` describes both surfaces —
   `.cursor/rules/*.mdc` for the Agents Window, `AGENTS.md` and `.grok/rules/*.md`
@@ -29,8 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which both read. Quotes in `docs/sources.md`.
 - Tests: five golden scenarios (`grok-build-agentic-binding`,
   `grok-build-rules-both-surfaces`, `grok-build-workflow-fanout`,
-  `cursor-old-name-routes`, `windsurf-file-scope-no-surface`) with decision-table rows and offline fixtures; the
-  context-files contract checks the Grok Build section; the binding audit knows
+  `cursor-old-name-routes`, `windsurf-file-scope-no-surface`) with decision-table rows,
+  offline fixtures and `source: live` samples from the PR run; the context-files
+  contract checks the Grok Build section, and a new contract holds the two
+  coding-agents sections, the Grok chat/API scope in SKILL.md and hosted-text; the binding audit knows
   the `grok build` and `agents window` markers; new baseline
   `docs/release-evidence/v1.65.0/binding-audit.json`.
 
