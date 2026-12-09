@@ -281,6 +281,183 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
   }
 }
 
+// Условия AC на множестве (issue #121, класс C волны 2; 0003 п.1–2). Блок выше
+// идёт по клаузам из поля ac сценария — по перечню автора. Здесь множество —
+// все deck-* сценарии, выдающие промпт (каждый их минимальный образец несёт
+// огороженный блок), × все условия всех клауз tests/golden/ac-conditions.json:
+//   - detect выполняется на запросе → клауза в ac сценария, либо условие
+//     называет сценарий в exceptions [{ scenario, reason, decided_by }];
+//   - исключение — непустые reason и decided_by; сценарий исключения выдаёт
+//     промпт, detect на нём выполняется (иначе запись устарела), клаузы в его
+//     ac нет (иначе запись лишняя);
+//   - клауза в ac при невыполненном detect — сторона пары, её проверяет блок
+//     выше (минимальный образец без условного элемента).
+// Строка итога печатает число обойдённых пар «сценарий × условие» и число
+// исключений: обход виден, а не подразумевается.
+function givesPrompt(s, allFixtures) {
+  const minimal = allFixtures.filter((f) => f.id === s.id && f.minimal === true && f.expectedPass === true);
+  return minimal.length > 0 && minimal.every((f) => /```/.test(f.output));
+}
+function acCoverageProblems(deckScenarios, allFixtures, acData) {
+  const problems = [];
+  let pairs = 0;
+  let excepted = 0;
+  const byId = new Map(deckScenarios.map((s) => [s.id, s]));
+  const prompting = deckScenarios.filter((s) => givesPrompt(s, allFixtures));
+  const promptIds = new Set(prompting.map((s) => s.id));
+  for (const [clauseId, clause] of Object.entries(acData.clauses || {})) {
+    for (const [condId, cond] of Object.entries((clause && clause.conditions) || {})) {
+      const key = `${clauseId}/${condId}`;
+      const rx = new RegExp(cond.detect, 'i');
+      const exceptions = cond.exceptions === undefined ? [] : cond.exceptions;
+      if (!Array.isArray(exceptions)) { problems.push(`${key}: exceptions must be an array of { scenario, reason, decided_by }`); continue; }
+      const excused = new Set();
+      for (const e of exceptions) {
+        const ok = e && typeof e === 'object' && ['scenario', 'reason', 'decided_by'].every((k) => typeof e[k] === 'string' && e[k].trim());
+        if (!ok) { problems.push(`${key}: an exception needs scenario, reason and decided_by (non-empty strings), got ${JSON.stringify(e).slice(0, 80)}`); continue; }
+        const s = byId.get(e.scenario);
+        if (!s || !promptIds.has(e.scenario)) { problems.push(`${key}: the exception names ${e.scenario}, not a deck-* scenario that gives a prompt`); continue; }
+        if (!rx.test(s.request || '')) problems.push(`${key}: the exception for ${e.scenario} is stale — the detect does not hold on its request`);
+        if (Array.isArray(s.ac) && s.ac.includes(clauseId)) problems.push(`${key}: the exception for ${e.scenario} is redundant — ${clauseId} is in its ac`);
+        excused.add(e.scenario);
+      }
+      for (const s of prompting) {
+        pairs++;
+        if (!rx.test(s.request || '')) continue;
+        if (Array.isArray(s.ac) && s.ac.includes(clauseId)) continue;
+        if (excused.has(s.id)) { excepted++; continue; }
+        problems.push(`${s.id}: ${key} holds on the request, but ${clauseId} is not in "ac" and the condition lists no exception for it — the AC applies to this deck (#121)`);
+      }
+    }
+  }
+  return { problems, pairs, excepted, scenarios: prompting.length };
+}
+
+{
+  const acData = JSON.parse(fs.readFileSync(path.join(repoRoot, 'tests/golden/ac-conditions.json'), 'utf8'));
+  // Самопроверки на синтетике: остаток (detect выполняется, клаузы нет) ловится;
+  // сценарий без промпта (вопросы) не обходится; исключение без decided_by,
+  // устаревшее и лишнее ловятся.
+  const data = (exceptions) => ({ clauses: { 'AC-X': { conditions: { c: { detect: 'decision', elements: {}, ...(exceptions ? { exceptions } : {}) } } } } });
+  const prompt = { id: 'deck-cov-a', request: 'a decision deck', ac: ['AC-X'] };
+  const other = { id: 'deck-cov-b', request: 'a plain deck', ac: ['AC-1'] };
+  const fx = (id, output) => ({ id, name: id, minimal: true, expectedPass: true, output });
+  const fence = '```\nKey message: x\n```';
+  const ex = (o) => ({ scenario: 'deck-cov-a', reason: 'r', decided_by: 'orchestrator', ...o });
+  for (const [name, list, fxs, d, want] of [
+    ['clause present', [prompt, other], [fx('deck-cov-a', fence), fx('deck-cov-b', fence)], data(), ''],
+    ['remainder: the detect holds, the clause is not in ac', [{ ...prompt, ac: ['AC-1'] }, other], [fx('deck-cov-a', fence), fx('deck-cov-b', fence)], data(), 'deck-cov-a: AC-X/c holds on the request'],
+    ['a questions-only scenario is not a prompt', [{ ...prompt, ac: ['AC-1'] }], [fx('deck-cov-a', 'Who will see the deck?')], data(), ''],
+    ['an exception with a reason and an owner', [{ ...prompt, ac: ['AC-1'] }], [fx('deck-cov-a', fence)], data([ex({})]), ''],
+    ['an exception without decided_by', [{ ...prompt, ac: ['AC-1'] }], [fx('deck-cov-a', fence)], data([ex({ decided_by: '' })]), 'an exception needs scenario, reason and decided_by'],
+    ['a stale exception (the detect does not hold)', [{ ...prompt, request: 'a deck', ac: ['AC-1'] }], [fx('deck-cov-a', fence)], data([ex({})]), 'is stale'],
+    ['a redundant exception (the clause is in ac)', [prompt], [fx('deck-cov-a', fence)], data([ex({})]), 'is redundant'],
+    ['an exception for a scenario that gives no prompt', [{ ...prompt, ac: ['AC-1'] }], [fx('deck-cov-a', 'Who?')], data([ex({})]), 'not a deck-* scenario that gives a prompt'],
+  ]) {
+    const got = acCoverageProblems(list, fxs, d).problems;
+    const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
+    if (!ok) {
+      console.error(`FAIL ac-coverage probe ${name}: ${got.join('; ') || 'no problem reported'}`);
+      process.exit(1);
+    }
+  }
+  const cov = acCoverageProblems(scenarioList.filter((x) => x.id.startsWith('deck-')), fixtures, acData);
+  if (cov.problems.length) {
+    for (const problem of cov.problems) console.error(`FAIL deck AC coverage: ${problem}`);
+    process.exit(1);
+  }
+  console.log(`deck AC coverage: ${cov.scenarios} prompt-giving deck-* scenarios × conditions = ${cov.pairs} pairs walked, ${cov.excepted} by a recorded exception`);
+}
+
+// Сверка проходящих образцов с правилом (0003 п.12, редакция класса B волны 2,
+// issue #120). Поле rule_clauses сценария (схема — scripts/golden-assertions.js):
+// абзацы правила, на которые опирается why, и все их предложения — клаузы. У
+// клаузы witness (regex яруса meaning) или not_in_answer (слой, который её
+// держит). Здесь:
+//   - множество: все предложения названного абзаца файла-владельца; клауза вне
+//     абзаца и предложение без клаузы (остаток) — провал;
+//   - witness проходит на каждом образце expectedPass: true сценария и не
+//     проходит хотя бы на одном expectedPass: false (иначе свидетель пустой);
+//   - сценарий deck-*, где есть пункт рубрики куска из RULE_CLAUSE_PIECES,
+//     обязан нести rule_clauses. Перечень кусков — граница раунда: K7 ввёл
+//     поле (раунд 3); K8 и K10 добавляют себя при сведении веток, K6 и K1 —
+//     решение оркестратора (их сценарии не трогались).
+const RULE_CLAUSE_PIECES = ['K7'];
+const sentencesOf = (paragraph) => paragraph.split(/(?<=[.!?])\s+(?=[A-Z`«"])/).map((x) => x.trim()).filter(Boolean);
+function ruleParagraph(readFile, source, section, lead) {
+  let text;
+  try { text = readFile(source).replace(/\r\n?/g, '\n'); } catch (e) { return { error: `${source} is not readable` }; }
+  const m = text.match(new RegExp(`^## ${section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm'));
+  if (!m) return { error: `${source} has no "## ${section}" section` };
+  const tail = text.slice(m.index + m[0].length);
+  const next = tail.match(/^#{1,2}\s+/m);
+  const paras = tail.slice(0, next ? next.index : tail.length).split(/\n[ \t]*\n/).map((p) => p.trim()).filter((p) => p.startsWith(lead));
+  if (paras.length !== 1) return { error: `${source} "## ${section}": ${paras.length} paragraphs start with ${JSON.stringify(lead)}, exactly one is required` };
+  return { paragraph: paras[0] };
+}
+function ruleClauseProblems(list, allFixtures, readFile) {
+  const problems = [];
+  let clauses = 0;
+  for (const s of list) {
+    const pieces = new Set((Array.isArray(s.rubric) ? s.rubric : []).map((i) => i && i.owner));
+    const required = s.id.startsWith('deck-') && RULE_CLAUSE_PIECES.some((p) => pieces.has(p));
+    if (!('rule_clauses' in s)) { if (required) problems.push(`${s.id}: the scenario carries a rubric item of ${RULE_CLAUSE_PIECES.filter((p) => pieces.has(p)).join(', ')}, so it names the rule it checks in rule_clauses (0003 п.12, #120)`); continue; }
+    const own = allFixtures.filter((f) => f.id === s.id);
+    const good = own.filter((f) => f.expectedPass === true);
+    const bad = own.filter((f) => f.expectedPass === false);
+    for (const group of s.rule_clauses) {
+      const where = `${s.id}: ${group.section} «${group.lead}»`;
+      const got = ruleParagraph(readFile, group.source, group.section, group.lead);
+      if (got.error) { problems.push(`${s.id}: ${got.error}`); continue; }
+      const sentences = sentencesOf(got.paragraph);
+      const named = group.clauses.map((c) => c.text);
+      for (const t of named) if (!sentences.includes(t)) problems.push(`${where}: the clause ${JSON.stringify(t.slice(0, 70))} is not a sentence of the paragraph`);
+      for (const t of sentences) if (!named.includes(t)) problems.push(`${where}: the sentence ${JSON.stringify(t.slice(0, 70))} has no clause (remainder) — name its witness or the layer that holds it`);
+      for (const c of group.clauses) {
+        clauses++;
+        if (typeof c.witness !== 'string') continue;
+        const probe = { id: s.id, mustMatch: [c.witness] };
+        for (const f of good) if (evaluateScenario(probe, f.output).length) problems.push(`${where}: the witness of ${JSON.stringify(c.text.slice(0, 50))} fails on the passing sample "${f.name.slice(0, 60)}" — the sample breaks the rule its scenario cites`);
+        if (!bad.some((f) => evaluateScenario(probe, f.output).length)) problems.push(`${where}: the witness of ${JSON.stringify(c.text.slice(0, 50))} matches every failing sample — an empty witness`);
+      }
+    }
+  }
+  return { problems, clauses };
+}
+
+{
+  // Самопроверки на синтетике (файл-владелец подставлен).
+  const owner = '# T\n\n## Q\n\nAsk the delivery first. Offer Doesn\'t matter and Don\'t know [design].\n\nOther paragraph [design].\n';
+  const readFile = (rel) => { if (rel !== 'probe.md') throw new Error('no'); return owner; };
+  const clauses = (extra = []) => [{ source: 'probe.md', section: 'Q', lead: 'Ask the delivery', clauses: [{ text: 'Ask the delivery first.', witness: '[?]' }, { text: 'Offer Doesn\'t matter and Don\'t know [design].', witness: 'не важно[\\s\\S]*не знаю' }, ...extra] }];
+  const s = { id: 'deck-rc', rubric: [{ id: 'S1', text: 't', data: false, owner: 'K7' }], rule_clauses: clauses() };
+  const good = { id: 'deck-rc', name: 'good', expectedPass: true, output: 'Как смотреть? Ответ «не важно» или «не знаю».' };
+  const bad = { id: 'deck-rc', name: 'bad', expectedPass: false, output: 'Brief.' };
+  for (const [name, list, fxs, want] of [
+    ['every sentence has a witness that holds', [s], [good, bad], ''],
+    ['remainder: a sentence without a clause', [{ ...s, rule_clauses: [{ ...clauses()[0], clauses: clauses()[0].clauses.slice(0, 1) }] }], [good, bad], 'has no clause (remainder)'],
+    ['a clause that is not a sentence of the paragraph', [{ ...s, rule_clauses: clauses([{ text: 'Never ask twice.', not_in_answer: 'K7-01' }]) }], [good, bad], 'is not a sentence of the paragraph'],
+    ['a passing sample breaks the rule (no escapes)', [s], [{ ...good, output: 'Как смотреть?' }, bad], 'fails on the passing sample'],
+    ['an empty witness (every failing sample matches)', [s], [good, { ...bad, output: 'Как? не важно, не знаю' }], 'an empty witness'],
+    ['a K7 deck scenario without rule_clauses', [{ id: 'deck-rc', rubric: s.rubric }], [good, bad], 'names the rule it checks in rule_clauses'],
+    ['another piece is not bound yet', [{ id: 'deck-rc', rubric: [{ ...s.rubric[0], owner: 'K6' }] }], [good, bad], ''],
+    ['a lead that names no paragraph', [{ ...s, rule_clauses: [{ ...clauses()[0], lead: 'Missing' }] }], [good, bad], 'exactly one is required'],
+  ]) {
+    const got = ruleClauseProblems(list, fxs, readFile).problems;
+    const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
+    if (!ok) {
+      console.error(`FAIL rule-clause probe ${name}: ${got.join('; ') || 'no problem reported'}`);
+      process.exit(1);
+    }
+  }
+  const rc = ruleClauseProblems(scenarioList, fixtures, (rel) => fs.readFileSync(path.join(repoRoot, rel), 'utf8'));
+  if (rc.problems.length) {
+    for (const problem of rc.problems) console.error(`FAIL rule clauses: ${problem}`);
+    process.exit(1);
+  }
+  console.log(`rule clauses: ${rc.clauses} clauses read against the samples of ${scenarioList.filter((x) => 'rule_clauses' in x).length} scenarios`);
+}
+
 // Одна схема полей сценария (#75, docs/specs/0003 «Контракт охватывает и код»):
 // закрытый список полей держит владелец формата — SCENARIO_SCHEMA из
 // scripts/golden-assertions.js, validateScenarios отвергает поле вне схемы
@@ -304,6 +481,7 @@ function acConditionProblems(deckScenarios, allFixtures, acData) {
   const full = {
     id: 'schema-probe-full', request: 'r a', mustMatch: ['a'], mustNotMatch: ['b'], tier: { mustMatch: ['form'], mustNotMatch: ['meaning'] },
     why: 'w', ac: ['AC-1'], route: 'core', attachments: ['sales-ru.csv'], followUp: 'f', evidence: [{ mustMatch: 0, request: 'a' }],
+    rule_clauses: [{ source: 'f.md', section: 'Q', lead: 'L', clauses: [{ text: 'L.', witness: 'a' }, { text: 'M.', not_in_answer: 'K7-01' }] }],
   };
   const fullErrors = validateScenarios([full]);
   if (fullErrors.length) schemaProblems.push(`a scenario with every known field is refused: ${fullErrors.join('; ')}`);

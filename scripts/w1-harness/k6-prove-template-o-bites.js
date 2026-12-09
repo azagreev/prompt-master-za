@@ -370,7 +370,7 @@ const MUTATIONS = [
   // K6 golden (CJ-03): [K6-20] requirements, new/kept, tier
   { name: 'the base answer (main) already carries a Key message', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message (new) — mustMatch[0] passes on the base answer',
     apply: (d) => { const name = contract(d).golden.scenarios[READ].base; editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.name === name); if (!f) throw new Error('no base fixture'); f.output = replaceOnce(f.output, /^```[^\n]*\n/m, (m) => `${m}Key message: Chat support answers in minutes and lifts CSAT.\n`); }); } },
-  { name: 'probe: the read scenario gains a mustMatch with no requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: mustMatch[12] has no requirement', probe: 'remainder',
+  { name: 'probe: the read scenario gains a mustMatch with no requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: mustMatch[13] has no requirement', probe: 'remainder',
     apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch.push('Gamma'); s.tier.mustMatch.push('form'); }) },
   { name: 'a requirement has no new/kept mark', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement narrative must be marked new or kept',
     apply: (d) => editJson(d, CONTRACT, (o) => { delete requirementOf(o, NODATA, 'narrative').mark; }) },
@@ -477,6 +477,24 @@ const MUTATIONS = [
   // [K6-20] / страж 1 (#103): no live base -> meaning, except evidence: request
   { name: 'no-data: Key message goes back to tier form without a live sample (scenario + contract)', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement key-message is tier form, but the scenario has no passing source: live sample',
     apply: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[0] = 'form'; }); editJson(d, CONTRACT, (o) => { requirementOf(o, NODATA, 'key-message').tier = 'form'; }); } },
+  // K7 round 4 (orchestrator decision 2026-12-09): a meaning requirement without a gate only through
+  // the closed list noGateFor { scenario, requirement, decision }; the open field noGate is refused.
+  { name: 'read: the pair two-step-fork leaves noGateFor', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement two-step-fork is tier meaning but names no rubric gate, and noGateFor does not list the pair',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.noGateFor = o.noGateFor.filter((e) => !(e.scenario === READ && e.requirement === 'two-step-fork')); }) },
+  { name: 'probe: read key-message loses its gate, the pair is outside noGateFor', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message is tier meaning but names no rubric gate, and noGateFor does not list the pair', probe: 'remainder',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const r = requirementOf(o, READ, 'key-message'); if (r.tier !== 'meaning') throw new Error('key-message is not meaning'); r.rubric = []; }) },
+  { name: 'read: the noGateFor entry moves to another requirement (what-you-get)', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement two-step-fork is tier meaning but names no rubric gate, and noGateFor does not list the pair',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const e = o.noGateFor.find((x) => x.scenario === READ && x.requirement === 'two-step-fork'); if (!e) throw new Error('no entry'); e.requirement = 'what-you-get'; }) },
+  { name: 'read: the moved entry is stale on its new requirement (it has a gate)', run: TEST, expect: '[K6-20] noGateFor names deck-sales-report-read/what-you-get, but the requirement names the rubric gate',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const e = o.noGateFor.find((x) => x.scenario === READ && x.requirement === 'two-step-fork'); if (!e) throw new Error('no entry'); e.requirement = 'what-you-get'; }) },
+  { name: 'read: a gate next to the noGateFor entry (stale entry)', run: TEST, expect: '[K6-20] noGateFor names deck-sales-report-read/two-step-fork, but the requirement names the rubric gate S4',
+    apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'two-step-fork').rubric = ['S4']; }) },
+  { name: 'read: the open field noGate comes back on a requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message carries the open field noGate',
+    apply: (d) => editJson(d, CONTRACT, (o) => { const r = requirementOf(o, READ, 'key-message'); r.rubric = []; r.noGate = 'any reason'; }) },
+  { name: 'noGateFor entry without a dated decision', run: TEST, expect: 'noGateFor must list { scenario, requirement, decision }',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.noGateFor[0].decision = 'решение владельца'; }) },
+  { name: 'noGateFor names a requirement that does not exist (stale)', run: TEST, expect: '[K6-20] noGateFor names deck-sales-report-read/nope, not a requirement of a K6 scenario',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.noGateFor.push({ scenario: READ, requirement: 'nope', decision: 'решение 2026-12-09' }); }) },
   // The «no live base» branch is probed on structural assertions (numCards, the fence): a list of
   // wordings is refused before it, by the branch of docs/PROCESS.md, раздел 7 (review 2026-12-09).
   { name: 'страж 1: a structural meaning assertion becomes form on a synthetic base (golden owner of deck-*)', run: GOLDEN, expect: 'FAIL deck tier: deck-gamma-api-pitch-soft: mustMatch[1] is tier form, but the scenario has no passing source: live sample',

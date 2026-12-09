@@ -6,7 +6,29 @@ Status tags on method rules: **[research]** a published study; **[practice]** pr
 
 ## Questions
 
-Filled in a later release; until then follow SKILL.md and Template O.
+Ask a presentation question only when its answer changes the brief and cannot be read from the request. SKILL.md keeps the question budget, the order target → format → domain, and the form: concrete A/B forks with a free-text escape [design].
+
+Gamma named without saying the deck is built by code (through the API, a script or an automation) is the Gamma app: the request names the surface, so no surface question is asked, and the assumptions note under the prompt says the prompt is for the Gamma app. A request that says the deck is built by code names the API surface, and SKILL.md resolves which API [design].
+
+After the target question, ask at most two meaning questions by default, highest priority first: how the deck will be seen, then who the audience is and what they must do. A question budget the user sets wins and is asked in layers, as SKILL.md says [design].
+
+How the deck will be seen: Live talk · Read without a presenter · Both · Doesn't matter · Don't know. The answer fills the `Delivery:` field of Template O and picks the density profile [design].
+
+Who the audience is and what they must do: options built from the request (for a new pricing plan: the sales team, to start selling it; leadership, to approve the launch; clients, to switch to it) · Doesn't matter · Don't know [design].
+
+The presentation type is read from the situation and confirmed inside one of these questions, never asked on its own [design].
+
+The key message is not a question by default: assume it and list 2–3 other wordings among the open forks under the prompt. It becomes a question only when budget is left after the two questions above [design].
+
+Doesn't matter takes the default. Don't know takes a conservative assumption, marked as an assumption in the note under the prompt [design].
+
+Slide count, density, theme and images are knobs, never questions (SKILL.md). A talk length the user names gives the slide count as a knob, not a question [design].
+
+Under `no questions` no new assumption line appears: the delivery mode goes into the `Delivery:` field and as an item of the assumptions note; audience and action go into the `Audience:` and `Goal / outcome:` fields; `Assumed goal:` follows the condition of intent.md unchanged [design].
+
+Gamma app: recommend Express mode in `⚙️ Recommended setup:` only when the user confirmed the key message, the audience and the delivery mode; otherwise recommend no mode [design].
+
+For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. It is the split mode of SKILL.md, not a new mechanism [design].
 
 ## Narratives
 
@@ -96,6 +118,20 @@ Guides the user may override:
 - At most 2 typefaces; one palette of at most 3 main colours plus 1 accent; pie only for 2–3 shares; avoid 3D bars [heuristic; 3D bars: small effect, Rho et al. 2024].
 
 The skill does not render the deck; its post-generation checks go in the note under the prompt: slide count against the target (Gamma 5 may differ by a card or two [doc: https://developers.gamma.app/agent-gamma-5/create-agent-generation]), numbers against their sources, and each number in its place (metric, period, currency, sign; percent against percentage points).
+
+## Visuals
+
+These rules apply to slides whose image the target tool generates; other targets follow Adapters [design].
+
+1. Each generated image gets a brief: its job on the slide, the subject, the composition (framing and the slide's aspect ratio), the deck style, and what to leave out [practice: OpenAI image prompting guide].
+
+2. The deck style for images is one sentence written as a scene description, not a list of keywords, set once for the whole deck. Name a palette only when there is no theme or template, and HEX codes only when the user gave them [practice: Google Nano Banana 3 prompting guide].
+
+3. Unless the user asks otherwise, numbers, chart labels and slide text are not drawn into images; the deck tool sets them, so they stay exact and editable [design].
+
+4. When the brief asks for a full-bleed image behind a title, the composition names where the title sits as a part of the frame (for example "left third") and keeps that area plain [practice: Figma resource library].
+
+5. Unless the user names an image model, the brief names none; the model is a setting of the tool [design].
 
 ## Adapters
 

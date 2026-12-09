@@ -1,6 +1,10 @@
 {
   "_comment": "Отрицательные пробы validateScenarios (scripts/golden-assertions.js): [имя, сценарии, ожидаемый фрагмент ошибки]. Читают scripts/test-golden-regex.js (валидатор отвергает каждую) и scripts/test-live-harness.js LH-78 (обвязка K4 отвергает каждую через loadScenarios, #72). Поле вне схемы SCENARIO_SCHEMA (#75) — тоже проба. Новая проба добавляется здесь, а не в тест.",
   "probes": [
+    ["rule_clauses: a clause with both witness and not_in_answer", [{ "id": "rc1", "mustMatch": ["a"], "rule_clauses": [{ "source": "f.md", "section": "Q", "lead": "L", "clauses": [{ "text": "L.", "witness": "a", "not_in_answer": "K7-01" }] }] }], "needs exactly one of witness | not_in_answer"],
+    ["rule_clauses: a malformed witness", [{ "id": "rc2", "mustMatch": ["a"], "rule_clauses": [{ "source": "f.md", "section": "Q", "lead": "L", "clauses": [{ "text": "L.", "witness": "(" }] }] }], "malformed witness"],
+    ["rule_clauses: a group without its paragraph lead", [{ "id": "rc3", "mustMatch": ["a"], "rule_clauses": [{ "source": "f.md", "section": "Q", "clauses": [{ "text": "L.", "witness": "a" }] }] }], "rule_clauses[0].lead must be a non-empty string"],
+    ["rule_clauses: not_in_answer names no layer", [{ "id": "rc4", "mustMatch": ["a"], "rule_clauses": [{ "source": "f.md", "section": "Q", "lead": "L", "clauses": [{ "text": "L.", "not_in_answer": " " }] }] }], "must name the layer that holds the clause"],
     ["duplicate IDs", [{ "id": "duplicate", "mustMatch": ["x"] }, { "id": "duplicate", "mustMatch": ["y"] }], "duplicate scenario id"],
     ["empty assertion array", [{ "id": "empty", "mustMatch": [] }], "mustMatch must be a non-empty array"],
     ["malformed regex", [{ "id": "malformed", "mustNotMatch": ["("] }], "malformed mustNotMatch"],
