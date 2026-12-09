@@ -134,15 +134,20 @@ Load it with
   what the agent can finish in a handful of tool calls, and never spawn one to
   re-check the agent's own output. When a single subagent can do the job, ask
   for one instead of several and state the ceiling in the prompt.
-- Dynamic workflows: for a large fan-out task (an audit across many files, a
-  broad migration, cross-checked research), the prompt may ask Claude Code to
-  "use a workflow". State the scope, the check for each item, how results merge
-  into one deliverable, and a stop rule (for example, "stop once two rounds in a
-  row find nothing new"). Give scale in words only when the user set one: a
-  prompt that names a scale overrides the size guideline. Do not set agent
-  counts or roles. The `ultracode` keyword opts in only in a prompt the user
-  types, not with `-p`; `/effort ultracode` and concurrency limits go in
-  `Recommended setup:` from the selected record, not in the prompt body.
+- Dynamic workflows: when one step must run over dozens of items or more (an
+  audit of every file in a large directory, a broad migration, cross-checked
+  research), the prompt may ask Claude Code to "use a workflow" in those words;
+  do not rely on the `ultracode` keyword, which opts in only in a prompt the user
+  types. This is vendor-managed orchestration (Vendor-managed swarm carve-out in
+  [templates.md](../templates.md)): write a single-agent prompt, not Template P,
+  and the Delegation ceiling above does not apply inside the workflow. State the
+  scope, the check for each item (verifying findings inside the workflow is
+  allowed), how results merge into one deliverable, and a stop rule (for
+  example, "stop once two rounds in a row find nothing new"). Name an agent
+  count or scale only when the user gave one; a prompt that names a scale
+  overrides the size guideline. Do not assign roles. `/effort ultracode`, the
+  `Workflow` allow rule for `-p` runs, and concurrency limits go in
+  `Recommended setup:` from the selected record.
 - Narration cadence: one sentence before the first tool call, an update only on
   a real finding or a change of direction, and a closing message that opens with
   the outcome and puts supporting detail after it.

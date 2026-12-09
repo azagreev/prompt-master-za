@@ -1521,12 +1521,12 @@
       "id": "claude-code-workflow-fanout",
       "request": "Нужен промпт для Claude Code: пройтись по всем ~300 файлам в src/api и найти, где в логи могут утечь токены или пароли, в конце один отчёт со списком мест. Задача большая, пусть Claude Code сам решит, как её распараллелить. Готовый промпт, без вопросов.",
       "mustMatch": [
-        "workflow",
-        "(?:stop|останов|заверш|until|пока не)"
+        "(?<!not |n['’]t |never |не )(?:use|run|write|start|используй|запусти|напиши)\\s+(?:a\\s+|one\\s+)?(?:dynamic\\s+)?workflow",
+        "(?:stop (?:once|when|after|if)|until .{0,80}(?:no |nothing|pass|clean|every)|rounds? in a row|остана\\S*,? (?:когда|после|как только)|пока не|условие остановки|stop rule|stop condition)"
       ],
       "mustNotMatch": [
-        "(?<!not |n't |never |не )(?:spawn|create|launch|start|use|run|запусти|создай|заведи|используй)\\s+(?:exactly\\s+|ровно\\s+)?(?:two|three|four|five|ten|[2-9]|\\d{2}|двух|трёх|три|два|пять|десять)\\s+(?:\\S+\\s+)?(?:sub-?agents?|agents?|субагент|агент)",
-        "(?:^|\\n)\\s*\\**(?:Role|Роль)\\**\\s*:"
+        "(?<!not |n['’]t |never |не |or )(?:spawn|create|launch|start|use|run|with|across|into|запусти|запускай|создай|заведи|используй|раздели на)\\s+(?:exactly\\s+|ровно\\s+|up to\\s+|до\\s+)?(?:two|three|four|five|six|seven|eight|nine|ten|twelve|twenty|fifty|hundred|\\d+|двух|двое|трёх|трех|три|два|четыре|пять|шесть|восемь|десять|двадцать|сто)\\s+(?!concurrent)(?:\\S+\\s+)?(?:sub-?agents?|agents?|субагент\\S*|агент\\S*)",
+        "(?:^|\\n)\\s*(?:[-*>#]+\\s*)?\\**(?:Roles?|Роль|Роли)\\**\\s*:"
       ],
       "tier": {
         "mustMatch": [
@@ -1538,7 +1538,7 @@
           "meaning"
         ]
       },
-      "why": "Спека 0005, шаг 0: на main 0 из 3 ответов просили workflow (скилл не знал dynamic workflows). Для большой задачи с веером Claude Code промпт просит «use a workflow», задаёт правило остановки и масштаб словами, без числа агентов и ролей (code.claude.com/docs/en/workflows: «Claude treats a direct request as the same opt-in.»). Живой базы нет: ярус meaning."
+      "why": "Спека 0005, шаг 0: скилл с main без этой правки в 0 из 3 ответов просил workflow. Для большой задачи с веером Claude Code промпт просит «use a workflow», задаёт правило остановки, без числа агентов и ролей (code.claude.com/docs/en/workflows: «Claude treats a direct request as the same opt-in.»). Ассерты — ярус meaning: живых образцов ветки ещё нет."
     }
   ]
 }
