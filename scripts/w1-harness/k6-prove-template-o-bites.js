@@ -478,7 +478,8 @@ const MUTATIONS = [
     apply: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[0] = 'form'; }); editJson(d, CONTRACT, (o) => { requirementOf(o, NODATA, 'key-message').tier = 'form'; }); } },
   { name: 'страж 1: a meaning tier becomes form on a synthetic base (golden owner of deck-*)', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-no-data: mustMatch[0] is tier form',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[0] = 'form'; }) },
-  { name: 'control: read has passing live samples (wave 1), a form tier is allowed there', run: GOLDEN, green: true, expect: 'OK:',
+  // docs/PROCESS.md, раздел 7 (2026-12-09): a live base no longer lets a list of wordings into tier form
+  { name: 'read has passing live samples (wave 1), but the Key message wordings stay out of tier form', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form, but the pattern is a list of wordings',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; }) },
   { name: 'страж 1: read loses its live samples (they become synthetic), the form tier is refused again', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form',
     apply: (d) => {
@@ -487,7 +488,7 @@ const MUTATIONS = [
     } },
   { name: 'страж 1: a K1 scenario goes back to form on a synthetic base', run: GOLDEN, expect: 'FAIL deck tier: deck-gamma-api-pitch-target: mustNotMatch[0] is tier form',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-gamma-api-pitch-target').tier.mustNotMatch[0] = 'form'; }) },
-  { name: 'control: a passing source: live sample lets the no-data scenario keep every assertion in form', run: GOLDEN, green: true, expect: 'OK:',
+  { name: 'a passing source: live sample does not let the no-data wordings into tier form', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-no-data: mustMatch[0] is tier form, but the pattern is a list of wordings',
     apply: (d) => {
       editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.tier = { mustMatch: s.mustMatch.map(() => 'form'), mustNotMatch: s.mustNotMatch.map(() => 'form') }; });
       editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === NODATA && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (live copy)`, source: 'live', minimal: undefined }); });
@@ -563,15 +564,17 @@ const MUTATIONS = [
   // regression tier (0003 п.8 with #109; decisions-4 п.3)
   { name: 'a regression member loses its tier (K6: every member carries one)', run: TEST, expect: '[K6-11] regression member unknown-tool-asks carries no tier',
     apply: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, 'unknown-tool-asks').tier; }) },
-  { name: 'control: a regression member without tier but with its live sample is legal for the golden owner', run: GOLDEN, green: true, expect: 'OK:',
+  { name: 'a regression member without tier keeps its live sample, its wordings are still refused in form', run: GOLDEN, expect: 'FAIL regression tier: unknown-tool-asks: mustMatch[0] is tier form, but the pattern is a list of wordings',
     apply: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, 'unknown-tool-asks').tier; }) },
   { name: 'a regression member has neither tier nor a live sample', run: GOLDEN, expect: 'FAIL regression tier: unknown-tool-asks: a regression scenario carries neither a tier nor a source: live sample',
     apply: (d) => {
       editJson(d, SCENARIOS, (o) => { delete scenario(o, 'unknown-tool-asks').tier; });
       editJson(d, FIXTURES, (o) => { const n = o.fixtures.length; o.fixtures = o.fixtures.filter((f) => !(f.id === 'unknown-tool-asks' && f.source === 'live')); if (o.fixtures.length === n) throw new Error('no live sample'); });
     } },
-  { name: 'a regression member keeps form but loses its passing live sample', run: GOLDEN, expect: 'FAIL regression tier: taste-prototype-first: mustMatch[0] is tier form',
-    apply: (d) => editJson(d, FIXTURES, (o) => { const n = o.fixtures.length; o.fixtures = o.fixtures.filter((f) => !(f.id === 'taste-prototype-first' && f.source === 'live')); if (o.fixtures.length === n) throw new Error('no live sample'); }) },
+  { name: 'a regression member keeps a structural form assertion but loses its passing live sample', run: GOLDEN, expect: 'FAIL regression tier: precedence-research-format-first: mustMatch[0] is tier form',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const n = o.fixtures.length; o.fixtures = o.fixtures.filter((f) => !(f.id === 'precedence-research-format-first' && f.source === 'live')); if (o.fixtures.length === n) throw new Error('no live sample'); }) },
+  { name: 'a regression member puts its wordings back into tier form', run: GOLDEN, expect: 'FAIL regression tier: taste-prototype-first: mustMatch[0] is tier form, but the pattern is a list of wordings',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'taste-prototype-first').tier.mustMatch[0] = 'form'; }) },
   // #110 / 0003 п.12: a passing sample obeys the rule its why cites
   { name: 'the 7-questions-in-one-turn sample is marked passing again', run: GOLDEN, expect: 'seven questions in one turn',
     apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => /^seven questions in one turn/.test(x.name)); if (!f) throw new Error('no sample'); f.expectedPass = true; }) },
