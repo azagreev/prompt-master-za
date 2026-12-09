@@ -694,7 +694,7 @@ for (const m of MUTATIONS) {
 
 // 4. META (#97 «Страж»; shared: scripts/w1-harness/lib/remainder-meta.js, #139)
 {
-  const meta = remainderMeta(rdJson(sandbox, CONTRACT).trace || [], MUTATIONS);
+  const meta = remainderMeta(rdJson(sandbox, CONTRACT).trace, MUTATIONS);
   meta.missing.forEach((p) => console.log(`META FAIL list check ${p.check} (${p.set.slice(0, 60)}…) has no remainder probe in the harness (#97 п.2)`));
   problems += meta.missing.length;
   meta.bites.forEach((p) => console.log(`META SURVIVED ${p}`));

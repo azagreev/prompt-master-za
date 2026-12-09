@@ -30,6 +30,8 @@
 //   [K9-16] every [doc] line of the contract (sources.doc): it stands in the section with
 //           [doc: <its URL>], its status is doc, its claim rows bind a fragment of it to that URL,
 //           and each row quote is stored verbatim under the record and URL in docs/registry-evidence
+//   [K9-17] the kind of each trace row is the kind of the check in this code (KINDS), so the
+//           trace cannot turn a list check into another kind and off the remainder META (#139)
 //
 // The scenario rubric items are checked for every piece by scripts/test-golden-regex.js
 // (S4, docs/PROCESS.md раздел 8): the pinned copy with checked_on (0003 п.11), badSamples (#108)
@@ -52,7 +54,14 @@ const PIECES = 'tests/contract/gate-pieces.json';
 const TEMPLATE_O = 'tests/contract/template-o.json';
 const RUBRIC = 'tests/skill-evals/review-rubric.json';
 const ATT_DIR = 'tests/fixtures/attachments';
-const CHECKS = ['K9-00', 'K9-01', 'K9-02', 'K9-03', 'K9-04', 'K9-05', 'K9-06', 'K9-07', 'K9-08', 'K9-09', 'K9-10', 'K9-11', 'K9-12', 'K9-13', 'K9-14', 'K9-15', 'K9-16'];
+// The kind of each check, in the code (as in test-template-o.js, test-questions.js, test-charts.js,
+// test-adapters-a.js, test-adapters-b.js): the trace says it again and must agree ([K9-17]).
+const KINDS = {
+  'K9-00': 'meta', 'K9-01': 'list', 'K9-02': 'list', 'K9-03': 'positive', 'K9-04': 'list', 'K9-05': 'list',
+  'K9-06': 'list', 'K9-07': 'list', 'K9-08': 'list', 'K9-09': 'positive', 'K9-10': 'positive', 'K9-11': 'positive',
+  'K9-12': 'list', 'K9-13': 'list', 'K9-14': 'positive', 'K9-15': 'list', 'K9-16': 'positive', 'K9-17': 'meta',
+};
+const CHECKS = Object.keys(KINDS);
 
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n?/g, '\n');
 const readJson = (rel) => JSON.parse(read(rel));
@@ -91,6 +100,7 @@ try { c = readJson(CONTRACT); } catch (e) { fail('K9-00', `${CONTRACT} is not re
   for (const t of CHECKS) if (!traced.includes(t)) fail('K9-00', `trace has no row for ${t}`);
   for (const t of traced) if (!CHECKS.includes(t)) fail('K9-00', `trace row ${t} is not a check of this test (remainder)`);
   for (const t of c.trace || []) if (!t.set || !t.unrecognized) fail('K9-00', `trace ${t.check} must name its set and what it leaves unrecognised (0003 п.1)`);
+  for (const t of c.trace || []) if (CHECKS.includes(t.check) && t.kind !== KINDS[t.check]) fail('K9-17', `trace row ${t.check} says kind ${JSON.stringify(t.kind)}, the check in the code is ${KINDS[t.check]} (KINDS)`);
   if (problems.length) finish();
 }
 

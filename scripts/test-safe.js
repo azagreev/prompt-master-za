@@ -183,6 +183,11 @@ const DEFAULT_CHECKS = [
   // at a time and requires the named check to fail. Linux: ~0.4s and ~6s.
   { command: process.execPath, args: ['scripts/test-grounding.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/w1-harness/k9-prove-grounding-bites.js'], group: 'fast' },
+  // Added for #139 (review of the shared remainder META): the library rejects a missing
+  // trace, an unknown kind and a probe attributed to several checks, and every contract
+  // tests/contract/*.json with a list check has a prover above that calls remainderMeta.
+  // Static, under a second; each guard is put in front of its defect in the test itself.
+  { command: process.execPath, args: ['scripts/test-remainder-meta.js'], group: 'fast' },
   // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
   // conditional references by route, attachments[], the second turn, the SET
   // prepared without the CLI, meta.json — and the refusal of the live mode

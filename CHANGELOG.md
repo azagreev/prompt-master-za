@@ -10,7 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Piece provers (#139): one shared META, `scripts/w1-harness/lib/remainder-meta.js` — every
   `kind: "list"` check of a contract trace needs a `probe: 'remainder'` mutation, and the META
   proves it bites. k6, k7, k8, k9, k10, k11 and k11b call it in place of their own copies; K11
-  gains the META and a remainder probe for K11-02. Recorded in docs/PROCESS.md §8. Not in the
+  gains the META and a remainder probe for K11-02. Review round: the META rejects a missing
+  trace, an unknown kind (a typo such as `List`), a trace without list rows and a probe
+  attributed to several checks; a probe counts for the check its `expect` starts with (or its
+  tag / bare id), not for every bracketed id; the self-check proves the probes of one check are
+  not counted for another. K9 (`[K9-17]`) and K11 (`[K11-00]`) pin the kind of each trace row
+  in code (KINDS) with a «list called positive» mutation; the K11-02 trace names its remainder.
+  `scripts/test-remainder-meta.js` (fast) holds the library and that every contract with a list
+  check has a prover in `test-safe.js` calling it. Recorded in docs/PROCESS.md §8. Not in the
   skill package.
 - Registry evidence (S5, #122): freshness is counted per quote. Every quote source in
   `docs/registry-evidence` (groups `records` and `reference`) carries `verified_on`; a

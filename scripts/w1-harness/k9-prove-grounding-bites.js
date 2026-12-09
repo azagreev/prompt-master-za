@@ -40,7 +40,7 @@ const SCRIPT = 'deck-attachment-script';
 const CONFLICT = 'deck-attachment-conflict';
 const API = 'deck-gamma-api-attachment';
 const READ = 'deck-sales-report-read';
-const CHECKS = ['K9-00', 'K9-01', 'K9-02', 'K9-03', 'K9-04', 'K9-05', 'K9-06', 'K9-07', 'K9-08', 'K9-09', 'K9-10', 'K9-11', 'K9-12', 'K9-13', 'K9-14', 'K9-15', 'K9-16'];
+const CHECKS = ['K9-00', 'K9-01', 'K9-02', 'K9-03', 'K9-04', 'K9-05', 'K9-06', 'K9-07', 'K9-08', 'K9-09', 'K9-10', 'K9-11', 'K9-12', 'K9-13', 'K9-14', 'K9-15', 'K9-16', 'K9-17'];
 
 const rd = (dir, rel) => fs.readFileSync(path.join(dir, rel), 'utf8');
 const wr = (dir, rel, text) => fs.writeFileSync(path.join(dir, rel), text);
@@ -131,6 +131,9 @@ const MUTATIONS = [
   { name: 'trace: the row of K9-08 dropped', tag: 'K9-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace = c.trace.filter((t) => t.check !== 'K9-08'); }) },
   { name: 'trace: a row of no check (remainder)', tag: 'K9-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace.push({ check: 'K9-99', set: 'x', unrecognized: 'x' }); }) },
   { name: 'trace: a row without what it leaves unrecognised', tag: 'K9-00', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.trace[3].unrecognized; }) },
+  // K9-17
+  { name: 'trace calls the list check K9-06 positive (META would stop asking for probes)', tag: 'K9-17', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace.find((t) => t.check === 'K9-06').kind = 'positive'; }) },
+  { name: 'trace: the row of K9-12 loses its kind', tag: 'K9-17', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.trace.find((t) => t.check === 'K9-12').kind; }) },
   // K9-01
   { name: 'section: a line outside the pinned list (remainder)', tag: 'K9-01', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 14)}\n`, `${line(d, 14)}\n\nRound every number to whole millions [design].\n`)) },
   { name: 'section: the pinned line on gaps in the data dropped (#148)', tag: 'K9-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `\n\n${line(d, 15)}\n`, '\n')) },

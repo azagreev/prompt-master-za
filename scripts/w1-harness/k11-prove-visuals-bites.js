@@ -108,6 +108,10 @@ function editScenario(dir, id, fn) {
 }
 
 const MUTATIONS = [
+  // K11-00
+  { name: 'trace: the row of K11-03 dropped', tag: 'K11-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace = c.trace.filter((t) => t.check !== 'K11-03'); }) },
+  { name: 'trace: a row of no check (remainder)', tag: 'K11-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace.push({ check: 'K11-99', kind: 'list', set: 'x', unrecognized: 'x' }); }) },
+  { name: 'trace calls the list check K11-02 positive (META would stop asking for probes)', tag: 'K11-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.trace.find((t) => t.check === 'K11-02').kind = 'positive'; }) },
   // K11-01
   { name: 'Visuals: a line outside the pinned list (remainder)', tag: 'K11-01', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, '\n## Adapters\n', '\nAlways add a stock photo to every slide [design].\n\n## Adapters\n')) },
   { name: 'Visuals: a pinned line dropped', tag: 'K11-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 5)}\n\n`, '')) },
@@ -175,7 +179,7 @@ try {
     else bad(`MUTATE [PRS-19] ${m.name}: ${r.code === 0 ? 'stayed green' : 'failed otherwise'}`);
   }
   const tags = new Set(MUTATIONS.map((m) => m.tag));
-  for (const tag of ['K11-01', 'K11-02', 'K11-03', 'K11-04', 'K11-05']) if (tags.has(tag)) ok(`META: ${tag} has a mutation`); else bad(`META: ${tag} has no mutation`);
+  for (const tag of ['K11-00', 'K11-01', 'K11-02', 'K11-03', 'K11-04', 'K11-05']) if (tags.has(tag)) ok(`META: ${tag} has a mutation`); else bad(`META: ${tag} has no mutation`);
   const meta = remainderMeta(rdJson(ROOT, CONTRACT).trace, MUTATIONS);
   for (const p of meta.missing) bad(`META: ${p.check} is kind list but has no remainder probe (a mutation that adds an element outside the set)`);
   if (!meta.missing.length) ok(`META: every list check has a remainder probe (${meta.lists.join(', ')})`);
