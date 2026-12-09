@@ -5,7 +5,8 @@
     "golden.scenarios — требования (mustMatch), запреты (mustNotMatch) и пункты рубрики сценариев K7; base — образец «база K6 без поведения K7» (живой базы нет: K6 не смержен, его живой гейт станет базой K7 после мержа, 0003 «База куска»). Решение владельца 2026-12-08: при «минимум 7 вопросов» вопросы идут слоями по 4 за ход, как в ядре (SKILL.md:54); запрет «больше 3 вопросов» сценариев K7 действует только при бюджете по умолчанию (budgetWords, K7-13).",
     "Раунд 3 (решения оркестратора K7, 2026-12-09): страж класса C (#121) — цикл покрытия AC в scripts/test-golden-regex.js (все deck-* сценарии, выдающие промпт, × все условия tests/golden/ac-conditions.json; исключения — в условии, с причиной и владельцем решения); страж класса B (#120) — поле rule_clauses сценариев K7 (схема scripts/golden-assertions.js; предложения абзацев Questions и свидетель на каждом проходящем образце). Обе проверки кусаются в scripts/w1-harness/k7-prove-questions-bites.js (мутации run: GOLDEN).",
     "Раунд 4 (решения оркестратора K7, 2026-12-09): noGate в tests/contract/template-o.json заменён закрытым перечнем noGateFor (K6-20); исключения AC-5 для сценариев K1 сняты — AC-5 на всех deck-сценариях; deck-large-split two-step-fork называет absentNo (какой пункт отвечает «нет» без строки развилки); форма «слайдов на 20» — в limits.",
-    "Раунд 5 (#127, живой гейт K7 2026-12-09; решение владельца «Считать приложением Gamma»): «в гамме» без слов API — приложение, строка Assumed surface: Gamma app, без вопроса о поверхности (абзац surface, K7-14). Живой страж — form-литералы deck-sales-report-read: вопрос вместо промпта даёт ASSERT_FAIL. Ревью Fable р.1: строка над промптом и перечень слов API сняты; правило по смыслу («сборка кодом»), страж ответа — пункт рубрики S2 deck-gamma-board-questions (судья; рубрика сценария — не больше 5 пунктов) и form-литералы deck-sales-report-read."
+    "Раунд 5 (#127, живой гейт K7 2026-12-09; решение владельца «Считать приложением Gamma»): «в гамме» без слов API — приложение, строка Assumed surface: Gamma app, без вопроса о поверхности (абзац surface, K7-14). Живой страж — form-литералы deck-sales-report-read: вопрос вместо промпта даёт ASSERT_FAIL. Ревью Fable р.1: строка над промптом и перечень слов API сняты; правило по смыслу («сборка кодом»), страж ответа — пункт рубрики S2 deck-gamma-board-questions (судья; рубрика сценария — не больше 5 пунктов) и form-литералы deck-sales-report-read.",
+    "#137 (решение владельца 2026-12-09 «Сузить детектор и правило»): колода-решение — колода, вся цель которой — решение аудитории; «согласовать» / «нужно решение» в побочной части (пункт недельного статуса) колоду решением не делает; свой план или текст слайдов пользователя — шаг плана сделан, строки двухшагового режима нет. Абзац twoStep, формы detect (notDecisionRequests, ownPlanRequests) и запрос deck-large-split («в обычном чате») обновлены; deck-gamma-keep-wording и deck-copilot-powerpoint (K10) без AC-5-split."
   ],
   "questions": {
     "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
@@ -40,7 +41,7 @@
       "knobs": "Slide count, density, theme and images are knobs, never questions (SKILL.md). A talk length the user names gives the slide count as a knob, not a question [design].",
       "noQuestions": "Under `no questions` no new assumption line appears: the delivery mode goes into the `Delivery:` field and as an item of the assumptions note; audience and action go into the `Audience:` and `Goal / outcome:` fields; `Assumed goal:` follows the condition of intent.md unchanged [design].",
       "express": "Gamma app: recommend Express mode in `⚙️ Recommended setup:` only when the user confirmed the key message, the audience and the delivery mode; otherwise recommend no mode [design].",
-      "twoStep": "For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. It is the split mode of SKILL.md, not a new mechanism [design]."
+      "twoStep": "For a deck of more than about 12 slides, or a decision deck (a deck whose whole purpose is a decision of the audience, such as approve or choose; a decision item inside a status update does not make one), offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line. It is the split mode of SKILL.md, not a new mechanism [design]."
     },
     "statuses": {
       "scope": "design",
@@ -93,14 +94,40 @@
         "надо утвердить бюджет на следующий год",
         "deck for the board meeting",
         "we need a decision on the vendor",
-        "slides to approve the new pricing"
+        "slides to approve the new pricing",
+        "годовой отчёт отдела продаж для совета директоров, слайдов 20",
+        "годовой отчёт отдела продаж для совета директоров: утвердить план на следующий год"
       ],
       "notDecisionRequests": [
         "питч-дек: проблема, решение, рынок, продукт, команда",
         "слайды: наше решение, рынок, трекшн",
         "раздел «Решение» после раздела «Проблема»",
         "pitch deck: problem, solution, market, decision makers we sell to",
-        "отчёт по продажам за квартал для отдела продаж"
+        "отчёт по продажам за квартал для отдела продаж",
+        "каждый понедельник делаю статус по проекту в PowerPoint через Copilot, слайдов не больше 6; нужно решение по подрядчику на поддержку до пятницы",
+        "недельный статус для команды: что сделали, риски, согласовать сроки релиза",
+        "питч-дек для инвесторов на 8 слайдов, сроки потом согласовать с дизайнером",
+        "weekly status update for the team, 5 slides; we need a decision on the vendor by Friday"
+      ],
+      "definition": "whose whole purpose is a decision of the audience",
+      "ownPlan": "the plan step is done",
+      "ownPlanRequests": [
+        {
+          "request": "вот мой текст по разделам, сделай деку в гамме, мои формулировки не трогай. Что мы просим сегодня\nСогласовать запуск в пилотных магазинах",
+          "ownPlan": "мои формулировки не трогай"
+        },
+        {
+          "request": "deck for the board meeting, 20 slides, keep my wording",
+          "ownPlan": "keep my wording"
+        },
+        {
+          "request": "презентация на утверждение правлению, мой сценарий из 8 слайдов ниже",
+          "ownPlan": "мой сценарий"
+        },
+        {
+          "request": "25 slides for the sales kickoff, use my outline below",
+          "ownPlan": "use my outline"
+        }
       ]
     },
     "budget": {
@@ -518,7 +545,7 @@
         "ac": [
           "AC-5-split"
         ],
-        "request": "сначала надо ресёрч рынка в ChatGPT, потом из этого презу в гамме слайдов на 20, смотреть будут инвесторы на питче, я выступаю вживую",
+        "request": "сначала надо ресёрч рынка в ChatGPT, в обычном чате, потом из этого презу в гамме слайдов на 20, смотреть будут инвесторы на питче, я выступаю вживую",
         "base": "K7 base (synthetic, база K6 без поведения K7): split with Delivery live, no two-step fork line",
         "requirements": [
           {
@@ -603,8 +630,8 @@
       "owner": "решение оркестратора K7, раунд 2 (п.4): оставить ассертом mustNotMatch"
     },
     {
-      "what": "deck-large-split — один ход: способ показа и аудитория перенесены из бывшего followUp в запрос, чтобы строка открытой развилки была в первом ответе. Если модель всё же задаст вопрос (например, о поверхности Gamma), промпта и строки развилки в первом ответе нет — сценарий красный; это сигнал о вопросах, а не о двухшаговом режиме.",
-      "owner": "оркестратор: подтвердить форму запроса до живого гейта K7"
+      "what": "deck-large-split — один ход: способ показа и аудитория перенесены из бывшего followUp в запрос, чтобы строка открытой развилки была в первом ответе; поверхность ChatGPT для ресёрча названа («в обычном чате», #137: живой гейт K7 r1/r2 задавал вопрос о поверхности ChatGPT, AC-12). Если модель всё же задаст вопрос, промпта и строки развилки в первом ответе нет — сценарий красный; это сигнал о вопросах, а не о двухшаговом режиме.",
+      "owner": "оркестратор: форма запроса до живого гейта K7; поверхность ChatGPT — решение владельца 2026-12-09 по #137"
     },
     {
       "what": "Строка «Что получится» в deck-gamma-board-no-questions (mustMatch[3], AC-5 по циклу покрытия) — ассерт без пункта рубрики сценария; строку судит пункт S5 deck-sales-report-read (K6).",
@@ -663,8 +690,8 @@
     {
       "check": "K7-06",
       "kind": "positive",
-      "set": "абзац двухшагового режима: порог и Prompt 1/Prompt 2 названы, режим split есть в SKILL.md; условие AC-5-split в ac-conditions.json выполняется ровно для N > порога на всех формах «N слайдов/slides/карточек», «слайдов на N», N = 1…60; выполняется на каждом запросе-решении twoStep.decisionRequests и не выполняется ни на одном twoStep.notDecisionRequests (названия слайдов со словом «решение» — не цель запроса, #121)",
-      "unrecognized": "форма числа слайдов вне перечня — не узнаётся (сигнал сценария; решение — запрос)"
+      "set": "абзац двухшагового режима: порог, Prompt 1/Prompt 2, определение колоды-решения (twoStep.definition) и исключение «свой план» (twoStep.ownPlan) названы, режим split есть в SKILL.md; условие AC-5-split в ac-conditions.json выполняется ровно для N > порога на всех формах «N слайдов/slides/карточек», «слайдов на N», «слайдов N», N = 1…60; выполняется на каждом запросе-решении twoStep.decisionRequests и не выполняется ни на одном twoStep.notDecisionRequests (названия слайдов со словом «решение» — не цель запроса, #121; пункт-решение в статусе и «согласовать» в побочной части — не цель колоды, #137); на каждом twoStep.ownPlanRequests не выполняется, а без его фразы ownPlan — выполняется (исключение «свой план», #137)",
+      "unrecognized": "форма числа слайдов, цели-решения или своего плана вне перечня — не узнаётся (сигнал сценария; решение — запрос)"
     },
     {
       "check": "K7-07",

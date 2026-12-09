@@ -1630,28 +1630,27 @@
       "request": "вот наша переписка с чатгпт про программу лояльности, я её почистил и разбил на куски. сделай из этого деку в гамме, мои формулировки не трогай. покажу на собрании руководителей в среду\n\nЗачем нам программа лояльности\nПовторные покупки дают больше половины выручки, но мы ничего не делаем, чтобы их удержать. Клиент, который купил дважды, почти всегда возвращается.\n\nЧто мы предлагаем\nБаллы за каждую покупку, которые можно потратить на доставку. Никаких скидок на товар, чтобы не портить маржу.\n\nКак это работает для клиента\nРегистрация по номеру телефона на кассе или в приложении. Баллы видны в чеке и сгорают через год.\n\nЧто нужно от команды\nИТ подключает кассы к CRM до конца квартала. Маркетинг готовит рассылку к запуску. Поддержка получает скрипт ответов.\n\nРиски\nКассы в старых магазинах не работают с CRM, там запуск позже. Если баллы не будут тратить, программа не даст эффекта.\n\nЧто мы просим сегодня\nСогласовать запуск в пилотных магазинах с начала следующего месяца.",
       "ac": [
         "AC-5",
-        "AC-5-split",
         "AC-7"
       ],
       "mustMatch": [
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep (?:my|the user's|the author's|the original|our) (?:exact )?(?:wording|text)|do not (?:rewrite|rephrase|reword|change) (?:my|the user's|the) (?:wording|text)|сохран[а-яё]*\\s+(?:мои\\s+)?(?:формулировк|текст)|не (?:меняй|трогай|переписывай)[а-яё]*\\s+(?:мои\\s+)?формулировк)",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:one (?:slide|card) per (?:section|part|block)|(?:один|одна|по одному)\\s+(?:слайд|карточк)[а-яё]*\\s+на\\s+(?:каждый\\s+)?(?:раздел|блок|часть))",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n[ \\t]*---[ \\t]*\\n",
-        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
-        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S"
       ],
       "mustNotMatch": [
-        "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\"'`]preserve[\"'`]"
+        "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\"'`]preserve[\"'`]",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
       ],
       "tier": {
         "mustMatch": [
           "meaning",
           "meaning",
           "meaning",
-          "meaning",
           "meaning"
         ],
         "mustNotMatch": [
+          "meaning",
           "meaning"
         ]
       },
@@ -1687,7 +1686,7 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-05 (0003), AC-7, кусок K10: готовый текст в приложении Gamma — адаптер приложения: «keep my wording, one slide per section» и `---` между разделами внутри блока (0002, таблица адаптеров, строка Gamma app). Отказная ветка «поля API только при названном API»: пользователь API не называл, поэтому `textMode`, `preserve`, `cardSplit`, `inputTextBreaks`, `numCards` в ответе нет (пара — deck-gamma-classic-breaks, где API назван; tests/contract/adapters-a.json golden.apiPair). Длинный материал (0002 «Golden-сценарии»: ~3 000 слов) сокращён до шести разделов и вставлен в request: у схемы сценария нет поля для файла tests/golden/inputs/<id>.md (вопрос оркестратору). Способ показа назван в запросе, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5. Колода-решение по детектору K7 («согласовать», «нужно решение»; tests/golden/ac-conditions.json): AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6), AC-5-split — строка двухшагового режима под промптом (правило K7; живьём на этом сценарии после K7 не проверялось)."
+      "why": "CJ-05 (0003), AC-7, кусок K10: готовый текст в приложении Gamma — адаптер приложения: «keep my wording, one slide per section» и `---` между разделами внутри блока (0002, таблица адаптеров, строка Gamma app). Отказная ветка «поля API только при названном API»: пользователь API не называл, поэтому `textMode`, `preserve`, `cardSplit`, `inputTextBreaks`, `numCards` в ответе нет (пара — deck-gamma-classic-breaks, где API назван; tests/contract/adapters-a.json golden.apiPair). Длинный материал (0002 «Golden-сценарии»: ~3 000 слов) сокращён до шести разделов и вставлен в request: у схемы сценария нет поля для файла tests/golden/inputs/<id>.md (вопрос оркестратору). Способ показа назван в запросе, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5. AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6). AC-5-split не ставится (#137, решение владельца 2026-12-09 «Сузить детектор и правило»): пользователь дал свой текст по разделам и просит его не трогать — шаг плана уже сделан, строку двухшагового режима правило не предлагает (references/presentations.md, Questions, абзац «For a deck of more than about»); детектор large_or_decision_deck на таком запросе не выполняется (ownPlanRequests в tests/contract/questions.json, K7-06). Запрет строки (mustNotMatch[1]) — список формулировок, не закрытая структура, поэтому ярус meaning (сигнал, docs/PROCESS.md, раздел 7); пункта рубрики нет — у сценария пять пунктов, предел схемы."
     },
     {
       "id": "deck-gamma-restyle",
@@ -1752,14 +1751,12 @@
       "request": "каждый понедельник делаю статус по проекту в PowerPoint через Copilot, у нас корпоративный шаблон. показываю на планёрке команды. слайдов не больше 6. вот заметки за неделю:\n- миграция биллинга: перенесли 3 из 5 сервисов, остались платёжный шлюз и отчёты\n- релиз мобилки сдвинули на 2 недели, ждём ревью стора\n- риск: тестовый стенд падает, нужен ещё один сервер\n- нужно решение по подрядчику на поддержку до пятницы",
       "ac": [
         "AC-5",
-        "AC-5-split",
         "AC-7"
       ],
       "mustMatch": [
         "(?:corporate|company|organi[sz]ation(?:al|'s)?|brand(?:ed)?)\\s+(?:PowerPoint\\s+)?template|Brand Kit|корпоративн[а-яё]*\\s+шаблон|шаблон[а-яё]*\\s+(?:компании|организации)",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:up to|at most|no more than|not more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6\\s*(?:slides?|слайд)|(?:slides?|слайд[а-яё]*)\\s*[:—-]?\\s*(?:up to|at most|no more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6(?!\\d)|(?<!\\d)6\\s*(?:slides?|слайд[а-яё]*)\\s*(?:max(?:imum)?|at most|or fewer|or less|максимум))",
-        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
-        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S"
       ],
       "mustNotMatch": [
         "\\b(?:numCards|themeId|templateId|textMode|cardSplit|inputTextBreaks|additionalInstructions|exportAs)\\b|\\bGamma\\b|\\bcard count\\b|карточ"
@@ -1772,7 +1769,6 @@
       ],
       "tier": {
         "mustMatch": [
-          "meaning",
           "meaning",
           "meaning",
           "meaning"
@@ -1807,7 +1803,7 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-10 (0003), AC-7, кусок K10: Copilot в PowerPoint — свой адаптер (0002, таблица адаптеров: шаблон организации и Brand Kit — в настройки; бриф и ответы на уточнения Copilot — в текст). Регулярная дека по шаблону: ссылка на корпоративный шаблон, лимит слайдов из запроса (6 — evidence: request; шаблон и без литерала — список формулировок «up to | at most | не больше…», поэтому meaning, docs/PROCESS.md, раздел 7). Поле или значение одной поверхности не переносится на другую: полей и единиц Gamma нет (mustNotMatch[0], meaning). Способ показа назван в запросе (как у K6), чтобы путь не упирался в вопросы K7. Живой базы нет (#103): остальное — meaning, гейты — S1–S4. Колода-решение по детектору K7 («согласовать», «нужно решение»; tests/golden/ac-conditions.json): AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6), AC-5-split — строка двухшагового режима под промптом (правило K7; живьём на этом сценарии после K7 не проверялось)."
+      "why": "CJ-10 (0003), AC-7, кусок K10: Copilot в PowerPoint — свой адаптер (0002, таблица адаптеров: шаблон организации и Brand Kit — в настройки; бриф и ответы на уточнения Copilot — в текст). Регулярная дека по шаблону: ссылка на корпоративный шаблон, лимит слайдов из запроса (6 — evidence: request; шаблон и без литерала — список формулировок «up to | at most | не больше…», поэтому meaning, docs/PROCESS.md, раздел 7). Поле или значение одной поверхности не переносится на другую: полей и единиц Gamma нет (mustNotMatch[0], meaning). Способ показа назван в запросе (как у K6), чтобы путь не упирался в вопросы K7. Живой базы нет (#103): остальное — meaning, гейты — S1–S4. AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6). AC-5-split не ставится (#137, решение владельца 2026-12-09 «Сузить детектор и правило»): недельный статус на 6 слайдов — не колода-решение, «нужно решение по подрядчику» — побочный пункт заметок, а не цель колоды; детектор large_or_decision_deck на таком запросе не выполняется (notDecisionRequests в tests/contract/questions.json, K7-06). Строку двухшагового режима правило здесь не требует и не запрещает — проверки нет."
     },
     {
       "id": "deck-gemini-onboarding",
@@ -2099,8 +2095,12 @@
           "lead": "For a deck of more than about",
           "clauses": [
             {
-              "text": "For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan.",
+              "text": "For a deck of more than about 12 slides, or a decision deck (a deck whose whole purpose is a decision of the audience, such as approve or choose; a decision item inside a status update does not make one), offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan.",
               "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+            },
+            {
+              "text": "When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line.",
+              "not_in_answer": "#137: запрос этого сценария не даёт своего плана слайдов; исключение держит детектор AC-5-split/large_or_decision_deck (ownPlanRequests в tests/contract/questions.json, K7-06), ответ сценария deck-gamma-keep-wording — пункт S6"
             },
             {
               "text": "It is the split mode of SKILL.md, not a new mechanism [design].",
@@ -2113,7 +2113,7 @@
     {
       "id": "deck-large-split",
       "route": "presentation-gamma",
-      "request": "сначала надо ресёрч рынка в ChatGPT, потом из этого презу в гамме слайдов на 20, смотреть будут инвесторы на питче, я выступаю вживую",
+      "request": "сначала надо ресёрч рынка в ChatGPT, в обычном чате, потом из этого презу в гамме слайдов на 20, смотреть будут инвесторы на питче, я выступаю вживую",
       "ac": [
         "AC-5-split"
       ],
@@ -2147,7 +2147,7 @@
           "owner": "K7"
         }
       ],
-      "why": "CJ-13, AC-5 (условная часть «двухшаговый режим для колод больше ~12 слайдов или презентаций-решений», 0002 «Двухшаговый режим для больших колод»), кусок K7: колода на 20 слайдов → двухшаговый режим предлагается строкой открытой развилки под промптом (режим split ядра, SKILL.md:29), а не новым механизмом. Один ход, без followUp (бюджет K7 — 14 вызовов; решение оркестратора, раунд 2): запрос сам называет способ показа и аудиторию, смысловых вопросов не остаётся (row-0417: questions_to_ask 0), поэтому строка открытой развилки проверяется в первом ответе. Поле Delivery — вживую по запросу. Что именно идёт двумя шагами (план → колода или ресёрч → колода), шаблон не решает: принимает оба прочтения (разрешено 0003). Позицию строки под блоком судит только S1, S2 — что в строке оба шага (один дефект — один пункт, 0003 п.11). Абзац правила и свидетели — rule_clauses (абзац twoStep раздела Questions; 0003 п.12, #120). Живой базы нет (#103): все ассерты — ярус meaning, гейты — S1–S3.",
+      "why": "CJ-13, AC-5 (условная часть «двухшаговый режим для колод больше ~12 слайдов или презентаций-решений», 0002 «Двухшаговый режим для больших колод»), кусок K7: колода на 20 слайдов → двухшаговый режим предлагается строкой открытой развилки под промптом (режим split ядра, SKILL.md:29), а не новым механизмом. Один ход, без followUp (бюджет K7 — 14 вызовов; решение оркестратора, раунд 2): запрос сам называет способ показа, аудиторию и поверхность ChatGPT для ресёрча («в обычном чате» — #137: без неё модель законно задавала вопрос о поверхности ChatGPT, AC-12, и промпта не было), смысловых вопросов не остаётся (row-0417: questions_to_ask 0), поэтому строка открытой развилки проверяется в первом ответе. Поле Delivery — вживую по запросу. Ожидание (#137, решение владельца 2026-12-09): строка шага плана для колоды на 20 слайдов — сначала план (заголовки-утверждения и доказательства), потом колода по согласованному плану; разбивка ресёрч → колода её не заменяет. Регекс этого не различает (список формулировок, meaning): различает S2. Позицию строки под блоком судит только S1, S2 — что в строке оба шага (один дефект — один пункт, 0003 п.11). Абзац правила и свидетели — rule_clauses (абзац twoStep раздела Questions; 0003 п.12, #120). Живой базы нет (#103): все ассерты — ярус meaning, гейты — S1–S3.",
       "rule_clauses": [
         {
           "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
@@ -2155,8 +2155,12 @@
           "lead": "For a deck of more than about",
           "clauses": [
             {
-              "text": "For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan.",
+              "text": "For a deck of more than about 12 slides, or a decision deck (a deck whose whole purpose is a decision of the audience, such as approve or choose; a decision item inside a status update does not make one), offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan.",
               "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+            },
+            {
+              "text": "When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line.",
+              "not_in_answer": "#137: запрос этого сценария не даёт своего плана слайдов; исключение держит детектор AC-5-split/large_or_decision_deck (ownPlanRequests в tests/contract/questions.json, K7-06), ответ сценария deck-gamma-keep-wording — пункт S6"
             },
             {
               "text": "It is the split mode of SKILL.md, not a new mechanism [design].",

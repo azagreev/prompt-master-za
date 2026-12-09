@@ -15,9 +15,11 @@
 //   [K7-04] the delivery question offers the Delivery options of Template O plus the escapes
 //   [K7-05] Express is a mode of the gamma-app registry record; the «no mode advised» guard of
 //           deck-gamma-board-no-questions catches every registry mode, and only those
-//   [K7-06] the two-step paragraph: threshold, Prompt 1/Prompt 2 of the core split mode; the
-//           AC-5-split condition holds exactly above the threshold and on a decision request,
-//           not on a slide title with the word «решение»
+//   [K7-06] the two-step paragraph: threshold, Prompt 1/Prompt 2 of the core split mode, the
+//           decision-deck definition and the own-plan exception (#137); the AC-5-split
+//           condition holds exactly above the threshold and on a decision request, not on a
+//           slide title with the word «решение», not on a decision item of a status update,
+//           and not when the user gave their own slide plan or text (#137)
 //   [K7-07] gamma-assumed-settings: `no questions` in the request, expectations kept, 0 questions
 //   [K7-08] the K7 scenarios: route, ac, followUp, pinned request; requirements/forbidden = assertions; tiers
 //   [K7-09] new fails on the base, kept passes; every requirement is enforced (strip)
@@ -142,6 +144,7 @@ const as = contract.assumedSettings;
     if (isObj(q.express) && !Number.isInteger(q.express.mustNotMatch)) fail('K7-00', 'questions.express.mustNotMatch must be an index');
     if (isObj(q.twoStep) && (!Number.isInteger(q.twoStep.threshold) || q.twoStep.threshold < 2 || !isArr(q.twoStep.split) || q.twoStep.split.length !== 2 || !isStr(q.twoStep.acClause) || !isStr(q.twoStep.acCondition))) fail('K7-00', 'questions.twoStep needs threshold (integer > 1), split [2 strings], acClause, acCondition');
     if (isObj(q.twoStep) && !['decisionRequests', 'notDecisionRequests'].every((k) => isArr(q.twoStep[k]) && q.twoStep[k].length >= 3 && q.twoStep[k].every(isStr))) fail('K7-00', 'questions.twoStep needs decisionRequests and notDecisionRequests (at least 3 strings each)');
+    if (isObj(q.twoStep) && (!isStr(q.twoStep.definition) || !isStr(q.twoStep.ownPlan) || !isArr(q.twoStep.ownPlanRequests) || q.twoStep.ownPlanRequests.length < 3 || !q.twoStep.ownPlanRequests.every((x) => isObj(x) && isStr(x.request) && isStr(x.ownPlan) && x.request.includes(x.ownPlan)))) fail('K7-00', 'questions.twoStep needs definition, ownPlan and ownPlanRequests (at least 3 { request, ownPlan }, ownPlan a fragment of request)');
     if (isObj(q.budget) && (!isStr(q.budget.layers) || !isStr(q.budget.skillLayers))) fail('K7-00', 'questions.budget needs layers and skillLayers');
     if (!isObj(q.decisionRows)) fail('K7-00', 'questions.decisionRows must be an object');
     const sf = q.surface;
@@ -295,6 +298,7 @@ const fixtures = readJson(FIXTURES).fixtures;
   else {
     if (!new RegExp(`(?<!\\d)${t.threshold}(?!\\d)`).test(p)) fail('K7-06', `the two-step paragraph does not name the threshold ${t.threshold}`);
     for (const lit of t.split) if (!p.includes(lit)) fail('K7-06', `the two-step paragraph does not name ${lit}`);
+    for (const lit of [t.definition, t.ownPlan]) if (!p.includes(lit)) fail('K7-06', `the two-step paragraph does not name «${lit}» (#137: the decision-deck definition and the own-plan exception)`);
   }
   for (const lit of t.split.map((l) => l.replace(/\d+$/, '1'))) if (!skill.includes(`\`${lit}\``)) fail('K7-06', `${SKILL_MD} has no \`${lit}\` of the split mode (positive evidence: the two-step mode is the core split mode)`);
   if (!/\bsplit\b/i.test(skill)) fail('K7-06', `${SKILL_MD} names no split mode`);
@@ -303,14 +307,20 @@ const fixtures = readJson(FIXTURES).fixtures;
   else {
     const rx = new RegExp(cond.detect, 'i');
     for (let n = 1; n <= 60; n++) {
-      for (const form of [`${n} слайдов`, `${n} slides`, `${n} карточек`, `слайдов на ${n}`, `презентация, ${n} cards`]) {
+      for (const form of [`${n} слайдов`, `${n} slides`, `${n} карточек`, `слайдов на ${n}`, `слайдов ${n}`, `презентация, ${n} cards`]) {
         const text = `сделай промпт для гаммы, ${form}, для отдела продаж`;
         if (rx.test(text) !== n > t.threshold) fail('K7-06', `${t.acClause}/${t.acCondition} ${n > t.threshold ? 'misses' : 'takes'} «${form}» (threshold ${t.threshold})`);
       }
     }
     // A decision deck is read from the goal of the request, not from a slide title (#121).
     for (const r of t.decisionRequests) if (!rx.test(`сделай промпт для гаммы, ${r}`)) fail('K7-06', `${t.acClause}/${t.acCondition} misses the decision request «${r}»`);
-    for (const r of t.notDecisionRequests) if (rx.test(`сделай промпт для гаммы, ${r}`)) fail('K7-06', `${t.acClause}/${t.acCondition} takes «${r}» for a decision deck (a slide title is not the goal of the request)`);
+    for (const r of t.notDecisionRequests) if (rx.test(`сделай промпт для гаммы, ${r}`)) fail('K7-06', `${t.acClause}/${t.acCondition} takes «${r}» for a decision deck (a slide title or a side item is not the goal of the request)`);
+    // The user's own slide plan or text: the plan step is done, no two-step line (#137). The
+    // request without its own-plan phrase must hold, so the exception is the reason it does not.
+    for (const { request, ownPlan } of t.ownPlanRequests) {
+      if (rx.test(`сделай промпт для гаммы, ${request}`)) fail('K7-06', `${t.acClause}/${t.acCondition} takes «${request.slice(0, 60)}» although the user gave their own plan («${ownPlan}»)`);
+      if (!rx.test(`сделай промпт для гаммы, ${request.replace(ownPlan, '')}`)) fail('K7-06', `${t.acClause}/${t.acCondition} misses «${request.slice(0, 60)}» without «${ownPlan}» — the own-plan probe proves nothing`);
+    }
   }
 }
 

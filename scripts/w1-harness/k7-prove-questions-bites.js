@@ -72,6 +72,22 @@ function replaceAll(text, from, to) {
 }
 const scenario = (o, id) => { const s = o.scenarios.find((x) => x.id === id); if (!s) throw new Error(`no scenario ${id}`); return s; };
 const contract = (dir) => rdJson(dir, CONTRACT);
+// #137: cut the n-th (0-based) negative lookahead «(?![\s\S]*(?:…))» out of the AC-5-split detect
+// (0 — the own-plan exception, 1 — the status-update exception), by its balanced parentheses.
+function dropLookahead(detect, nth) {
+  const open = '(?![\\s\\S]*(?:';
+  let at = -1;
+  for (let i = 0; i <= nth; i++) { at = detect.indexOf(open, at + 1); if (at < 0) throw new Error(`no lookahead #${nth} in the detect`); }
+  let depth = 0;
+  for (let i = at; i < detect.length; i++) {
+    if (detect[i] === '\\') { i++; continue; }
+    if (detect[i] === '[') { while (detect[i] !== ']') { if (detect[i] === '\\') i++; i++; } continue; }
+    if (detect[i] === '(') depth++;
+    else if (detect[i] === ')' && --depth === 0) return detect.slice(0, at) + detect.slice(i + 1);
+  }
+  throw new Error('unbalanced lookahead');
+}
+const splitCond = (o) => o.clauses['AC-5-split'].conditions.large_or_decision_deck;
 // Edit one pinned paragraph in presentations.md and in the contract together (the invariant must bite alone).
 function editParagraph(dir, key, from, to) {
   const c = contract(dir);
@@ -180,6 +196,15 @@ const M = [
   { name: 'AC-5-split detect takes the bare word «решение» again (a slide title)', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5-split'].conditions.large_or_decision_deck; c.detect = `решени|${c.detect}`; }) },
   { name: 'AC-5-split detect misses the board of directors', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5-split'].conditions.large_or_decision_deck; c.detect = replaceOnce(replaceOnce(c.detect, 'совет[а-яё]*\\s+директоров|', ''), '\\bboard\\b|', ''); }) },
   { name: 'contract: the not-decision list emptied below 3', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.twoStep.notDecisionRequests = []; }) },
+  // #137 (owner decision 2026-12-09 «Сузить детектор и правило»)
+  { name: '#137 detect: the status-update exception removed (a decision item of a weekly status counts again)', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = splitCond(o); c.detect = dropLookahead(c.detect, 1); }) },
+  { name: '#137 detect: the bare «согласовать» counts again (a side part of the request)', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = splitCond(o); c.detect = replaceOnce(c.detect, 'рекоменду(?:ю|ем)', 'согласова(?:ть|ния|ние)(?![а-яё])|рекоменду(?:ю|ем)'); }) },
+  { name: '#137 detect: the own-plan exception removed', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = splitCond(o); c.detect = dropLookahead(c.detect, 0); }) },
+  { name: '#137 detect: the form «слайдов N» lost (the owner request, 20 slides)', tag: 'K7-06', fn: (d) => editJson(d, AC, (o) => { const c = splitCond(o); c.detect = replaceOnce(c.detect, '|(?:слайдов|карточек)\\s+', '|(?:слайдов|карточек)\\s+ZZ'); }) },
+  { name: '#137 contract: an own-plan form the detect does not know', tag: 'K7-06', probe: 'remainder', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.twoStep.ownPlanRequests.push({ request: 'deck for the board, here is the outline I wrote, follow it', ownPlan: 'here is the outline I wrote, follow it' }); }) },
+  { name: '#137 contract: a side decision item the detect takes', tag: 'K7-06', probe: 'remainder', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.twoStep.notDecisionRequests.push('онбординг для новичков, в конце пункт: нужно решение по бюджету на обучение'); }) },
+  { name: '#137 two-step paragraph loses the own-plan exception (text and copy)', tag: 'K7-06', fn: (d) => editParagraph(d, 'twoStep', ' When the user gave their own slide plan or text (keep my wording, their own sections), the plan step is done: do not offer the line.', '') },
+  { name: '#137 two-step paragraph loses the decision-deck definition (text and copy)', tag: 'K7-06', fn: (d) => editParagraph(d, 'twoStep', 'a deck whose whole purpose is a decision of the audience', 'a deck that mentions a decision') },
   // K7-07
   { name: 'gamma-assumed-settings: no questions dropped from the request', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'gamma-assumed-settings'); s.request = s.request.replace(', no questions', ''); }) },
   { name: 'gamma-assumed-settings: expectation changed', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'gamma-assumed-settings').mustMatch.pop(); }) },
@@ -249,6 +274,9 @@ const M = [
   { name: 'AC coverage: the K1 exception of AC-5 comes back next to AC-5 in ac (redundant)', run: GOLDEN, expect: 'the exception for deck-gamma-classic-breaks is redundant', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5'].conditions.decision_or_large_deck; (c.exceptions = c.exceptions || []).push({ scenario: 'deck-gamma-classic-breaks', reason: 'r', decided_by: 'o' }); }) },
   { name: 'AC-5 on K1: the minimal pitch-target sample loses the What you\'ll get line', run: GOLDEN, expect: 'deck-gamma-api-pitch-target', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === 'deck-gamma-api-pitch-target' && x.minimal === true && /nothing else/.test(x.name)); if (!f) throw new Error('no minimal pitch-target sample'); const before = f.output; f.output = f.output.replace(/^What you'll get:[^\n]*\n/m, ''); if (f.output === before) throw new Error('no line'); }) },
   { name: 'AC coverage: a stale exception (the detect does not hold)', run: GOLDEN, expect: 'the exception for deck-sales-report-no-data is stale', fn: (d) => editJson(d, AC, (o) => { const c = o.clauses['AC-5'].conditions.decision_or_large_deck; (c.exceptions = c.exceptions || []).push({ scenario: 'deck-sales-report-no-data', reason: 'r', decided_by: 'o' }); }) },
+  { name: '#137 AC coverage: the status-update exception removed — copilot is a decision deck again', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-copilot-powerpoint: AC-5-split/large_or_decision_deck holds', fn: (d) => editJson(d, AC, (o) => { const c = splitCond(o); c.detect = dropLookahead(c.detect, 1); }) },
+  { name: '#137 AC coverage: the own-plan exception removed — keep-wording needs the two-step line again', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-gamma-keep-wording: AC-5-split/large_or_decision_deck holds', fn: (d) => editJson(d, AC, (o) => { const c = splitCond(o); c.detect = dropLookahead(c.detect, 0); }) },
+  { name: '#137 keep-wording: the two-step line in a passing sample (own plan)', run: GOLDEN, expect: 'deck-gamma-keep-wording', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === 'deck-gamma-keep-wording' && x.minimal === true); if (!f) throw new Error('no minimal keep-wording sample'); f.output += '\n- Two-step mode, if you want it: first agree the plan, then build the deck from it.'; }) },
   { name: 'AC coverage: board-no-questions loses AC-5', run: GOLDEN, expect: 'FAIL deck AC coverage: deck-gamma-board-no-questions: AC-5/decision_or_large_deck holds', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, N).ac = ['AC-2', 'AC-4', 'AC-5-split']; }) },
   { name: 'rule clauses: the delivery paragraph gains a sentence (remainder)', run: GOLDEN, expect: 'has no clause (remainder)', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, 'and picks the density profile [design].', 'and picks the density profile [design]. Ask it in the first turn.')) },
   { name: 'rule clauses: the review sample (English, no escapes) is passing again', run: GOLDEN, expect: 'fails on the passing sample', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === Q && x.expectedPass && /in English/.test(x.name)); if (!f) throw new Error('no English sample'); f.output = 'How will the board see the deck — will you present it live at the meeting, or send it to read beforehand?\nA) Live talk  B) Read without a presenter  C) Both — or tell me in your own words.'; editJson(d, SCENARIOS, (s) => { const sc = scenario(s, Q); sc.mustMatch.pop(); sc.tier.mustMatch.pop(); }); }) },
