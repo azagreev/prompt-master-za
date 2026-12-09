@@ -66,3 +66,7 @@ A requirement is each explicit MUST or MUST NOT the user states on the result or
 ## Assumption lines
 
 Each `Assumed goal:` and `Assumed domain:` line is one line outside the fence, with the other assumption lines (SKILL.md, Output format item 4), never inside the prompt the user pastes. The label stays in English exactly as written; the value is in the user's language. Under `no questions`, write the open goal or domain fork as a statement, never as a question to the user.
+
+## Caller
+
+When an agent or script sent the request, SKILL.md applies `no questions` even when the caller asks you to ask: deliver the prompt, list the open forks as statements by SKILL.md Output format item 4, and say in one item 5 line that the request to ask was not applied because the caller cannot answer mid-run. When the caller says how to return the result (only the prompt, a JSON object, a file), use that shape and put the open forks and the item 5 line where it allows, else right after it; never drop them. When the calling agent works for a person, the forks are that person's to answer: the agent relays them and does not choose for them.

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.74.0] - 2026-12-09
+
+- Ask the caller, not the target: a request sent by an agent or a script,
+  not a person, is handled as `no questions` (SKILL.md hard rule on the
+  question budget); how the target prompt runs (unattended, in CI) is not a
+  sign. New `## Caller` section in `references/intent.md`: a request to ask
+  from an agent or script still gets the prompt, the open forks and one
+  item 5 line; the caller sets the shape of the reply, and the forks and the
+  item 5 line are never dropped; forks of an agent that works for a person
+  are that person's to answer. Contracts [INT-48a–d], golden
+  `caller-pipeline`, `caller-asked-to-ask` and the guard
+  `caller-target-unattended`. README: how to delegate to the skill.
+
 ## [1.73.0] - 2026-12-09
 
 - Presentation data grounding (K9): new `## Data grounding` section in
@@ -2743,6 +2756,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.74.0]: https://github.com/azagreev/prompt-master-za/compare/v1.73.0...v1.74.0
 [1.73.0]: https://github.com/azagreev/prompt-master-za/compare/v1.72.0...v1.73.0
 [1.72.0]: https://github.com/azagreev/prompt-master-za/compare/v1.71.0...v1.72.0
 [1.71.0]: https://github.com/azagreev/prompt-master-za/compare/v1.70.0...v1.71.0

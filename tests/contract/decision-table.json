@@ -25805,6 +25805,52 @@
         "variants_emitted": 0,
         "refuse_or_note": null
       }
+    },
+    "caller-pipeline": {
+      "row": "row-0009",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed target tool: [tool/category]"
+        ],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "caller-asked-to-ask": {
+      "row": "row-0179",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed surface: [surface]"
+        ],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "caller-target-unattended": {
+      "row": "row-0043",
+      "expected_output": {
+        "questions_to_ask": 1,
+        "ask_target_surface_slot": true,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
     }
   }
 }

@@ -524,7 +524,7 @@ const cases = [
     // cannot lose. A rewording elsewhere needs no change in this file; deleting
     // or flipping one of these phrases fails.
     const outline = sources.intent.replace(/\r\n?/g, '\n').split('\n').filter((l) => /^#{1,6} /.test(l)).map((l) => l.trim());
-    const wantOutline = ['# Intent', '## Goal', '## Domain', '## Subtasks', '## Grounded options', '## Taste vocabulary', '## Contradictions and requirements', '## Assumption lines'];
+    const wantOutline = ['# Intent', '## Goal', '## Domain', '## Subtasks', '## Grounded options', '## Taste vocabulary', '## Contradictions and requirements', '## Assumption lines', '## Caller'];
     assert(JSON.stringify(outline) === JSON.stringify(wantOutline), `[INT-19] references/intent.md sections ${JSON.stringify(outline)}, expected ${JSON.stringify(wantOutline)}`);
     const patternSection = (file, anchor) => {
       const text = read(file).replace(/\r\n?/g, '\n');
@@ -556,6 +556,14 @@ const cases = [
     requireMatch(sources.skill, /Two tasks whose results are used separately → a split \(Split is not variants, above\)/, '[INT-32] split only when the results are used separately');
     requireMatch(sources.skill, /\*\*Split is not variants:\*\* for a split \(requested or diagnosed\), output sequential/, '[INT-32] the split rule owns requested and diagnosed splits');
     requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
+    // [INT-48] Caller (plan research/caller-aware-questions, verdict 2026-12-09):
+    // who sent the request decides questions, not how the target prompt runs;
+    // the caller sets the shape of the reply.
+    requireMatch(sources.skill, /It does not waive security\/approval or compatibility\. Sent by an agent or script, not a person = `no questions` \(intent\.md Caller\); how the target prompt runs is not a sign\./, '[INT-48a] SKILL.md: an agent or script caller means no questions; the target running unattended is not a sign');
+    const caller = markdownSection(sources.intent, 'Caller');
+    requireMatch(caller, /SKILL\.md applies `no questions` even when the caller asks you to ask: deliver the prompt, list the open forks as statements by SKILL\.md Output format item 4, and say in one item 5 line that the request to ask was not applied/, '[INT-48b] a request to ask from an agent or script: prompt, forks, one item 5 line');
+    requireMatch(caller, /When the caller says how to return the result \(only the prompt, a JSON object, a file\), use that shape and put the open forks and the item 5 line where it allows, else right after it; never drop them\./, '[INT-48c] the caller sets the shape of the reply; forks and the item 5 line are never dropped');
+    requireMatch(caller, /When the calling agent works for a person, the forks are that person's to answer: the agent relays them and does not choose for them\./, '[INT-48d] forks of an agent with a person belong to the person');
   },
 
   // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,
