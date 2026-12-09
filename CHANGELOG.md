@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (scenarios, gate set, repeats, model) from the repository and refuses operator overrides; a run
   without `--gate` is reported as «разведка, не гейт». Not in the skill package.
 - docs/PROCESS.md section 8: shared test tools and their single owner (S6).
+- The K10 prover gets its own step budget, 280s: 92.7s at most over 30 successful
+  windows-2025 runs, times 3 (#88 rule). With the S5 cases it went over the 120s
+  default on windows-2025.
 - Registry: GPT-5.6 Sol and Terra in ChatGPT and Codex (`openai.gpt-5-6-sol.app`,
   `-terra.app`, `-sol.codex`, `-terra.codex`) are removed from the registry for
   their 2026-12-23 retirement (OpenAI model release notes, 2026-11-23: Sol in

@@ -147,7 +147,7 @@ const DEFAULT_CHECKS = [
   // a time and requires the named check (or PRS-18/19, deck bite) to fail; an
   // unapplied mutation fails, never skips. Linux: ~0.3s and ~10s.
   { command: process.execPath, args: ['scripts/test-adapters-a.js'], group: 'fast' },
-  { command: process.execPath, args: ['scripts/w1-harness/k10-prove-adapters-a-bites.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/k10-prove-adapters-a-bites.js'], timeoutMs: 280000, group: 'fast' },
   // Added for K7 questions (spec 0003, row K7; 0002 AC-2, AC-4, AC-10; paths CJ-01, CJ-13):
   // the pinned Questions section of presentations.md (tests/contract/questions.json), the
   // Express rule against the gamma-app registry modes, the two-step mode threshold, the
