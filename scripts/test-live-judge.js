@@ -1600,6 +1600,8 @@ const CASES = {
     const judged = (prep) => {
       const set = path.join(tmpDir('set'), 'set');
       const meta = lib().prepareSet({ repo: ROOT, set, ...prep });
+      // A developer's working copy may be dirty; the dirty reason is tested in LH-100.
+      if (meta.dirty) { meta.dirty = false; write(path.join(set, 'meta.json'), `${JSON.stringify(meta, null, 2)}\n`); }
       for (const t of meta.tasks) {
         for (let r = 1; r <= meta.repeats; r++) {
           write(path.join(set, `${t.id}.r${r}.txt`), ANSWER(r));

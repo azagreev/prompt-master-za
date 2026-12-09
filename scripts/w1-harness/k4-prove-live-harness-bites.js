@@ -1026,6 +1026,8 @@ const MUTATIONS = [
   { case: 'LH-99', name: 'gateNorm takes a numeric string or a fraction for repeats', apply: liveEdit(LIB, '!Number.isInteger(g.repeats) || g.repeats < 1', '!(Number(g.repeats) >= 1)') },
   { case: 'LH-100', name: 'gateCheck trusts meta.gate', apply: libShim("module.exports.gateCheck = (o) => { const r = orig.gateCheck(o); return o && o.meta && o.meta.gate === true ? { gate: true, reasons: [] } : r; };") },
   { case: 'LH-100', name: 'gateCheck does not compare the sha256 of the inputs', apply: liveEdit(LIB, 'else if (x.sha256 !== sha256(fs.readFileSync(file)))', 'else if (false)') },
+  { case: 'LH-100', name: 'gateCheck ignores a dirty tree', apply: liveEdit(LIB, "if (meta.dirty !== false) reasons.push", 'if (false) reasons.push') },
+  { case: 'LH-100', name: 'gateCheck does not compare the skill snapshot', apply: liveEdit(LIB, 'if (now !== null && snap !== now)', 'if (false)') },
   { case: 'LH-100', name: 'CLI --verdict prints the gate line for a reconnaissance', apply: liveEdit(CLI, 'console.log(check.gate ?', 'console.log(true ?') },
 ];
 

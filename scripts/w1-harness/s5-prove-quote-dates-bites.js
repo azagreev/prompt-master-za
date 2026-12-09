@@ -31,6 +31,7 @@ const FILES = [CODE, TEST, 'scripts/validate-registry.js', 'plugins/prompt-maste
 const PASS_IN_WINDOW = /FAIL quote dates must pass: a reference quote dated inside the window/;
 const NO_DATE = /FAIL quote dates must fail: a reference quote without a date/;
 const STALE = /FAIL quote dates must fail: a reference date older than the window of its kind/;
+const NO_CAL = /FAIL quote dates, --no-calendar: a stale date passes/;
 const BUMP = /FAIL quote dates must fail: --bump moves verified_on of a confirmed reference quote/;
 
 // [guard, name, find (exactly once in the code), replace, expected FAIL line]
@@ -40,7 +41,8 @@ const MUTATIONS = [
   ['A', 'the walk reads `records` only', "const QUOTE_GROUPS = ['records', 'reference'];", "const QUOTE_GROUPS = ['records'];", NO_DATE],
   ['B', 'a stale date is not reported', 'if (age > window.days) errors.push(', 'if (age > window.days) void (', STALE],
   ['B', 'window_kind is ignored (every claim gets the production window)', "const asRecord = staleness.short_window_statuses.includes(kind) ? { availability: { status: kind } } : { channel: kind };", "const asRecord = { channel: 'production' };", STALE],
-  ['B', 'the offline run does not read the calendar', "options.mode === 'offline' ? (options.today", "false ? (options.today", STALE],
+  ['B', 'the offline run does not read the calendar', "options.mode === 'offline' && !options.noCalendar ? (options.today", "false ? (options.today", STALE],
+  ['N', '--no-calendar is ignored (the required fast group reds by date)', "options.mode === 'offline' && !options.noCalendar ?", "options.mode === 'offline' ?", NO_CAL],
   ['C', 'confirmed reference sources are not bumped', "...confirmedOf(report.reference, 'reference')", '', BUMP],
   ['C', 'quote dates are never written', 'report.quote_dates_moved += bumpQuoteDates(file, sources, today);', 'void [file, sources];', BUMP],
   ['C', 'unconfirmed sources are bumped too', "r.sources.filter((s) => s.status === 'confirmed')", 'r.sources.filter(() => true)', BUMP],

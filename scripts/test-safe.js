@@ -66,7 +66,9 @@ const DEFAULT_CHECKS = [
   // Added in v1.54.0. Quote-anchored re-verification: the offline half checks
   // that every stored quote points at a real record and a URL it cites; the
   // unit suite proves --fetch --bump only moves dates when every quote is found.
-  { command: process.execPath, args: ['scripts/check-registry-sources.js', '--offline'], group: 'fast' },
+  // --no-calendar: quote dates are checked for structure here; their calendar is
+  // the registry-freshness job (S5 review), so strict-safe never reds by date.
+  { command: process.execPath, args: ['scripts/check-registry-sources.js', '--offline', '--no-calendar'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-registry-sources.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-registry-attention.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-release-workflow.js'], group: 'fast' },

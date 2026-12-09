@@ -1931,6 +1931,8 @@ const CASES = {
       ['an extra task', (x) => { x.tasks.push({ ...x.tasks[0], id: 'c1' }); }, /^сценарии вне гейта: c1$/],
       ['repeats 1', (x) => { x.repeats = 1; }, /^повторы 1, норма 2$/],
       ['another model', (x) => { x.model = 'other'; }, /^модель other, норма gate-model$/],
+      ['dirty tree', (x) => { x.dirty = true; }, /^дерево было грязным при подготовке$/],
+      ['another snapshot', (x) => { x.snapshot.tree_sha256 = '0'.repeat(64); }, /^скилл в SET не тот, что в репозитории$/],
     ];
     for (const [label, edit, re] of variants) {
       const x = JSON.parse(JSON.stringify(meta));
@@ -1945,6 +1947,14 @@ const CASES = {
     fs.appendFileSync(path.join(r2, SCEN_REL), ' ');
     const c2 = m.gateCheck({ meta: readJson(path.join(s2, 'meta.json')), repo: r2 });
     if (c2.gate !== false || !c2.reasons.some((x) => /scenarios\.json не тот/.test(x))) problems.push(`scenarios edited after --prepare: ${JSON.stringify(c2)}`);
+    // The skill of the repository changed after the preparation (review S2, finding 1).
+    const r4 = gateRepo();
+    const s4 = freshSet();
+    m.prepareSet({ repo: r4, set: s4, gate: true });
+    const skillMd = fs.readdirSync(r4, { recursive: true }).map(String).find((f) => /(^|[\\/])SKILL\.md$/.test(f));
+    fs.appendFileSync(path.join(r4, skillMd), '\nedited after --prepare\n');
+    const c4 = m.gateCheck({ meta: readJson(path.join(s4, 'meta.json')), repo: r4 });
+    if (c4.gate !== false || !c4.reasons.includes('скилл в SET не тот, что в репозитории')) problems.push(`skill edited after --prepare: ${JSON.stringify(c4)}`);
     // A repository without the registry: a reason, not an exception.
     const r3 = gateRepo();
     fs.rmSync(path.join(r3, GATE_REG_REL));
@@ -1962,6 +1972,8 @@ const CASES = {
     if (g.status !== 0) problems.push(`--prepare --gate: exit ${g.status}: ${g.out.slice(0, 200)}`);
     else {
       const gm = readJson(path.join(gset, 'meta.json'));
+      // A developer's working copy may be dirty; dirty is covered on the synthetic tree above.
+      if (gm.dirty) { gm.dirty = false; fs.writeFileSync(path.join(gset, 'meta.json'), `${JSON.stringify(gm, null, 2)}\n`); }
       answers(gset, gm, () => 'answer');
       const v = runCli(['--verdict', '--set', gset], { NO_LIVE_MODEL_CALLS: '1' });
       const first = v.stdout.split(/\r?\n/)[0];

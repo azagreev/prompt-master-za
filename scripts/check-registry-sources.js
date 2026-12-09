@@ -30,7 +30,8 @@
 // --offline checks its structure by the same rules as `records` (in a file
 // with a shard and in one without); --fetch looks for every reference quote on
 // its page too. A missing reference quote fails the run: it has no record and
-// no last_verified that would ever show it. --bump never touches it. The fetch
+// no last_verified that would ever show it. --bump moves its verified_on (S5),
+// never a record. The fetch
 // summary counts every stored quote: "quotes in files: N, checked: M".
 //
 // Quote dates (S5, issue #122). Freshness is counted per quote, not per record
@@ -88,6 +89,7 @@ function usage() {
     '                         (default: $REGISTRY_BROWSER). Without one such quotes are "unrendered", not "missing"',
     '  --report <file>        write the JSON report to <file>',
     '  --today YYYY-MM-DD     pin the date used by --bump and by the offline quote-window check',
+    '  --no-calendar          offline: check quote dates for structure only, not against the calendar',
     '  --policy <file>        staleness policy (default: $PM_POLICY_PATH, else references/policy.json)',
     '  --strict-coverage      offline: error (not warn) when a cited source has no quotes',
     '  --verbose              list every uncovered source instead of a count',
@@ -98,7 +100,7 @@ function usage() {
 
 function parseArgs(argv) {
   const options = {
-    mode: 'offline', bump: false, vendors: [], pageCache: null, report: null, today: null, strictCoverage: false,
+    mode: 'offline', bump: false, vendors: [], pageCache: null, report: null, today: null, noCalendar: false, strictCoverage: false,
     browser: process.env.REGISTRY_BROWSER || null, policyFile: null,
     factsDir: FACTS_DIR, evidenceDir: EVIDENCE_DIR,
   };
@@ -114,6 +116,7 @@ function parseArgs(argv) {
     else if (arg === '--report' && argv[i + 1]) options.report = argv[++i];
     else if (arg === '--browser' && argv[i + 1]) options.browser = argv[++i];
     else if (arg === '--today' && argv[i + 1]) options.today = argv[++i];
+    else if (arg === '--no-calendar') options.noCalendar = true;
     else if (arg === '--policy' && argv[i + 1]) options.policyFile = path.resolve(argv[++i]);
     else if (arg === '--facts-dir' && argv[i + 1]) options.factsDir = path.resolve(argv[++i]);
     else if (arg === '--evidence-dir' && argv[i + 1]) options.evidenceDir = path.resolve(argv[++i]);
@@ -594,7 +597,10 @@ function main(argv) {
   // Quote dates and windows (S5): structure in every mode, the calendar only
   // offline (--fetch is the run that refreshes the dates).
   const staleness = loadStalenessPolicy({ policyFile: options.policyFile }, errors);
-  const windowToday = options.mode === 'offline' ? (options.today || new Date().toISOString().slice(0, 10)) : null;
+  // --no-calendar: the required fast group checks structure only; the calendar
+  // lives in the registry-freshness job, as for validate-registry (review S5,
+  // finding 2: strict-safe and the release must not turn red by date).
+  const windowToday = options.mode === 'offline' && !options.noCalendar ? (options.today || new Date().toISOString().slice(0, 10)) : null;
   const quoteDates = checkQuoteDates(dated, staleness, windowToday, errors);
 
   let report = { mode: options.mode, errors, warnings, records: [] };

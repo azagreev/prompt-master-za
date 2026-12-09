@@ -482,6 +482,16 @@ check('quote dates must fail: a reference date older than the window of its kind
   assert(ok.code === 0, ok.out);
 });
 
+check('quote dates, --no-calendar: a stale date passes, a missing date still fails (structure only)', () => {
+  const old = daysBefore(TODAY, LONG + 1);
+  const ok = run(fixture({ evidence: refEvidence(old, 'production'), raw: true }), ['--no-calendar']);
+  assert(ok.code === 0, ok.out);
+  const ev = dated(goodEvidence);
+  delete ev.verified_on.records['example.alpha-1.api'][URL_B];
+  const r = run(fixture({ evidence: ev, raw: true }), ['--no-calendar']);
+  assert(r.code === 1 && /no verified_on date/.test(r.out), r.out);
+});
+
 check('quote dates must fail: a reference date older than the production window', () => {
   const old = daysBefore(TODAY, LONG + 1);
   const r = run(fixture({ evidence: refEvidence(old, 'production'), raw: true }), []);

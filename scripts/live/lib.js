@@ -272,6 +272,13 @@ function treeOf(dir) {
   return { tree_sha256: sha256(out.map(([p, f]) => `${sha256(fs.readFileSync(f))}  ${p}\n`).join('')), files: out.length };
 }
 
+// Tree hash of the snapshot plan without writing it: the same lines as
+// treeOf over a written snapshot (the snapshot holds exactly the plan).
+function planTree(repo) {
+  const plan = snapshotPlan(repo).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  return sha256(plan.map(([p, f]) => `${sha256(fs.readFileSync(f))}  ${p}\n`).join(''));
+}
+
 // ----------------------------------------------------------------- SET
 
 // The subagent instructions (contract api.agentTask). The skill loads its
@@ -431,6 +438,17 @@ function gateCheck({ meta, repo } = {}) {
     if (meta.repeats !== want.repeats) reasons.push(`повторы ${meta.repeats}, норма ${want.repeats}`);
     if (meta.model !== want.model) reasons.push(`модель ${meta.model}, норма ${want.model}`);
   }
+  // The gate judges the skill: a SET prepared from a dirty tree, or whose
+  // snapshot is not the skill in the repository now, is not a gate (review S2,
+  // finding 1). meta.gate alone protects nothing: it is a field of meta.json.
+  if (meta.dirty !== false) reasons.push('дерево было грязным при подготовке');
+  const snap = isPlainObject(meta.snapshot) ? meta.snapshot.tree_sha256 : undefined;
+  let now = null;
+  try { now = planTree(repo); } catch (error) {
+    if (!(error instanceof LiveError)) throw error;
+    reasons.push(`скилл в репозитории не читается (${error.message})`);
+  }
+  if (now !== null && snap !== now) reasons.push('скилл в SET не тот, что в репозитории');
   return { gate: !reasons.length, reasons };
 }
 
