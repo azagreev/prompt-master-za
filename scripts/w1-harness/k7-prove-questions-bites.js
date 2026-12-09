@@ -183,6 +183,11 @@ const M = [
   // K7-07
   { name: 'gamma-assumed-settings: no questions dropped from the request', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, 'gamma-assumed-settings'); s.request = s.request.replace(', no questions', ''); }) },
   { name: 'gamma-assumed-settings: expectation changed', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'gamma-assumed-settings').mustMatch.pop(); }) },
+  { name: 'gamma-assumed-settings: the card-count wordings go back to tier form', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'gamma-assumed-settings').tier.mustMatch[1] = 'form'; }) },
+  { name: 'gamma-assumed-settings: the tier field is dropped (every assertion form again)', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { delete scenario(o, 'gamma-assumed-settings').tier; }) },
+  { name: 'gamma-assumed-settings: the card-count wordings go form in the contract and the scenario together', tag: 'K7-07', fn: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, 'gamma-assumed-settings').tier.mustMatch[1] = 'form'; }); editJson(d, CONTRACT, (c) => { c.assumedSettings.tier.mustMatch[1] = 'form'; }); } },
+  { name: 'contract: assumedSettings loses its tier', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { delete c.assumedSettings.tier; }) },
+  { name: 'gamma-assumed-settings: the label Assumed settings moves to meaning', tag: 'K7-07', fn: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'gamma-assumed-settings').tier.mustMatch[0] = 'meaning'; }) },
   { name: 'gamma-assumed-settings: decision row asks a question', tag: 'K7-07', fn: (d) => editJson(d, TABLE, (o) => { o.scenario_rows['gamma-assumed-settings'].expected_output.questions_to_ask = 1; }) },
   { name: 'gamma-assumed-settings: a passing sample asks a question', tag: 'K7-07', fn: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === 'gamma-assumed-settings' && x.expectedPass); f.output += '\nWho is the audience?'; }) },
   { name: 'SKILL.md loses the core literal `no questions`', tag: 'K7-07', fn: (d) => edit(d, SKILL_MD, (t) => replaceAll(t, '`no questions`', '`no-questions`')) },

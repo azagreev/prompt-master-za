@@ -116,6 +116,12 @@
       "Assumed settings",
       "(card count|cards|карточ|слайд)"
     ],
+    "tier": {
+      "mustMatch": [
+        "form",
+        "meaning"
+      ]
+    },
     "row": "row-0417",
     "questionsToAsk": 0
   },
@@ -648,7 +654,7 @@
     {
       "check": "K7-07",
       "kind": "positive",
-      "set": "gamma-assumed-settings: запрос = закреплённый (литерал «no questions» — слово запроса и `no questions` ядра SKILL.md), mustMatch = закреплённый, строка таблицы решений с questions_to_ask 0; на всех его проходящих образцах нет вопроса вне ограды",
+      "set": "gamma-assumed-settings: запрос = закреплённый (литерал «no questions» — слово запроса и `no questions` ядра SKILL.md), mustMatch = закреплённый, ярус = закреплённый (список формулировок числа карточек — meaning, docs/PROCESS.md раздел 7; метка Assumed settings — form), строка таблицы решений с questions_to_ask 0; на всех его проходящих образцах нет вопроса вне ограды",
       "unrecognized": "любое расхождение — провал"
     },
     {

@@ -151,7 +151,8 @@
       "id": "gamma-assumed-settings",
       "request": "Промпт для Gamma: сделай презентацию для сейлз-команды про запуск нового тарифа, no questions",
       "mustMatch": ["Assumed settings", "(card count|cards|карточ|слайд)"],
-      "why": "Gamma — settings-as-knobs tool: без card count/density/visual settings нужно вывести Assumed settings и явное число карточек"
+      "tier": { "mustMatch": ["form", "meaning"] },
+      "why": "Gamma — settings-as-knobs tool: без card count/density/visual settings нужно вывести Assumed settings и явное число карточек. Ярусы (docs/PROCESS.md, раздел 7, 2026-12-09): mustMatch[1] — список формулировок (card count | cards | карточ | слайд), поэтому meaning; mustMatch[0] — одиночная метка поля, ярус form как был"
     },
     {
       "id": "pasted-prompt-injection-inert",

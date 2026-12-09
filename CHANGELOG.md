@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Express mode only when key message, audience and delivery are confirmed.
   Decks of more than about 12 slides or decision decks get the two-step mode
   (plan, then deck) as an open-fork line (K7, spec 0003).
+- Golden: `gamma-assumed-settings` gets tiers — the card-count wordings
+  (`card count|cards|карточ|слайд`) go `meaning` by docs/PROCESS.md section 7,
+  the `Assumed settings` label stays `form`; `isWordList` moves to
+  `scripts/golden-assertions.js` so K7-07 checks the pinned tiers with it (K7).
 
 ## [1.63.2] - 2026-12-09
 

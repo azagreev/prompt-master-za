@@ -329,7 +329,34 @@ function evaluateScenario(scenario, rawOutput) {
   return problems;
 }
 
+// Перечень формулировок: две и больше альтернатив шаблона содержат слово (docs/PROCESS.md,
+// раздел 7, 2026-12-09) — по ответу модели только ярусом meaning. Страж — deckLiveBaseProblems
+// в scripts/test-golden-regex.js; K7-07 в scripts/test-questions.js.
+function isWordList(pattern) {
+  // Альтернативы верхнего и вложенных уровней: '|' вне класса [...] и не после
+  // экранирующего '\\'. Перед поиском слов снимаются escape-последовательности
+  // (\n, \uXXXX, \p{…}) и имена групп (?<name>…).
+  const src = String(pattern);
+  const parts = [];
+  let cur = '';
+  let inClass = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === '\\') { cur += ch + (src[i + 1] || ''); i++; continue; }
+    if (inClass) { if (ch === ']') inClass = false; cur += ch; continue; }
+    if (ch === '[') { inClass = true; cur += ch; continue; }
+    if (ch === '|') { parts.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  parts.push(cur);
+  const words = (a) => /\p{L}{2,}/u.test(a
+    .replace(/\[(?:\\.|[^\]\\])*\]/g, ' ')
+    .replace(/\\(?:u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[pP]\{[^}]*\}|k<[^>]*>|.)/g, ' ')
+    .replace(/\(\?<[A-Za-z_]\w*>/g, '('));
+  return parts.filter(words).length >= 2;
+}
 module.exports = {
+  isWordList,
   SCENARIO_SCHEMA,
   TIERS,
   clauseBounds,

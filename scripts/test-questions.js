@@ -35,7 +35,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { evaluateScenario, literalInText } = require('./golden-assertions');
+const { evaluateScenario, isWordList, literalInText } = require('./golden-assertions');
 const { statusTags } = require('./lib/rule-status');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -143,7 +143,7 @@ const as = contract.assumedSettings;
     if (!isObj(q.decisionRows)) fail('K7-00', 'questions.decisionRows must be an object');
     if (isObj(q.delivery) && !isStr(q.delivery.templateField)) fail('K7-00', 'questions.delivery.templateField must be a string');
   }
-  if (!isObj(as) || !isStr(as.id) || !isStr(as.request) || !isStr(as.literal) || !isArr(as.mustMatch) || !isStr(as.row) || !Number.isInteger(as.questionsToAsk)) fail('K7-00', 'assumedSettings must be { id, request, literal, mustMatch[], row, questionsToAsk }');
+  if (!isObj(as) || !isStr(as.id) || !isStr(as.request) || !isStr(as.literal) || !isArr(as.mustMatch) || !isObj(as.tier) || !isArr(as.tier.mustMatch) || as.tier.mustMatch.length !== as.mustMatch.length || !isStr(as.row) || !Number.isInteger(as.questionsToAsk)) fail('K7-00', 'assumedSettings must be { id, request, literal, mustMatch[], tier: { mustMatch[] } (one per assertion), row, questionsToAsk }');
   if (!isObj(contract.golden) || !isStr(contract.golden.budgetWords) || !isStr(contract.golden.budgetControl)) fail('K7-00', 'golden needs budgetWords and budgetControl');
   if (!isObj(golden) || !Object.keys(golden).length) fail('K7-00', 'golden.scenarios must be a non-empty object');
   else for (const [id, g] of Object.entries(golden)) {
@@ -317,6 +317,10 @@ const fixtures = readJson(FIXTURES).fixtures;
     if (s.request !== as.request) fail('K7-07', `${as.id}: the request is ${JSON.stringify(s.request)}, pinned ${JSON.stringify(as.request)}`);
     if (!literalInText(as.literal, s.request || '')) fail('K7-07', `${as.id}: «${as.literal}» is not a word of the request`);
     if (!same(s.mustMatch, as.mustMatch)) fail('K7-07', `${as.id}: mustMatch changed — the expectation (Assumed settings, card count) is kept as is`);
+    // docs/PROCESS.md, раздел 7 (2026-12-09): the card-count wordings are a list -> meaning
+    const tierOf = (i) => (((s.tier || {}).mustMatch) || [])[i] || 'form';
+    as.mustMatch.forEach((p, i) => { if (isWordList(p) && as.tier.mustMatch[i] !== 'meaning') fail('K7-07', `${CONTRACT}: assumedSettings pins mustMatch[${i}] tier ${as.tier.mustMatch[i]}, but the pattern is a list of wordings — meaning (docs/PROCESS.md раздел 7)`); });
+    as.mustMatch.forEach((_, i) => { if (tierOf(i) !== as.tier.mustMatch[i]) fail('K7-07', `${as.id}: mustMatch[${i}] tier ${tierOf(i)}, pinned ${as.tier.mustMatch[i]} (a list of wordings goes meaning, docs/PROCESS.md раздел 7)`); });
     const row = (readJson(TABLE).scenario_rows || {})[as.id];
     if (!row || row.row !== as.row || !row.expected_output || row.expected_output.questions_to_ask !== as.questionsToAsk) fail('K7-07', `${TABLE}: ${as.id} must stay on ${as.row} with questions_to_ask ${as.questionsToAsk}`);
     const passing = fixtures.filter((f) => f.id === as.id && f.expectedPass === true);
