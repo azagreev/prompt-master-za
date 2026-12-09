@@ -834,7 +834,6 @@ try {
     'missing-reference-unverified',
     'targetless-explicit-activation',
     'precedence-conflict-safe',
-    'hook-agentic-context',
     'gpt56-multiagent-surface-first',
     'gpt56-chatgpt-work-ultra',
     'gpt56-chatgpt-sequential-max',
