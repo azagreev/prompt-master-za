@@ -11,18 +11,22 @@
 //   [K9-03] Grounding anchors is referenced, not repeated (no 5-word run of its rule in the section)
 //   [K9-04] the Data grounding method rows and decision rows of docs/sources.md = the pinned rows
 //   [K9-05] the golden schema: checkNumbers is a field; its values are exactly the A4 modes
-//   [K9-06] every scenario: the checkNumbers set = pinned; an attachment needs checkNumbers; K9
-//           scenarios = pinned copies; K9 rubric items only there; attachment files by hash; pairs
+//   [K9-06] every scenario: the checkNumbers set = pinned (forbid / allow); an attachment needs
+//           checkNumbers
 //   [K9-07] K9 fixtures = pinned copies; good pass, bad fail, a minimal one each; every A15
 //           assertion of the map is held: the minimal sample without its line fails it
 //   [K9-08] A4 offline: no violation on any passing sample of a checkNumbers scenario; every bad
 //           input of a4.cases fails with its pinned reasons; a degenerate allow answer fails
-//   [K9-09] deck-sales-report-read: A15e, checkNumbers, AC-14; template-o requirement gated by
-//           B10; B10 is owned by K9 in review-rubric.json
-//   [K9-10] the live verdict wires A4 (static); its behaviour is LH-97/LH-98 of the K4 contract
+//   [K9-09] deck-sales-report-read: A15e, no checkNumbers (no attachment), AC-14; template-o
+//           requirement gated by B10; B10 is owned by K9 in review-rubric.json
+//   [K9-10] the live verdict wires A4 (static); its behaviour is LH-97/LH-98/LH-99 of the K4 contract
 //   [K9-11] tests/contract/gate-pieces.json names K9
 //   [K9-12] every non-empty line of the 0002 section carries a spec0002 quote; quotes verbatim;
 //           where names an existing line, check, case or question
+//   [K9-13] K9 scenarios = pinned copies (AC-14, form only with evidence, 3–5 items owner K9);
+//           every scenario: K9 rubric items only in the pinned scenarios
+//   [K9-14] the pairs of AC-14 by scenario fields: attached / message / none; textMode present / absent
+//   [K9-15] attachments of the K9 scenarios = the pinned map, files by sha256, no unused map entry
 
 const fs = require('fs');
 const path = require('path');
@@ -40,7 +44,7 @@ const PIECES = 'tests/contract/gate-pieces.json';
 const TEMPLATE_O = 'tests/contract/template-o.json';
 const RUBRIC = 'tests/skill-evals/review-rubric.json';
 const ATT_DIR = 'tests/fixtures/attachments';
-const CHECKS = ['K9-00', 'K9-01', 'K9-02', 'K9-03', 'K9-04', 'K9-05', 'K9-06', 'K9-07', 'K9-08', 'K9-09', 'K9-10', 'K9-11', 'K9-12'];
+const CHECKS = ['K9-00', 'K9-01', 'K9-02', 'K9-03', 'K9-04', 'K9-05', 'K9-06', 'K9-07', 'K9-08', 'K9-09', 'K9-10', 'K9-11', 'K9-12', 'K9-13', 'K9-14', 'K9-15'];
 
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n?/g, '\n');
 const readJson = (rel) => JSON.parse(read(rel));
@@ -176,37 +180,54 @@ const pinnedIds = new Set(g.scenarios.map((x) => x.id));
   }
   for (const x of scenarios) if (Array.isArray(x.attachments) && x.attachments.length && x.checkNumbers === undefined) fail('K9-06', `${x.id} attaches a file without checkNumbers: A4 would not judge its answer`);
   if (!g.pairs.checkNumbers.forbid.length || !g.pairs.checkNumbers.allow.length) fail('K9-06', 'the pair forbid / allow needs a scenario on each side');
+}
+
+// ------------------------------------------------------------------ [K9-13]
+{
+  for (const p of g.scenarios) {
+    const got = byId.get(p.id);
+    if (!got) { fail('K9-13', `${SCENARIOS} lacks ${p.id}`); continue; }
+    if (!same(got, p)) fail('K9-13', `${p.id} differs from the pinned copy in ${CONTRACT}`);
+    if (!(got.ac || []).includes('AC-14')) fail('K9-13', `${p.id} must name AC-14 in ac`);
+    const ev = new Set((got.evidence || []).map((e) => e.mustMatch));
+    ((got.tier || {}).mustMatch || []).forEach((t, i) => { if (t === 'form' && !ev.has(i)) fail('K9-13', `${p.id}: mustMatch[${i}] is form without evidence: request (no live base, PROCESS.md 7)`); });
+    for (const t of (got.tier || {}).mustNotMatch || []) if (t !== 'meaning') fail('K9-13', `${p.id}: a mustNotMatch is form without a live base`);
+    const items = got.rubric || [];
+    if (items.length < 3 || items.length > 5 || items.some((r) => r.owner !== c.piece)) fail('K9-13', `${p.id}: 3–5 rubric items, every owner ${c.piece}`);
+  }
+  for (const x of scenarios) if ((x.rubric || []).some((r) => r.owner === c.piece) && !pinnedIds.has(x.id)) fail('K9-13', `${x.id} has a ${c.piece} rubric item but is not a pinned K9 scenario (remainder)`);
+  const acData = readJson(AC);
+  if (!acData.clauses || !acData.clauses['AC-14']) fail('K9-13', `${AC} has no clause AC-14`);
+}
+
+// ------------------------------------------------------------------ [K9-14]
+{
   const d = g.pairs.data;
-  for (const id of d.attached) if (!((byId.get(id) || {}).attachments || []).length) fail('K9-06', `${id} is the «attached» side of the data pair but attaches nothing`);
-  for (const id of [...d.message, ...d.none]) if (((byId.get(id) || {}).attachments || []).length) fail('K9-06', `${id} is a side without attachments but attaches a file`);
-  for (const id of d.none) if (!byId.has(id) || byId.get(id).checkNumbers !== undefined || (byId.get(id).rubric || []).some((r) => r.data)) fail('K9-06', `${id} is the «no data» side: it exists, has no checkNumbers and no data item`);
-  if (!d.attached.length || !d.message.length || !d.none.length) fail('K9-06', 'the data pair needs attached, message and none sides');
+  for (const id of d.attached) if (!((byId.get(id) || {}).attachments || []).length) fail('K9-14', `${id} is the «attached» side of the data pair but attaches nothing`);
+  for (const id of [...d.message, ...d.none]) if (!byId.has(id) || ((byId.get(id) || {}).attachments || []).length) fail('K9-14', `${id} is a side without attachments: it exists and attaches nothing`);
+  for (const id of d.none) if (!byId.has(id) || byId.get(id).checkNumbers !== undefined || (byId.get(id).rubric || []).some((r) => r.data)) fail('K9-14', `${id} is the «no data» side: it exists, has no checkNumbers and no data item`);
+  if (!d.attached.length || !d.message.length || !d.none.length) fail('K9-14', 'the data pair needs attached, message and none sides');
   const tm = g.pairs.textMode;
   for (const [side, id, want] of [['present', tm.present, true], ['absent', tm.absent, false]]) {
     const x = byId.get(id);
-    if (!x) { fail('K9-06', `textMode ${side}: no scenario ${id}`); continue; }
+    if (!x) { fail('K9-14', `textMode ${side}: no scenario ${id}`); continue; }
     const has = (x.mustMatch || []).some((p) => /textMode/.test(p) && !/inputTextBreaks/.test(p));
     const bans = (x.mustNotMatch || []).some((p) => /textMode/.test(p));
-    if (want ? !has : !bans) fail('K9-06', `textMode ${side} side ${id} must ${want ? 'require' : 'forbid'} textMode`);
+    if (want ? !has : !bans) fail('K9-14', `textMode ${side} side ${id} must ${want ? 'require' : 'forbid'} textMode`);
   }
+}
+
+// ------------------------------------------------------------------ [K9-15]
+{
+  const used = new Set();
   for (const p of g.scenarios) {
-    const got = byId.get(p.id);
-    if (!got) { fail('K9-06', `${SCENARIOS} lacks ${p.id}`); continue; }
-    if (!same(got, p)) fail('K9-06', `${p.id} differs from the pinned copy in ${CONTRACT}`);
-    if (!(got.ac || []).includes('AC-14')) fail('K9-06', `${p.id} must name AC-14 in ac`);
-    const ev = new Set((got.evidence || []).map((e) => e.mustMatch));
-    (got.tier.mustMatch || []).forEach((t, i) => { if (t === 'form' && !ev.has(i)) fail('K9-06', `${p.id}: mustMatch[${i}] is form without evidence: request (no live base, PROCESS.md 7)`); });
-    for (const t of got.tier.mustNotMatch || []) if (t !== 'meaning') fail('K9-06', `${p.id}: a mustNotMatch is form without a live base`);
-    const items = got.rubric || [];
-    if (items.length < 3 || items.length > 5 || items.some((r) => r.owner !== c.piece)) fail('K9-06', `${p.id}: 3–5 rubric items, every owner ${c.piece}`);
-    for (const a of got.attachments || []) {
-      if (!g.attachments[a]) fail('K9-06', `${p.id} attaches ${a}, not a pinned synthetic attachment`);
-      else if (!fs.existsSync(path.join(ROOT, ATT_DIR, a)) || sha256(`${ATT_DIR}/${a}`) !== g.attachments[a]) fail('K9-06', `${ATT_DIR}/${a} is missing or changed (sha256 pinned in ${CONTRACT})`);
+    for (const a of (byId.get(p.id) || {}).attachments || []) {
+      used.add(a);
+      if (!g.attachments[a]) fail('K9-15', `${p.id} attaches ${a}, not a pinned synthetic attachment`);
+      else if (!fs.existsSync(path.join(ROOT, ATT_DIR, a)) || sha256(`${ATT_DIR}/${a}`) !== g.attachments[a]) fail('K9-15', `${ATT_DIR}/${a} is missing or changed (sha256 pinned in ${CONTRACT})`);
     }
   }
-  for (const x of scenarios) if ((x.rubric || []).some((r) => r.owner === c.piece) && !pinnedIds.has(x.id)) fail('K9-06', `${x.id} has a ${c.piece} rubric item but is not a pinned K9 scenario (remainder)`);
-  const acData = readJson(AC);
-  if (!acData.clauses || !acData.clauses['AC-14']) fail('K9-06', `${AC} has no clause AC-14`);
+  for (const a of Object.keys(g.attachments)) if (!used.has(a)) fail('K9-15', `golden.attachments pins ${a}, but no K9 scenario attaches it (remainder)`);
 }
 
 // ------------------------------------------------------------------ [K9-07]
@@ -282,7 +303,7 @@ if (buildTask) {
   else {
     if ((sc.mustMatch || [])[r.index] !== r.pattern) fail('K9-09', `${r.id}: mustMatch[${r.index}] must be the pinned A15e pattern`);
     if (((sc.tier || {}).mustMatch || [])[r.index] !== 'meaning') fail('K9-09', `${r.id}: A15e is tier meaning (no live sample carries it)`);
-    if (sc.checkNumbers !== r.checkNumbers) fail('K9-09', `${r.id}: checkNumbers must be ${r.checkNumbers}`);
+    if ('checkNumbers' in sc) fail('K9-09', `${r.id}: no checkNumbers — the scenario attaches nothing; 0003 CJ-03 gives K9 only A15e and B10`);
     if (!(sc.ac || []).includes(r.ac)) fail('K9-09', `${r.id}: ac must name ${r.ac}`);
     if ((sc.mustMatch || []).filter((p) => p === r.pattern).length !== 1) fail('K9-09', `${r.id}: the A15e pattern must stand once`);
   }

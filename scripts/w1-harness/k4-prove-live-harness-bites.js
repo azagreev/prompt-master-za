@@ -1010,6 +1010,10 @@ const MUTATIONS = [
   // R13 (K9): A4 on the skill's answer.
   { case: 'LH-97', name: 'checkNumbers not read (A4 never runs)', apply: editFns(['verdictSet'], (b) => b.replace('scenario.checkNumbers === undefined ? null', 'true ? null')) },
   { case: 'LH-97', name: 'unverified numbers go to form (a signal fails the answer)', apply: editFns(['verdictSet'], (b) => b.replace('record.meaning = [...record.meaning, ...a4.unverified', 'record.form = [...record.form, ...a4.unverified')) },
+  { case: 'LH-97', name: 'the attachment left out of the A4 message (forbid: a copied number reads as unverified)', apply: editFns(['verdictSet'], (b) => b.replace('userTurns(abs, t) })', "userTurns(abs, t).replace(/<attachment[\\s\\S]*?<\\/attachment>/g, '') })")) },
+  // LH-99 (split from LH-97 in K9 round 3): allow and the scenario without checkNumbers.
+  { case: 'LH-99', name: 'an A4 violation goes to meaning (a failed table only signals)', apply: editFns(['verdictSet'], (b) => b.replace('record.form = [...record.form, ...a4.violations', 'record.meaning = [...record.meaning, ...a4.violations')) },
+  { case: 'LH-99', name: 'the attachment left out of the A4 message (allow: the table of the file has no source)', apply: editFns(['verdictSet'], (b) => b.replace('userTurns(abs, t) })', "userTurns(abs, t).replace(/<attachment[\\s\\S]*?<\\/attachment>/g, '') })")) },
   { case: 'LH-98', name: 'a turn read without its turns_sha256', apply: editFns(['userTurns'], (b) => b.replace('bytes === null || sha256(bytes) !== shas[i - 1]', 'bytes === null')) },
   // R8
   { case: 'LH-36', name: 'portedFrom row without status', apply: contractEdit((j) => { j.portedFrom.rows[0].status = ''; }) },
