@@ -1864,6 +1864,21 @@ const cases = [
     assert(/\[coding-agents\]/.test(row) && aliases.includes('Cursor'), `${tag} tool-profiles row Grok Build must keep the alias Cursor and route to coding-agents`);
   },
 
+  // Review of deferred tasks (2026-12-09): templates.md lists the model-decided
+  // delegation modes in two places, the Vendor-managed swarm carve-out and
+  // Template P. A mode added to one and not the other routes the same target to
+  // two different prompt shapes.
+  function modelDecidedModeListsAgree() {
+    const tag = '[model-decided-modes]';
+    const t = collapseWs(sources.templates);
+    const carve = (t.match(/\*\*Vendor-managed swarm carve-out\.\*\*[^\n]*?This is the opposite/) || [''])[0];
+    const tplP = (t.match(/\*\*When the model decides delegation\*\* \(([^)]*\([^)]*\)[^)]*|[^)]*)\)/) || ['', ''])[1];
+    assert(carve && tplP, `${tag} both the carve-out and Template P's model-decided bullet must exist`);
+    for (const mode of ['Work Ultra', 'Codex with Ultra', 'use subagents as needed', 'Responses Multi-agent']) {
+      assert(carve.includes(mode) && tplP.includes(mode), `${tag} '${mode}' must appear in both the carve-out and Template P's model-decided list`);
+    }
+  },
+
   // T-11 [F06][RC-4] + G-05 — the multi-host mode file describes each host it
   // promises, and Claude-only mechanics stay inside the Claude Code section.
   function contextFilesCarryPerHostMechanics() {

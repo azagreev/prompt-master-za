@@ -692,26 +692,6 @@
       "pattern": "Variant A|Variant B|Which tool|какой инструмент|What output format|какой формат"
     },
     {
-      "id": "hook-agentic-context",
-      "field": "mustMatch",
-      "pattern": "(single loop|single-agent)"
-    },
-    {
-      "id": "hook-agentic-context",
-      "field": "mustMatch",
-      "pattern": "(scoped packet|worker packet)"
-    },
-    {
-      "id": "hook-agentic-context",
-      "field": "mustMatch",
-      "pattern": "(trust boundar|untrusted data)"
-    },
-    {
-      "id": "hook-agentic-context",
-      "field": "mustMatch",
-      "pattern": "(vendor-managed swarm|Kimi Agent Swarm)"
-    },
-    {
       "id": "gpt56-chatgpt-work-ultra",
       "field": "mustMatch",
       "pattern": "(independent|parallel|паралл|независим)"

@@ -1,7 +1,7 @@
 # 0005. Dynamic workflows в Claude Code
 
 **Date**: 2026-12-09
-**Status**: Draft, уровень R2. Сужена после шага 0 по выбору владельца (карточка 2026-12-09, «Только Claude Code workflow»).
+**Status**: Принята и внедрена, уровень R2 (PR #133, v1.66.0). Сужена после шага 0 по выбору владельца (карточка 2026-12-09, «Только Claude Code workflow»). Шаг 0 от 2026-12-09 по ревью отложенных задач (18 вызовов: Copilot /fleet, Antigravity, Claude Code agent teams, Perplexity ultra, два сценария Gemini Tasks) — main проходит все шесть, отдельный признак delegation_mode и маршрут Gemini Tasks не нужны.
 
 ## Что было задумано и что осталось
 
