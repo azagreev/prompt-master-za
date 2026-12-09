@@ -17,6 +17,12 @@
 - Prompting Claude Opus 5, раздел «Controlling subagent spawning»: «Do not delegate work you can finish yourself in a handful of tool calls, and do not use subagents to verify or double-check your own work.»
 - Prompting Claude Fable 5.2, раздел «Keep caution from piling up»: «The model treats an instruction that contains “never” as absolute.»
 
+## Другие вендоры (OpenAI)
+
+- Делегирование: Codex просит формулировку «use subagents as needed», которая даёт модели разрешение, а не обязанность. Это совпадает с новой #19.
+- Фиксированные роли: для custom agents в Codex OpenAI советует узкие роли («The best custom agents are narrow and opinionated.»). Удаление #27 их не затрагивает, потому что файлы custom agents — отдельный запрос на конфигурацию (profiles/coding-agents.md). Анти-паттерном фиксированную роль здесь считаем только в теле субагента внутри промпта.
+- Усилители: в руководствах OpenAI нет совета ни за, ни против. Новая формулировка quality-gate.md с их примерами совместима, но для OpenAI держится только на общем принципе.
+
 ## Случаи «пройдёт / упадёт»
 
 Новые golden-сценарии в `tests/golden/scenarios.json`, у всех ярус meaning, потому что живой базы нет:
