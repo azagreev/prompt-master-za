@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.73.0] - 2026-12-09
+
 - Presentation data grounding (K9): new `## Data grounding` section in
   `references/presentations.md`. Data reaches the prompt by what the target can
   do (a file reference for targets that read files, a verbatim table
@@ -15,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   materials); a self-check and a numbers-first step for targets that write deck
   text; the user's script keeps its wording and order; `textMode: preserve`
   only when the Gamma Classic API is named; script/data conflicts shown in the
-  note. Method and decision rows in `docs/sources.md`. Golden scenarios for
+  note and marked on the slide, not settled by picking a number. Rubric B7 is
+  not applicable when the user gives their own script. Method and decision rows in `docs/sources.md`. Golden scenarios for
   CJ-04 with `checkNumbers`, A4 in the live verdict, gate piece K9.
 
 ## [1.71.0] - 2026-12-09
@@ -2724,6 +2727,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.73.0]: https://github.com/azagreev/prompt-master-za/compare/v1.72.0...v1.73.0
 [1.71.0]: https://github.com/azagreev/prompt-master-za/compare/v1.70.0...v1.71.0
 [1.70.0]: https://github.com/azagreev/prompt-master-za/compare/v1.69.0...v1.70.0
 [1.69.0]: https://github.com/azagreev/prompt-master-za/compare/v1.68.0...v1.69.0
