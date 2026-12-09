@@ -865,8 +865,7 @@
       "last_verified": "2026-12-09",
       "source": [
         { "url": "https://support.google.com/docs/answer/17111393?hl=en", "kind": "official_support", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.prompt_boundaries"] },
-        { "url": "https://support.google.com/docs/answer/16961475?hl=en", "kind": "official_support", "supports": ["claims.prompt_boundaries"] },
-        { "url": "https://support.google.com/docs/answer/14925782?hl=en", "kind": "official_support", "supports": ["claims.prompt_boundaries"] }
+        { "url": "https://support.google.com/docs/answer/16961475?hl=en", "kind": "official_support", "supports": ["claims.prompt_boundaries"] }
       ]
     }
   ]

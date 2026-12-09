@@ -373,18 +373,12 @@
         "This feature is currently available on desktop and in English only.",
         "You can create a new slide or multiple slides simultaneously in an existing presentation.",
         "You can directly edit or improve one or multiple slides design or content with a prompt in Google Slides."
-      ],
-      "https://support.google.com/docs/answer/14925782?hl=en": [
-        "You can use the Gemini in Slides side panel in:",
-        "Use Gemini to generate and edit images using artificial intelligence in:",
-        "For other Google Workspace with Gemini features, English is the only supported language."
       ]
     }
   },
   "retrieved_via": {
     "https://support.google.com/docs/answer/17111393?hl=en": "firecrawl",
     "https://support.google.com/docs/answer/16961475?hl=en": "firecrawl",
-    "https://support.google.com/docs/answer/14925782?hl=en": "firecrawl",
     "https://support.google.com/docs/answer/14355071?hl=en": "firecrawl"
   },
   "reference": {
