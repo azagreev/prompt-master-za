@@ -608,7 +608,7 @@ const cases = [
     const text = read(rel).replace(/\r\n?/g, '\n');
     // One list of sections, in this order, each a level-2 heading the loader
     // can open by exact name (0002, «Структура presentations.md»).
-    const expected = ['Questions', 'Narratives', 'Charts', 'Density', 'Data grounding', 'Layout defaults', 'Adapters'];
+    const expected = ['Questions', 'Narratives', 'Charts', 'Density', 'Data grounding', 'Layout defaults', 'Visuals', 'Adapters'];
     const actual = [...text.matchAll(/^## (.+?)\s*$/gm)].map((m) => m[1]);
     assert(
       JSON.stringify(actual) === JSON.stringify(expected),
@@ -951,12 +951,21 @@ const cases = [
     const methodRows = methodRuleRows(sourcesText);
     check(methodRows !== null, '[PRS-19] docs/sources.md must keep the "| Rule (section) | Status | Layer | Source |" method rules table');
     const ruleRows = methodRows || [];
+    const scenarioById = new Map(JSON.parse(read('tests/golden/scenarios.json')).scenarios.map((x) => [x.id, x]));
     for (const row of ruleRows) {
       check(row.cells.length === 4, `[PRS-19] a method rule row needs 4 cells: ${row.line}`);
       check(headings.includes(row.section), `[PRS-19] a method rule must name its reference section in parentheses: ${row.line}`);
       check(row.status, `[PRS-19] a method rule needs a status (research, practice, heuristic): ${row.line}`);
       const layers = row.cells[2].split(/,\s*/);
-      check(layers.every((l) => /^(?:A \(A\d{1,2}[a-e]?\)|B \(B\d{1,2}[a-e]?\)|Layout defaults)$/.test(l)), `[PRS-19] a method rule needs a check layer: A (An), B (Bn), or Layout defaults: ${row.line}`);
+      check(layers.every((l) => /^(?:A \(A\d{1,2}[a-e]?\)|B \(B\d{1,2}[a-e]?\)|S \(deck-[a-z0-9-]+:S\d{1,2}\)|Layout defaults)$/.test(l)), `[PRS-19] a method rule needs a check layer: A (An), B (Bn), S (<deck scenario>:Sn), or Layout defaults: ${row.line}`);
+      // A scenario layer (K11, owner decision 2026-12-09, option (a)) names a
+      // rubric item that exists: the rule is judged by that scenario item.
+      for (const l of layers) {
+        const m = l.match(/^S \((deck-[a-z0-9-]+):(S\d{1,2})\)$/);
+        if (!m) continue;
+        const sc = scenarioById.get(m[1]);
+        check(Boolean(sc && (sc.rubric || []).some((r) => r.id === m[2])), `[PRS-19] layer ${l} names no rubric item ${m[2]} of a scenario ${m[1]} in tests/golden/scenarios.json: ${row.line}`);
+      }
       check(row.cells[3].length > 0, `[PRS-19] a method rule needs a source: ${row.line}`);
     }
     for (const heading of headings) {
