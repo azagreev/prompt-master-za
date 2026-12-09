@@ -49,7 +49,7 @@ Apply `prompting_constraints` from the selected record without enumerating model
 ## Agent memory files
 
 Covers authoring or improving an agent memory/context file — Claude Code
-`CLAUDE.md`, Codex `AGENTS.md`, Cursor `CURSOR.md`/`.cursor/rules`, and
+`CLAUDE.md`, Codex `AGENTS.md`, Grok Build `AGENTS.md`/`.cursor/rules`/`.grok/rules`, and
 `.claude/rules/*.md` — hierarchy, composition, length limits, and the skeleton.
 Load it with
 `node references/scripts/pm-load.js section references/modes/context-files.md "Agent memory files"`.
@@ -209,13 +209,55 @@ Load it with
   for evidence.
 - Set the autonomy and destructive-command approval boundary explicitly.
 
-## Cursor / Windsurf
+## Grok Build (formerly Cursor)
+
+Cursor was renamed Grok Build on 2026-11-30. It has two surfaces that behave
+differently: the **Agents Window** (desktop app, the former Cursor) and the
+**Terminal UI** (`grok` command; the Cursor CLI `agent`/`cursor-agent` merges into
+it). Resolve the surface in the target slot; with `no questions`, state
+`Assumed surface:` and keep the prompt valid on both.
 
 - Give file path, function/symbol, current behavior, desired behavior,
   do-not-touch list, language/runtime constraints, and “Done when”.
 - Never give a global edit without a path anchor.
 - Split complex dependent work into sequential prompts with verification between
   them.
+- Agents Window: the agent can launch subagents on its own when a task is
+  complex; name a custom subagent (`/name`) only when the user has one, and do
+  not invent a role topology or a subagent count.
+- Terminal UI: for many independent pieces that should end in one report, the
+  prompt may ask to "use a workflow" and names the dimensions to cover and when
+  to stop; Grok confirms before starting it. A cap on agents
+  (`--agent-budget N`) applies to a named workflow started with `/<name>` and
+  belongs in a setup note, never in the prompt body. Subagents can also be
+  asked for in words ("Start one subagent to update the parser and one to
+  update its tests").
+- For a long run with a measurable end, `/goal <objective>` in the Terminal UI
+  works best when the prompt states the verifiable finish line.
+- The model is chosen in the client (`/model`, model picker), not in the prompt;
+  name it in a setup note.
+
+Sources: docs.x.ai `build/features/workflows`, `build/agents-window/subagents`,
+`build/features/agent-messaging`, `build/modes-and-commands`, `build/whats-new`;
+grok.com/news/cursor-is-now-grok-build.
+
+## Devin Desktop (formerly Windsurf)
+
+Windsurf was renamed Devin Desktop on 2026-06-02 (Cognition). This is not
+Grok Build: do not ask about the Agents Window or the Terminal UI.
+
+- Give file path, function/symbol, current behavior, desired behavior,
+  do-not-touch list, language/runtime constraints, and “Done when”.
+- Never give a global edit without a path anchor.
+- Split complex dependent work into sequential prompts with verification between
+  them.
+- Rule files: `.devin/rules/*.md` is preferred and wins; `.windsurf/rules/` and
+  the root `.windsurfrules` are still read, and so is `AGENTS.md`. A directory
+  rule's frontmatter trigger is always-on, model-decision, glob-based, or manual.
+- Its local agent (Devin Local) supports subagents; who decides to delegate is
+  not verified here, so do not script a subagent count.
+
+Source: docs.devin.ai `desktop/devin-desktop-faq`.
 
 ## Cline (formerly Claude Dev)
 
