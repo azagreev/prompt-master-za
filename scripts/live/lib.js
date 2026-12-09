@@ -375,6 +375,9 @@ function usedFiles(repo, rels) {
 // matches the repository at the verdict (gateCheck); any other run is a
 // reconnaissance, and its verdict says so.
 const GATE_SCENARIOS_REL = 'tests/golden/scenarios.json';
+// The gate registry is a gate input too (Codex review of PR 142): its edits
+// make the tree dirty, and its digest is checked at the verdict.
+const GATE_PIECES_REL = 'tests/contract/gate-pieces.json';
 const GATE_ROUTES_REL = 'scripts/live/routes.json';
 // Marks the inner call of prepareSet made by the gate mode: a caller outside
 // this module cannot set meta.gate without the gate inputs.
@@ -430,6 +433,10 @@ function gateCheck({ meta, repo } = {}) {
       if (x.external !== false || x.path !== rel) reasons.push(`${key === 'scenarios' ? 'сценарии' : 'маршруты'} из ${x.path}, не ${rel}`);
       else if (x.sha256 !== sha256(fs.readFileSync(file))) reasons.push(`${rel} не тот, что в репозитории`);
     }
+    const gp = isPlainObject(inputs.gate_pieces) ? inputs.gate_pieces : {};
+    let gpNow = null;
+    try { gpNow = sha256(fs.readFileSync(path.join(repo, ...GATE_PIECES_REL.split('/')))); } catch { gpNow = null; }
+    if (meta.gate === true && (gp.path !== GATE_PIECES_REL || gp.sha256 !== gpNow)) reasons.push(`${GATE_PIECES_REL} не тот, что в репозитории`);
     const got = meta.tasks.map((t) => (isPlainObject(t) ? t.id : t));
     const missing = want.only.filter((id) => !got.includes(id));
     const extra = got.filter((id) => !want.only.includes(id));
@@ -483,7 +490,8 @@ function prepareSet(opts = {}) {
   const inScenarios = inputOf(repo, scenariosFile);
   const inRoutes = inputOf(repo, routesFile);
   const ownInputs = [inScenarios, inRoutes].filter((x) => !x.external).map((x) => x.path);
-  const state = repoState(repo, [...DIRTY_REL, ...ownInputs]);
+  const isGate = opts[GATE] === true;
+  const state = repoState(repo, [...DIRTY_REL, ...ownInputs, ...(isGate ? [GATE_PIECES_REL] : [])]);
   // Every task and the snapshot plan are built before anything is written:
   // one bad scenario or skill file, no SET.
   const tasks = list.map((s) => buildTask(s, { repo, routes }));
@@ -507,6 +515,7 @@ function prepareSet(opts = {}) {
     inputs: {
       scenarios: inScenarios,
       routes: inRoutes,
+      ...(isGate ? { gate_pieces: { path: GATE_PIECES_REL, sha256: sha256(fs.readFileSync(path.join(repo, ...GATE_PIECES_REL.split('/')))) } } : {}),
       attachments: usedFiles(repo, tasks.flatMap((t) => t.attachments.map((a) => `${ATT_REL}/${a.name}`))),
     },
     // Filled from the written snapshot (api.snapshot).

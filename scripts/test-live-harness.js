@@ -1932,6 +1932,7 @@ const CASES = {
       ['repeats 1', (x) => { x.repeats = 1; }, /^повторы 1, норма 2$/],
       ['another model', (x) => { x.model = 'other'; }, /^модель other, норма gate-model$/],
       ['dirty tree', (x) => { x.dirty = true; }, /^дерево было грязным при подготовке$/],
+      ['another gate registry sha', (x) => { x.inputs.gate_pieces.sha256 = '0'.repeat(64); }, /^tests\/contract\/gate-pieces\.json не тот, что в репозитории$/],
       ['another snapshot', (x) => { x.snapshot.tree_sha256 = '0'.repeat(64); }, /^скилл в SET не тот, что в репозитории$/],
     ];
     for (const [label, edit, re] of variants) {
