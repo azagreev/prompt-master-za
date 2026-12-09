@@ -363,7 +363,10 @@ function checkQuotes(shard, evidence, memo, options) {
   for (const record of shard.data.records) {
     const stored = evidence.records[record.id] || {};
     const result = { id: record.id, vendor: shard.vendor, last_verified: record.last_verified, status: 'confirmed', sources: [] };
-    for (const source of record.source || []) result.sources.push(checkSource(source.url, stored[source.url] || [], memo, options));
+    // One check per URL: a record may list the same URL twice, splitting its
+    // supports (openai gpt-6-* .app/.codex), and its quotes are stored once
+    // under that URL, so they are looked for and counted once (#153).
+    for (const url of new Set((record.source || []).map((source) => source.url))) result.sources.push(checkSource(url, stored[url] || [], memo, options));
     result.status = worstStatus(result.sources);
     results.push(result);
   }

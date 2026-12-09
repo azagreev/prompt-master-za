@@ -40,8 +40,8 @@
         "Position or purpose of the audio. Fixed to reference_audio.",
         "Controls whether the generated video includes sound synchronized with the footage.",
         "The video output by the model includes synchronized audio.",
-        "Dreamina Seedance 2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
-        "Seedance 2.0: Default 720p; Options 480p, 720p, 1080p, 4k",
+        "Dreamina-Seedance-2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
+        "Seedance-2.0: Default 720p; Options 480p, 720p, 1080p, 4k",
         "Set role to reference_image for every reference image."
       ]
     },
@@ -61,8 +61,8 @@
         "dreamina-seedance-2-0-fast-260128"
       ],
       "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
-        "Dreamina Seedance 2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
-        "Seedance 2.0 fast: Default 720p; Options 480p, 720p"
+        "Dreamina-Seedance-2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
+        "Seedance-2.0-fast: Default 720p; Options 480p, 720p"
       ]
     },
     "bytedance.dreamina-seedance-2-0-mini-260615.modelark-api": {
@@ -74,8 +74,8 @@
         "dreamina-seedance-2-0-mini-260615"
       ],
       "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
-        "Dreamina Seedance 2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
-        "Seedance 2.0 mini: Default 720p; Options 480p, 720p"
+        "Dreamina-Seedance-2.0 series: Range [4, 15]; or set to -1 (automatic selection)",
+        "Seedance-2.0-mini: Default 720p; Options 480p, 720p"
       ]
     },
     "bytedance.dreamina-seedance-2-5-260628.modelark-api": {
@@ -85,17 +85,17 @@
       ],
       "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
         "POST https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks",
-        "Dreamina Seedance 2.5 and Dreamina Seedance 2.5 flash (collectively referred to as the Dreamina Seedance 2.5 series) are now fully available.",
+        "Dreamina-Seedance-2.5 and Dreamina-Seedance-2.5-flash (collectively referred to as the Dreamina-Seedance-2.5 series) are now fully available.",
         "(video with audio / silent video)",
         "\"role\": \"reference_image\"",
         "\"role\": \"reference_video\"",
-        "Dreamina Seedance 2.5 series: Each audio clip must be 2–30 seconds long.",
+        "Dreamina-Seedance-2.5 series: Each audio clip must be 2–30 seconds long.",
         "Omni reference-to-video: Input reference images, reference videos, reference audio clips, and an optional text prompt to generate one target video.",
         "\"model\": \"dreamina-seedance-2-5-260628\"",
         "are now fully available. You can call the API and try the models online on the BytePlus ModelArk platform.",
         "Each audio clip must be 2–30 seconds long. The total duration of all audio clips must not exceed 30 seconds.",
         "Default -1; Range [4, 30]; or set to -1 (automatic selection)",
-        "Seedance 2.5: Default 720p; Options 480p, 720p, 1080p, 4k"
+        "Seedance-2.5: Default 720p; Options 480p, 720p, 1080p, 4k"
       ]
     },
     "bytedance.dreamina-seedance-2-5-flash-261115.modelark-api": {
@@ -105,16 +105,16 @@
       ],
       "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": [
         "POST https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks",
-        "Dreamina Seedance 2.5 and Dreamina Seedance 2.5 flash (collectively referred to as the Dreamina Seedance 2.5 series) are now fully available.",
+        "Dreamina-Seedance-2.5 and Dreamina-Seedance-2.5-flash (collectively referred to as the Dreamina-Seedance-2.5 series) are now fully available.",
         "(video with audio / silent video)",
         "\"role\": \"reference_image\"",
         "\"role\": \"reference_video\"",
-        "Dreamina Seedance 2.5 series: Each audio clip must be 2–30 seconds long.",
+        "Dreamina-Seedance-2.5 series: Each audio clip must be 2–30 seconds long.",
         "Omni reference-to-video: Input reference images, reference videos, reference audio clips, and an optional text prompt to generate one target video.",
         "are now fully available. You can call the API and try the models online on the BytePlus ModelArk platform.",
         "Each audio clip must be 2–30 seconds long. The total duration of all audio clips must not exceed 30 seconds.",
         "Default -1; Range [4, 30]; or set to -1 (automatic selection)",
-        "Seedance 2.5 flash: Default 720p; Options 480p, 720p"
+        "Seedance-2.5-flash: Default 720p; Options 480p, 720p"
       ]
     },
     "bytedance.dola-seedream-5-5-261028.modelark-api": {
@@ -146,7 +146,7 @@
         "https://docs.byteplus.com/en/docs/modelark/image-generation-api": "2026-12-08"
       },
       "bytedance.dreamina-seedance-2-0-260128.modelark-api": {
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-04"
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
       },
       "bytedance.doubao-seedance-2-0-260128.modelark-api": {
         "https://docs.volcengine.com/docs/ark/model-list": "2026-12-08"
@@ -154,20 +154,20 @@
       "bytedance.dreamina-seedance-2-0-fast-260128.modelark-api": {
         "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-04",
         "https://docs.byteplus.com/en/docs/modelark/model-pricing": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-04"
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
       },
       "bytedance.dreamina-seedance-2-0-mini-260615.modelark-api": {
         "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-04",
         "https://docs.byteplus.com/en/docs/modelark/model-pricing": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-04"
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
       },
       "bytedance.dreamina-seedance-2-5-260628.modelark-api": {
         "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-04"
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
       },
       "bytedance.dreamina-seedance-2-5-flash-261115.modelark-api": {
         "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-04"
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
       },
       "bytedance.dola-seedream-5-5-261028.modelark-api": {
         "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-08",

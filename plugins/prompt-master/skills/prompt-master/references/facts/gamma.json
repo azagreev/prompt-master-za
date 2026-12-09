@@ -20,7 +20,7 @@
       ],
       "last_verified": "2026-12-07",
       "source": [
-        { "url": "https://gamma.app/products/presentations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
+        { "url": "https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started", "kind": "official_support", "supports": ["model_id", "channel", "availability", "recommended_for"] },
         { "url": "https://developers.gamma.app/agent-gamma-5/create-agent-generation", "kind": "official_docs", "supports": ["claims.quality_values"] },
         { "url": "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma", "kind": "official_support", "supports": ["claims.app_modes"] },
         { "url": "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it", "kind": "official_support", "supports": ["claims.quality_values"] },

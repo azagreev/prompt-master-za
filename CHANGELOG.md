@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Registry check (#153): `check-registry-sources.js --fetch` looks for a URL's quotes once per
+  record even when the record lists that URL twice (the openai gpt-6-* .app/.codex records split
+  their supports that way). It counted them once per entry, so "checked" (2312) exceeded
+  "quotes in files" (2253) and the scheduled registry-sources job failed on 2026-12-09. Not in
+  the skill package.
 - Piece provers (#139): one shared META, `scripts/w1-harness/lib/remainder-meta.js` — every
   `kind: "list"` check of a contract trace needs a `probe: 'remainder'` mutation, and the META
   proves it bites. k6, k7, k8, k9, k10, k11 and k11b call it in place of their own copies; K11
@@ -31,6 +36,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The K10 prover gets its own step budget, 280s: 92.7s at most over 30 successful
   windows-2025 runs, times 3 (#88 rule). With the S5 cases it went over the 120s
   default on windows-2025.
+
+## [1.76.3] - 2026-12-09
+
+Registry re-read for issue #153 (13 records whose stored quotes the daily check no longer found).
+
+- FLUX.2 [flex]: `safety_tolerance` range is now 0–6 (was 0–7); FLUX.2 [klein], FLUX 3 and
+  FLUX 3 Klein pages say the same.
+- Kimi Code: `k3` and `k3-256k` leave the Kimi Code Plan on 2026-12-18 20:00 UTC+8. The record
+  now names `k3.1-pro`, the plan's latest flagship, and no longer offers the two retiring ids.
+- Nano Banana 2.1: its aspect-ratio table now sits in a tab the rendered page does not show by
+  default, so the aspect ratios are read from the page's markdown twin (`image-generation.md`).
+- Gamma app: the product, availability and use are read from the Gamma help center article
+  "What is Gamma and how do I get started?" instead of the marketing page, which the CI browser
+  cannot load.
+- Seedance 2.0 / 2.5 and Gemini 3 Pro Image: wording on the pages changed, the facts did not;
+  quotes updated.
 
 ## [1.76.2] - 2026-12-09
 
@@ -2858,6 +2879,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.76.3]: https://github.com/azagreev/prompt-master-za/compare/v1.76.2...v1.76.3
 [1.76.2]: https://github.com/azagreev/prompt-master-za/compare/v1.76.1...v1.76.2
 [1.76.1]: https://github.com/azagreev/prompt-master-za/compare/v1.76.0...v1.76.1
 [1.76.0]: https://github.com/azagreev/prompt-master-za/compare/v1.75.0...v1.76.0

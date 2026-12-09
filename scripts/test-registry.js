@@ -1048,11 +1048,15 @@ try {
   assert(!JSON.stringify(platform.claims).includes('api.kimi.com/coding'),
     'the pay-as-you-go record must not address the subscription host');
 
-  // All four callable ids stay recorded: naming the wrong one is a request error
-  // and the model version name is rejected outright.
+  // Every callable id stays recorded: naming the wrong one is a request error
+  // and the model version name is rejected outright. k3 and k3-256k left the
+  // plan on 2026-12-18 (#153) and must not come back as callable ids.
   const variants = code.claims.find((c) => c.key === 'model_variants');
   assert(variants, 'kimi-code must keep model_variants');
-  for (const id of ['k3', 'k3-256k', 'kimi-for-coding', 'kimi-for-coding-highspeed']) {
+  for (const id of ['k3', 'k3-256k']) {
+    assert(!variants.value.some((v) => v.startsWith(`${id} `)), `kimi-code model_variants must not offer the retired id ${id}`);
+  }
+  for (const id of ['k3.1-pro', 'k3.1-pro-highspeed', 'kimi-for-coding', 'kimi-for-coding-highspeed']) {
     assert(variants.value.some((v) => v.startsWith(`${id} `)),
       `kimi-code model_variants must document the callable id ${id}`);
   }
