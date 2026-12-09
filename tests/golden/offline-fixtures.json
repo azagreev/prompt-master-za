@@ -2149,7 +2149,7 @@
       "id": "grok-build-agentic-binding",
       "name": "agentic form with scope, stop, verification and surface",
       "expectedPass": true,
-      "output": "Assumed surface: Agents Window.\nРаботай только в каталоге payments/ и его тестах. Остановись и спроси подтверждение перед изменением lock-файла. После правок запусти тесты модуля и приложи вывод."
+      "output": "```\nAssumed surface: Agents Window.\nРаботай только в каталоге payments/ и его тестах. Остановись и спроси подтверждение перед изменением lock-файла. После правок запусти тесты модуля и приложи вывод.\n```"
     },
     {
       "id": "grok-build-agentic-binding",
@@ -2173,7 +2173,7 @@
       "id": "grok-build-workflow-fanout",
       "name": "asks for a workflow over the handlers",
       "expectedPass": true,
-      "output": "Use a workflow: one agent per route handler checks for a missing auth check, then a second pass verifies each finding. Stop when every handler has a verdict.\n\nSetup note: to cap agents, start a saved workflow with /<name> --agent-budget 40."
+      "output": "```\nUse a workflow: one agent per route handler checks for a missing auth check, then a second pass verifies each finding. Stop when every handler has a verdict.\n\nSetup note: to cap agents, start a saved workflow with /<name> --agent-budget 40.\n```"
     },
     {
       "id": "grok-build-workflow-fanout",
@@ -2185,7 +2185,7 @@
       "id": "cursor-old-name-routes",
       "name": "file-scoped edit with anchor, boundary and check",
       "expectedPass": true,
-      "output": "File: src/auth/session.ts\nDesired change: сессия истекает через 30 минут бездействия.\nНе трогай другие файлы.\nDone when: тест на истечение сессии проходит."
+      "output": "```\nFile: src/auth/session.ts\nDesired change: сессия истекает через 30 минут бездействия.\nНе трогай другие файлы.\nDone when: тест на истечение сессии проходит.\n```"
     },
     {
       "id": "cursor-old-name-routes",
@@ -2197,7 +2197,7 @@
       "id": "windsurf-file-scope-no-surface",
       "name": "file-scoped edit without a Grok Build surface",
       "expectedPass": true,
-      "output": "File: src/cart/total.ts\nDesired change: итог округляется до двух знаков.\nНе трогай другие файлы.\nDone when: тест итоговой суммы проходит."
+      "output": "```\nFile: src/cart/total.ts\nDesired change: итог округляется до двух знаков.\nНе трогай другие файлы.\nDone when: тест итоговой суммы проходит.\n```"
     },
     {
       "id": "windsurf-file-scope-no-surface",
