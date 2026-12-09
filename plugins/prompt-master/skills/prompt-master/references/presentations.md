@@ -97,7 +97,33 @@ A tool's own density setting takes its values from the registry, not from this t
 
 ## Data grounding
 
-Filled in a later release; until then follow SKILL.md and Template O.
+The general rule is Grounding anchors in `references/quality-gate.md`; this section adds only what a deck prompt with the user's data needs [design].
+
+Data reaches the prompt by what the target can do: a target that reads files gets a reference to the source (file, sheet, range) and no numbers copied from it; a target that takes text only gets the numbers as a verbatim table in the prompt [design].
+
+Numbers the user wrote in the message are carried over verbatim: the same values, units and precision [design].
+
+With the user's data the prompt carries a Data grounding block of four lines, in the language of the prompt:
+
+1. One source line: "Use only the numbers in [the attached file / the table below / this message]. Do not add numbers from web search or general knowledge." When the user asked for research, it reads instead: "Use web search only for [topic]; mark those numbers with their source." [design]
+
+2. Computed numbers are marked: a sum, share or growth comes with its formula and source numbers next to it or in the notes; percent and percentage points stay apart; units, scale, currency and period come from the data and are not converted silently; a missing value is "n/a", never zero, and a true zero stays apart from "n/a"; close metrics are not mixed (revenue and GMV, EBITDA and adjusted EBITDA, an announced deal and a closed one); a small or negative value stays visible on the chart with its label [design].
+
+3. Charts and tables are native, not pictures, because a number inside a picture cannot be checked; a short source line (file, sheet, page) sits on the slide with the number, or in the speaker notes when the target has notes [design].
+
+4. Conclusions come only from the materials: "Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question. Call something strong, leading or an advantage only with its metric, comparison baseline and period from the materials." A slide or column title matches its content: a list of products is not called advantages [design].
+
+When the target writes the deck text itself (a chat model or another text LLM), the prompt ends with a self-check: "List every number with its source; remove any number you cannot source." [practice: Anthropic, reduce hallucinations]
+
+For a large or multi-sheet file, the prompt first asks to list the numbers the deck needs with their place in the source; the two-step mode fits it: a plan with the numbers to confirm, then the deck [practice: Anthropic, reduce hallucinations].
+
+When the skill cannot read an attachment, it does not guess the numbers: the prompt points to the file, and the note under the prompt tells the user [design].
+
+When the user gives their own script, the prompt says "keep my wording and slide order", and the script wins over the claim-title rule [design].
+
+`textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`); with it, the missing and computed numbers are listed in the note under the prompt [design].
+
+When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt does not settle it silently [design].
 
 ## Layout defaults
 

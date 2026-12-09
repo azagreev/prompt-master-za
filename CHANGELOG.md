@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Presentation data grounding (K9): new `## Data grounding` section in
+  `references/presentations.md`. Data reaches the prompt by what the target can
+  do (a file reference for targets that read files, a verbatim table
+  otherwise); a four-line Data grounding block (one source line, marked
+  computed numbers, native charts with a source line, conclusions only from the
+  materials); a self-check and a numbers-first step for targets that write deck
+  text; the user's script keeps its wording and order; `textMode: preserve`
+  only when the Gamma Classic API is named; script/data conflicts shown in the
+  note. Method and decision rows in `docs/sources.md`. Golden scenarios for
+  CJ-04 with `checkNumbers`, A4 in the live verdict, gate piece K9.
+
 ## [1.70.0] - 2026-12-09
 
 - Presentation visuals (K11): new `## Visuals` section in
