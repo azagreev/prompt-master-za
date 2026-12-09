@@ -123,7 +123,7 @@ When the user gives their own script, the prompt says "keep my wording and slide
 
 `textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`); with it, the missing and computed numbers are listed in the note under the prompt [design].
 
-When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt does not settle it silently [design].
+When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt asks the generator to mark the discrepancy on the slide instead of choosing one of the numbers [design].
 
 ## Layout defaults
 
