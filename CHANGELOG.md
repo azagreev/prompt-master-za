@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to the harness and the `Recommended setup:` note. #27 Sub-agent role (a fixed
   role, duplicating the Managed Agents worker contract) is removed; Template P
   points subagent bodies to the worker contract.
+- For Codex with Ultra or `use subagents as needed`, Template P is skipped: a
+  single-agent prompt lists the parts as a checklist one agent could finish.
+  Worker-packet and file-ownership rules apply only when the prompt sets the
+  split itself.
 - Golden: scenarios `orchestrator-does-own-small-work`,
   `agentic-no-booster-caps`, `multi-agent-packet-not-fixed-role` (tier meaning).
   Spec: docs/specs/0004-delegation-and-boosters.md.
@@ -37,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   developer-message line choosing proactive or explicit-only delegation. Codex
   profile: under Ultra subagents may delegate further; limits go in words,
   since the injected mode text yields to user requests. Golden:
-  `codex-ultra-parts-not-agents`, `api-multiagent-additive-instructions`.
+  `codex-model-decided-parts`, `api-multiagent-additive-instructions`.
 
 ## [1.63.2] - 2026-12-09
 

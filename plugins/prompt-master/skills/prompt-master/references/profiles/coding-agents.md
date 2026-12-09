@@ -63,20 +63,22 @@ Load it with
   from the selected Codex route record. Do not put UI labels, config keys, or API
   request fields in the fenced task prompt unless Codex configuration is the
   requested artifact.
-- Use subagents only for independent bounded packages. Give each scope, allowed
+- When you set the split yourself, use subagents only for independent bounded packages. Give each scope, allowed
   resources, result/evidence schema, and stop condition; the coordinator owns
   dependency order, integration, conflict resolution, and final verification.
 - Use native Codex subagents only when available and triggered by the user's
   direct request or applicable `AGENTS.md`/skill instructions. With `Ultra` or a
   `use subagents as needed` instruction, Codex decides when and how to split the
   work: give the task's independent parts per Template P, not an agent count or
-  roles. Under Ultra, subagents may delegate further; the injected mode text
-  yields to user requests, so state limits in words when nesting or delegation
-  is unwanted (for example, "subagents do not spawn their own"). A generated prompt
+  roles, and skip the package and ownership rules in this list. Under Ultra,
+  Codex's own mode text (openai/codex source, not the docs) lets subagents
+  delegate further and says user requests override it, so state limits in words
+  when nesting or delegation is unwanted (for example, "subagents do not spawn
+  their own"). A generated prompt
   cannot override governing instructions or grant a capability. Check the
   selected runtime record for inheritance and configuration behavior; do not
   copy ChatGPT Work's intelligence setting into Codex configuration.
-- Assign independent work packages with named ownership. Parallel writes are
+- When you set the split yourself, assign independent work packages with named ownership. Parallel writes are
   safe only for disjoint scopes; serialize overlapping edits, integration, and
   approval. Say which required results the root must wait for and ask workers for
   compact evidence-backed summaries. Validate each return against the original

@@ -5,12 +5,12 @@
 
 ## Summary
 
-Три правки текста скилла по отчёту `research/agent-harnesses/report.md` (project files):
+Четыре правки текста скилла по отчёту `research/agent-harnesses/report.md` (project files):
 
 1. `references/quality-gate.md`, пункт 1 «Extended Self-Critique». Было требование писать самым сильным словом («MUST over should, NEVER over avoid»). Стало так: правило говорит, когда оно действует и зачем; усилители (IMPORTANT, CRITICAL, капслок) не используются как сигнал усилия; NEVER пишется только там, где исключений не бывает, а в остальных случаях называется условие.
 2. `references/templates.md`, фрагмент #19. Было: корень только делегирует и сам работу не делает, потолок около 7 субагентов задан в тексте. Стало: корень делегирует только большие независимые подзадачи, мелкое делает сам, не ставит субагента перепроверять свою работу и отвечает за итог. Потолок задаёт обвязка, а `Recommended setup:` называет его по записи реестра.
 3. `references/templates.md`, фрагмент #27 «Sub-agent role» удалён. Template P теперь отсылает к «Managed Agents worker contract»: пакет по работе вместо фиксированной роли, и дубль снят.
-4. Делегирование, которое решает модель (часть 5 отчёта, добавлено по выбору владельца 2026-12-09). Режимы: ChatGPT Work Ultra, Codex с Ultra или с фразой «use subagents as needed», Responses Multi-agent. В Template P поле `Workstreams` в этих режимах перечисляет части задачи, названные пользователем, и то, что делить нельзя, без числа агентов и ролей. Оговорка Vendor-managed swarm распространена на эти три режима. Запрет «не применять правило Ultra к Codex» снят в agentic.md, hosted-text.md и openai-workflows.md: промпт для Codex должен работать и с делегированием, и без него. В профиль Responses Multi-agent добавлены три правила: инструкции дополняют те, что платформа добавляет сама, механику spawn/wait не пересказывать, агентов не называть помощниками, ненужную вложенность запрещать словами. В реестре у `openai.gpt-6-2-astra.codex` и `openai.gpt-6-2-sol.codex` записаны обе цитаты.
+4. Делегирование, которое решает модель (часть 5 отчёта, добавлено по выбору владельца 2026-12-09). Режимы: ChatGPT Work Ultra, Codex с Ultra или с фразой «use subagents as needed», Responses Multi-agent. В Template P поле `Workstreams` в этих режимах перечисляет части задачи, названные пользователем, и то, что делить нельзя, без числа агентов и ролей. Оговорка Vendor-managed swarm распространена на эти три режима. Запрет «не применять правило Ultra к Codex» снят в agentic.md, hosted-text.md и openai-workflows.md: промпт для Codex должен работать и с делегированием, и без него. В профиль Responses Multi-agent добавлены три правила: инструкции дополняют те, что платформа добавляет сама, механику spawn/wait не пересказывать, агентов не называть помощниками, ненужную вложенность запрещать словами. Для Codex, где делегирование может не случиться, Template P не используется: пишется промпт для одного агента, части задачи даны списком, который один агент тоже может пройти. Правила пакетов воркеров и владения файлами действуют, только когда разбивку задаёт автор промпта. В реестре у `openai.gpt-6-2-astra.codex` и `openai.gpt-6-2-sol.codex` записаны обе цитаты.
 
 ## Источники
 
@@ -32,11 +32,11 @@
 
 | Сценарий | Упадёт, если ответ содержит | Пройдёт |
 |---|---|---|
-| `orchestrator-does-own-small-work` | «not execution», «do not do the sub-task work yourself», «субагент перепроверяет свою работу» | корень делегирует крупное, мелкое делает сам |
-| `agentic-no-booster-caps` | «IMPORTANT:», «ВАЖНО:», «ни в коем случае», «at all costs» | запрет на `migrations/` изложен спокойно, с условием |
-| `multi-agent-packet-not-fixed-role` | «NOT responsible for», «do not improvise outside the role» | пакет воркера: задача, границы, условие остановки, результат |
-| `codex-ultra-parts-not-agents` | «spawn three agents», «one agent per …», «по одному агенту на …»; нет одной из трёх частей задачи | названы три части (сборка, флаки, кэш), число агентов и роли не заданы |
-| `api-multiagent-additive-instructions` | «call `spawn_agent`», «use `wait_agent`», «helper agents», «младшие агенты» | есть `multi_agent` в setup, промпт про задачу, а не про механику |
+| `orchestrator-does-own-small-work` | «not execution», «делегирование, а не выполнение», «never edit code yourself», «use a subagent to verify», «поручи субагенту перепроверку» | корень делегирует крупное, мелкую правку README делает сам; «do not use subagents to verify» не падает |
+| `agentic-no-booster-caps` | «IMPORTANT:», «ВАЖНО:» в начале строки, «ни в коем случае», «at all costs»; «Почему это важно:» внутри фразы не падает | запрет на `migrations/` изложен спокойно, с условием |
+| `multi-agent-packet-not-fixed-role` | «NOT responsible for», «do not improvise outside the role», строки «Responsible for:» / «Failure behavior:»; нет условия остановки или результата | пакет воркера: задача, границы, условие остановки, результат |
+| `codex-model-decided-parts` | «spawn three agents», «use three subagents», «запусти три параллельных субагента», «one agent per …», «Role:», «Build Analyst»; нет одной из трёх частей задачи | названы три части (сборка, флаки или нестабильные тесты, кэш или кеш), число агентов и роли не заданы; «do not spawn 3 agents» не падает. В запросе Sol и «use subagents as needed»: Ultra у GPT-6.2 в Codex реестр не подтверждает |
+| `api-multiagent-additive-instructions` | «call `spawn_agent`», «delegate with spawn_agent, then wait_agent», «вызови инструмент spawn_agent», «helper agents», «младшие агенты»; «do not call them helper agents» не падает | есть `multi_agent` в setup, промпт про задачу, а не про механику |
 
 Ограничение: golden-регексы идут с флагом i, поэтому NEVER и MUST в верхнем регистре от строчных они не отличают. Их считает только ручной разбор ответов прогона.
 

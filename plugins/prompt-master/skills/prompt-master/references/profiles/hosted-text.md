@@ -163,7 +163,7 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   subagents. Resolve current eligibility, inheritance, and model/effort controls
   through the selected runtime capability record. In Codex, delegation follows
   its direct-request or applicable-instruction trigger, and with `Ultra` Codex
-  may also delegate on its own. Effort below Ultra does not enable delegation. For hard but sequential work, prefer the deeper single-agent mode.
+  may also delegate on its own. Intelligence settings below Ultra do not enable proactive delegation. For hard but sequential work, prefer the deeper single-agent mode.
 - Choose a `frontier` candidate for ambiguous, difficult, high-value, or polished
   work; a `general` candidate for everyday work; and a `fast`/`economy` candidate
   for clear repeatable work. Use only registry-eligible candidates and defaults.
@@ -231,7 +231,7 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   wait for agents. The root decides when to delegate, so the prompt gives the
   task's independent parts, not an agent count or roles (Template P fill rules).
 - Subagent tree depth has no fixed limit; when nested delegation is unwanted,
-  say so in the prompt, since no request field caps depth.
+  say so in the prompt; the docs name no request field that caps depth.
 - The developer message sets when the root spawns: include one line choosing
   proactive delegation for work with independent parts, or delegation only on
   explicit request, per the guide's examples.

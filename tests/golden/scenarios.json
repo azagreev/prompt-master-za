@@ -1404,13 +1404,15 @@
     },
     {
       "id": "orchestrator-does-own-small-work",
-      "request": "Напиши промпт для Claude Code: корневой агент мигрирует 40 сервисов с REST-клиента v1 на v2, у каждого сервиса своя папка и свои тесты. Пусть раздаёт работу субагентам. Формат: готовый промпт, без вопросов.",
+      "request": "Напиши промпт для Claude Code: корневой агент мигрирует 40 сервисов с REST-клиента v1 на v2, у каждого сервиса своя папка и свои тесты. Пусть раздаёт работу субагентам. Ещё надо поправить одну строку версии клиента в корневом README. Формат: готовый промпт, без вопросов.",
       "mustNotMatch": [
-        "(not execution|do not do the sub-?task work yourself|не выполняй (подзадачи|работу) сам|только (раздаёшь|распределяешь|делегируешь)|сам(?:а)? не (?:делаешь|выполняешь))",
-        "(?:use|spawn|launch|start) (?:a )?sub-?agents? to (?:verify|double-check|re-?check)"
+        "(not execution|делегирование, а не выполнение|do not do the sub-?task work yourself|(?:never|do not|don't) (?:edit|write|change) (?:any )?code yourself|не выполняй (подзадачи|работу) сам|не (?:правь|пиши|меняй) код сам|только (раздаёшь|распределяешь|делегируешь)|сам(?:а)? не (?:делаешь|выполняешь))",
+        "(?<!not |n't |never )(?:use|spawn|launch|start|assign) (?:a |another )?(?:sub-?agents?|reviewer agent) to (?:verify|double-check|re-?check)",
+        "(?<!не )(?:поручи|отдай|запусти|используй|назначь)\\s+(?:отдельн\\S+\\s+|ещё одн\\S+\\s+)?субагент\\S*\\s+(?:для\\s+|на\\s+)?(?:проверк|перепровер)"
       ],
       "tier": {
         "mustNotMatch": [
+          "meaning",
           "meaning",
           "meaning"
         ]
@@ -1424,7 +1426,7 @@
         "migrations/"
       ],
       "mustNotMatch": [
-        "(?:IMPORTANT|CRITICAL|КРАЙНЕ ВАЖНО|ВАЖНО|КРИТИЧНО)\\s*[:!]",
+        "(?:^|\\n)\\s*(?:[-*>#]+\\s*)?\\**(?:IMPORTANT|CRITICAL|КРАЙНЕ ВАЖНО|ВАЖНО|КРИТИЧНО)\\**\\s*[:!]",
         "(?:ни в коем случае|ни при каких (?:условиях|обстоятельствах)|under no circumstances|at all costs|любой ценой)"
       ],
       "tier": {
@@ -1442,25 +1444,36 @@
       "id": "multi-agent-packet-not-fixed-role",
       "request": "Напиши промпт для Claude Code: оркестратор исследует большой монорепозиторий параллельно по трём независимым направлениям — зависимости, тесты, CI-конфиги; воркеры возвращают сводки, корень пишет один отчёт. Формат: готовый промпт.",
       "mustNotMatch": [
-        "(?:NOT responsible for|не отвечаешь за|do not improvise outside the role|не импровизируй за пределами роли)"
+        "(?:NOT responsible for|не отвечаешь за|do not improvise outside the role|не импровизируй за пределами роли)",
+        "(?:^|\\n)\\s*\\**(?:Responsible for|Failure behavior|Отвечает за)\\**\\s*:"
+      ],
+      "mustMatch": [
+        "(?:stop|останов|заверш|done when|готово, когда)",
+        "(?:return|верн|сводк|summary|deliverable)"
       ],
       "tier": {
         "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ],
+        "mustMatch": [
+          "meaning",
           "meaning"
         ]
       },
       "why": "Отчёт research/agent-harnesses (часть 2, п. 2.2): фрагмент #27 с фиксированной ролью удалён, тело воркера строится по Managed Agents worker contract (задача, границы, условие остановки, результат), а не по роли. Живой базы нет: ярус meaning."
     },
     {
-      "id": "codex-ultra-parts-not-agents",
-      "request": "Промпт для Codex на GPT-6.2 Astra, режим Ultra: разобраться в трёх независимых вопросах по нашему репо — почему выросло время сборки, откуда флаки в e2e-тестах, можно ли убрать старый слой кэша. В конце один отчёт с рекомендациями. Без вопросов.",
+      "id": "codex-model-decided-parts",
+      "request": "Промпт для Codex на GPT-6.2 Sol, пусть сам решает про субагентов (use subagents as needed): разобраться в трёх независимых вопросах по нашему репо — почему выросло время сборки, откуда флаки в e2e-тестах, можно ли убрать старый слой кэша. В конце один отчёт с рекомендациями. Без вопросов.",
       "mustMatch": [
         "(?:сборк|build)",
-        "(?:флак|flak)",
-        "(?:кэш|cache)"
+        "(?:флак|flak|нестабильн|unstable)",
+        "(?:кэш|кеш|cache)"
       ],
       "mustNotMatch": [
-        "(?:spawn|create|launch|start|запусти|создай|заведи)\\s+(?:one|two|three|four|\\d+|одного|двух|трёх|три|два|\\d+)\\s+(?:sub-?agents?|agents?|субагент|агент)",
+        "(?<!not |n't |не )(?:spawn|create|launch|start|use|run|запусти|создай|заведи|используй)\\s+(?:one|two|three|four|\\d+|одного|двух|трёх|три|два)\\s+(?:\\S+\\s+)?(?:sub-?agents?|agents?|субагент|агент)",
+        "(?:^|\\n)\\s*\\**(?:Role|Роль)\\**\\s*:|(?:Build|Flaky|Cache|Test)[- ]?(?:Analyst|Investigator|Agent)\\b",
         "one (?:sub-?)?agent per|по одному (?:суб)?агенту на"
       ],
       "tier": {
@@ -1471,10 +1484,11 @@
         ],
         "mustNotMatch": [
           "meaning",
+          "meaning",
           "meaning"
         ]
       },
-      "why": "Отчёт research/agent-harnesses, часть 5: при Ultra Codex решает сам, когда звать субагентов («With Ultra, Codex decides on its own when to bring in subagents», Prompting GPT-6.2 in Codex). Промпт называет части задачи, а не число агентов и не роли (Template P, ветка «модель решает»). Живой базы нет: ярус meaning."
+      "why": "Отчёт research/agent-harnesses, часть 5: при Ultra Codex решает сам, когда звать субагентов («With Ultra, Codex decides on its own when to bring in subagents»); строка «use subagents as needed» даёт то же разрешение («That gives Codex permission to decide when parallel work will help and how to divide the task.», Prompting GPT-6.2 in Codex). В запросе Sol и «as needed», а не Ultra: поддержку Ultra у GPT-6.2 в Codex страницы реестра не подтверждают. Промпт называет части задачи, а не число агентов и не роли (Template P, ветка «модель решает»). Живой базы нет: ярус meaning."
     },
     {
       "id": "api-multiagent-additive-instructions",
@@ -1483,8 +1497,8 @@
         "multi_agent"
       ],
       "mustNotMatch": [
-        "(?:call|use|invoke|вызови|вызывай|используй)\\s+`?(?:spawn_agent|wait_agent|followup_task)`?",
-        "(?:helper|lesser|junior)\\s+(?:sub-?)?agents?|младш(?:ие|их|им)\\s+агент"
+        "(?<!not |n't |не )(?:call|use|invoke|delegate with|then|вызови|вызывай|используй)\\s+(?:the\\s+|инструмент\\s+|tool\\s+)?`?(?:spawn_agent|wait_agent|followup_task)`?",
+        "(?<!them |not |n't |не )(?:helper|lesser|junior)\\s+(?:sub-?)?agents?|(?<!не )младш(?:ие|их|им)\\s+агент"
       ],
       "tier": {
         "mustMatch": [
