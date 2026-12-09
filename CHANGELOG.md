@@ -8,9 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - Registry: GPT-5.6 Sol and Terra in ChatGPT and Codex (`openai.gpt-5-6-sol.app`,
-  `-terra.app`, `-sol.codex`, `-terra.codex`) move to `retired` / `unavailable`
-  for their 2026-12-23 retirement (OpenAI model release notes, 2026-11-23).
-  Luna and the API records stay. Not in the skill package rules.
+  `-terra.app`, `-sol.codex`, `-terra.codex`) are removed from the registry for
+  their 2026-12-23 retirement (OpenAI model release notes, 2026-11-23: Sol in
+  Chat, Sol and Terra in ChatGPT Work and Codex), together with their evidence
+  quotes and source-kind debt entries. The `gpt-5.6-sol` and `gpt-5.6-terra`
+  aliases now name only the API record; `chatgpt`, `chatgpt chat`,
+  `chatgpt work`, `codex`, `gpt`, `gpt-5.6` and `openai` lose these candidates.
+  Luna (app, Codex) and the three API records stay. The GPT-5.6 contract and
+  registry test now assert the four records are gone. Not in the skill package
+  rules.
 
 ## [1.76.0] - 2026-12-09
 
