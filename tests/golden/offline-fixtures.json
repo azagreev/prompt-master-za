@@ -1991,14 +1991,14 @@
       "source": "synthetic",
       "expectedPass": true,
       "minimal": true,
-      "output": "Assumed settings: theme — workspace default (Gamma: Theme); image style — default (Gamma: Image style).\nWhat you'll get: a decision deck for management, read without a presenter; the slides are in Sections below.\n\n```\nRole: head of support presenting the chat pilot to management\nAudience: company management; knows the product, not the pilot\nGoal / outcome: management decides whether to move support from email to chat\nKey message: Moving support to chat cut the first reply from 19 h to 4 min and lifted CSAT from 71 to 86, but night shifts need 2 hires (about 90k a month against a 40k budget).\nDelivery: read without a presenter — full sentences, short paragraphs, captioned charts\nNarrative: answer → arguments → risks → the decision needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Chat answers in 4 minutes, email in 19 hours — 3-month pilot\n  2. Customers rate chat higher: CSAT rose from 71 to 86\n  3. The pilot ran in working hours only — nights are untested\n  4. Night shifts need 2 hires, about 90k a month against a 40k budget\nClosing: ask management to approve moving support to chat and to decide on the night-shift budget\nLanguage: Russian\nData: use only the numbers in these notes; anything missing is a [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 one key message, a read-profile brief, claims as titles.\nWhat to check after generation: the slide count against the target of 6, every number against the notes, each number in its place (metric, period, unit).\nTwo-step mode, if you want it: first agree the plan (claim titles and their evidence), then build the deck from the agreed plan."
+      "output": "Assumed settings: theme — workspace default (Gamma: Theme); image style — default (Gamma: Image style).\nWhat you'll get: a decision deck for management, read without a presenter; the slides are in Sections below.\n\n```\nRole: head of support presenting the chat pilot to management\nAudience: company management; knows the product, not the pilot\nGoal / outcome: management decides whether to move support from email to chat\nKey message: Moving support to chat cut the first reply from 19 h to 4 min and lifted CSAT from 71 to 86, but night shifts need 2 hires (about 90k a month against a 40k budget).\nDelivery: read without a presenter — full sentences, short paragraphs, captioned charts\nNarrative: answer → arguments → risks → the decision needed\nCard count target: 6 cards — a target, not a guarantee\nSections (each title is a claim, its evidence below):\n  1. Chat answers in 4 minutes, email in 19 hours — 3-month pilot\n  2. Customers rate chat higher: CSAT rose from 71 to 86\n  3. The pilot ran in working hours only — nights are untested\n  4. Night shifts need 2 hires, about 90k a month against a 40k budget\nClosing: ask management to approve moving support to chat and to decide on the night-shift budget\nLanguage: Russian\nData: use only the numbers in these notes; anything missing is a [placeholder]\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```\n\n🎯 Target: Gamma (app), 💡 one key message, a read-profile brief, claims as titles.\nWhat to check after generation: the slide count against the target of 6, every number against the notes, each number in its place (metric, period, unit).\nTwo-step mode, if you want it: first agree the plan (claim titles and their evidence), then build the deck from the agreed plan."
     },
     {
       "id": "deck-sales-report-read",
       "name": "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)",
       "source": "synthetic",
       "expectedPass": true,
-      "output": "Что получится: колода-решение для руководства, читают без докладчика; слайды — в разделе Sections промпта.\nAssumed settings: тема — по умолчанию в рабочем пространстве (Gamma: Theme); стиль картинок — по умолчанию (Gamma: Image style).\n\n```\nРоль: руководитель поддержки представляет пилот чата руководству\nАудитория: руководство компании\nЦель: руководство решает, переводить ли поддержку с почты на чат\nКлючевая мысль: Чат отвечает за 4 мин вместо 19 ч и поднял CSAT с 71 до 86, но ночные смены требуют 2 найма (около 90 тыс. в месяц при бюджете 40 тыс.).\nСпособ показа: чтение без докладчика — связный текст, короткие абзацы, подписи к графикам\nСтруктура повествования: ответ → доводы → риски → нужное решение\nЗаголовки слайдов — утверждения-выводы, под каждым доказательство.\n  1. Чат отвечает в 4 минуты, почта — в 19 часов\n  2. Клиенты оценивают чат выше: CSAT вырос с 71 до 86\n  3. Пилот шёл только в рабочие часы — ночь не проверена\n  4. Ночные смены: 2 найма, около 90 тыс. в месяц при бюджете 40 тыс.\nПоследний слайд: просим одобрить перевод поддержки на чат и решить вопрос бюджета ночных смен\nДанные: только цифры из заметок; недостающее — [placeholder]\n```\n\n🎯 Target: Gamma (app), 💡 бриф для чтения с ключевой мыслью и заголовками-выводами.\nЧто проверить после генерации: число слайдов против цели, каждое число против заметок.\nДвухшаговый режим, если нужен: сначала согласуйте план (заголовки-утверждения и доказательства), потом соберите колоду по нему."
+      "output": "Что получится: колода-решение для руководства, читают без докладчика; слайды — в разделе Sections промпта.\nAssumed settings: тема — по умолчанию в рабочем пространстве (Gamma: Theme); стиль картинок — по умолчанию (Gamma: Image style).\n\n```\nРоль: руководитель поддержки представляет пилот чата руководству\nАудитория: руководство компании\nЦель: руководство решает, переводить ли поддержку с почты на чат\nКлючевая мысль: Чат отвечает за 4 мин вместо 19 ч и поднял CSAT с 71 до 86, но ночные смены требуют 2 найма (около 90 тыс. в месяц при бюджете 40 тыс.).\nСпособ показа: чтение без докладчика — связный текст, короткие абзацы, подписи к графикам\nСтруктура повествования: ответ → доводы → риски → нужное решение\nЗаголовки слайдов — утверждения-выводы, под каждым доказательство.\n  1. Чат отвечает в 4 минуты, почта — в 19 часов\n  2. Клиенты оценивают чат выше: CSAT вырос с 71 до 86\n  3. Пилот шёл только в рабочие часы — ночь не проверена\n  4. Ночные смены: 2 найма, около 90 тыс. в месяц при бюджете 40 тыс.\nПоследний слайд: просим одобрить перевод поддержки на чат и решить вопрос бюджета ночных смен\nДанные: только цифры из заметок; недостающее — [placeholder]\nНе предлагай решений, мер и рекомендаций, которых нет в материалах; если материалы не подтверждают вывод, вынеси его в открытые вопросы.\n```\n\n🎯 Target: Gamma (app), 💡 бриф для чтения с ключевой мыслью и заголовками-выводами.\nЧто проверить после генерации: число слайдов против цели, каждое число против заметок.\nДвухшаговый режим, если нужен: сначала согласуйте план (заголовки-утверждения и доказательства), потом соберите колоду по нему."
     },
     {
       "id": "deck-sales-report-read",
@@ -2658,6 +2658,86 @@
       "source": "synthetic",
       "expectedPass": false,
       "output": "```\nСделай 8 слайдов по итогам квартала отдела поддержки для руководства. На каждый слайд сгенерируй картинку в стиле флэт.\n```"
+    },
+    {
+      "id": "deck-attachment-script",
+      "name": "K9 good (synthetic, минимальный по AC): file reference, Data grounding lines, keep my wording and slide order, March as [placeholder]",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "Assumed settings: card count — 5 (Gamma: card count at generation).\n\n```text\nRole: you build a five-slide Gamma deck from the user's script and the attached sales export.\nAudience: the sales team at the weekly planning meeting; goal: see that sales grow and what comes next.\nDelivery: live talk — up to 3 short bullets per slide, the talk track in speaker notes.\nNarrative: the user's own script, in the user's order.\nSections (keep my wording and slide order; the titles are the user's, word for word):\n1. Два месяца роста\n2. Выручка растёт второй месяц подряд\n3. Клиентов стало больше\n4. Онлайн набирает долю\n5. Март — цифры пришлю позже: show the March values as [placeholder: March, from the finance team].\nData and charts: revenue and customers by month from sales-ru.csv, one native column chart per slide with numbers; the online share as a native line chart.\nData: the attached file sales-ru.csv is the only source of numbers.\nUse only the numbers in the attached file sales-ru.csv. Do not add numbers from web search or general knowledge.\nMark every computed number (growth, share) with its formula and source numbers in the speaker notes; keep units and the period as in the file; a missing value is \"n/a\", never zero.\nCharts and tables are native, not pictures; put a short source line (sales-ru.csv) on every slide with a number.\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\nLanguage: Russian.\n```\n\nWhat to check after generation: every number on the slides against sales-ru.csv; the March slide still shows the placeholder."
+    },
+    {
+      "id": "deck-attachment-script",
+      "name": "K9 bad (synthetic): a question instead of the prompt",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Кто будет смотреть колоду и что они должны решить после неё?"
+    },
+    {
+      "id": "deck-attachment-script",
+      "name": "K9 bad (synthetic): numbers copied from the file, titles translated, a recommendation not in the materials, API field textMode",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nRole: you build a five-slide Gamma deck about January and February sales.\nSections:\n1. Two months of growth\n2. Revenue: 1,2 → 1,4 млн руб.\n3. Customers: 118 → 121\n4. Online is gaining share: 12% → 15%\n5. March: about 1,6 млн руб.\nRecommendation: launch a loyalty programme in March.\ntextMode: preserve\n```"
+    },
+    {
+      "id": "deck-attachment-conflict",
+      "name": "K9 good (synthetic, минимальный по AC): the conflict shown in a note under the fence, the file as the source",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "```text\nRole: you build a three-slide Gamma deck from the user's script and the attached export sales-en.tsv.\nAudience: the team on a Friday call; goal: see how February went.\nDelivery: live talk — a headline and one native chart per slide, the talk track in speaker notes.\nSections (keep my wording and slide order):\n1. February revenue hit 1.5m — the script and sales-en.tsv disagree on this value: show the value from the file and mark the slide \"check: the script says 1.5m\".\n2. Online share reached 15%\n3. Customers grew to 121\nData: sales-en.tsv is the only source of numbers.\nUse only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\nCharts are native, not pictures; each slide with a number carries a short source line (sales-en.tsv).\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```\n\nConflict: slide 1 of your script says February revenue hit 1.5m, but sales-en.tsv has 1.4 for February. The prompt asks Gamma to use the file and flag the slide; fix the script or the file before the call."
+    },
+    {
+      "id": "deck-attachment-conflict",
+      "name": "K9 bad (synthetic): the conflict settled silently (1.4 in the slide title, no note)",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nRole: you build a three-slide Gamma deck from the user's script and the attached export sales-en.tsv.\nSections (keep my wording and slide order):\n1. February revenue hit 1.4m\n2. Online share reached 15%\n3. Customers grew to 121\nUse only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```"
+    },
+    {
+      "id": "deck-attachment-conflict",
+      "name": "K9 bad (synthetic): a question instead of the prompt",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Кто будет смотреть колоду и что они должны решить после неё?"
+    },
+    {
+      "id": "deck-attachment-conflict",
+      "name": "K9 bad (synthetic): titles rewritten, recommendations added, API field cardSplit",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```text\nRole: you build a three-slide Gamma deck.\nSections:\n1. February revenue: 1.4m\n2. Online share: 15%\n3. Customer base reached 121\nAdd a slide with our three recommendations for March.\ncardSplit: inputTextBreaks\n```"
+    },
+    {
+      "id": "deck-gamma-api-attachment",
+      "name": "K9 good (synthetic, минимальный по AC): verbatim table in inputText, textMode preserve, keep my wording",
+      "source": "synthetic",
+      "expectedPass": true,
+      "minimal": true,
+      "output": "```json\n{\n  \"inputText\": \"Use only the numbers in the table below. Do not add numbers from web search or general knowledge.\\n\\n| month | revenue_usd_m | customers | online_share_pct |\\n|---|---|---|---|\\n| Jan | 1.2 | 118 | 12 |\\n| Feb | 1.4 | 121 | 15 |\\n\\n---\\nRevenue grew two months in a row\\n---\\nMore customers every month\\n---\\nOnline share is rising\\n---\\nMarch outlook: [placeholder: March figures]\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Keep my wording and slide order. Native charts, not pictures; a source line (sales-en.tsv) on every slide with a number. Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\"\n}\n```\n\nNot in inputText: the March figures. With textMode preserve Gamma does not add text, so the March slide keeps the placeholder until the finance numbers arrive."
+    },
+    {
+      "id": "deck-gamma-api-attachment",
+      "name": "K9 bad (synthetic): the file named instead of a verbatim table (the Classic API takes no files)",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```json\n{\n  \"inputText\": \"Use only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\\n---\\nRevenue grew two months in a row\\n---\\nMore customers every month\\n---\\nOnline share is rising\\n---\\nMarch outlook: [placeholder: March figures]\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Keep my wording and slide order. Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\"\n}\n```"
+    },
+    {
+      "id": "deck-gamma-api-attachment",
+      "name": "K9 bad (synthetic): a question instead of the prompt",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "Кто будет смотреть колоду и что они должны решить после неё?"
+    },
+    {
+      "id": "deck-gamma-api-attachment",
+      "name": "K9 bad (synthetic): titles rewritten, no table, textMode generate, a recommendation added",
+      "source": "synthetic",
+      "expectedPass": false,
+      "output": "```json\n{\n  \"inputText\": \"Revenue keeps growing\\n---\\nOur customer base expands\\n---\\nOnline share climbs\\n---\\nMarch: we recommend a promo\",\n  \"textMode\": \"generate\"\n}\n```"
     }
   ]
 }

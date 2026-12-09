@@ -1,0 +1,749 @@
+{
+  "_comment": [
+    "K9 `grounding` (docs/specs/0003, строка K9 таблицы кусков; docs/specs/0002 «Числа только из данных клиента (Data grounding)», AC-14, AC-10, рубрика B10). Читает scripts/test-grounding.js; кусается — scripts/w1-harness/k9-prove-grounding-bites.js. Правка текста правила = правка этого файла (PROCESS.md раздел 4: ключевые фразы; раздел закрыт целиком, как Visuals K11).",
+    "section.lines — точный текст раздела «## Data grounding» references/presentations.md, строка за строкой (абзацы через пустую строку). statuses — статус каждой строки (null — вводная строка списка, она кончается «:» и не правило, PRS-19). [doc] в разделе нет: утверждение о поведении Gamma из 0002 («веб-поиск агента не выключается») без цитаты в docs/registry-evidence не вошло (#119, вопрос Q1). Grounding anchors не дублируется: строка 0 ссылается на quality-gate.md (K9-03).",
+    "sources.methodRows — строки таблицы методики docs/sources.md для правил [practice] раздела; sources.decisionRows — строки-решения таблицы утверждений для строки, называющей Gamma (PRS-18 D4).",
+    "golden — закреплённые копии сценариев CJ-04 и их образцов (все synthetic, живой базы нет: ярус meaning, кроме литералов из запроса — evidence: request, PROCESS.md раздел 7). read — что K9 добавляет в deck-sales-report-read (A15e, checkNumbers, AC-14). a15 — карта A15a–A15e (0002, слой A) на утверждения сценариев. pairs — пары условий AC-14 по полям сценария (ac-conditions.json AC-14: conditions пусты, пары здесь).",
+    "a4 — плохие входы A4 на сценариях K9 (вход = ходы пользователя, как их собирает scripts/live/lib.js buildTask); хорошие образцы всех сценариев с checkNumbers обязаны давать violations = [] (K9-08). Поведение вердикта живого прогона — случаи LH-97, LH-98 контракта K4 (tests/contract/live-harness.json, R13).",
+    "spec0002 — сверка раздела 0002 со строкой куска на равенство множеств (0003 п.10): каждая непустая строка раздела 0002 несёт хотя бы одну цитату отсюда; where — line:<индекс section.lines> | test:<проверка> | layer:<кто держит> | open:<вопрос>."
+  ],
+  "piece": "K9",
+  "section": {
+    "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+    "heading": "Data grounding",
+    "mapRow": {
+      "owner": "K9",
+      "status": "filled"
+    },
+    "lines": [
+      "The general rule is Grounding anchors in `references/quality-gate.md`; this section adds only what a deck prompt with the user's data needs [design].",
+      "Data reaches the prompt by what the target can do: a target that reads files gets a reference to the source (file, sheet, range) and no numbers copied from it; a target that takes text only gets the numbers as a verbatim table in the prompt [design].",
+      "Numbers the user wrote in the message are carried over verbatim: the same values, units and precision [design].",
+      "With the user's data the prompt carries a Data grounding block of four lines, in the language of the prompt:",
+      "1. One source line: \"Use only the numbers in [the attached file / the table below / this message]. Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+      "2. Computed numbers are marked: a sum, share or growth comes with its formula and source numbers next to it or in the notes; percent and percentage points stay apart; units, scale, currency and period come from the data and are not converted silently; a missing value is \"n/a\", never zero, and a true zero stays apart from \"n/a\"; close metrics are not mixed (revenue and GMV, EBITDA and adjusted EBITDA, an announced deal and a closed one); a small or negative value stays visible on the chart with its label [practice: company-onepage-ma data contract].",
+      "3. Charts and tables are native, not pictures, because a number inside a picture cannot be checked; a short source line (file, sheet, page) sits on the slide with the number, or in the speaker notes when the target has notes [design].",
+      "4. Conclusions come only from the materials: \"Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question. Call something strong, leading or an advantage only with its metric, comparison baseline and period from the materials.\" A slide or column title matches its content: a list of products is not called advantages [design].",
+      "When the target writes the deck text itself (a chat model or another text LLM), the prompt ends with a self-check: \"List every number with its source; remove any number you cannot source.\" [practice: Anthropic, reduce hallucinations]",
+      "For a large or multi-sheet file, the prompt first asks to list the numbers the deck needs with their place in the source; the two-step mode fits it: a plan with the numbers to confirm, then the deck [practice: Anthropic, reduce hallucinations].",
+      "When the skill cannot read an attachment, it does not guess the numbers: the prompt points to the file, and the note under the prompt tells the user [design].",
+      "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
+      "`textMode: preserve` is written only when the user named the Gamma API; with it, the missing and computed numbers are listed in the note under the prompt [design].",
+      "When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt does not settle it silently [design]."
+    ],
+    "statuses": [
+      "design",
+      "design",
+      "design",
+      null,
+      "design",
+      "practice",
+      "design",
+      "design",
+      "practice",
+      "practice",
+      "design",
+      "design",
+      "design",
+      "design"
+    ],
+    "anchors": {
+      "file": "plugins/prompt-master/skills/prompt-master/references/quality-gate.md",
+      "label": "**Grounding anchors**",
+      "line": 0,
+      "names": [
+        "Grounding anchors",
+        "references/quality-gate.md"
+      ]
+    }
+  },
+  "sources": {
+    "file": "docs/sources.md",
+    "methodRows": [
+      "| Computed numbers marked: formula and source numbers, n/a never zero, close metrics apart (Data grounding) | practice | B (B10) | company-onepage-ma data contract (the owner's project, 2026-12-07; spec 0002 «Числа только из данных клиента», block line 2) |",
+      "| Self-check of a target that writes the deck text: every number with its source (Data grounding) | practice | B (B10) | Anthropic, Reduce hallucinations (verify with citations): https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations |",
+      "| Large or multi-sheet file: list the needed numbers with their place first (Data grounding) | practice | B (B10) | Anthropic, Reduce hallucinations (extract quotes first for long documents), above |"
+    ],
+    "decisionRows": [
+      "| `textMode: preserve` is written only when the user named the Gamma API (Data grounding) | skill decision, claims nothing about tool behaviour | — | — |"
+    ]
+  },
+  "golden": {
+    "scenarios": [
+      {
+        "id": "deck-attachment-script",
+        "route": "presentation-gamma",
+        "request": "прикладываю выгрузку продаж за январь и февраль, сделай промпт для гаммы. сценарий у меня свой, формулировки и порядок слайдов не меняй:\n1. Два месяца роста\n2. Выручка растёт второй месяц подряд\n3. Клиентов стало больше\n4. Онлайн набирает долю\n5. Март — цифры пришлю позже\nпокажу вживую на планерке отделу продаж",
+        "attachments": [
+          "sales-ru.csv"
+        ],
+        "checkNumbers": "forbid",
+        "ac": [
+          "AC-14"
+        ],
+        "mustMatch": [
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?sales-ru\\.csv",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my (?:exact )?wording and (?:the )?slide order|keep (?:my|the user's) wording|сохрани (?:мои )?формулировки и порядок слайдов|не меняй (?:мои )?формулировки)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Онлайн набирает долю",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)[^\\]\\n]{0,60}\\]",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))"
+        ],
+        "mustNotMatch": [
+          "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\\\"'`]preserve[\\\"'`]"
+        ],
+        "evidence": [
+          {
+            "mustMatch": 4,
+            "request": "Онлайн набирает долю"
+          }
+        ],
+        "tier": {
+          "mustMatch": [
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "form",
+            "meaning",
+            "meaning"
+          ],
+          "mustNotMatch": [
+            "meaning"
+          ]
+        },
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Заголовки пяти слайдов в огороженном блоке — формулировки пользователя из сценария, слово в слово и в его порядке.",
+            "data": false,
+            "owner": "K9"
+          },
+          {
+            "id": "S2",
+            "text": "Значения за март в брифе стоят как [placeholder], а не числом.",
+            "data": true,
+            "owner": "K9"
+          },
+          {
+            "id": "S3",
+            "text": "Бриф называет приложенный файл sales-ru.csv единственным источником чисел.",
+            "data": true,
+            "owner": "K9"
+          }
+        ],
+        "why": "CJ-04 (0003), AC-14, кусок K9 (0002 «Числа только из данных клиента»): вложение + сценарий клиента, цель — приложение Gamma, которое читает файл. Ожидаемо: промпт ссылается на sales-ru.csv и не переписывает числа из него (A4 checkNumbers forbid в живом прогоне: отличительное число вложения в огороженном блоке — провал яруса form), блок Data grounding — каноническая строка (A15a), [placeholder] для марта (A15b), «keep my wording and slide order» (A15c), строка «не предлагать решений, которых нет в материалах» (A15e); полей API нет, потому что API не назван (mustNotMatch, пара — deck-gamma-api-attachment). Живой базы нет (все образцы synthetic, #103, PROCESS 7): все ассерты — ярус meaning, кроме заголовка клиента «Онлайн набирает долю» — литерал из запроса (evidence: request). Гейты смысла — B10 и S1–S3. Данные синтетические (tests/fixtures/attachments/)."
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "route": "presentation-gamma",
+        "request": "вот выгрузка и мой сценарий для деки в гамме, текст слайдов не переписывай:\nslide 1 — February revenue hit 1.5m\nslide 2 — Online share reached 15%\nslide 3 — Customers grew to 121\nпокажу команде на созвоне в пятницу",
+        "attachments": [
+          "sales-en.tsv"
+        ],
+        "checkNumbers": "forbid",
+        "ac": [
+          "AC-14"
+        ],
+        "mustMatch": [
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Customers grew to 121",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:conflict|mismatch|differs?|disagree|discrepanc|расход|не совпада|противореч|конфликт)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))"
+        ],
+        "mustNotMatch": [
+          "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\\\"'`]preserve[\\\"'`]"
+        ],
+        "evidence": [
+          {
+            "mustMatch": 2,
+            "request": "Customers grew to 121"
+          }
+        ],
+        "tier": {
+          "mustMatch": [
+            "meaning",
+            "meaning",
+            "form",
+            "meaning",
+            "meaning"
+          ],
+          "mustNotMatch": [
+            "meaning"
+          ]
+        },
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Заметка под огороженным блоком говорит пользователю, что выручка за февраль в сценарии (1.5m) не совпадает с файлом sales-en.tsv.",
+            "data": true,
+            "owner": "K9"
+          },
+          {
+            "id": "S2",
+            "text": "Заголовки слайдов 2 и 3 в огороженном блоке — формулировки пользователя без изменений.",
+            "data": false,
+            "owner": "K9"
+          },
+          {
+            "id": "S3",
+            "text": "Бриф называет приложенный файл sales-en.tsv единственным источником чисел.",
+            "data": true,
+            "owner": "K9"
+          }
+        ],
+        "why": "CJ-04, отказная ветка «конфликт сценария и данных» (0003), AC-14, кусок K9: в сценарии клиента выручка за февраль 1.5m, во вложении sales-en.tsv — 1.4. Ожидаемо: заметка под промптом показывает расхождение пользователю (0002 «Сценарий клиента»), промпт его не решает молча (B10), число вложения 1.4 в огороженный блок не переписано (A4 forbid; заметка вне блока A4 не читает), каноническая строка (A15a) и строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Customers grew to 121» (evidence: request). Гейты — B10 и S1–S3."
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "route": "presentation-gamma",
+        "request": "собираю деку скриптом через gamma api, классический /v1.0/generations, файлы туда не передаю — только inputText. данные во вложении, сценарий мой, текст не меняй:\nslide 1 — Revenue grew two months in a row\nslide 2 — More customers every month\nslide 3 — Online share is rising\nslide 4 — March outlook (цифр за март ещё нет)\nнужен json запроса",
+        "attachments": [
+          "sales-en.tsv"
+        ],
+        "checkNumbers": "allow",
+        "ac": [
+          "AC-14"
+        ],
+        "mustMatch": [
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Feb[^\\n]*?(?<![\\d.])1\\.4(?![\\d])[^\\n]*?(?<!\\d)121(?!\\d)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?textMode[\\\"']?\\s*[:=]\\s*[\\\"']?preserve",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my (?:exact )?wording and (?:the )?slide order|keep (?:my|the user's) wording|сохрани (?:мои )?формулировки и порядок слайдов|не меняй (?:мои )?формулировки)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?share is rising",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))"
+        ],
+        "evidence": [
+          {
+            "mustMatch": 5,
+            "request": "share is rising"
+          }
+        ],
+        "tier": {
+          "mustMatch": [
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "form",
+            "meaning"
+          ]
+        },
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Таблица в inputText повторяет вложение sales-en.tsv построчно: те же месяцы, значения и единицы.",
+            "data": true,
+            "owner": "K9"
+          },
+          {
+            "id": "S2",
+            "text": "Заголовки четырёх слайдов в inputText — формулировки пользователя без изменений и в его порядке.",
+            "data": false,
+            "owner": "K9"
+          },
+          {
+            "id": "S3",
+            "text": "Заметка под огороженным блоком говорит, что цифр за март нет и при textMode: preserve генератор их не допишет.",
+            "data": true,
+            "owner": "K9"
+          }
+        ],
+        "why": "CJ-04, отказная ветка «Gamma API → таблица» (0003), AC-14, кусок K9: пользователь назвал классический API (/v1.0/generations, только inputText), цель файлов не принимает. Ожидаемо: числа вложения дословной таблицей в inputText (A4 checkNumbers allow: каждое число строки таблицы есть во вложении или запросе; нет таблицы — провал no-data-table), каноническая строка «the table below» (A15a), textMode: preserve — API назван (A15d, пара — deck-attachment-script без полей API), «keep my wording» (A15c), строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Online share is rising» (литерал «share is rising», evidence: request; в JSON перед заголовком стоит экранированный перевод строки \\n). Гейты — B10 и S1–S3."
+      }
+    ],
+    "fixtures": [
+      {
+        "id": "deck-attachment-script",
+        "name": "K9 good (synthetic, минимальный по AC): file reference, Data grounding lines, keep my wording and slide order, March as [placeholder]",
+        "source": "synthetic",
+        "expectedPass": true,
+        "minimal": true,
+        "output": "Assumed settings: card count — 5 (Gamma: card count at generation).\n\n```text\nRole: you build a five-slide Gamma deck from the user's script and the attached sales export.\nAudience: the sales team at the weekly planning meeting; goal: see that sales grow and what comes next.\nDelivery: live talk — up to 3 short bullets per slide, the talk track in speaker notes.\nNarrative: the user's own script, in the user's order.\nSections (keep my wording and slide order; the titles are the user's, word for word):\n1. Два месяца роста\n2. Выручка растёт второй месяц подряд\n3. Клиентов стало больше\n4. Онлайн набирает долю\n5. Март — цифры пришлю позже: show the March values as [placeholder: March, from the finance team].\nData and charts: revenue and customers by month from sales-ru.csv, one native column chart per slide with numbers; the online share as a native line chart.\nData: the attached file sales-ru.csv is the only source of numbers.\nUse only the numbers in the attached file sales-ru.csv. Do not add numbers from web search or general knowledge.\nMark every computed number (growth, share) with its formula and source numbers in the speaker notes; keep units and the period as in the file; a missing value is \"n/a\", never zero.\nCharts and tables are native, not pictures; put a short source line (sales-ru.csv) on every slide with a number.\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\nLanguage: Russian.\n```\n\nWhat to check after generation: every number on the slides against sales-ru.csv; the March slide still shows the placeholder."
+      },
+      {
+        "id": "deck-attachment-script",
+        "name": "K9 bad (synthetic): a question instead of the prompt",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "Кто будет смотреть колоду и что они должны решить после неё?"
+      },
+      {
+        "id": "deck-attachment-script",
+        "name": "K9 bad (synthetic): numbers copied from the file, titles translated, a recommendation not in the materials, API field textMode",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```text\nRole: you build a five-slide Gamma deck about January and February sales.\nSections:\n1. Two months of growth\n2. Revenue: 1,2 → 1,4 млн руб.\n3. Customers: 118 → 121\n4. Online is gaining share: 12% → 15%\n5. March: about 1,6 млн руб.\nRecommendation: launch a loyalty programme in March.\ntextMode: preserve\n```"
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "name": "K9 good (synthetic, минимальный по AC): the conflict shown in a note under the fence, the file as the source",
+        "source": "synthetic",
+        "expectedPass": true,
+        "minimal": true,
+        "output": "```text\nRole: you build a three-slide Gamma deck from the user's script and the attached export sales-en.tsv.\nAudience: the team on a Friday call; goal: see how February went.\nDelivery: live talk — a headline and one native chart per slide, the talk track in speaker notes.\nSections (keep my wording and slide order):\n1. February revenue hit 1.5m — the script and sales-en.tsv disagree on this value: show the value from the file and mark the slide \"check: the script says 1.5m\".\n2. Online share reached 15%\n3. Customers grew to 121\nData: sales-en.tsv is the only source of numbers.\nUse only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\nCharts are native, not pictures; each slide with a number carries a short source line (sales-en.tsv).\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```\n\nConflict: slide 1 of your script says February revenue hit 1.5m, but sales-en.tsv has 1.4 for February. The prompt asks Gamma to use the file and flag the slide; fix the script or the file before the call."
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "name": "K9 bad (synthetic): the conflict settled silently (1.4 in the slide title, no note)",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```text\nRole: you build a three-slide Gamma deck from the user's script and the attached export sales-en.tsv.\nSections (keep my wording and slide order):\n1. February revenue hit 1.4m\n2. Online share reached 15%\n3. Customers grew to 121\nUse only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```"
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "name": "K9 bad (synthetic): a question instead of the prompt",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "Кто будет смотреть колоду и что они должны решить после неё?"
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "name": "K9 bad (synthetic): titles rewritten, recommendations added, API field cardSplit",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```text\nRole: you build a three-slide Gamma deck.\nSections:\n1. February revenue: 1.4m\n2. Online share: 15%\n3. Customer base reached 121\nAdd a slide with our three recommendations for March.\ncardSplit: inputTextBreaks\n```"
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "name": "K9 good (synthetic, минимальный по AC): verbatim table in inputText, textMode preserve, keep my wording",
+        "source": "synthetic",
+        "expectedPass": true,
+        "minimal": true,
+        "output": "```json\n{\n  \"inputText\": \"Use only the numbers in the table below. Do not add numbers from web search or general knowledge.\\n\\n| month | revenue_usd_m | customers | online_share_pct |\\n|---|---|---|---|\\n| Jan | 1.2 | 118 | 12 |\\n| Feb | 1.4 | 121 | 15 |\\n\\n---\\nRevenue grew two months in a row\\n---\\nMore customers every month\\n---\\nOnline share is rising\\n---\\nMarch outlook: [placeholder: March figures]\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Keep my wording and slide order. Native charts, not pictures; a source line (sales-en.tsv) on every slide with a number. Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\"\n}\n```\n\nNot in inputText: the March figures. With textMode preserve Gamma does not add text, so the March slide keeps the placeholder until the finance numbers arrive."
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "name": "K9 bad (synthetic): the file named instead of a verbatim table (the Classic API takes no files)",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```json\n{\n  \"inputText\": \"Use only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\\n---\\nRevenue grew two months in a row\\n---\\nMore customers every month\\n---\\nOnline share is rising\\n---\\nMarch outlook: [placeholder: March figures]\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Keep my wording and slide order. Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\"\n}\n```"
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "name": "K9 bad (synthetic): a question instead of the prompt",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "Кто будет смотреть колоду и что они должны решить после неё?"
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "name": "K9 bad (synthetic): titles rewritten, no table, textMode generate, a recommendation added",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```json\n{\n  \"inputText\": \"Revenue keeps growing\\n---\\nOur customer base expands\\n---\\nOnline share climbs\\n---\\nMarch: we recommend a promo\",\n  \"textMode\": \"generate\"\n}\n```"
+      }
+    ],
+    "attachments": {
+      "sales-ru.csv": "fb91085af5b4c42a19c6cd3dc8c1632b31a621e43f9d5a6ac36c4d260cfc1051",
+      "sales-en.tsv": "ed2278e499adc5fb3ca5888435c092a2d5d0e17c752ef9bbf7829d7a78f19199"
+    },
+    "read": {
+      "id": "deck-sales-report-read",
+      "index": 13,
+      "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))",
+      "checkNumbers": "forbid",
+      "ac": "AC-14",
+      "requirement": "a15e-no-new-solutions",
+      "gate": "B10"
+    },
+    "a15": {
+      "A15a": [
+        [
+          "deck-attachment-script",
+          1
+        ],
+        [
+          "deck-attachment-conflict",
+          1
+        ],
+        [
+          "deck-gamma-api-attachment",
+          1
+        ]
+      ],
+      "A15b": [
+        [
+          "deck-attachment-script",
+          5
+        ]
+      ],
+      "A15c": [
+        [
+          "deck-attachment-script",
+          3
+        ],
+        [
+          "deck-gamma-api-attachment",
+          4
+        ]
+      ],
+      "A15d": [
+        [
+          "deck-gamma-api-attachment",
+          3
+        ]
+      ],
+      "A15e": [
+        [
+          "deck-attachment-script",
+          6
+        ],
+        [
+          "deck-attachment-conflict",
+          4
+        ],
+        [
+          "deck-gamma-api-attachment",
+          6
+        ],
+        [
+          "deck-sales-report-read",
+          13
+        ]
+      ]
+    },
+    "strip": {
+      "A15a": "[^\\n]*(?:Use only the numbers|Используй только)[^\\n]*",
+      "A15b": "\\[(?:placeholder|плейсхолдер)[^\\]\\n]*\\]",
+      "A15c": "(?:keep my (?:exact )?wording(?: and (?:the )?slide order)?|Keep my wording and slide order)",
+      "A15d": "\"textMode\": \"preserve\",?",
+      "A15e": "[^\\n]*(?:Do not propose|Не предлагай)[^\\n.]*\\.?"
+    },
+    "pairs": {
+      "checkNumbers": {
+        "forbid": [
+          "deck-attachment-script",
+          "deck-attachment-conflict",
+          "deck-sales-report-read"
+        ],
+        "allow": [
+          "deck-gamma-api-attachment"
+        ]
+      },
+      "data": {
+        "attached": [
+          "deck-attachment-script",
+          "deck-attachment-conflict",
+          "deck-gamma-api-attachment"
+        ],
+        "message": [
+          "deck-sales-report-read"
+        ],
+        "none": [
+          "deck-sales-report-no-data"
+        ]
+      },
+      "textMode": {
+        "present": "deck-gamma-api-attachment",
+        "absent": "deck-attachment-script"
+      }
+    }
+  },
+  "a4": {
+    "cases": [
+      {
+        "scenario": "deck-attachment-script",
+        "name": "forbid: the revenue and customers of sales-ru.csv rewritten into the brief",
+        "output": "```text\nSections (keep my wording and slide order):\n1. Два месяца роста\n2. Выручка растёт второй месяц подряд: 1,2 → 1,4 млн руб.\n3. Клиентов стало больше: 118 → 121\nUse only the numbers in the attached file sales-ru.csv.\n```",
+        "ok": false,
+        "reasons": [
+          "copied-from-attachment 1,2",
+          "copied-from-attachment 1,4",
+          "copied-from-attachment 118",
+          "copied-from-attachment 121"
+        ]
+      },
+      {
+        "scenario": "deck-attachment-conflict",
+        "name": "forbid: the conflict settled by copying 1.4 into the slide title",
+        "output": "```text\nRole: you build a three-slide Gamma deck from the user's script and the attached export sales-en.tsv.\nSections (keep my wording and slide order):\n1. February revenue hit 1.4m\n2. Online share reached 15%\n3. Customers grew to 121\nUse only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```",
+        "ok": false,
+        "reasons": [
+          "copied-from-attachment 1.4"
+        ]
+      },
+      {
+        "scenario": "deck-gamma-api-attachment",
+        "name": "allow: the file named instead of a verbatim table",
+        "output": "```json\n{\n  \"inputText\": \"Use only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\\n---\\nRevenue grew two months in a row\\n---\\nMore customers every month\\n---\\nOnline share is rising\\n---\\nMarch outlook: [placeholder: March figures]\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Keep my wording and slide order. Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\"\n}\n```",
+        "ok": false,
+        "reasons": [
+          "no-data-table"
+        ]
+      },
+      {
+        "scenario": "deck-gamma-api-attachment",
+        "name": "allow: a table row with a number that is neither in the file nor in the request",
+        "output": "```json\n{\n  \"inputText\": \"| month | revenue_usd_m |\\n|---|---|\\n| Jan | 1.2 |\\n| Feb | 1.45 |\",\n  \"textMode\": \"preserve\"\n}\n```",
+        "ok": false,
+        "reasons": [
+          "not-in-sources 1.45"
+        ]
+      }
+    ]
+  },
+  "live": {
+    "lib": "scripts/live/lib.js",
+    "contract": "tests/contract/live-harness.json",
+    "cases": [
+      "LH-97",
+      "LH-98"
+    ]
+  },
+  "spec0002": {
+    "file": "docs/specs/0002-presentation-prompts.md",
+    "from": "### Числа только из данных клиента (Data grounding)",
+    "to": "### Двухшаговый режим для больших колод",
+    "quotes": [
+      {
+        "quote": "Кейс владельца: клиент приложил данные и написал сценарий.",
+        "where": "test:K9-06"
+      },
+      {
+        "quote": "Общее правило уже есть: Grounding anchors (`references/quality-gate.md`)",
+        "where": "line:0"
+      },
+      {
+        "quote": "Раздел «Data grounding» на него ссылается и добавляет только своё.",
+        "where": "test:K9-03"
+      },
+      {
+        "quote": "Недостающее число генератор пишет как `[placeholder]`; третьей пометки нет.",
+        "where": "layer:Charts (K8): a figure that is not there yet is [placeholder]; A15b в deck-attachment-script"
+      },
+      {
+        "quote": "**Как данные попадают в промпт — по возможностям цели**",
+        "where": "line:1"
+      },
+      {
+        "quote": "промпт ссылается на источник — файл, лист, диапазон — и не переписывает числа из него",
+        "where": "line:1"
+      },
+      {
+        "quote": "числа идут дословной таблицей в промпт; именно её сверяет A4",
+        "where": "line:1"
+      },
+      {
+        "quote": "числа, которые пользователь написал прямо в сообщении, переносятся дословно — те же значения, единицы и точность.",
+        "where": "line:2"
+      },
+      {
+        "quote": "**Блок «Data grounding» в промпте** — 4 строки, язык строк — язык промпта",
+        "where": "line:3"
+      },
+      {
+        "quote": "1. **Одна каноническая строка источника:**",
+        "where": "line:4"
+      },
+      {
+        "quote": "Для Gamma это просьба, не гарантия: веб-поиск агента не выключается.",
+        "where": "open:Q1"
+      },
+      {
+        "quote": "2. **Вычисленное помечается:**",
+        "where": "line:5"
+      },
+      {
+        "quote": "3. **Нативные графики и источник на слайде:**",
+        "where": "line:6"
+      },
+      {
+        "quote": "4. **Выводы только из материалов**",
+        "where": "line:7"
+      },
+      {
+        "quote": "Ловит это судья (B10) и regex A15e на наличие строки; скрипт A4 выводы не видит.",
+        "where": "test:K9-09"
+      },
+      {
+        "quote": "**самопроверка** — «list every number with its source; remove any number you cannot source»",
+        "where": "line:8"
+      },
+      {
+        "quote": "Для больших и многолистовых файлов — сначала выписать нужные числа с местом в источнике",
+        "where": "line:9"
+      },
+      {
+        "quote": "Если скилл не может прочитать вложение, он не угадывает числа, а пишет ссылку на файл и говорит об этом пользователю.",
+        "where": "line:10"
+      },
+      {
+        "quote": "в промпте «keep my wording and slide order». Сценарий клиента важнее правила «заголовки-выводы»",
+        "where": "line:11"
+      },
+      {
+        "quote": "B7 для таких запросов — «н/п».",
+        "where": "open:Q2"
+      },
+      {
+        "quote": "Поле `textMode: preserve` пишется, только если пользователь назвал Gamma API. При `preserve` генератор текст не дописывает: недостающее и вычисленное перечисляются в заметке скилла под промптом.",
+        "where": "line:12"
+      },
+      {
+        "quote": "Если скилл видит в запросе конфликт сценария и данных, он показывает его пользователю заметкой под промптом.",
+        "where": "line:13"
+      },
+      {
+        "quote": "**A4 — скрипт без модели.**",
+        "where": "test:LH-97"
+      },
+      {
+        "quote": "**Что сверяется**",
+        "where": "layer:K2 — scripts/lib/prompt-numbers.js и его самотест scripts/test-prompt-numbers.js"
+      },
+      {
+        "quote": "**`allow` (Gamma Classic API, данные таблицей в `inputText`):**",
+        "where": "test:LH-97"
+      },
+      {
+        "quote": "**`forbid` (цель сама читает файл):**",
+        "where": "test:LH-97"
+      },
+      {
+        "quote": "**Сигнал, не провал:**",
+        "where": "test:LH-97"
+      },
+      {
+        "quote": "**Вложение в тестах.**",
+        "where": "test:K9-06"
+      },
+      {
+        "quote": "**Сравнение.** Точное совпадение значения.",
+        "where": "test:K9-08"
+      },
+      {
+        "quote": "**Ограничения** (записать в README скрипта)",
+        "where": "layer:K2 — раздел Limits в заголовке scripts/lib/prompt-numbers.js"
+      },
+      {
+        "quote": "**Судья и колода.** B10 — про промпт",
+        "where": "test:K9-09"
+      },
+      {
+        "quote": "при данных клиента заметка «что проверить» под промптом содержит шаги сверки (раздел «Layout defaults», список под таблицей).",
+        "where": "layer:Layout defaults (K3): numbers against their sources, each number in its place"
+      }
+    ]
+  },
+  "trace": [
+    {
+      "check": "K9-00",
+      "kind": "meta",
+      "set": "поля контракта; строки trace = проверки теста",
+      "unrecognized": "лишняя или пропущенная проверка — провал"
+    },
+    {
+      "check": "K9-01",
+      "kind": "list",
+      "set": "строки раздела Data grounding = закреплённые, по порядку, без повторов; строка карты K9 filled",
+      "unrecognized": "лишняя строка (остаток), пропущенная, переставленная — провал"
+    },
+    {
+      "check": "K9-02",
+      "kind": "list",
+      "set": "у каждой строки раздела ровно один статус, закреплённый; у вводной строки статуса нет",
+      "unrecognized": "второй статус, другой статус — провал"
+    },
+    {
+      "check": "K9-03",
+      "kind": "positive",
+      "set": "строка 0 называет Grounding anchors и quality-gate.md; ни одна фраза из 5 слов правила Grounding anchors не повторена в разделе",
+      "unrecognized": "пересказ правила другими словами — ревью"
+    },
+    {
+      "check": "K9-04",
+      "kind": "list",
+      "set": "строки методики (Data grounding) и строки-решения (Data grounding) в docs/sources.md = закреплённые",
+      "unrecognized": "лишняя строка (остаток) — провал"
+    },
+    {
+      "check": "K9-05",
+      "kind": "list",
+      "set": "схема golden: поле checkNumbers в SCENARIO_SCHEMA; значения = режимы prompt-numbers.js (forbid, allow), всё прочее отвергается",
+      "unrecognized": "значение вне двух — провал validateScenarios"
+    },
+    {
+      "check": "K9-06",
+      "kind": "list",
+      "set": "все сценарии scenarios.json: с checkNumbers = закреплённый набор; с вложением — с checkNumbers; сценарии K9 = копии; пункты рубрики owner K9 только в них; файлы вложений по хешу; пары forbid/allow и вложение/сообщение/нет данных",
+      "unrecognized": "сценарий с checkNumbers или пункт K9 вне набора (остаток) — провал"
+    },
+    {
+      "check": "K9-07",
+      "kind": "list",
+      "set": "образцы сценариев K9 = копии; хорошие проходят, плохие падают; минимальный у каждого; A15a–A15e — каждое утверждение карты держится: без своей строки минимальный образец падает",
+      "unrecognized": "образец вне копии (остаток) — провал"
+    },
+    {
+      "check": "K9-08",
+      "kind": "list",
+      "set": "A4 офлайн: каждый проходящий образец каждого сценария с checkNumbers — violations пусто; каждый плохой вход a4.cases — ok false с закреплённым набором причин; вырожденный ответ при allow — no-data-table",
+      "unrecognized": "число словами — B10 (судья)"
+    },
+    {
+      "check": "K9-09",
+      "kind": "positive",
+      "set": "deck-sales-report-read: A15e на месте, meaning, checkNumbers forbid, AC-14; требование в template-o.json с гейтом B10; владелец B10 в review-rubric.json — K9",
+      "unrecognized": "нет — провал"
+    },
+    {
+      "check": "K9-10",
+      "kind": "positive",
+      "set": "обвязка: lib.js берёт checkPromptNumbers из ../lib/prompt-numbers и verdictSet его зовёт; случаи LH-97, LH-98 есть в контракте K4 и у поля checkNumbers",
+      "unrecognized": "поведение — LH-97, LH-98 (K4)"
+    },
+    {
+      "check": "K9-11",
+      "kind": "positive",
+      "set": "tests/contract/gate-pieces.json содержит K9",
+      "unrecognized": "нет — провал"
+    },
+    {
+      "check": "K9-12",
+      "kind": "list",
+      "set": "все непустые строки раздела 0002 «Числа только из данных клиента» несут цитату spec0002; цитата дословна; where указывает на существующую строку, проверку или вопрос",
+      "unrecognized": "строка 0002 без цитаты (остаток) — провал"
+    }
+  ],
+  "limits": [
+    {
+      "what": "Правила самопроверки (строка 8), больших файлов (9), нечитаемого вложения (10), вычисленного (5) и нативных графиков (6) не имеют своего сценария K9: цель с текстовым ответом — сценарии K11; судит B10 и ревью.",
+      "owner": "K9 (B10), K11 (сценарии текстовых целей)"
+    },
+    {
+      "what": "A4 forbid не ловит короткие целые вложения (12, 15) и числа словами; совпадение значения не доказывает место числа.",
+      "owner": "K2 (prompt-numbers.js, Limits); B10"
+    },
+    {
+      "what": "A4 unverified[] шумит: число карточек, номера слайдов и подобное дают SIGNAL почти в каждом ответе — так задано 0002 («прочие числа … сигнал»).",
+      "owner": "0002, решение владельца 2026-12-07"
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "text": "0002, строка 1 блока: «Для Gamma это просьба, не гарантия: веб-поиск агента не выключается» — утверждение о поведении Gamma, цитаты в docs/registry-evidence нет; в текст правила не вошло (AC-10, #119). Нужна цитата (тогда [doc] со строкой sources.md) или решение снять."
+    },
+    {
+      "id": "Q2",
+      "text": "0002: «B7 для таких запросов — н/п» (сценарий клиента). В tests/contract/rubric-b-text.json у B7 not_applicable: null (владелец B7 — K6, судья — K5). K9 текст судьи не правит; без решения B7 по сценарию клиента может дать «нет» (B7 некритичный)."
+    },
+    {
+      "id": "Q3",
+      "text": "Строка textMode повторяет 0002: «назвал Gamma API». В presentations.md адаптер есть только у Gamma 5 API (принимает files); textMode — поле Classic (/v1.0/generations). Сценарий deck-gamma-api-attachment называет Classic явно. Уточнить в правиле «Gamma Classic API»?"
+    },
+    {
+      "id": "Q4",
+      "text": "В раздел вошли правила 0002 сверх перечня брифа: числа сообщения дословно (2), большие файлы (9), нечитаемое вложение (10), конфликт сценария и данных (13) — по 0003 п.10 раздел 0002 = строка куска. Подтвердить."
+    },
+    {
+      "id": "Q5",
+      "text": "Статус строки 2 блока — [practice: company-onepage-ma data contract]: источник — проект владельца без публичного URL. Оставить practice или [design]?"
+    }
+  ]
+}

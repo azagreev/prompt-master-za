@@ -90,6 +90,7 @@ const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { gitExecutable, headSha, isClean } = require('../lib/release-state');
 const { goldenVerdict, validateScenarios, scenarioFieldErrors } = require('../golden-assertions');
+const { checkPromptNumbers } = require('../lib/prompt-numbers');
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
 const MANIFEST_REL = 'plugins/prompt-master/runtime-manifest.json';
@@ -451,10 +452,12 @@ function verdictSet(o) {
       let misplaced = final.misplaced;
       if (t.turns === 2) { const f1 = path.join(abs, t.id + '.r' + r + '.turn1.txt'); const first = fs.existsSync(f1) ? splitBlock(fs.readFileSync(f1, 'utf8')) : null; blocks.push(first ? first.files : null); if (first && first.misplaced) misplaced = true; }
       blocks.push(final.files);
-      jobs.push({ s, t, r, body: final.body, blocks, misplaced });
+      let message = null;
+      if (s.checkNumbers !== undefined) { const parts = []; for (let i = 1; i <= t.turns; i++) { let b = null; try { b = fs.readFileSync(path.join(abs, t.id, 'turn-' + i + '.txt')); } catch { b = null; } if (b === null || sha(b) !== (t.turns_sha256 || [])[i - 1]) fail('LIVE_STALE_INPUT', 'turn ' + i + ' of ' + t.id + ' changed after the SET was prepared'); parts.push(b.toString('utf8')); } message = parts.join('\n\n'); }
+      jobs.push({ s, t, r, body: final.body, blocks, misplaced, message });
     }
   }
-  const records = jobs.map(({ s, t, r, body, blocks, misplaced }) => { const v = goldenVerdict(s, body); const rec = { id: s.id, rep: r, verdict: v.verdict, form: v.form, meaning: v.meaning, loads: loadsSignal(abs, meta, t, r, blocks) }; if (misplaced) rec.signals = ['read_files_misplaced']; return rec; });
+  const records = jobs.map(({ s, t, r, body, blocks, misplaced, message }) => { const v = goldenVerdict(s, body); const rec = { id: s.id, rep: r, verdict: v.verdict, form: v.form, meaning: v.meaning, loads: loadsSignal(abs, meta, t, r, blocks) }; if (message !== null) { const a = checkPromptNumbers({ answer: body, message, checkNumbers: s.checkNumbers }); rec.form = rec.form.concat(a.violations.map((x) => 'A4 ' + x.reason + (x.value ? ' ' + x.value : '') + (x.line ? ' (line ' + x.line + ')' : ''))); rec.meaning = rec.meaning.concat(a.unverified.map((x) => 'A4 unverified ' + x.value + ' (line ' + x.line + ')')); rec.verdict = rec.form.length ? 'ASSERT_FAIL' : rec.meaning.length ? 'SIGNAL' : 'PASS'; rec.numbers = { checkNumbers: a.checkNumbers, ok: a.ok, violations: a.violations, unverified: a.unverified }; } if (misplaced) rec.signals = ['read_files_misplaced']; return rec; });
   fs.writeFileSync(resFile, records.map((x) => JSON.stringify(x)).join('\n') + '\n');
   return records;
 }
@@ -1004,6 +1007,10 @@ const MUTATIONS = [
   { case: 'LH-96', name: 'an unclosed block cut by its tag line only', apply: wrapFn('splitBlock', "function splitBlock(text) { const r = k4Orig_splitBlock(text); const lines = text.split(/\\r?\\n/); const open = lines.filter((l) => l.trim() === '<read-files>').length; const close = lines.filter((l) => l.trim() === '</read-files>').length; return open > close ? { ...r, body: lines.filter((l) => l.trim() !== '<read-files>').join('\\n') } : r; }") },
   { case: 'LH-96', name: 'read_files_misplaced not written', apply: verdictPost('(x) => { const y = { ...x }; delete y.signals; return y; }') },
   { case: 'LH-95', name: "'..' not resolved (a lexical prefix of the snapshot taken for inside)", apply: verdictPost("(x, o) => { if (!x.loads || typeof x.loads !== 'object') return x; const root = path.join(o.set, 'snapshot', 'skills', 'prompt-master'); return { ...x, loads: { ...x.loads, outside: x.loads.outside.filter((q) => !q.startsWith(root)) } }; }") },
+  // R13 (K9): A4 on the skill's answer.
+  { case: 'LH-97', name: 'checkNumbers not read (A4 never runs)', apply: editFns(['verdictSet'], (b) => b.replace('scenario.checkNumbers === undefined ? null', 'true ? null')) },
+  { case: 'LH-97', name: 'unverified numbers go to form (a signal fails the answer)', apply: editFns(['verdictSet'], (b) => b.replace('record.meaning = [...record.meaning, ...a4.unverified', 'record.form = [...record.form, ...a4.unverified')) },
+  { case: 'LH-98', name: 'a turn read without its turns_sha256', apply: editFns(['userTurns'], (b) => b.replace('bytes === null || sha256(bytes) !== shas[i - 1]', 'bytes === null')) },
   // R8
   { case: 'LH-36', name: 'portedFrom row without status', apply: contractEdit((j) => { j.portedFrom.rows[0].status = ''; }) },
   { case: 'LH-36', name: 'deferred row sent to «только живой гейт»', apply: contractEdit((j) => { j.portedFrom.rows.push({ from: 'probe: deferred row (K6 ported the last real one)', status: 'deferred', piece: 'только живой гейт' }); }) },

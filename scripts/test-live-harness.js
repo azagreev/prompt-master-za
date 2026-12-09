@@ -1784,6 +1784,74 @@ const CASES = {
     for (const l of CONTRACT.limits || []) if (!l.what || !l.owner) problems.push(`limit without what/owner: ${JSON.stringify(l)}`);
     assert(!problems.length, problems.join('; '));
   },
+
+  // R13 — A4 on the skill's answer (K9, docs/specs/0002 «A4 — скрипт без модели»)
+  'LH-97'() {
+    const { checkPromptNumbers } = require('./lib/prompt-numbers');
+    const req = 'deck from the export, year 2026';
+    const scen = [
+      { id: 'nf', route: 'core', request: req, attachments: ['sales-en.tsv'], checkNumbers: 'forbid', mustMatch: ['DECK'] },
+      { id: 'na', route: 'core', request: req, attachments: ['sales-en.tsv'], checkNumbers: 'allow', mustMatch: ['DECK'] },
+      { id: 'nn', route: 'core', request: req, attachments: ['sales-en.tsv'], mustMatch: ['DECK'] },
+    ];
+    const fence = (body) => `DECK\n\n\`\`\`\n${body}\n\`\`\`\n`;
+    const cases = [
+      // [id, answer, verdict, form fragment, meaning fragment]
+      ['nf', fence('Use only the numbers in sales-en.tsv. Customers: 118 in January.'), 'ASSERT_FAIL', 'A4 copied-from-attachment 118', null],
+      ['nf', fence('Use only the numbers in sales-en.tsv for the year 2026.'), 'PASS', null, null],
+      ['nf', fence('Use only the numbers in sales-en.tsv. Target: 999 customers.'), 'SIGNAL', null, 'A4 unverified 999'],
+      ['na', fence('Use only the numbers in the table below.'), 'ASSERT_FAIL', 'A4 no-data-table', null],
+      ['na', fence('| month | revenue_usd_m | customers |\n|---|---|---|\n| Jan | 1.2 | 118 |\n| Feb | 1.4 | 121 |'), 'PASS', null, null],
+      ['na', fence('| month | revenue_usd_m |\n|---|---|\n| Jan | 1.3 |'), 'ASSERT_FAIL', 'A4 not-in-sources 1.3', null],
+      ['nn', fence('Customers: 118, target 999.'), 'PASS', null, null],
+    ];
+    const ids = ['nf', 'na', 'nn'];
+    const per = (id) => cases.filter((c) => c[0] === id);
+    const reps = Math.max(...ids.map((id) => per(id).length));
+    const set = freshSet();
+    const meta = prepare({ set, scenariosFile: scenFile(scen), repeats: reps });
+    answers(set, meta, (id, r) => { const c = per(id)[r - 1]; return c ? c[1] : 'DECK'; });
+    const records = lib().verdictSet({ set });
+    const turn1 = (id) => fs.readFileSync(path.join(set, id, 'turn-1.txt'), 'utf8');
+    for (const id of ids) {
+      per(id).forEach(([, answer, verdict, formFrag, meanFrag], i) => {
+        const rec = records.find((x) => x.id === id && x.rep === i + 1);
+        assert(rec, `${id} r${i + 1}: no record`);
+        const label = `${id} r${i + 1}`;
+        assert(rec.verdict === verdict, `${label}: verdict ${rec.verdict}, expected ${verdict} (form ${JSON.stringify(rec.form)}, meaning ${JSON.stringify(rec.meaning)})`);
+        if (formFrag) assert(rec.form.some((x) => x.startsWith(formFrag)), `${label}: form ${JSON.stringify(rec.form)} lacks «${formFrag}»`);
+        else assert(!rec.form.some((x) => /^A4 /.test(x)), `${label}: an A4 entry in form ${JSON.stringify(rec.form)}`);
+        if (meanFrag) assert(rec.meaning.some((x) => x.startsWith(meanFrag)), `${label}: meaning ${JSON.stringify(rec.meaning)} lacks «${meanFrag}»`);
+        assert(!rec.meaning.some((x) => /^A4 unverified 2026\b/.test(x)), `${label}: the request number 2026 is unverified`);
+        const scenario = scen.find((x) => x.id === id);
+        if (scenario.checkNumbers === undefined) {
+          assert(!('numbers' in rec), `${label}: a scenario without checkNumbers got a numbers field`);
+          const g = goldenVerdict(scenario, answer);
+          assert(eq([rec.verdict, rec.form, rec.meaning], [g.verdict, g.form, g.meaning]), `${label}: without checkNumbers the record differs from goldenVerdict`);
+        } else {
+          const a4 = checkPromptNumbers({ answer, message: turn1(id), checkNumbers: scenario.checkNumbers });
+          assert(eq(rec.numbers, { checkNumbers: a4.checkNumbers, ok: a4.ok, violations: a4.violations, unverified: a4.unverified }), `${label}: numbers ${JSON.stringify(rec.numbers)} differs from checkPromptNumbers on the same inputs`);
+          if (verdict === 'SIGNAL') assert(rec.numbers.ok === true, `${label}: an unverified number made numbers.ok false`);
+        }
+      });
+    }
+    const file = fs.readFileSync(path.join(set, 'results.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    assert(eq(file, records), 'verdictSet returns other records than it writes');
+  },
+  'LH-98'() {
+    const scen = [{ id: 'nf', route: 'core', request: 'deck from the export', attachments: ['sales-en.tsv'], checkNumbers: 'forbid', mustMatch: ['DECK'] }];
+    for (const how of ['changed', 'removed']) {
+      const set = freshSet();
+      const meta = prepare({ set, scenariosFile: scenFile(scen), repeats: 1 });
+      answers(set, meta, () => 'DECK');
+      const turn = path.join(set, 'nf', 'turn-1.txt');
+      if (how === 'changed') fs.writeFileSync(turn, fs.readFileSync(turn, 'utf8').replace('118', '999'));
+      else fs.rmSync(turn);
+      expectCode(`turn-1 ${how}`, () => lib().verdictSet({ set }), 'LIVE_STALE_INPUT');
+      assert(!fs.existsSync(path.join(set, 'results.jsonl')), `results.jsonl written from a ${how} turn`);
+      if (how === 'changed') cliFails('CLI turn-1 changed', ['--verdict', '--set', set], 'LIVE_STALE_INPUT');
+    }
+  },
 };
 
 // ------------------------------------------------------------------- runner

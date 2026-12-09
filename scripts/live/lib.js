@@ -35,6 +35,7 @@ const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { gitExecutable, headSha, isClean } = require('../lib/release-state');
 const { goldenVerdict, scenarioFieldErrors, validateScenarios } = require('../golden-assertions');
+const { checkPromptNumbers } = require('../lib/prompt-numbers');
 
 const SKILL_REL = 'plugins/prompt-master/skills/prompt-master';
 const ATT_REL = 'tests/fixtures/attachments';
@@ -497,6 +498,21 @@ function loadsSignal(set, task, rep, blocks) {
   return missing.length || extra.length || outside.length ? { missing, extra, outside } : 'ok';
 }
 
+// The user turns of a task as the subagent read them: <set>/<id>/turn-N.txt,
+// each checked against meta.tasks[].turns_sha256 (a turn changed or gone after
+// --prepare is a stale input, never a silent re-read). Joined by a blank line.
+function userTurns(set, task) {
+  const shas = Array.isArray(task.turns_sha256) ? task.turns_sha256 : [];
+  const turns = [];
+  for (let i = 1; i <= task.turns; i++) {
+    let bytes = null;
+    try { bytes = fs.readFileSync(path.join(set, task.id, `turn-${i}.txt`)); } catch { bytes = null; }
+    if (bytes === null || sha256(bytes) !== shas[i - 1]) fail('LIVE_STALE_INPUT', `turn ${i} of ${task.id} is gone or changed after the SET was prepared`);
+    turns.push(bytes.toString('utf8'));
+  }
+  return turns.join('\n\n');
+}
+
 // Offline verdict step (ported goldenVerdict -> results.jsonl): judges the
 // final answer <id>.r<rep>.txt of every task and repeat of a prepared SET.
 // Every check runs before results.jsonl is written. No model is called; the
@@ -543,12 +559,22 @@ function verdictSet({ set } = {}) {
         if (split && split.misplaced) misplaced = true;
       }
       blocks.push(final.files);
-      jobs.push({ scenario, task: t, rep, body: final.body, blocks, misplaced });
+      jobs.push({ scenario, task: t, rep, body: final.body, blocks, misplaced, message: scenario.checkNumbers === undefined ? null : userTurns(abs, t) });
     }
   }
-  const records = jobs.map(({ scenario, task, rep, body, blocks, misplaced }) => {
+  const records = jobs.map(({ scenario, task, rep, body, blocks, misplaced, message }) => {
     const v = goldenVerdict(scenario, body);
     const record = { id: scenario.id, rep, verdict: v.verdict, form: v.form, meaning: v.meaning, loads: loadsSignal(abs, task, rep, blocks) };
+    // A4 (K9): the numbers of the answer against the user turns as the subagent
+    // read them (request + <attachment> blocks). A violation is tier form, a
+    // number without a source (unverified) is tier meaning.
+    if (message !== null) {
+      const a4 = checkPromptNumbers({ answer: body, message, checkNumbers: scenario.checkNumbers });
+      record.form = [...record.form, ...a4.violations.map((x) => `A4 ${x.reason}${x.value ? ` ${x.value}` : ''}${x.line ? ` (line ${x.line})` : ''}`)];
+      record.meaning = [...record.meaning, ...a4.unverified.map((x) => `A4 unverified ${x.value} (line ${x.line})`)];
+      record.verdict = record.form.length ? 'ASSERT_FAIL' : record.meaning.length ? 'SIGNAL' : 'PASS';
+      record.numbers = { checkNumbers: a4.checkNumbers, ok: a4.ok, violations: a4.violations, unverified: a4.unverified };
+    }
     // A block not at the end is cut from the body; a signal, not a verdict change.
     if (misplaced) record.signals = ['read_files_misplaced'];
     return record;
