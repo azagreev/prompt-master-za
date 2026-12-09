@@ -433,12 +433,14 @@ Data gaps & confidence: [REQUIRED compatibility label — what could not be foun
 
 **#19 Orchestrator-as-decomposer**
 ```
-Your role is decomposition and delegation, not execution. Break the goal into
-sub-tasks, assign each to a sub-agent, and integrate their results — do not do
-the sub-task work yourself. Keep fan-out tight (≈7 parallel sub-agents max as a
-working heuristic). Output a task ledger:
-| sub-task | delegated to | status | result summary |
+Break the goal into sub-tasks and keep a task ledger: sub-task, owner, status,
+result summary. Delegate a sub-task only when it is large and independent of
+the others, such as a wide multi-file investigation. Do work you can finish in a
+handful of tool calls yourself, and do not use subagents to verify or
+double-check your own work. If one subagent can do the job, use one. You
+integrate the results and own the final deliverable.
 ```
+The agent ceiling belongs to the harness, not this text: name the runtime's cap in the `Recommended setup:` note when its capability record lists one.
 
 **Plan Big, Execute Small** *(Claude Code / managed-agent builds — keep the global shape visible, but make execution boring and verifiable):*
 ```
@@ -516,15 +518,6 @@ Degraded output: if you cannot finish, emit a structured partial result with
 explicit gaps (done / blocked / unknown) — do not refuse, and do not return
 prose in place of the contracted format.
 ```
-
-**#27 Sub-agent role**
-```
-Role: [narrow identity]
-Responsible for: [the one job]
-NOT responsible for: [explicit exclusions — out-of-scope work to hand back, not attempt]
-Failure behavior: on error or out-of-scope input, [escalate / hand back / emit degraded output] — do not improvise outside the role.
-```
-Keep each role under ≈1500 tokens of system prompt (heuristic) so it stays sharp.
 
 **#29 HITL gates** — choose the lightest that fits; over-escalation trains the human to rubber-stamp and defeats the gate:
 - **Blocking** — agent pauses before irreversible/destructive action or any authority, scope, cost, risk, policy/security, or external-impact expansion.
@@ -659,7 +652,7 @@ When you compact the conversation, preserve the difficulties and dead ends that 
 
 ## Template P — Multi-Agent Developer Message
 
-*Use for the root/orchestrator developer message only after confirming that the selected runtime supports real subagents and that its delegation trigger applies. If either is false or unknown, use a single-agent prompt. Subagent bodies use #27 Sub-agent role, not this template.*
+*Use for the root/orchestrator developer message only after confirming that the selected runtime supports real subagents and that its delegation trigger applies. If either is false or unknown, use a single-agent prompt. Subagent bodies use the Managed Agents worker contract above, not this template.*
 
 ```
 Execution mode: multi-agent root

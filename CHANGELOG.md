@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.64.0] - 2026-12-09
+
+- Extended Self-Critique (quality-gate.md, item 1): no longer asks for the
+  strongest signal word (MUST over should, NEVER over avoid). A rule now says
+  when it applies and why; emphasis words (IMPORTANT, CRITICAL, all caps) are
+  not used as an effort signal; NEVER only where no exception is intended,
+  otherwise the condition is named ("ask before deleting files").
+- Agentic Prompt Fragments (templates.md): #19 Orchestrator-as-decomposer no
+  longer forbids the root from doing work itself. It delegates only large,
+  independent sub-tasks, does small work itself, does not use subagents to
+  re-check its own work, and owns the final deliverable; the agent ceiling moves
+  to the harness and the `Recommended setup:` note. #27 Sub-agent role (a fixed
+  role, duplicating the Managed Agents worker contract) is removed; Template P
+  points subagent bodies to the worker contract.
+- Golden: scenarios `orchestrator-does-own-small-work`,
+  `agentic-no-booster-caps`, `multi-agent-packet-not-fixed-role` (tier meaning).
+  Spec: docs/specs/0004-delegation-and-boosters.md.
+
 ## [1.63.2] - 2026-12-09
 
 - Fact registry: `anthropic.claude-code-model-effort.claude-code` gains
@@ -2534,6 +2552,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
+[1.64.0]: https://github.com/azagreev/prompt-master-za/compare/v1.63.2...v1.64.0
 [1.63.2]: https://github.com/azagreev/prompt-master-za/compare/v1.63.1...v1.63.2
 [1.63.1]: https://github.com/azagreev/prompt-master-za/compare/v1.63.0...v1.63.1
 [1.63.0]: https://github.com/azagreev/prompt-master-za/compare/v1.62.0...v1.63.0
