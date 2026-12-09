@@ -1488,6 +1488,7 @@ Sources behind the `[doc]`, `[research]`, `[practice]`, and `[heuristic]` tags i
 Collected for the presentation-prompts research (2026-12-07); maintainer documentation only.
 The reference is a frame in v1.58.0: Questions, Charts, and Data grounding are stubs, and Adapters
 covers only the Gamma 5 API; their rules and sources arrive with later releases.
+Questions has since been filled; all its rules are `[design]` and need no source here (K7).
 
 Check layers (spec 0002, AC-10): **A** — regex assertions over the prompt text (golden, form tier);
 **B** — binary judge rubric (meaning tier, live run); **Layout defaults** — values the prompt passes
@@ -1525,6 +1526,7 @@ is gone from the reference fails. Whether a quote supports the claim in meaning 
 | the brief in `prompt` (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | The brief: what to generate. The only required field. | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
 | `additionalInstructions`, which is guidance, not a validated constraint (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | additionalInstructions string · max: 5000 | 2026-12-08, Firecrawl scrape (maxAge 0) of the rendered page; re-read for issue #39: the OpenAPI JSON fragments are not visible text |
 | `additionalInstructions`, which is guidance, not a validated constraint (Adapters) | gamma.gamma-5-agent.generate-api, https://developers.gamma.app/agent-gamma-5/create-agent-generation | Treated as guidance the agent aims to follow, not a constraint the output is validated against. | 2026-12-07, Gamma Docs MCP getPage (API reference page with its OpenAPI spec), cross-checked by Firecrawl scrape (maxAge 0) |
+| Gamma app: recommend Express mode (Questions) | skill decision, claims nothing about tool behaviour | — | — |
 
 **Method rules**
 

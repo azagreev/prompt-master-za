@@ -6,7 +6,27 @@ Status tags on method rules: **[research]** a published study; **[practice]** pr
 
 ## Questions
 
-Filled in a later release; until then follow SKILL.md and Template O.
+Ask a presentation question only when its answer changes the brief and cannot be read from the request. SKILL.md keeps the question budget, the order target → format → domain, and the form: concrete A/B forks with a free-text escape [design].
+
+After the target question, ask at most two meaning questions by default, highest priority first: how the deck will be seen, then who the audience is and what they must do. A question budget the user sets wins and is asked in layers, as SKILL.md says [design].
+
+How the deck will be seen: Live talk · Read without a presenter · Both · Doesn't matter · Don't know. The answer fills the `Delivery:` field of Template O and picks the density profile [design].
+
+Who the audience is and what they must do: options built from the request (for a new pricing plan: the sales team, to start selling it; leadership, to approve the launch; clients, to switch to it) · Doesn't matter · Don't know [design].
+
+The presentation type is read from the situation and confirmed inside one of these questions, never asked on its own [design].
+
+The key message is not a question by default: assume it and list 2–3 other wordings among the open forks under the prompt. It becomes a question only when budget is left after the two questions above [design].
+
+Doesn't matter takes the default. Don't know takes a conservative assumption, marked as an assumption in the note under the prompt [design].
+
+Slide count, density, theme and images are knobs, never questions (SKILL.md). A talk length the user names gives the slide count as a knob, not a question [design].
+
+Under `no questions` no new assumption line appears: the delivery mode goes into the `Delivery:` field and as an item of the assumptions note; audience and action go into the `Audience:` and `Goal / outcome:` fields; `Assumed goal:` follows the condition of intent.md unchanged [design].
+
+Gamma app: recommend Express mode in `⚙️ Recommended setup:` only when the user confirmed the key message, the audience and the delivery mode; otherwise recommend no mode [design].
+
+For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. It is the split mode of SKILL.md, not a new mechanism [design].
 
 ## Narratives
 

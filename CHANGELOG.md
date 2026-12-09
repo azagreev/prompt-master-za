@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Presentations: the `Questions` section of `references/presentations.md` is
+  filled. After the target question at most two meaning questions by default
+  (how the deck will be seen, then audience and action), each with "Doesn't
+  matter" and "Don't know"; type and key message are not asked on their own;
+  slide count, density, theme and images stay knobs. Under `no questions` the
+  answers go into Template O fields without a new assumption line. Gamma app:
+  Express mode only when key message, audience and delivery are confirmed.
+  Decks of more than about 12 slides or decision decks get the two-step mode
+  (plan, then deck) as an open-fork line (K7, spec 0003).
+
 ## [1.63.0] - 2026-12-08
 
 - Presentation brief (Template O): new `Key message`, `Delivery`, `Narrative`
