@@ -4,18 +4,19 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const zlib = require('zlib');
+const { spawnSync } = require('child_process');
 
 const {
   DEFAULT_RECORD,
   SAFE_GIT_ENV,
-  crc32,
   parseZipEntries,
   resolveGitCommand,
   sha256,
   validateRecord,
   verifyAsset,
 } = require('./validate-provenance');
+const provenance = require('./validate-provenance');
+const { buildZip } = require('./lib/zip-fixture');
 
 const repoRoot = path.join(__dirname, '..');
 const mutationsPath = path.join(repoRoot, 'tests/provenance/mutations.json');
@@ -54,51 +55,6 @@ function applyMutation(record, mutation) {
     source.parent[source.key] = clone(target.parent[target.key]);
     target.parent[target.key] = saved;
   } else throw new Error(`unsupported mutation op: ${mutation.op}`);
-}
-
-function buildZip(entries) {
-  const locals = [];
-  const centrals = [];
-  let offset = 0;
-  for (const [name, value, method = 0] of entries) {
-    const nameBytes = Buffer.from(name);
-    const data = Buffer.from(value);
-    const compressed = method === 8 ? zlib.deflateRawSync(data) : data;
-    const crc = crc32(data);
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0, 6);
-    local.writeUInt16LE(method, 8);
-    local.writeUInt32LE(crc, 14);
-    local.writeUInt32LE(compressed.length, 18);
-    local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(nameBytes.length, 26);
-    const localPart = Buffer.concat([local, nameBytes, compressed]);
-    locals.push(localPart);
-
-    const central = Buffer.alloc(46);
-    central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(20, 4);
-    central.writeUInt16LE(20, 6);
-    central.writeUInt16LE(0, 8);
-    central.writeUInt16LE(method, 10);
-    central.writeUInt32LE(crc, 16);
-    central.writeUInt32LE(compressed.length, 20);
-    central.writeUInt32LE(data.length, 24);
-    central.writeUInt16LE(nameBytes.length, 28);
-    central.writeUInt32LE(offset, 42);
-    centrals.push(Buffer.concat([central, nameBytes]));
-    offset += localPart.length;
-  }
-  const centralBytes = Buffer.concat(centrals);
-  const eocd = Buffer.alloc(22);
-  eocd.writeUInt32LE(0x06054b50, 0);
-  eocd.writeUInt16LE(entries.length, 8);
-  eocd.writeUInt16LE(entries.length, 10);
-  eocd.writeUInt32LE(centralBytes.length, 12);
-  eocd.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, centralBytes, eocd]);
 }
 
 const base = JSON.parse(fs.readFileSync(DEFAULT_RECORD, 'utf8'));
@@ -257,6 +213,156 @@ run('rejectsTraversalAndEncryption', () => {
   try { parseZipEntries(encrypted); } catch { rejectedEncrypted = true; }
   assert(rejectedEncrypted, 'encrypted entry must fail');
 });
+
+// #149: claude.ai accepts a skill ZIP only when "the ZIP should contain the
+// skill folder as its root (not a subfolder)" and "the folder name matches
+// your skill's name"; files directly in the ZIP root are "Incorrect structure".
+// The release archive therefore holds every entry under prompt-master/.
+const SKILL_FOLDER_ROOT = 'plugins/prompt-master/skills/prompt-master';
+const SKILL_FOLDER_FILES = [
+  ['SKILL.md', '---\nname: prompt-master\ndescription: synthetic\n---\n\nBody.\n'],
+  ['references/test.md', 'reference\n'],
+];
+
+function tagFixture(label) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `prompt-master-folder-${label}-`));
+  const gitRun = (args) => {
+    const result = spawnSync(resolveGitCommand(), ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { encoding: 'utf8' });
+    assert(!result.error && result.status === 0, `git ${args.join(' ')} failed: ${result.stderr || result.error?.message}`);
+  };
+  for (const [name, body] of SKILL_FOLDER_FILES) {
+    const file = path.join(dir, SKILL_FOLDER_ROOT, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  }
+  const manifestPath = path.join(dir, 'plugins/prompt-master/runtime-manifest.json');
+  fs.writeFileSync(manifestPath, `${JSON.stringify({
+    schema_version: '1.0.0', root: SKILL_FOLDER_ROOT, files: SKILL_FOLDER_FILES.map(([name]) => name),
+  }, null, 2)}\n`);
+  gitRun(['init', '--quiet']);
+  gitRun(['add', '.']);
+  gitRun(['commit', '--quiet', '-m', 'fixture']);
+  gitRun(['tag', 'v9.9.9']);
+  return { dir, manifestPath };
+}
+
+function verifyFixtureZip(label, entries) {
+  const fixture = tagFixture(label);
+  try {
+    const assetPath = path.join(fixture.dir, 'asset.zip');
+    fs.writeFileSync(assetPath, buildZip(entries));
+    return provenance.verifyAssetAgainstTag({
+      tag: 'v9.9.9', assetPath, repoRoot: fixture.dir, manifestPath: fixture.manifestPath,
+    });
+  } finally {
+    fs.rmSync(fixture.dir, { recursive: true, force: true });
+  }
+}
+
+function rejectsFixtureZip(name, entries, expected) {
+  run(name, () => {
+    let message = '';
+    try { verifyFixtureZip(name, entries); } catch (error) { message = error.message; }
+    assert(message, `${name}: the archive must be refused`);
+    assert(expected.test(message), `${name}: wrong refusal: ${message}`);
+  });
+}
+
+run('skillFolderArchiveMatchesTag', () => {
+  const result = verifyFixtureZip('control', SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, body, 8]));
+  assert(result.entryCount === SKILL_FOLDER_FILES.length, `control: entry count ${result.entryCount}`);
+});
+
+run('skillFolderLayoutOfARealArchive', () => {
+  const entries = new Map(SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, Buffer.from(body)]));
+  provenance.assertSkillFolderLayout(entries, 'prompt-master');
+  assert([...entries.keys()].every((name) => name.startsWith('prompt-master/')), 'control: every entry under prompt-master/');
+  assert(entries.has('prompt-master/SKILL.md'), 'control: prompt-master/SKILL.md present');
+});
+
+rejectsFixtureZip('rejectsFilesAtZipRoot',
+  SKILL_FOLDER_FILES.map(([name, body]) => [name, body, 8]),
+  /not under prompt-master\//);
+rejectsFixtureZip('rejectsWrongFolderName',
+  SKILL_FOLDER_FILES.map(([name, body]) => [`skill/${name}`, body, 8]),
+  /not under prompt-master\//);
+rejectsFixtureZip('rejectsNestedSkillFolder',
+  SKILL_FOLDER_FILES.map(([name, body]) => [`release/prompt-master/${name}`, body, 8]),
+  /not under prompt-master\//);
+rejectsFixtureZip('rejectsMixedRootAndFolder',
+  [...SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, body, 8]), ['SKILL.md', SKILL_FOLDER_FILES[0][1], 8]],
+  /not under prompt-master\//);
+
+run('rejectsSkillNameThatDiffersFromFolder', () => {
+  const entries = new Map(SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, Buffer.from(body.replace('name: prompt-master', 'name: other-skill'))]));
+  let message = '';
+  try { provenance.assertSkillFolderLayout(entries, 'prompt-master'); } catch (error) { message = error.message; }
+  assert(/name/.test(message) && /other-skill/.test(message), `a SKILL.md name other than the folder must be refused, got: ${message || 'accepted'}`);
+});
+
+run('rejectsFolderWithoutSkillMd', () => {
+  const entries = new Map([['prompt-master/references/test.md', Buffer.from('reference\n')]]);
+  let message = '';
+  try { provenance.assertSkillFolderLayout(entries, 'prompt-master'); } catch (error) { message = error.message; }
+  assert(/prompt-master\/SKILL\.md/.test(message), `a folder without SKILL.md must be refused, got: ${message || 'accepted'}`);
+});
+
+// #149 follow-up: the release also carries prompt-master-<version>.skill. The
+// owner's claude.ai "Update" form took a .skill and refused the .zip; the help
+// page lists both for a new skill ("You can also add a `.skill` file"). The
+// .skill is not a second build: it is the ZIP's own bytes under another name,
+// and -Upload passes it to the tag check as --twin.
+const TWIN_ZIP = 'prompt-master-9.9.9.zip';
+const TWIN_SKILL = 'prompt-master-9.9.9.skill';
+const TWIN_ENTRIES = SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, body, 8]);
+
+function verifyWithTwin(label, twin) {
+  const fixture = tagFixture(label);
+  try {
+    const assetPath = path.join(fixture.dir, TWIN_ZIP);
+    const zipBytes = buildZip(TWIN_ENTRIES);
+    fs.writeFileSync(assetPath, zipBytes);
+    let twinPath = null;
+    if (twin) {
+      twinPath = path.join(fixture.dir, twin.name || TWIN_SKILL);
+      if (twin.bytes !== null) fs.writeFileSync(twinPath, twin.bytes ? twin.bytes(zipBytes) : zipBytes);
+    }
+    return provenance.verifyAssetAgainstTag({
+      tag: 'v9.9.9', assetPath, twinPath, repoRoot: fixture.dir, manifestPath: fixture.manifestPath,
+    });
+  } finally {
+    fs.rmSync(fixture.dir, { recursive: true, force: true });
+  }
+}
+
+function rejectsTwin(name, twin, expected) {
+  run(name, () => {
+    let message = '';
+    try { verifyWithTwin(name, twin); } catch (error) { message = error.message; }
+    assert(message, `${name}: the .skill twin must be refused`);
+    assert(expected.test(message), `${name}: wrong refusal: ${message}`);
+  });
+}
+
+run('skillTwinWithTheZipBytesIsAccepted', () => {
+  const result = verifyWithTwin('twin-control', {});
+  assert(result.twin === TWIN_SKILL, `control: the result must name the verified .skill twin, got ${result.twin}`);
+});
+
+run('cliTakesTwinPath', () => {
+  const options = provenance.parseArgs(['--tag', 'v9.9.9', '--asset', 'a.zip', '--twin', 'a.skill']);
+  assert(options.twinPath === path.resolve('a.skill'), `--twin must set twinPath, got ${options.twinPath}`);
+});
+
+rejectsTwin('rejectsMissingSkillTwin', { bytes: null }, /\.skill/);
+rejectsTwin('rejectsSkillTwinThatDiffersFromZip',
+  { bytes: (zip) => Buffer.concat([zip, Buffer.from('x')]) },
+  /differ/);
+rejectsTwin('rejectsSkillTwinWithOneFlippedByte',
+  { bytes: (zip) => { const copy = Buffer.from(zip); copy[copy.length - 1] ^= 1; return copy; } },
+  /differ/);
+rejectsTwin('rejectsSkillTwinWithAnotherName', { name: 'prompt-master-9.9.8.skill' }, /prompt-master-9\.9\.9\.skill/);
+rejectsTwin('rejectsTwinThatIsNotASkillFile', { name: 'prompt-master-9.9.9.zip.bak' }, /\.skill/);
 
 if (failed) {
   console.error(`\n${failed}/${passed + failed} provenance tests failed`);

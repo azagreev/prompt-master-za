@@ -55,16 +55,22 @@ CLI Claude Code и десктопное приложение — это разн
 
 ## claude.ai — загрузка ZIP
 
-1. Возьми готовый бандл `prompt-master-<version>.zip` из [последнего релиза](https://github.com/azagreev/prompt-master-za/releases/latest) или [собери сам](#как-собрать-бандл-самому) из клона.
-2. Зайди в **claude.ai → Customize → Skills → Upload a Skill** и загрузи ZIP.
+В каждом релизе бандл лежит дважды, байт в байт одинаково: `prompt-master-<version>.zip` и `prompt-master-<version>.skill`.
 
-К каждому релизу рядом с бандлом приложена контрольная сумма `prompt-master-<version>.zip.sha256`. Если тебе важно, откуда взялся файл, проверь её перед загрузкой:
+1. Возьми готовый бандл из [последнего релиза](https://github.com/azagreev/prompt-master-za/releases/latest) или [собери сам](#как-собрать-бандл-самому) из клона.
+2. **Новый скилл** (prompt-master ещё не установлен): загрузи `prompt-master-<version>.zip` или `prompt-master-<version>.skill` — подходит любой. Справка Claude: "Drop in your ZIP file or browse for it. You can also add a `.skill` file, or a single `.md` file whose frontmatter has the `name` and `description` fields." ([claude.com/docs/skills/how-to](https://claude.com/docs/skills/how-to), проверено 2026-12-09.) В claude.ai нажми **Plugins** в боковой панели, затем **Add**, выбери **Upload plugin** и загрузи файл. Если вместо этого у тебя ещё **Customize** — открой **Customize → Skills**, нажми **+**, затем **+ Create skill** и выбери **Upload a skill**. (Источник: [Use Skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude), проверено 2026-12-09.)
+3. **Обновить установленный скилл** (кнопка **Обновить** / **Update** у prompt-master): загружай `prompt-master-<version>.skill`. Это опыт владельца от 2026-12-09, а не справка Claude — форма «Обновить» в справке не описана: перетащенный в неё `.zip` из релиза отклонён с ошибкой «недопустимый тип файла», а тот же архив как `.skill` принят. Если откажут и `.skill`, удали старый скилл и добавь новый, как в шаге 2.
+
+В архиве одна папка `prompt-master/`, а `SKILL.md` и `references/` — внутри неё. Этого требует справка Claude: "The ZIP should contain the skill folder as its root (not a subfolder)" и "Ensure the folder name matches your skill's name"; файлы прямо в корне ZIP помечены как "Incorrect structure" ([How to create custom skills](https://support.claude.com/en/articles/12512198-how-to-create-custom-skills)). Архивы релизов до v1.76.1 держали `SKILL.md` в корне ZIP — это неверная структура; бери v1.76.1 или новее.
+
+К каждому файлу релиза приложена контрольная сумма `.sha256` (`prompt-master-<version>.zip.sha256`, `prompt-master-<version>.skill.sha256`; суммы равны). Если тебе важно, откуда взялся файл, проверь ту, что относится к загружаемому:
 
 ```bash
 sha256sum -c prompt-master-<version>.zip.sha256
+sha256sum -c prompt-master-<version>.skill.sha256
 ```
 
-Этот путь заодно обходит кеш маркетплейса: ZIP собирается прямо из runtime-дерева по тегу и не зависит от устаревшего клона маркетплейса.
+Этот путь заодно обходит кеш маркетплейса: ZIP (и `.skill` — его байт-в-байт копия) собирается прямо из runtime-дерева по тегу и не зависит от устаревшего клона маркетплейса.
 
 ---
 
@@ -211,17 +217,19 @@ cd prompt-master-za
 pwsh ./scripts/package-skill.ps1
 ```
 
-Скрипт читает версию из `plugins/prompt-master/.claude-plugin/plugin.json`, архивирует каноническую директорию скилла `plugins/prompt-master/skills/prompt-master` так, что `SKILL.md` и `references/` оказываются в **корне** архива — именно такой layout ждут claude.ai «Upload a Skill» и ручная установка, — и пишет:
+Скрипт читает версию из `plugins/prompt-master/.claude-plugin/plugin.json`, архивирует каноническую директорию скилла `plugins/prompt-master/skills/prompt-master` как папку `prompt-master/` в корне архива (каждая запись — `prompt-master/...`, в том числе `prompt-master/SKILL.md`; имя папки равно `name` в `SKILL.md`) — такую структуру требует загрузка скилла в claude.ai, см. [выше](#claudeai--загрузка-zip), — и пишет:
 
 ```text
 dist/prompt-master-<version>.zip
 dist/prompt-master-<version>.zip.sha256
+dist/prompt-master-<version>.skill
+dist/prompt-master-<version>.skill.sha256
 ```
 
-`dist/` в gitignore и не коммитится. В архив попадают только буквальные пути, перечисленные в отслеживаемом `plugins/prompt-master/runtime-manifest.json`; wildcards запрещены.
+`.skill` — копия ZIP (те же байты, та же сумма); если они разойдутся, скрипт завершится ошибкой. `dist/` в gitignore и не коммитится. В архив попадают только буквальные пути, перечисленные в отслеживаемом `plugins/prompt-master/runtime-manifest.json`; wildcards запрещены.
 
 | Флаг | Что делает |
 |---|---|
 | `-DryRun` | Показать, что произойдёт, ничего не записывая |
 | `-AllowDirty` | Разрешить сборку незакоммиченного runtime-дерева для локальной проверки. Несовместим с `-Upload` |
-| `-Upload` | Приложить артефакт к существующему GitHub-релизу `vX.Y.Z` через `gh release upload`. Всегда требует чистого дерева |
+| `-Upload` | Приложить ZIP, `.skill` и обе контрольные суммы к существующему GitHub-релизу `vX.Y.Z` через `gh release upload`. Всегда требует чистого дерева |

@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { parseZipEntries, sha256 } = require('./validate-provenance');
+const { assertSkillFolderLayout, parseZipEntries, sha256 } = require('./validate-provenance');
 
 const repoRoot = path.resolve(__dirname, '..');
 const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-package-smoke-'));
@@ -37,12 +37,23 @@ function git(root, args) {
 function verifyArtifact(zipPath, manifest) {
   const bytes = fs.readFileSync(zipPath);
   const entries = parseZipEntries(bytes);
-  assert.deepEqual([...entries.keys()].sort(), [...manifest.files].sort(), 'ZIP inventory must exactly match the runtime manifest');
+  // #149: claude.ai wants the skill folder as the ZIP root, named as the skill.
+  const folder = path.posix.basename(manifest.root);
+  assert.equal(folder, 'prompt-master', 'the skill folder in the ZIP must be prompt-master/');
+  assert([...entries.keys()].every((name) => name.startsWith(`${folder}/`)), `every ZIP entry must start with ${folder}/, got: ${[...entries.keys()].join(', ')}`);
+  assert(entries.has(`${folder}/SKILL.md`), `ZIP must hold ${folder}/SKILL.md`);
+  assertSkillFolderLayout(entries, folder);
+  assert.deepEqual([...entries.keys()].sort(), manifest.files.map((name) => `${folder}/${name}`).sort(), 'ZIP inventory must exactly match the runtime manifest under the skill folder');
   for (const relative of manifest.files) {
-    assert(entries.get(relative).equals(fs.readFileSync(path.join(checkout, manifest.root, relative))), `${relative}: ZIP/source bytes differ`);
+    assert(entries.get(`${folder}/${relative}`).equals(fs.readFileSync(path.join(checkout, manifest.root, relative))), `${relative}: ZIP/source bytes differ`);
   }
   const digest = sha256(bytes);
   assert.equal(fs.readFileSync(`${zipPath}.sha256`, 'utf8'), `${digest}  ${path.basename(zipPath)}\n`, 'SHA-256 sidecar must describe the actual ZIP');
+  // #149 follow-up: the .skill twin is the ZIP's own bytes under another name.
+  const skillPath = zipPath.replace(/\.zip$/, '.skill');
+  assert(fs.existsSync(skillPath), `the packager must write ${path.basename(skillPath)} next to the ZIP`);
+  assert(fs.readFileSync(skillPath).equals(bytes), `${path.basename(skillPath)} must be byte for byte the ZIP`);
+  assert.equal(fs.readFileSync(`${skillPath}.sha256`, 'utf8'), `${digest}  ${path.basename(skillPath)}\n`, 'SHA-256 sidecar must describe the actual .skill');
   return digest;
 }
 
@@ -76,7 +87,7 @@ try {
   build();
   assert.equal(verifyArtifact(zipPath, manifest), firstDigest, 'repeated ZIP builds must have the same digest');
   assert.equal(git(checkout, ['status', '--porcelain=v1', '--untracked-files=all']).trim(), '', 'packaging must not alter source files');
-  console.log(`OK: package smoke entries=${manifest.files.length}; exact inventory, bytes, sidecar and reproducible ZIP verified`);
+  console.log(`OK: package smoke entries=${manifest.files.length}; exact inventory, bytes, sidecars, the .skill twin and reproducible ZIP verified`);
 } catch (error) {
   console.error(`FAIL package smoke: ${error.message}`);
   process.exitCode = 1;

@@ -1635,6 +1635,10 @@ const cases = [
     requireMatch(sources.packagePs1, /ConvertFrom-Json/i, 'package must parse the runtime manifest');
     requireMatch(sources.packagePs1, /Contains\('\*'\)[\s\S]{0,100}Fail/i, 'package must reject wildcard manifest entries');
     requireMatch(sources.packagePs1, /foreach \(\$relativePath in \$runtimeFiles\)/i, 'ZIP entries must be created from the exact allowlist');
+    // #149: claude.ai takes the skill folder as the ZIP root, named as the skill.
+    requireMatch(sources.packagePs1, /\$skillFolder\s*=\s*Split-Path -Leaf \$manifest\.root/, 'ZIP skill folder must be the runtime manifest root folder (prompt-master)');
+    requireMatch(sources.packagePs1, /CreateEntry\("\$skillFolder\/\$relativePath"/, 'every ZIP entry must sit under the skill folder, not at the ZIP root');
+    assert(!/CreateEntry\(\$relativePath\b/.test(sources.packagePs1), 'ZIP entries must not be written at the ZIP root (#149)');
     requireMatch(sources.packagePs1, /git -C \$repoRoot status --porcelain=v1 --untracked-files=all/i, 'package must inspect runtime dirty state');
     requireMatch(sources.packagePs1, /\$dirtyLines\.Count -gt 0 -and -not \$AllowDirty/i, 'dirty runtime must fail by default');
     requireMatch(sources.packagePs1, /\$Upload -and \$AllowDirty[\s\S]{0,80}Fail/i, '-AllowDirty must remain local-only');
@@ -1648,6 +1652,12 @@ const cases = [
     requireMatch(sources.packagePs1, /ZIP\/source parity mismatch/i, 'package must compare every ZIP entry with its source');
     requireMatch(sources.packagePs1, /ComputeHash\(\$entryStream\)[\s\S]{0,200}ComputeHash\(\$sourceStream\)/i, 'package parity must hash entry and source bytes');
     requireMatch(sources.packagePs1, /gh release upload \$tag \$zipPath \$shaPath/i, 'release upload must include ZIP and SHA-256 sidecar');
+    // #149 follow-up: claude.ai's "Update" form took the .skill and refused the
+    // .zip, so the release carries prompt-master-<version>.skill = the ZIP bytes.
+    requireMatch(sources.packagePs1, /\$skillName\s*=\s*"prompt-master-\$version\.skill"/, 'package must name the .skill twin prompt-master-$version.skill');
+    requireMatch(sources.packagePs1, /\$skillSha256 -ne \$sha256[\s\S]{0,160}Fail/, 'package must refuse a .skill whose bytes differ from the ZIP');
+    requireMatch(sources.packagePs1, /\$provenanceJs --tag \$tag --asset \$zipPath --twin \$skillPath/, '-Upload must check the .skill twin against the ZIP in the tag check');
+    requireMatch(sources.packagePs1, /gh release upload \$tag \$zipPath \$shaPath \$skillPath \$skillShaPath/, 'release upload must include the .skill twin and its SHA-256 sidecar');
     assert(!/codex\s+plugin\s+add/i.test(sources.packagePs1), 'Claude ZIP packaging must not claim Codex plugin installation');
 
     const codexManifest = JSON.parse(sources.codexManifest);
@@ -1686,7 +1696,8 @@ const cases = [
     requireMatch(sources.patternRoutingTest, /everyLegacyIdResolvesAndLoads/, 'pattern routing test must resolve and load every legacy ID');
     requireMatch(sources.ci, /node scripts\/test-package-smoke\.js/, 'CI must build and verify the real ZIP');
     requireMatch(sources.packageSmokeTest, /parseZipEntries\(bytes\)/, 'package smoke must inspect actual ZIP entries');
-    requireMatch(sources.packageSmokeTest, /entries\.get\(relative\)\.equals\(fs\.readFileSync/, 'package smoke must compare ZIP entry bytes with source files');
+    requireMatch(sources.packageSmokeTest, /entries\.get\(`\$\{folder\}\/\$\{relative\}`\)\.equals\(fs\.readFileSync/, 'package smoke must compare ZIP entry bytes (under the skill folder) with source files');
+    requireMatch(sources.packageSmokeTest, /assertSkillFolderLayout\(entries, folder\)/, 'package smoke must check the skill-folder ZIP layout (#149)');
     requireMatch(sources.registryValidator, /explicitAnchors[\s\S]{0,240}<a\\s\+\(\?:id\|name\)/, 'Markdown link validation must recognize explicit id/name anchors');
     requireMatch(sources.registryValidator, /runtimeManifest\?\.files \|\| \[\]\)\.filter\(\(item\) => item\.endsWith\('\.md'\)\)/, 'Markdown link inventory must be derived from the runtime manifest, not enumerated');
     requireMatch(sources.registryValidator, /defaultPolicyFile = path\.join\(defaultSkillDir, 'references\/policy\.json'\)/, 'staleness thresholds must live in references/policy.json');
