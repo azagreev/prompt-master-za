@@ -127,6 +127,8 @@ When the user gives their own script, the prompt says "keep my wording and slide
 
 When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt asks the generator to mark the discrepancy on the slide instead of choosing one of the numbers [design].
 
+When the target reads the file and the data has gaps, the prompt describes each gap by metric and period, what the file has and what it lacks, and copies no values from the file: "net profit: 2023 only, 2024–2025 n/a" [design].
+
 ## Layout defaults
 
 Hard rules, not weakened without an explicit request:
