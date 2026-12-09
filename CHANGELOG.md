@@ -35,10 +35,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the AC-5 and AC-5-split conditions in `tests/golden/ac-conditions.json` are
   formulas over it (`decision || slides ≥ 6`; `(decision || slides > 12) &&
   !ownPlan`), pinned in `tests/contract/questions.json` (K7-06), and
-  `scripts/test-golden-regex.js` derives `ac` from them both ways. The regex
+  `scripts/test-golden-regex.js` checks that a holding condition puts its
+  clause in `ac`; a clause in `ac` whose condition does not hold stays the
+  pair side, as before (`deck-sales-report-no-data` keeps AC-5 and AC-5-split,
+  and the optional samples are checked there). An upper bound in the request
+  («не больше 6») fills `slides`. Investor pitches carry `decision: false`
+  (orchestrator decision, recorded in the K7 limits). The regex
   detectors and the request lists (`decisionRequests`, `notDecisionRequests`,
   `ownPlanRequests`) are gone. `deck-large-split` gains AC-5 («What you'll
-  get»), `deck-sales-report-no-data` loses AC-5 and AC-5-split (ac: AC-14).
+  get»).
   The Questions paragraph adds that a research → deck split does not replace
   the plan step (as spec 0002 says).
 - Scenarios: `deck-gamma-keep-wording` and `deck-copilot-powerpoint` no longer
