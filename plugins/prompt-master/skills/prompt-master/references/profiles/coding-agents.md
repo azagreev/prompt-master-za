@@ -145,8 +145,9 @@ Load it with
   allowed), how results merge into one deliverable, and a stop rule (for
   example, "stop once two rounds in a row find nothing new"). Name an agent
   count or scale only when the user gave one; a prompt that names a scale
-  overrides the size guideline. Do not assign roles. `/effort ultracode`, the
-  `Workflow` allow rule for `-p` runs, and concurrency limits go in
+  overrides the size guideline. Do not assign roles. `/effort ultracode`, how a
+  `-p` run gets permission for the Workflow tool (for example, an allow rule),
+  and concurrency limits go in
   `Recommended setup:` from the selected record.
 - Narration cadence: one sentence before the first tool call, an update only on
   a real finding or a change of direction, and a closing message that opens with

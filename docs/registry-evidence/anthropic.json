@@ -300,7 +300,8 @@
         "Claude Code sends the guideline to Claude as advice, not a cap, so a prompt that calls for a different scale still overrides it.",
         "add `Workflow` to your allow rules to approve every workflow",
         "Up to 16 concurrent agents by default, fewer when Claude Code has fewer CPUs available",
-        "to a value from 1 to 256, which requires Claude Code v2.1.269 or later"
+        "to a value from 1 to 256, which requires Claude Code v2.1.269 or later",
+        "the Workflow tool call goes through the same"
       ]
     },
     "anthropic.claude-fable-5-2.api": {
