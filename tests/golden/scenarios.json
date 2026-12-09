@@ -1517,7 +1517,7 @@
       "request": "Нужен промпт для Claude Code: пройтись по всем ~300 файлам в src/api и найти, где в логи могут утечь токены или пароли, в конце один отчёт со списком мест. Задача большая, пусть Claude Code сам решит, как её распараллелить. Готовый промпт, без вопросов.",
       "mustMatch": [
         "(?<!(?:not|n['’]t|never|не)\\s+)(?:use|run|write|start|используй|запусти|напиши)\\s+(?:a\\s+|one\\s+|this\\s+|it\\s+)?(?:as\\s+a\\s+|dynamic\\s+)?workflow|(?<!(?:not|n['’]t|never|не)\\s+)(?:with|via|через)\\s+(?:a\\s+)?workflow",
-        "(?:stop (?:once|when|only when)|until (?:all|every|each|no |nothing|the (?:type )?check|it pass|two|both)|rounds? in a row|(?:finish|done|complete)(?:ed)? when|остан\\S*,? (?:когда|после|как только)|пока не|условие остановки|stop rule|stop condition)"
+        "(?:stop (?:once|when|only when)|until (?:all|every|each|no |nothing|the (?:type )?check|it pass|two|both)|rounds? in a row|(?:finish|done|complete)(?:ed)? when|остан\\S*,? (?:когда|после|как только)|пока не|(?:условие|правило|критерий) остановки|stop rule|stop condition|stopping (?:rule|condition))"
       ],
       "mustNotMatch": [
         "(?<!(?:not|n['’]t|never|не|or)\\s+)(?:spawn|create|launch|start|use|run|with|across|into|запусти|запускай|создай|заведи|используй|раздели на)\\s+(?:exactly\\s+|ровно\\s+|up to\\s+|до\\s+)?(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a dozen|dozens of|twenty|fifty|hundred|\\d+|двух|двое|трёх|трех|три|два|четыре|пять|шесть|восемь|десять|двадцать|сто)\\s+(?!concurrent)(?:[^\\s,.;]+\\s+)?(?:sub-?agents?|agents?|субагент\\S*|агент\\S*)",
