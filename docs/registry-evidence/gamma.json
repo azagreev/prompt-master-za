@@ -9,10 +9,10 @@
   },
   "records": {
     "gamma.gamma-app.app": {
-      "https://gamma.app/products/presentations": [
-        "Build powerful AI-generated pitch decks instantly",
-        "Transform any text into a dynamic presentation in minutes.",
-        "Create a free account in seconds, or sign in if you already have one. Your free plan includes a starter pack of AI credits to generate your first few presentations."
+      "https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started": [
+        "Gamma is an AI platform for visual communication. It turns your ideas into presentations, documents, and more that look polished and professional, without starting from a blank slide or needing any design skills.",
+        "Presentations. Slide decks for pitches, meetings, classes, and talks.",
+        "Yes. New accounts start on the Free plan with a one-time allowance of 400 credits to try Gamma."
       ],
       "https://developers.gamma.app/agent-gamma-5/create-agent-generation": [
         "Quality preset: \"lite\", \"standard\", or \"max\" — the same presets the",
@@ -126,7 +126,7 @@
   "verified_on": {
     "records": {
       "gamma.gamma-app.app": {
-        "https://gamma.app/products/presentations": "2026-12-07",
+        "https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started": "2026-12-09",
         "https://developers.gamma.app/agent-gamma-5/create-agent-generation": "2026-12-07",
         "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma": "2026-12-07",
         "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it": "2026-12-07",

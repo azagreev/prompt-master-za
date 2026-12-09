@@ -426,6 +426,21 @@ check('fetch reference must fail: a reference quote gone from its page (rendered
   assert(/quotes in files: 5, checked: 5/.test(r.out) && !/QUOTE_MISSING: reference reference\.example-tool/.test(r.out), r.out);
 });
 
+// #153: a record that lists one URL twice (supports split across two entries,
+// as the openai gpt-6-* .app/.codex records do) has its quotes stored once; the
+// summary must count them once, not once per entry ("checked" > "in files").
+check('fetch must pass: a URL listed twice in one record is checked and counted once', () => {
+  const f = fixture({ evidence: goodEvidence });
+  const file = path.join(f.facts, 'example.json');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(
+    `{ "url": "${URL_A}", "kind": "official_docs", "supports": ["model_id", "channel"] },`,
+    `{ "url": "${URL_A}", "kind": "official_docs", "supports": ["model_id"] },\n        { "url": "${URL_A}", "kind": "official_docs", "supports": ["channel"] },`,
+  ));
+  assert((fs.readFileSync(file, 'utf8').match(new RegExp(rxEsc(URL_A), 'g')) || []).length === 2, 'fixture must list URL_A twice');
+  const r = run(f, ['--fetch', '--page-cache', f.cache]);
+  assert(r.code === 0 && /quotes in files: 3, checked: 3/.test(r.out) && !/ERROR/.test(r.out), r.out);
+});
+
 check('fetch reference must fail (unknown, not missing): a reference quote absent from a raw shell with no browser -> UNRENDERED, exit 0', () => {
   const f = fetchFixture({ page: SHELL });
   const r = run(f, ['--fetch', '--page-cache', f.cache]);

@@ -6,7 +6,7 @@
         "The fastest and most affordable model, with open weights that run on consumer GPUs.",
         "https://api.bfl.ai/v1/flux-2-klein-4b",
         "Path to the fourth input image.",
-        "Harm moderation tolerance from 0 to 7, with 0 the strictest."
+        "Harm moderation tolerance from 0 to 6, with 0 the strictest."
       ],
       "https://api.bfl.ai/openapi.json": [
         "\"summary\":\"Generate or edit an image with FLUX.2 [klein] 4B\"",
@@ -37,7 +37,7 @@
         "https://api.bfl.ai/v1/flux-2-flex",
         "Required range: 1.5 <= x <= 10",
         "Required range: 1 <= x <= 50",
-        "Required range: 0 <= x <= 7",
+        "Required range: 0 <= x <= 6",
         "Path to the eighth input image."
       ],
       "https://docs.bfl.ml/flux_2/flux2_overview": [
@@ -69,7 +69,7 @@
         "Image resolution class, an equal-pixel-area tier: `768sq`, `1k` (default), `1.5k`, `2k`, or `4k`.",
         "`match_input` (edits only): the output keeps the first reference's own size",
         "width x height at most 16822272 pixels, and at most 4194304 with reference images.",
-        "Harm moderation tolerance from 0 to 7, with 0 the strictest.",
+        "Harm moderation tolerance from 0 to 6, with 0 the strictest.",
         "When true (default) the prompt may be grounded in external research:",
         "Output aspect ratio. Under `auto` a ratio the prompt asks for wins,"
       ],
@@ -95,7 +95,7 @@
         "Seed for reproducibility; random when omitted.",
         "Output image format: `jpeg` (default) or `png`.",
         "Denoising steps (default 16).",
-        "Harm moderation tolerance from 0 to 7, with 0 the strictest.",
+        "Harm moderation tolerance from 0 to 6, with 0 the strictest.",
         "Output aspect ratio, as in flux-3-image."
       ],
       "https://docs.bfl.ml/flux_3/flux3_image_klein.md": [
@@ -128,7 +128,7 @@
   "verified_on": {
     "records": {
       "black-forest-labs.flux-2-klein.api": {
-        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bklein%5D-4b": "2026-12-08",
+        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bklein%5D-4b": "2026-12-09",
         "https://api.bfl.ai/openapi.json": "2026-12-08",
         "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-08"
       },
@@ -137,7 +137,7 @@
         "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-08"
       },
       "black-forest-labs.flux-2-flex.api": {
-        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bflex%5D": "2026-12-08",
+        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bflex%5D": "2026-12-09",
         "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-08"
       },
       "black-forest-labs.flux-2-max.api": {
@@ -145,12 +145,12 @@
         "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-08"
       },
       "black-forest-labs.flux-3-image.api": {
-        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3.md": "2026-12-08",
+        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3.md": "2026-12-09",
         "https://docs.bfl.ml/flux_3/flux3_image_overview.md": "2026-12-08",
         "https://docs.bfl.ml/guides/prompting_unified_technical.md": "2026-12-08"
       },
       "black-forest-labs.flux-3-image-klein.api": {
-        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-klein.md": "2026-12-08",
+        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-klein.md": "2026-12-09",
         "https://docs.bfl.ml/flux_3/flux3_image_klein.md": "2026-12-08"
       },
       "black-forest-labs.flux-3-video.video-api": {

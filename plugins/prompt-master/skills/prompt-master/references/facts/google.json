@@ -831,7 +831,6 @@
             "claims.image_capabilities",
             "claims.reference_image_limit",
             "claims.watermark",
-            "claims.aspect_ratios",
             "claims.resolutions"
           ]
         },
@@ -846,6 +845,13 @@
             "claims.image_capabilities",
             "claims.reference_image_limit",
             "claims.resolutions"
+          ]
+        },
+        {
+          "url": "https://aistudio.google.com/docs/image-generation.md",
+          "kind": "official_docs",
+          "supports": [
+            "claims.aspect_ratios"
           ]
         }
       ]

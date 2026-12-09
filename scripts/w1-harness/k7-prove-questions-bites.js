@@ -16,7 +16,8 @@
 //   3. MUTATE  — each «must fail» case damages one thing; the named check must fail with its
 //                own tag. A mutation that cannot be applied is a FAILURE, never a skip.
 //                probe: 'remainder' adds an element the contract list does not hold (0003 п.2).
-//   4. META    — every check the contract's trace marks as list has a remainder probe here.
+//   4. META    — every check the contract's trace marks as list has a remainder probe here
+//                (shared: scripts/w1-harness/lib/remainder-meta.js).
 //   Mutations with run: GOLDEN prove the guards of classes C (#121, AC coverage over every
 //   prompt-giving deck-* scenario × every condition) and B (#120, rule_clauses) in
 //   scripts/test-golden-regex.js: the named message must appear.
@@ -28,6 +29,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { remainderMeta } = require('./lib/remainder-meta');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
@@ -327,17 +329,14 @@ for (const m of M) {
   else bad(`MUTATE [${m.tag}] ${m.name}`, r.code === 0 ? 'the test stayed green' : `failed on ${tags.join(', ')} instead`);
 }
 
-// 4. META: every list check has a remainder probe; the meta check bites on a list without them.
-function meta(list) {
-  const trace = contract(base).trace;
-  return trace.filter((t) => t.kind === 'list' && !list.some((m) => m.tag === t.check && m.probe === 'remainder')).map((t) => t.check);
-}
+// 4. META (shared: scripts/w1-harness/lib/remainder-meta.js, #139): every list check has a
+// remainder probe; the meta check bites on a list without them.
 {
-  const missing = meta(M);
-  if (missing.length) bad('META: every list check has a remainder probe', `no probe for ${missing.join(', ')}`);
+  const meta = remainderMeta(contract(base).trace, M);
+  if (meta.missing.length) bad('META: every list check has a remainder probe', `no probe for ${meta.missing.map((x) => x.check).join(', ')}`);
   else ok('META: every list check has a remainder probe');
-  if (meta(M.filter((m) => m.probe !== 'remainder')).length) ok('META: the meta check bites on a mutation list without probes');
-  else bad('META: the meta check bites on a mutation list without probes', 'it stayed green');
+  if (!meta.bites.length) ok('META: the meta check bites on a mutation list without probes');
+  else bad('META: the meta check bites on a mutation list without probes', meta.bites.join('; '));
 }
 
 fs.rmSync(work, { recursive: true, force: true });
