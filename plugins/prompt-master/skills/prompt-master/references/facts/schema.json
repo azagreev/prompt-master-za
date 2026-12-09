@@ -50,6 +50,7 @@
     "prompting_constraint_tag": {
       "enum": [
         "no_cot", "adaptive_thinking", "outcome_first", "self_verifying",
+        "early_stop_guard",
         "explicit_length_required",
         "fixed_thinking_budget_forbidden", "no_visible_reasoning",
         "preserve_reasoning_content", "sampling_unsupported_in_thinking",

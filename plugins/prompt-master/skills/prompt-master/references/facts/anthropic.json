@@ -192,7 +192,7 @@
       "channel": "production",
       "availability": {"status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null},
       "recommended_for": ["general", "frontier", "coding", "agentic", "long_context", "multimodal"],
-      "prompting_constraints": ["adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "preserve_reasoning_content", "outcome_first"],
+      "prompting_constraints": ["adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "preserve_reasoning_content", "outcome_first", "early_stop_guard"],
       "claims": [
         {"key": "version_released_on", "value": "2026-09-22"},
         {"key": "context_window_tokens", "value": 1000000},
@@ -407,7 +407,7 @@
       "channel": "production",
       "availability": { "status": "public", "scope": ["api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["frontier", "general", "agentic", "research", "deep_research", "long_context"],
-      "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "temperature_fixed", "preserve_reasoning_content"],
+      "prompting_constraints": ["no_cot", "adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "temperature_fixed", "preserve_reasoning_content", "early_stop_guard"],
       "claims": [
         { "key": "version_released_on", "value": "2026-11-09" },
         { "key": "context_window_tokens", "value": 1000000 },
@@ -429,6 +429,7 @@
         { "url": "https://platform.claude.com/docs/en/models/fable-5-2/overview", "kind": "official_docs", "supports": ["model_id", "surface", "channel", "availability", "recommended_for", "claims.version_released_on", "claims.context_window_tokens", "claims.max_output_tokens", "claims.knowledge_cutoff", "claims.default_reasoning_effort", "claims.modalities", "claims.platforms_supported", "claims.pricing_snapshot", "claims.unsupported_parameters", "claims.response_retention_days"] },
         { "url": "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2", "kind": "official_docs", "supports": ["prompting_constraints", "claims.thinking_mode", "claims.effort_levels", "claims.default_reasoning_effort", "claims.unsupported_parameters", "claims.refusal_stop_reasons", "claims.pricing_snapshot", "claims.platforms_supported", "claims.beta_header"] },
         { "url": "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide", "kind": "official_docs", "supports": ["prompting_constraints", "claims.unsupported_parameters"] },
+        { "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2", "kind": "official_docs", "supports": ["prompting_constraints"] },
         { "url": "https://platform.claude.com/docs/en/build-with-claude/task-budgets", "kind": "official_docs", "supports": ["claims.beta_header"] },
         { "url": "https://platform.claude.com/docs/en/build-with-claude/effort-per-message", "kind": "official_docs", "supports": ["claims.beta_header"] },
         { "url": "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model", "kind": "official_docs", "supports": ["recommended_for"] }
