@@ -415,6 +415,7 @@ guarantee. Other tools get the same brief as text. Rules and their sources:
 - **Multi-agent work needs a real split.** Template P requires at least two independent, bounded workstreams and an authorized native runtime. Overlapping edits and final integration stay serial; when native delegation is unavailable, use one agent. Model choice never grants extra access or permissions.
 - **It does not invent capabilities.** For a tool it has no profile for, it builds a capability fingerprint — inputs and interfaces, output and schema, tools, actions and network, constraints and knobs — and marks anything unverifiable `[unverified]` rather than borrowing it from a similar tool.
 - **It excludes unreliable techniques by default.** Mixture of Experts, Tree of Thought, Graph of Thought, Universal Self-Consistency and layered chaining are applied only on explicit request to a target that supports them.
+- **Claude Desktop on third-party platforms.** With skill scanning on, that build accepts a skill of up to 400 KB, or 1 MB when Opus 5.5 or Sonnet 5.5 is in its model list. Prompt Master is about 720 KB, so there it needs one of those two models. Every other limit of the common skill requirements (name, description, body, file size, file count) is checked by `scripts/lint.js`.
 - **It is not a model.** It writes the prompt; whatever you paste it into does the work. A precise prompt to a weak model is still a weak result.
 
 ---

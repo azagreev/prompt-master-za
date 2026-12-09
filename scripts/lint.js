@@ -8,6 +8,7 @@ const { validateRuntimeInventory } = require('./validate-runtime-inventory');
 const { validatePatterns } = require('./validate-patterns');
 const { checkDistDelivery } = require('./check-dist-delivery');
 const { SKILL_BODY_BUDGET_BYTES, validateSkillBodyBudget } = require('./lib/skill-body-budget');
+const { validateSkillFile, validateSkillPackage } = require('./lib/skill-portability');
 const {
   CANONICAL_VERSION_FILE, VERSION_FILES, assertVersionsAgree, descriptionVersionError, readVersions, resolveTag,
 } = require('./lib/release-state');
@@ -308,6 +309,19 @@ log('SKILL.md body byte budget');
 const skillBodyBudget = validateSkillBodyBudget(files.skillMd);
 console.log(`  SKILL.md body = ${skillBodyBudget.bodyBytes} bytes (budget: ${SKILL_BODY_BUDGET_BYTES})`);
 errors.push(...skillBodyBudget.errors);
+
+// Common set of skill requirements across platforms (research 2026-12-09):
+// both SKILL.md files, and every file the release ZIP carries.
+log('skill portability (common platform requirements)');
+for (const skillFile of [files.skillMd, p('.agents/skills/prompt-master/SKILL.md')]) {
+  errors.push(...validateSkillFile(skillFile, rel(skillFile)));
+}
+{
+  const runtime = JSON.parse(read(p('plugins/prompt-master/runtime-manifest.json')));
+  const portability = validateSkillPackage(p(runtime.root), runtime.files, runtime.root);
+  console.log(`  packaged skill = ${portability.files} files, ${portability.totalBytes} bytes`);
+  errors.push(...portability.errors);
+}
 
 log('CHANGELOG footer link');
 if (changelogVersion && !new RegExp(`^\\[${changelogVersion.replace(/\./g, '\\.')}\\]:\\s*https?://`, 'm').test(clText)) {

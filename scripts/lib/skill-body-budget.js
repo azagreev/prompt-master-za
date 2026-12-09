@@ -2,6 +2,8 @@
 
 const fs = require('fs');
 
+// Second reason for this number: Antigravity truncates a preloaded skill body
+// at 24,000 bytes (antigravity.google/docs/skills, research 2026-12-09).
 const SKILL_BODY_BUDGET_BYTES = 24000;
 
 // Match the release lint's byte budget, excluding the YAML frontmatter.
