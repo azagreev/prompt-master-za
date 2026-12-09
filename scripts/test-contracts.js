@@ -1452,6 +1452,13 @@ const cases = [
       assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-6-2-(astra|sol)\.api$/.test(id) || id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
       assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([betaRecords[0].id]), `${alias} must attach its beta capability record`);
     }
+    // Spec 0007: Managed Agents runs on every Claude model (multiagent-orchestration
+    // supportedModels), so the route picks a model and attaches the beta runtime record.
+    const cmaRoute = routes.get('managed-agents');
+    assert(cmaRoute?.default_record_id === 'anthropic.claude-opus-5-5.api', 'managed-agents must select a production Claude model');
+    assert(JSON.stringify(cmaRoute.capability_record_ids) === JSON.stringify(['anthropic.managed-agents-2026-04-01.api']), 'managed-agents must attach its beta runtime record as a capability');
+    const claudeApi = routes.get('claude').candidate_record_ids.filter((id) => surfaceOf.get(id) === 'api');
+    assert(JSON.stringify(cmaRoute.candidate_record_ids) === JSON.stringify(claudeApi), 'managed-agents candidates must equal the API candidates of the claude route');
 
     const chatgpt = markdownSection(profileBundles['hosted-text.md'], 'ChatGPT Chat and Work');
     const api = markdownSection(profileBundles['hosted-text.md'], 'OpenAI API');

@@ -614,6 +614,7 @@ try {
     'moonshot': 'moonshot-ai.kimi-k3-1-pro.api',
     'nano banana': 'google.gemini-nano-banana-3.images-api',
     'openai-api': 'openai.gpt-6-2-astra.api',
+    'managed-agents': 'anthropic.claude-opus-5-5.api',
     'openai-multi-agent': 'openai.gpt-6-1-sol.api',
     'openai-reasoning': 'openai.gpt-6-2-astra.api',
     'opus': 'anthropic.claude-opus-5-5.api',

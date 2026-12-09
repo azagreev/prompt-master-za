@@ -123,6 +123,15 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   `done`/`blocked`; important claims are rechecked before integration.
 - Reserve a late correctness/diagnostic review for risky work. Treat hosted
   session topology and built-in tool names as registry-owned facts.
+- The prompt is the `system` prompt of the agent the session runs. The agent
+  decides when to delegate and when to start a workflow run, so the prompt
+  names the tasks that call for a workflow run (work with many pieces, parallel
+  work) and the small tasks the agent does itself.
+- Tool and MCP limits live in agent definitions, not in prompt text: a listed
+  (predefined) agent uses its own model, system prompt, and tools, and an inline
+  agent uses those of the agent the session runs. Packets for listed agents omit
+  an allowed-tools list; put tool limits and the `multiagent` block in
+  `Recommended setup:`.
 - Mode: `multi-agent root`; the coordinator's message follows Template P in
   [templates.md](../templates.md), resolved after the surface per
   `## Execution Mode` in [agentic.md](../agentic.md).

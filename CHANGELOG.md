@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.72.0] - 2026-12-09
+
+- Claude Managed Agents (spec 0007): the `managed-agents` route now selects a
+  model (Claude Opus 5.5 by default, candidates are the Claude API records) and
+  attaches the beta runtime record as a capability, like `openai-multi-agent`;
+  before, it selected nothing. The hosted-text profile says the prompt is the
+  session agent's system prompt, names when to start a workflow run and what
+  the agent does itself, and keeps tool limits in agent definitions (no
+  allowed-tools list in packets for listed agents). tool-profiles.md no longer
+  calls Managed Agents a topology the templates forbid. Golden: two scenarios
+  (tier meaning).
+
 ## [1.71.0] - 2026-12-09
 
 - Early stops in unattended runs (spec 0006): new registry tag
@@ -2713,6 +2725,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.72.0]: https://github.com/azagreev/prompt-master-za/compare/v1.71.0...v1.72.0
 [1.71.0]: https://github.com/azagreev/prompt-master-za/compare/v1.70.0...v1.71.0
 [1.70.0]: https://github.com/azagreev/prompt-master-za/compare/v1.69.0...v1.70.0
 [1.69.0]: https://github.com/azagreev/prompt-master-za/compare/v1.68.0...v1.69.0
