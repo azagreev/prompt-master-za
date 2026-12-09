@@ -369,7 +369,7 @@ const MUTATIONS = [
   // K6 golden (CJ-03): [K6-20] requirements, new/kept, tier
   { name: 'the base answer (main) already carries a Key message', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message (new) — mustMatch[0] passes on the base answer',
     apply: (d) => { const name = contract(d).golden.scenarios[READ].base; editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.name === name); if (!f) throw new Error('no base fixture'); f.output = replaceOnce(f.output, /^```[^\n]*\n/m, (m) => `${m}Key message: Chat support answers in minutes and lifts CSAT.\n`); }); } },
-  { name: 'probe: the read scenario gains a mustMatch with no requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: mustMatch[12] has no requirement', probe: 'remainder',
+  { name: 'probe: the read scenario gains a mustMatch with no requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: mustMatch[13] has no requirement', probe: 'remainder',
     apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch.push('Gamma'); s.tier.mustMatch.push('form'); }) },
   { name: 'a requirement has no new/kept mark', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement narrative must be marked new or kept',
     apply: (d) => editJson(d, CONTRACT, (o) => { delete requirementOf(o, NODATA, 'narrative').mark; }) },
@@ -478,8 +478,17 @@ const MUTATIONS = [
     apply: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[0] = 'form'; }); editJson(d, CONTRACT, (o) => { requirementOf(o, NODATA, 'key-message').tier = 'form'; }); } },
   { name: 'страж 1: a meaning tier becomes form on a synthetic base (golden owner of deck-*)', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-no-data: mustMatch[0] is tier form',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[0] = 'form'; }) },
-  { name: 'control: read has passing live samples (wave 1), a form tier is allowed there', run: GOLDEN, green: true, expect: 'OK:',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; }) },
+  // K7 round 3 (owner decision 2026-12-09, AC-5-split): the wave-1 gate answers lack the two-step
+  // fork line and fail now; the control gives read a passing source: live sample in the copy.
+  { name: 'control: read with a passing live sample, a form tier is allowed there', run: GOLDEN, green: true, expect: 'OK:',
+    apply: (d) => {
+      editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; });
+      editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.minimal === true && x.expectedPass === true); if (!f) throw new Error('no minimal read sample'); f.source = 'live'; });
+    } },
+  { name: 'read: a meaning requirement with an empty noGate', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement two-step-fork: noGate must be a non-empty reason',
+    apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'two-step-fork').noGate = ' '; }) },
+  { name: 'read: noGate next to a rubric gate', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement two-step-fork names a rubric gate and noGate at once',
+    apply: (d) => editJson(d, CONTRACT, (o) => { requirementOf(o, READ, 'two-step-fork').rubric = ['S4']; }) },
   { name: 'страж 1: read loses its live samples (they become synthetic), the form tier is refused again', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form',
     apply: (d) => {
       editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; });

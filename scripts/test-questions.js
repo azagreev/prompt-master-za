@@ -16,7 +16,8 @@
 //   [K7-05] Express is a mode of the gamma-app registry record; the «no mode advised» guard of
 //           deck-gamma-board-no-questions catches every registry mode, and only those
 //   [K7-06] the two-step paragraph: threshold, Prompt 1/Prompt 2 of the core split mode; the
-//           AC-5-split condition holds exactly above the threshold
+//           AC-5-split condition holds exactly above the threshold and on a decision request,
+//           not on a slide title with the word «решение»
 //   [K7-07] gamma-assumed-settings: `no questions` in the request, expectations kept, 0 questions
 //   [K7-08] the K7 scenarios: route, ac, followUp, pinned request; requirements/forbidden = assertions; tiers
 //   [K7-09] new fails on the base, kept passes; every requirement is enforced (strip)
@@ -136,6 +137,7 @@ const as = contract.assumedSettings;
     if (isObj(q.express)) for (const k of ['mode', 'facts', 'record', 'claim', 'label', 'scenario']) if (!isStr(q.express[k])) fail('K7-00', `questions.express.${k} must be a string`);
     if (isObj(q.express) && !Number.isInteger(q.express.mustNotMatch)) fail('K7-00', 'questions.express.mustNotMatch must be an index');
     if (isObj(q.twoStep) && (!Number.isInteger(q.twoStep.threshold) || q.twoStep.threshold < 2 || !isArr(q.twoStep.split) || q.twoStep.split.length !== 2 || !isStr(q.twoStep.acClause) || !isStr(q.twoStep.acCondition))) fail('K7-00', 'questions.twoStep needs threshold (integer > 1), split [2 strings], acClause, acCondition');
+    if (isObj(q.twoStep) && !['decisionRequests', 'notDecisionRequests'].every((k) => isArr(q.twoStep[k]) && q.twoStep[k].length >= 3 && q.twoStep[k].every(isStr))) fail('K7-00', 'questions.twoStep needs decisionRequests and notDecisionRequests (at least 3 strings each)');
     if (isObj(q.budget) && (!isStr(q.budget.layers) || !isStr(q.budget.skillLayers))) fail('K7-00', 'questions.budget needs layers and skillLayers');
     if (!isObj(q.decisionRows)) fail('K7-00', 'questions.decisionRows must be an object');
     if (isObj(q.delivery) && !isStr(q.delivery.templateField)) fail('K7-00', 'questions.delivery.templateField must be a string');
@@ -300,6 +302,9 @@ const fixtures = readJson(FIXTURES).fixtures;
         if (rx.test(text) !== n > t.threshold) fail('K7-06', `${t.acClause}/${t.acCondition} ${n > t.threshold ? 'misses' : 'takes'} «${form}» (threshold ${t.threshold})`);
       }
     }
+    // A decision deck is read from the goal of the request, not from a slide title (#121).
+    for (const r of t.decisionRequests) if (!rx.test(`сделай промпт для гаммы, ${r}`)) fail('K7-06', `${t.acClause}/${t.acCondition} misses the decision request «${r}»`);
+    for (const r of t.notDecisionRequests) if (rx.test(`сделай промпт для гаммы, ${r}`)) fail('K7-06', `${t.acClause}/${t.acCondition} takes «${r}» for a decision deck (a slide title is not the goal of the request)`);
   }
 }
 

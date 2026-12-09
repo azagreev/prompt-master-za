@@ -89,6 +89,7 @@ const SCENARIO_SCHEMA = {
   followUp: { required: false, text: 'непустая строка: второй ход пользователя (живой прогон K4)' },
   rubric: { required: false, text: 'массив из 3–5 объектов { id, text, data, owner } без других ключей: id — S1…S9, уникален в сценарии; text — непустая строка; data — boolean (пункт о данных критичен); owner — кусок таблицы кусков docs/specs/0003, который добавил пункт (K<n>, #107): судья рубрики считает пункт в гейте, только если owner есть в реестре tests/contract/gate-pieces.json (#115); сценарные пункты судьи рубрики B (K5, docs/specs/0002 «Слой B»)' },
   evidence: { required: false, text: 'непустой массив объектов { mustMatch, request } без других ключей: mustMatch — индекс утверждения mustMatch (один раз), request — литерал, которым это утверждение совпадает; литерал стоит в request сценария отдельным словом и в шаблоне утверждения (исключение п.8 0003 «образец совпадения дословно задан запросом», #103; ярус по живой базе проверяет scripts/test-golden-regex.js)' },
+  rule_clauses: { required: false, text: 'непустой массив объектов { source, section, lead, clauses } без других ключей: source — путь файла-владельца правила от корня репозитория, section — заголовок «## …» в нём, lead — начало абзаца правила (ровно один абзац раздела); clauses — непустой массив { text, witness } или { text, not_in_answer }: text — предложение абзаца, witness — корректный regex яруса meaning (проходит на каждом проходящем образце сценария), not_in_answer — непустая строка: слой, который держит клаузу вне ответа (0003 п.12, #120; множество предложений и свидетелей проверяет scripts/test-golden-regex.js)' },
 };
 
 // Проверка полей одного сценария по схеме: поле вне схемы и отсутствующее
@@ -152,7 +153,38 @@ function validateScenarios(scenarios) {
     if ('tier' in scenario) errors.push(...tierErrors(scenario, label));
     if ('rubric' in scenario) errors.push(...rubricErrors(scenario.rubric, label));
     if ('evidence' in scenario) errors.push(...evidenceErrors(scenario, label));
+    if ('rule_clauses' in scenario) errors.push(...ruleClauseErrors(scenario.rule_clauses, label));
   }
+  return errors;
+}
+
+// Сверка образцов с правилом (0003 п.12, класс B волны 2, #120): форма поля
+// rule_clauses. Что текст клаузы — предложение абзаца и что свидетель проходит
+// на образцах, проверяет scripts/test-golden-regex.js (нужны файлы и образцы).
+const RULE_GROUP_KEYS = ['source', 'section', 'lead', 'clauses'];
+function ruleClauseErrors(list, label) {
+  if (!Array.isArray(list) || list.length === 0) return [`${label}: rule_clauses must be a non-empty array of { source, section, lead, clauses }`];
+  const errors = [];
+  list.forEach((group, g) => {
+    if (!group || typeof group !== 'object' || Array.isArray(group)) { errors.push(`${label}: rule_clauses[${g}] must be an object`); return; }
+    for (const key of Object.keys(group)) if (!RULE_GROUP_KEYS.includes(key)) errors.push(`${label}: rule_clauses[${g}] unknown key ${JSON.stringify(key)}`);
+    for (const key of ['source', 'section', 'lead']) if (typeof group[key] !== 'string' || !group[key].trim()) errors.push(`${label}: rule_clauses[${g}].${key} must be a non-empty string`);
+    if (!Array.isArray(group.clauses) || group.clauses.length === 0) { errors.push(`${label}: rule_clauses[${g}].clauses must be a non-empty array`); return; }
+    group.clauses.forEach((c, i) => {
+      const where = `${label}: rule_clauses[${g}].clauses[${i}]`;
+      if (!c || typeof c !== 'object' || Array.isArray(c)) { errors.push(`${where} must be an object`); return; }
+      for (const key of Object.keys(c)) if (!['text', 'witness', 'not_in_answer'].includes(key)) errors.push(`${where} unknown key ${JSON.stringify(key)}`);
+      if (typeof c.text !== 'string' || !c.text.trim()) errors.push(`${where}.text must be a non-empty string`);
+      const hasW = 'witness' in c;
+      const hasN = 'not_in_answer' in c;
+      if (hasW === hasN) { errors.push(`${where} needs exactly one of witness | not_in_answer`); return; }
+      if (hasW) {
+        if (typeof c.witness !== 'string' || !c.witness.trim()) errors.push(`${where}.witness must be a non-empty regex string`);
+        else if (compilePattern(c.witness, 'i').error) errors.push(`${where}: malformed witness /${c.witness}/`);
+      }
+      if (hasN && (typeof c.not_in_answer !== 'string' || !c.not_in_answer.trim())) errors.push(`${where}.not_in_answer must name the layer that holds the clause`);
+    });
+  });
   return errors;
 }
 

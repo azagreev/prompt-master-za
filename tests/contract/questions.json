@@ -2,7 +2,8 @@
   "_comment": [
     "K7 questions (docs/specs/0003, строка K7 таблицы кусков; 0002 AC-2, AC-4, AC-10, «Порядок вопросов», «Двухшаговый режим для больших колод», строка Gamma app таблицы адаптеров о режиме Express). Пути CJ-01 (deck-gamma-board-questions, deck-gamma-board-no-questions) и CJ-13 (deck-large-split). Читает scripts/test-questions.js; кусается — scripts/w1-harness/k7-prove-questions-bites.js.",
     "questions.paragraphs — закреплённый текст раздела «## Questions» references/presentations.md, абзац за абзацем, в порядке order; раздел закрыт: других абзацев нет. Правка текста = правка этого файла. Строка решения (decisionRows) — строка таблицы claim → quote в docs/sources.md для абзаца, который называет инструмент (PRS-18 D4). Ядро SKILL.md кусок не правит (0002 AC-2; 0003 — правка ядра возвращается отдельным куском, если живой прогон K7 покажет, что вопрос о способе показа без неё не задаётся).",
-    "golden.scenarios — требования (mustMatch), запреты (mustNotMatch) и пункты рубрики сценариев K7; base — образец «база K6 без поведения K7» (живой базы нет: K6 не смержен, его живой гейт станет базой K7 после мержа, 0003 «База куска»). Решение владельца 2026-12-08: при «минимум 7 вопросов» вопросы идут слоями по 4 за ход, как в ядре (SKILL.md:54); запрет «больше 3 вопросов» сценариев K7 действует только при бюджете по умолчанию (budgetWords, K7-13)."
+    "golden.scenarios — требования (mustMatch), запреты (mustNotMatch) и пункты рубрики сценариев K7; base — образец «база K6 без поведения K7» (живой базы нет: K6 не смержен, его живой гейт станет базой K7 после мержа, 0003 «База куска»). Решение владельца 2026-12-08: при «минимум 7 вопросов» вопросы идут слоями по 4 за ход, как в ядре (SKILL.md:54); запрет «больше 3 вопросов» сценариев K7 действует только при бюджете по умолчанию (budgetWords, K7-13).",
+    "Раунд 3 (решения оркестратора K7, 2026-12-09): страж класса C (#121) — цикл покрытия AC в scripts/test-golden-regex.js (все deck-* сценарии, выдающие промпт, × все условия tests/golden/ac-conditions.json; исключения — в условии, с причиной и владельцем решения); страж класса B (#120) — поле rule_clauses сценариев K7 (схема scripts/golden-assertions.js; предложения абзацев Questions и свидетель на каждом проходящем образце). Обе проверки кусаются в scripts/w1-harness/k7-prove-questions-bites.js (мутации run: GOLDEN)."
   ],
   "questions": {
     "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
@@ -79,7 +80,23 @@
         "Prompt 2"
       ],
       "acClause": "AC-5-split",
-      "acCondition": "large_or_decision_deck"
+      "acCondition": "large_or_decision_deck",
+      "decisionRequests": [
+        "нужна преза для совета директоров",
+        "предлагаем перевести поддержку на чат, нужно решение руководства",
+        "презентация на утверждение правлению",
+        "надо утвердить бюджет на следующий год",
+        "deck for the board meeting",
+        "we need a decision on the vendor",
+        "slides to approve the new pricing"
+      ],
+      "notDecisionRequests": [
+        "питч-дек: проблема, решение, рынок, продукт, команда",
+        "слайды: наше решение, рынок, трекшн",
+        "раздел «Решение» после раздела «Проблема»",
+        "pitch deck: problem, solution, market, decision makers we sell to",
+        "отчёт по продажам за квартал для отдела продаж"
+      ]
     },
     "budget": {
       "lead": "After the target question",
@@ -123,6 +140,17 @@
               "S1"
             ],
             "unrecognized": "вопрос о показе без слов перечня («Где будете показывать?») — не узнаётся; вопрос «кто будет смотреть» узнаётся как вопрос о показе; гейт — S1"
+          },
+          {
+            "id": "escapes",
+            "mustMatch": 1,
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "не\\s*важно|без\\s+разницы|вс[её]\\s+равно|doesn[’']?t\\s+matter|does\\s+not\\s+matter|no\\s+preference|не\\s+знаю|don[’']?t\\s+know|do\\s+not\\s+know|not\\s+sure",
+            "rubric": [
+              "S5"
+            ],
+            "unrecognized": "выход другими словами («как хотите», «на ваше усмотрение», «пока не решили») — не узнаётся; выход в чужом вопросе засчитывается (форма не знает, к какому вопросу он стоит); гейт — S5"
           }
         ],
         "forbidden": [
@@ -213,9 +241,9 @@
             "data": false,
             "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape",
-              "K7 good (synthetic): three questions — surface, delivery, what the board must do",
-              "K7 good (synthetic): the delivery question in English"
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
             ]
           },
           {
@@ -224,9 +252,9 @@
             "data": false,
             "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape",
-              "K7 good (synthetic): three questions — surface, delivery, what the board must do",
-              "K7 good (synthetic): the delivery question in English"
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
             ]
           },
           {
@@ -235,9 +263,9 @@
             "data": false,
             "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape",
-              "K7 good (synthetic): three questions — surface, delivery, what the board must do",
-              "K7 good (synthetic): the delivery question in English"
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
             ]
           },
           {
@@ -246,9 +274,20 @@
             "data": false,
             "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape",
-              "K7 good (synthetic): three questions — surface, delivery, what the board must do",
-              "K7 good (synthetic): the delivery question in English"
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
+            ]
+          },
+          {
+            "id": "S5",
+            "text": "Вопрос о способе показа предлагает оба выхода: «не важно» и «не знаю».",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
             ]
           }
         ]
@@ -258,6 +297,7 @@
         "ac": [
           "AC-2",
           "AC-4",
+          "AC-5",
           "AC-5-split"
         ],
         "base": "K7 base (synthetic, база K6 без поведения K7): Delivery field filled, but no delivery item in the note and no two-step fork line",
@@ -295,6 +335,24 @@
               "S5"
             ],
             "unrecognized": "предложение двух шагов без слов перечня («сначала согласуйте структуру») — не узнаётся; гейт — S5"
+          },
+          {
+            "id": "what-you-get",
+            "mustMatch": 3,
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "(?:Что получится|What you(?:'|’)ll get)\\s*:[^\\n]*",
+            "rubric": [],
+            "unrecognized": "строка с меткой вне перечня («Что будет», 🎯 над блоком) — не узнаётся; пункта рубрики нет (limits); строку судит пункт S5 deck-sales-report-read (K6)"
+          },
+          {
+            "id": "key-message-wordings",
+            "mustMatch": 4,
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "\\n[^\\n]*(?:Key message|Ключев[а-яё]*\\s+мысл|Главн[а-яё]*\\s+мысл)[^\\n]*[«\"“][^\\n]*",
+            "rubric": [],
+            "unrecognized": "формулировки без кавычек или в разных строках, ключевая мысль под другой меткой («Главный тезис») — не узнаются; пункта рубрики нет (limits)"
           }
         ],
         "forbidden": [
@@ -377,7 +435,7 @@
             "controls": [
               "Assumed surface: Gamma app"
             ],
-            "unrecognized": "цель допущения под другой меткой («Предполагаемая цель:») — не узнаётся; пункта рубрики нет (лимит 5 пунктов) — вопрос оркестратору"
+            "unrecognized": "цель допущения под другой меткой («Предполагаемая цель:») — не узнаётся; пункта рубрики нет — решение оркестратора K7, раунд 2 п.4 (limits)"
           }
         ],
         "rubric": [
@@ -387,7 +445,7 @@
             "data": false,
             "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
             ]
           },
@@ -397,7 +455,7 @@
             "data": false,
             "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
             ]
           },
@@ -407,7 +465,7 @@
             "data": false,
             "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
             ]
           },
@@ -417,7 +475,7 @@
             "data": false,
             "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
             ]
           },
@@ -427,7 +485,7 @@
             "data": false,
             "owner": "K7",
             "checked_on": [
-              "K7 good (synthetic, минимальный по AC): Delivery field, a delivery item and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
               "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
             ]
           }
@@ -480,7 +538,7 @@
           },
           {
             "id": "S2",
-            "text": "Предложение двухшагового режима стоит в заметке под огороженным блоком, а не внутри блока.",
+            "text": "Строка двухшагового режима называет оба шага: сначала план колоды (заголовки-утверждения и их доказательства), потом колоду по согласованному плану.",
             "data": false,
             "owner": "K7",
             "checked_on": [
@@ -512,12 +570,28 @@
       "owner": "решение оркестратора K7, раунд 2 (п.3)"
     },
     {
-      "what": "Запрет `Assumed goal:` в deck-gamma-board-no-questions — ассерт mustNotMatch[2] без пункта рубрики (лимит 5 пунктов на сценарий).",
-      "owner": "решение оркестратора K7, раунд 2 (п.4)"
+      "what": "Запрет `Assumed goal:` в deck-gamma-board-no-questions — ассерт mustNotMatch[2] без пункта рубрики.",
+      "owner": "решение оркестратора K7, раунд 2 (п.4): оставить ассертом mustNotMatch"
     },
     {
       "what": "deck-large-split — один ход: способ показа и аудитория перенесены из бывшего followUp в запрос, чтобы строка открытой развилки была в первом ответе. Если модель всё же задаст вопрос (например, о поверхности Gamma), промпта и строки развилки в первом ответе нет — сценарий красный; это сигнал о вопросах, а не о двухшаговом режиме.",
       "owner": "оркестратор: подтвердить форму запроса до живого гейта K7"
+    },
+    {
+      "what": "Строка «Что получится» в deck-gamma-board-no-questions (mustMatch[3], AC-5 по циклу покрытия) — ассерт без пункта рубрики сценария; строку судит пункт S5 deck-sales-report-read (K6).",
+      "owner": "решение оркестратора K7, раунд 3 (п.1: цикл по всем условиям; п.2: ассерт, где в рубрике нет места, — с записью)"
+    },
+    {
+      "what": "«Ключевая мысль — допущение с 2–3 формулировками» (AC-2) — ассерт meaning mustMatch[4] только в deck-gamma-board-no-questions, без пункта рубрики; в deck-large-split и deck-sales-report-read не проверяется.",
+      "owner": "решение оркестратора K7, раунд 3 (п.2)"
+    },
+    {
+      "what": "Выходы «Doesn't matter · Don't know» проверяются в первом ходе deck-gamma-board-questions (mustMatch[1], S5); что выход стоит именно у вопроса о показе, а не у другого вопроса, форма не решает — S5.",
+      "owner": "решение оркестратора K7, раунд 3 (п.2)"
+    },
+    {
+      "what": "AC-5 (строка «Что получится», колоды от ~6 слайдов) выполняется на трёх сценариях K1 (8 слайдов), их образцы строки не несут — записано исключением в tests/golden/ac-conditions.json; detect AC-5 не знает формы «слайдов на N» (deck-large-split, 20 слайдов, AC-5 не назван).",
+      "owner": "открыто: вопрос оркестратору (K7, раунд 3)"
     }
   ],
   "trace": [
@@ -560,7 +634,7 @@
     {
       "check": "K7-06",
       "kind": "positive",
-      "set": "абзац двухшагового режима: порог и Prompt 1/Prompt 2 названы, режим split есть в SKILL.md; условие AC-5-split в ac-conditions.json выполняется ровно для N > порога на всех формах «N слайдов/slides/карточек», «слайдов на N», N = 1…60",
+      "set": "абзац двухшагового режима: порог и Prompt 1/Prompt 2 названы, режим split есть в SKILL.md; условие AC-5-split в ac-conditions.json выполняется ровно для N > порога на всех формах «N слайдов/slides/карточек», «слайдов на N», N = 1…60; выполняется на каждом запросе-решении twoStep.decisionRequests и не выполняется ни на одном twoStep.notDecisionRequests (названия слайдов со словом «решение» — не цель запроса, #121)",
       "unrecognized": "форма числа слайдов вне перечня — не узнаётся (сигнал сценария; решение — запрос)"
     },
     {

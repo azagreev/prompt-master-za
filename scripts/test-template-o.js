@@ -568,7 +568,13 @@ try {
         if (r.tier === 'meaning') {
           const gates = Array.isArray(r.rubric) ? r.rubric : [];
           const items = new Set((s.rubric || []).map((x) => x.id));
-          if (!gates.length) fail('K6-20', `${id}: requirement ${r.id} is tier meaning but names no rubric gate (#103: the item that judges what the regex does not recognise)`);
+          // noGate: a meaning requirement without a rubric item only with a written reason and the
+          // decision behind it (K7 round 3: the AC-5-split line the owner put into this scenario
+          // on 2026-12-09, when the rubric already holds 5 items); never next to a gate.
+          const noGate = typeof r.noGate === 'string' && r.noGate.trim() !== '';
+          if (r.noGate !== undefined && !noGate) fail('K6-20', `${id}: requirement ${r.id}: noGate must be a non-empty reason naming the decision`);
+          if (noGate && gates.length) fail('K6-20', `${id}: requirement ${r.id} names a rubric gate and noGate at once`);
+          if (!gates.length && !noGate) fail('K6-20', `${id}: requirement ${r.id} is tier meaning but names no rubric gate (#103: the item that judges what the regex does not recognise)`);
           for (const x of gates) if (!(items.has(x) || (/^B\d+$/.test(x) && rubricBIds.has(x)))) fail('K6-20', `${id}: requirement ${r.id} names the gate ${JSON.stringify(x)}, neither an item of the scenario rubric nor of rubric B`);
           if (typeof r.unrecognized !== 'string' || !r.unrecognized.trim()) fail('K6-20', `${id}: requirement ${r.id} is tier meaning but does not say what it leaves unrecognised (#97 п.1, #103)`);
         }

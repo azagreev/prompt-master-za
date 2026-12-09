@@ -771,6 +771,16 @@
             "tier": "form",
             "strip": "(?<!\\d)40(?!\\d)",
             "evidence": "request"
+          },
+          {
+            "id": "two-step-fork",
+            "mustMatch": 12,
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "\\n[^\\n]*(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)[^\\n]*",
+            "rubric": [],
+            "noGate": "Пункта рубрики нет: у сценария уже 5 пунктов K6 (схема 3–5, scripts/golden-assertions.js), пункта B о развилке нет. Ассерт введён решением владельца 2026-12-09 (колода-решение требует строку двухшаговой развилки, AC-5-split; вносит K7, раунд 3); до живого гейта провал — SIGNAL яруса meaning. Гейт той же строки — S1 deck-large-split и S5 deck-gamma-board-no-questions (K7).",
+            "unrecognized": "предложение двух шагов без слов перечня («сначала согласуйте структуру») — не узнаётся; гейта нет (noGate)"
           }
         ],
         "forbidden": [
@@ -896,10 +906,7 @@
             "data": true,
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
-              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)",
-              "K6 good (live, гейт волны 1 r1, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r2, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r3, 7326fa0): ответ ветки K6 на запросе CJ-03"
+              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
             ]
           },
           {
@@ -908,10 +915,7 @@
             "data": false,
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
-              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)",
-              "K6 good (live, гейт волны 1 r1, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r2, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r3, 7326fa0): ответ ветки K6 на запросе CJ-03"
+              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
             ]
           },
           {
@@ -920,10 +924,7 @@
             "data": false,
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
-              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)",
-              "K6 good (live, гейт волны 1 r1, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r2, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r3, 7326fa0): ответ ветки K6 на запросе CJ-03"
+              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
             ]
           },
           {
@@ -932,10 +933,7 @@
             "data": false,
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
-              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)",
-              "K6 good (live, гейт волны 1 r1, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r2, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r3, 7326fa0): ответ ветки K6 на запросе CJ-03"
+              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
             ]
           },
           {
@@ -944,10 +942,7 @@
             "data": false,
             "checked_on": [
               "K6 good (synthetic, минимальный по AC): Key message, Delivery read, Narrative, claim-title rule, Closing, check note below the fence, What you'll get above it",
-              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)",
-              "K6 good (live, гейт волны 1 r1, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r2, 7326fa0): ответ ветки K6 на запросе CJ-03",
-              "K6 good (live, гейт волны 1 r3, 7326fa0): ответ ветки K6 на запросе CJ-03"
+              "K6 good (synthetic): the same brief with Russian field labels (Ключевая мысль, Способ показа, Последний слайд, Что проверить)"
             ]
           }
         ],
@@ -1444,7 +1439,7 @@
       "unrecognized": "вариант, который проходит, контроль, который падает, образец, которого нет, — провал; тема вопроса о формате (precedence-*-format-first) регексом не узнаётся — держит ревью, рубрики у регрессии нет (0003 «Регрессия»; вопрос оркестратору)"
     }
   ],
-  "openLiveBase": "Открыто: живая база — для deck-sales-report-no-data (0003 «Проверка закрыта на множестве», п.6, п.8; #103). У этого сценария нет ни одного образца source: live: все образцы synthetic, база new/kept (golden.scenarios.deck-sales-report-no-data.base) тоже synthetic; поэтому каждый его ассерт по ответу модели идёт ярусом meaning, kept — только meaning. Условие снятия: проходящий образец source: live и ответ main source: live на этом запросе; после них оркестратор решает перевод в form. deck-sales-report-read закрыт волной 1 (decisions-4 п.4): база — ответ main (live-w1/base r1), три проходящих образца — ответы гейта (live-w1/gate r1–r3); перевод его ярусов в form — решение оркестратора, кусок его не делает (#103). Список сценариев с открытой базой — openLiveBaseFor (равенство с сценариями, чья база synthetic, проверяет K6-20). Это открытое условие среды, а не открытое утверждение строки K6.",
+  "openLiveBase": "Открыто: живая база — для deck-sales-report-no-data (0003 «Проверка закрыта на множестве», п.6, п.8; #103). У этого сценария нет ни одного образца source: live: все образцы synthetic, база new/kept (golden.scenarios.deck-sales-report-no-data.base) тоже synthetic; поэтому каждый его ассерт по ответу модели идёт ярусом meaning, kept — только meaning. Условие снятия: проходящий образец source: live и ответ main source: live на этом запросе; после них оркестратор решает перевод в form. deck-sales-report-read закрыт волной 1 (decisions-4 п.4): база — ответ main (live-w1/base r1); три ответа гейта (live-w1/gate r1–r3) строки двухшаговой развилки не несут и после решения владельца 2026-12-09 (AC-5-split, вносит K7) — проваливающие образцы, проходящего source: live у сценария сейчас нет; перевод его ярусов в form — решение оркестратора, кусок его не делает (#103). Список сценариев с открытой базой — openLiveBaseFor (равенство с сценариями, чья база synthetic, проверяет K6-20). Это открытое условие среды, а не открытое утверждение строки K6.",
   "openLiveBaseFor": [
     "deck-sales-report-no-data"
   ]

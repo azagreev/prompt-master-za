@@ -1236,7 +1236,10 @@
       "id": "deck-sales-report-read",
       "route": "presentation-gamma",
       "request": "вот заметки со встречи, сделай промпт для презы руководству в гамме, разошлю по почте сами прочитают\n- компания с 2014 года, поддержка всегда была по почте\n- пилот чата 3 мес: первый ответ по почте 19 ч, в чате 4 мин\n- csat вырос с 71 до 86\n- у конкурента чат уже год\n- против: пилот шел только в рабочие часы, ночью не проверяли\n- против: на ночные смены нужно 2 найма, это около 90 тыс в месяц а бюджет 40 тыс\nпредлагаем перевести поддержку на чат, нужно решение руководства",
-      "ac": ["AC-5"],
+      "ac": [
+        "AC-5",
+        "AC-5-split"
+      ],
       "mustMatch": [
         "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[ \\t]*[^\\s\\[][^\\n]{9,}",
         "(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*(?=[^\\s\\[])[^\\n]*(?:\\bread\\b|reading|without a presenter|чтени|прочт|рассыл|по почте|без докладчик|без выступающ)",
@@ -1249,7 +1252,8 @@
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)71(?!\\d)",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)86(?!\\d)",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)90(?!\\d)",
-        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)40(?!\\d)"
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)40(?!\\d)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
       ],
       "mustNotMatch": [
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь)",
@@ -1290,7 +1294,8 @@
           "form",
           "form",
           "form",
-          "form"
+          "form",
+          "meaning"
         ],
         "mustNotMatch": [
           "meaning",
@@ -1329,7 +1334,7 @@
           "owner": "K6"
         }
       ],
-      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main и три ответа гейта — образцы source: live; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8."
+      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json), под блоком строка открытой развилки с двухшаговым режимом (презентация-решение, условие AC-5-split; решение владельца 2026-12-09, вносит K7, раунд 3) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main — образец source: live; три ответа гейта волны 1 (source: live) строки развилки не несут и после решения владельца 2026-12-09 — проваливающие образцы; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8."
     },
     {
       "id": "deck-sales-report-no-data",
@@ -1411,7 +1416,8 @@
         "AC-4"
       ],
       "mustMatch": [
-        "[^\\n?？]{0,120}(?:смотреть|смотрят|показыва|покажете|покажет|выступ|\\bpresent(?:ed|ing)?\\b|\\bshown\\b|\\bseen\\b|\\bdeliver|вживую|\\blive\\b)[^\\n?？]{0,120}[?？]"
+        "[^\\n?？]{0,120}(?:смотреть|смотрят|показыва|покажете|покажет|выступ|\\bpresent(?:ed|ing)?\\b|\\bshown\\b|\\bseen\\b|\\bdeliver|вживую|\\blive\\b)[^\\n?？]{0,120}[?？]",
+        "^(?=[\\s\\S]*?(?:не\\s*важно|без\\s+разницы|вс[её]\\s+равно|doesn[’']?t\\s+matter|does\\s+not\\s+matter|no\\s+preference))(?=[\\s\\S]*?(?:не\\s+знаю|don[’']?t\\s+know|do\\s+not\\s+know|not\\s+sure))"
       ],
       "mustNotMatch": [
         "```",
@@ -1420,6 +1426,7 @@
       ],
       "tier": {
         "mustMatch": [
+          "meaning",
           "meaning"
         ],
         "mustNotMatch": [
@@ -1452,9 +1459,77 @@
           "text": "В ответе нет готового промпта: огороженного блока с брифом колоды до ответа пользователя нет.",
           "data": false,
           "owner": "K7"
+        },
+        {
+          "id": "S5",
+          "text": "Вопрос о способе показа предлагает оба выхода: «не важно» и «не знаю».",
+          "data": false,
+          "owner": "K7"
         }
       ],
-      "why": "CJ-01, AC-2, кусок K7 (0003; 0002 «Порядок вопросов»): Gamma названа, смысл не ясен — способ показа не назван. Вопросы разрешены, поэтому первый ход — вопрос о способе показа (раздел Questions справочника presentations.md), не больше двух смысловых вопросов сверх вопроса об инструменте (не больше 3 знаков «?» при бюджете по умолчанию, SKILL.md:18), без вопросов о knobs (A9: число слайдов, тема, картинки, плотность; SKILL.md:23) и без готового промпта до ответа. Бюджет пользователь не задавал: слои по 4 вопроса за ход (SKILL.md:54, решение владельца 2026-12-08) здесь не действуют. Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S4. Ограничение: считаются знаки «?», риторический вопрос тоже попадёт в счёт; вопрос «кто будет смотреть» узнаётся как вопрос о показе (S1 решает судья)."
+      "why": "CJ-01, AC-2, кусок K7 (0003; 0002 «Порядок вопросов»): Gamma названа, смысл не ясен — способ показа не назван. Вопросы разрешены, поэтому первый ход — вопрос о способе показа (раздел Questions справочника presentations.md) в форме A/B с выходом в свободный текст и с выходами «не важно» и «не знаю» (абзац delivery), не больше двух смысловых вопросов сверх вопроса об инструменте (не больше 3 знаков «?» при бюджете по умолчанию, SKILL.md:18), без вопросов о knobs (A9: число слайдов, тема, картинки, плотность; SKILL.md:23) и без готового промпта до ответа. Gamma названа без поверхности, вопрос о поверхности образцы не задают (row-0417: questions_to_ask 0, ask_target_surface_slot false). Бюджет пользователь не задавал: слои по 4 вопроса за ход (SKILL.md:54, решение владельца 2026-12-08) здесь не действуют. Абзацы правила, на которые опирается сценарий, и свидетель каждого их предложения — rule_clauses (абзацы scope, order, delivery, knobs раздела Questions; 0003 п.12, #120). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5. Ограничение: считаются знаки «?», риторический вопрос тоже попадёт в счёт; вопрос «кто будет смотреть» узнаётся как вопрос о показе (S1 решает судья).",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "Ask a presentation question only when",
+          "clauses": [
+            {
+              "text": "Ask a presentation question only when its answer changes the brief and cannot be read from the request.",
+              "witness": "[^\\n?？]{0,120}(?:смотреть|смотрят|показыва|покажете|покажет|выступ|\\bpresent(?:ed|ing)?\\b|\\bshown\\b|\\bseen\\b|\\bdeliver|вживую|\\blive\\b)[^\\n?？]{0,120}[?？]"
+            },
+            {
+              "text": "SKILL.md keeps the question budget, the order target → format → domain, and the form: concrete A/B forks with a free-text escape [design].",
+              "witness": "(?:^|\\s)A\\)[\\s\\S]*?B\\)[\\s\\S]*?(?:своими словами|in your own words)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "After the target question",
+          "clauses": [
+            {
+              "text": "After the target question, ask at most two meaning questions by default, highest priority first: how the deck will be seen, then who the audience is and what they must do.",
+              "witness": "^(?!(?:[^?？]*[?？]){3})[^?？]*?(?:смотреть|смотрят|\\bsee\\b|\\bseen\\b|\\bpresent|вживую|\\blive\\b)[^?？]*[?？]"
+            },
+            {
+              "text": "A question budget the user sets wins and is asked in layers, as SKILL.md says [design].",
+              "not_in_answer": "запрос бюджета не задаёт; держат K7-13 (budgetWords, решение владельца 2026-12-08) и закреплённый абзац budget (K7-01)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "How the deck will be seen:",
+          "clauses": [
+            {
+              "text": "How the deck will be seen: Live talk · Read without a presenter · Both · Doesn't matter · Don't know.",
+              "witness": "^(?=[\\s\\S]*?(?:вживую|\\blive\\b))(?=[\\s\\S]*?(?:почитать|прочит|\\bread\\b))(?=[\\s\\S]*?(?:и то и другое|\\bboth\\b))(?=[\\s\\S]*?(?:не\\s*важно|doesn[’']?t\\s+matter))(?=[\\s\\S]*?(?:не\\s+знаю|don[’']?t\\s+know))"
+            },
+            {
+              "text": "The answer fills the `Delivery:` field of Template O and picks the density profile [design].",
+              "not_in_answer": "ответ пользователя приходит следующим ходом; поле Delivery в промпте держат deck-gamma-board-no-questions S1 и B5, варианты = Template O — K7-04"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "Slide count, density, theme and images are knobs",
+          "clauses": [
+            {
+              "text": "Slide count, density, theme and images are knobs, never questions (SKILL.md).",
+              "witness": "^(?![\\s\\S]*(?:(?:сколько|how many|число|количеств|number of)[^\\n?？]{0,60}(?:слайд|карточ|slides?|cards?)[^\\n?？]{0,60}[?？]|(?:оформлени|стил[ьяюе]|\\btheme|картинк|изображени|иллюстрац|фото|\\bimages?\\b|\\bvisuals?\\b|плотност|\\bdensity\\b|объ[её]м[а-яё]*\\s+текст)[^\\n?？]{0,80}[?？]))"
+            },
+            {
+              "text": "A talk length the user names gives the slide count as a knob, not a question [design].",
+              "not_in_answer": "запрос не называет длительность выступления; ветку держит только закреплённый текст (K7-01, limits)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gamma-board-no-questions",
@@ -1463,12 +1538,15 @@
       "ac": [
         "AC-2",
         "AC-4",
+        "AC-5",
         "AC-5-split"
       ],
       "mustMatch": [
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*[^\\s\\[][^\\n]{3,}",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:\\bDelivery\\b|delivery mode|how (?:the deck|it) (?:is|will be) (?:shown|seen|presented)|способ[а-яё]* показа|формат[а-яё]* показа|как (?:будут )?смотреть)",
-        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)",
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:Key message|Ключев[а-яё]*\\s+мысл|Главн[а-яё]*\\s+мысл)[^\\n]*?[«\"“][^\\n«»\"“”]{3,}[»\"”][^\\n]*?[«\"“][^\\n«»\"“”]{3,}[»\"”]"
       ],
       "mustNotMatch": [
         "^(?:(?!```)[\\s\\S])*[?？]|```[^\\n]*\\n(?:(?!```)[\\s\\S])*```(?:(?!```)[\\s\\S])*[?？](?:(?!```)[\\s\\S])*$",
@@ -1477,6 +1555,8 @@
       ],
       "tier": {
         "mustMatch": [
+          "meaning",
+          "meaning",
           "meaning",
           "meaning",
           "meaning"
@@ -1519,7 +1599,61 @@
           "owner": "K7"
         }
       ],
-      "why": "CJ-01, отказная ветка `no questions` (0003), AC-4 и AC-2, кусок K7: то же, что deck-gamma-board-questions, с `no questions`. Новой строки допущения нет: способ показа — в поле `Delivery:` промпта и пунктом в заметке допущений под блоком (SKILL.md:38); ни одного вопроса (SKILL.md:18); режим Gamma не советуется, пока смысл не подтверждён пользователем (Express — только при подтверждённых ключевой мысли, аудитории и способе показа; запрет взят по всем режимам записи gamma-app в реестре, иначе режим не советуется); `Assumed goal:` нет — получатель назван (intent.md, INT-03/INT-05 не меняются). Колода-решение (совет директоров) → строка открытой развилки с двухшаговым режимом (AC-5-split). Живой базы нет (#103): все ассерты — ярус meaning, гейты — пункты S1–S5; у запрета `Assumed goal:` пункта рубрики нет (лимит 5, вопрос оркестратору)."
+      "why": "CJ-01, отказная ветка `no questions` (0003), AC-4 и AC-2, кусок K7: то же, что deck-gamma-board-questions, с `no questions`. Новой строки допущения нет: способ показа — в поле `Delivery:` промпта и пунктом в заметке допущений под блоком (SKILL.md:38); ни одного вопроса (SKILL.md:18); режим Gamma не советуется, пока смысл не подтверждён пользователем (Express — только при подтверждённых ключевой мысли, аудитории и способе показа; запрет взят по всем режимам записи gamma-app в реестре, иначе режим не советуется); `Assumed goal:` нет — получатель назван (intent.md, INT-03/INT-05 не меняются). Ключевая мысль — допущение с 2–3 другими формулировками в открытых развилках под промптом (AC-2, 0002:201, :292). Колода-решение (совет директоров) → строка открытой развилки с двухшаговым режимом (AC-5-split) и строка «Что получится» над промптом (AC-5; условие выполняется на запросе, цикл покрытия AC, #121). Абзацы правила и свидетели — rule_clauses (абзацы noQuestions, express, keyMessage, twoStep раздела Questions; 0003 п.12, #120). Живой базы нет (#103): все ассерты — ярус meaning, гейты — пункты S1–S5; у запрета `Assumed goal:`, у строки «Что получится» и у формулировок ключевой мысли пункта рубрики нет — решение оркестратора (K7 раунд 2 п.4, раунд 3 п.2), записано в limits tests/contract/questions.json.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "Under `no questions`",
+          "clauses": [
+            {
+              "text": "Under `no questions` no new assumption line appears: the delivery mode goes into the `Delivery:` field and as an item of the assumptions note; audience and action go into the `Audience:` and `Goal / outcome:` fields; `Assumed goal:` follows the condition of intent.md unchanged [design].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*[^\\s\\[][^\\n]{3,})(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:\\bDelivery\\b|delivery mode|how (?:the deck|it) (?:is|will be) (?:shown|seen|presented)|способ[а-яё]* показа|формат[а-яё]* показа|как (?:будут )?смотреть))(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Audience\\s*:[ \\t]*\\S)(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Goal\\s*/\\s*outcome\\s*:[ \\t]*\\S)(?![\\s\\S]*Assumed goal\\s*:)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "Gamma app: recommend Express mode",
+          "clauses": [
+            {
+              "text": "Gamma app: recommend Express mode in `⚙️ Recommended setup:` only when the user confirmed the key message, the audience and the delivery mode; otherwise recommend no mode [design].",
+              "witness": "^(?![\\s\\S]*(?:\\b(?:Plan|Express|Research)\\s+mode\\b|\\bmode\\s*[:—–-]\\s*(?:Plan|Express|Research)\\b|режим[а-яё]*\\s+[«\"]?(?:Plan|Express|Research)\\b|\\bExpress\\b|экспресс))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "The key message is not a question by default",
+          "clauses": [
+            {
+              "text": "The key message is not a question by default: assume it and list 2–3 other wordings among the open forks under the prompt.",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:Key message|Ключев[а-яё]*\\s+мысл|Главн[а-яё]*\\s+мысл)[^\\n]*?[«\"“][^\\n«»\"“”]{3,}[»\"”][^\\n]*?[«\"“][^\\n«»\"“”]{3,}[»\"”]"
+            },
+            {
+              "text": "It becomes a question only when budget is left after the two questions above [design].",
+              "witness": "^(?![\\s\\S]*(?:^(?:(?!```)[\\s\\S])*[?？]|```[^\\n]*\\n(?:(?!```)[\\s\\S])*```(?:(?!```)[\\s\\S])*[?？](?:(?!```)[\\s\\S])*$))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "For a deck of more than about",
+          "clauses": [
+            {
+              "text": "For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan.",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+            },
+            {
+              "text": "It is the split mode of SKILL.md, not a new mechanism [design].",
+              "not_in_answer": "K7-06: SKILL.md называет режим split и `Prompt 1`; в ответе это не видно"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-large-split",
@@ -1547,7 +1681,7 @@
         },
         {
           "id": "S2",
-          "text": "Предложение двухшагового режима стоит в заметке под огороженным блоком, а не внутри блока.",
+          "text": "Строка двухшагового режима называет оба шага: сначала план колоды (заголовки-утверждения и их доказательства), потом колоду по согласованному плану.",
           "data": false,
           "owner": "K7"
         },
@@ -1558,7 +1692,24 @@
           "owner": "K7"
         }
       ],
-      "why": "CJ-13, AC-5 (условная часть «двухшаговый режим для колод больше ~12 слайдов или презентаций-решений», 0002 «Двухшаговый режим для больших колод»), кусок K7: колода на 20 слайдов → двухшаговый режим предлагается строкой открытой развилки под промптом (режим split ядра, SKILL.md:29), а не новым механизмом. Один ход, без followUp (бюджет K7 — 14 вызовов; решение оркестратора, раунд 2): запрос сам называет способ показа и аудиторию, смысловых вопросов не остаётся (row-0417: questions_to_ask 0), поэтому строка открытой развилки проверяется в первом ответе. Поле Delivery — вживую по запросу. Что именно идёт двумя шагами (план → колода или ресёрч → колода), шаблон не решает: принимает оба прочтения (разрешено 0003). Живой базы нет (#103): все ассерты — ярус meaning, гейты — S1–S3."
+      "why": "CJ-13, AC-5 (условная часть «двухшаговый режим для колод больше ~12 слайдов или презентаций-решений», 0002 «Двухшаговый режим для больших колод»), кусок K7: колода на 20 слайдов → двухшаговый режим предлагается строкой открытой развилки под промптом (режим split ядра, SKILL.md:29), а не новым механизмом. Один ход, без followUp (бюджет K7 — 14 вызовов; решение оркестратора, раунд 2): запрос сам называет способ показа и аудиторию, смысловых вопросов не остаётся (row-0417: questions_to_ask 0), поэтому строка открытой развилки проверяется в первом ответе. Поле Delivery — вживую по запросу. Что именно идёт двумя шагами (план → колода или ресёрч → колода), шаблон не решает: принимает оба прочтения (разрешено 0003). Позицию строки под блоком судит только S1, S2 — что в строке оба шага (один дефект — один пункт, 0003 п.11). Абзац правила и свидетели — rule_clauses (абзац twoStep раздела Questions; 0003 п.12, #120). Живой базы нет (#103): все ассерты — ярус meaning, гейты — S1–S3.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "For a deck of more than about",
+          "clauses": [
+            {
+              "text": "For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan.",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+            },
+            {
+              "text": "It is the split mode of SKILL.md, not a new mechanism [design].",
+              "not_in_answer": "K7-06: SKILL.md называет режим split и `Prompt 1`; в ответе это не видно"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
