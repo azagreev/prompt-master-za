@@ -1818,6 +1818,38 @@ const cases = [
     );
   },
 
+  // v1.65.0 — Grok Build (formerly Cursor) is a coding agent with two surfaces,
+  // and "Grok" in SKILL.md and hosted-text means chat/API only. A section that
+  // loses the surfaces or the workflow placement sends one surface's mechanics
+  // to the other; "any Grok prompt" pulls Grok Build into chat format rules.
+  function grokBuildProfileCarriesSurfaces() {
+    const tag = '[grok-build]';
+    const coding = profileBundles['coding-agents.md'];
+    const grok = collapseWs(requireSection(coding, 'Grok Build (formerly Cursor)', 2, `${tag} profiles/coding-agents.md`));
+    for (const token of ['Agents Window', 'Terminal UI', 'Assumed surface:', 'use a workflow', '--agent-budget', 'setup note', 'path anchor']) {
+      assert(grok.includes(token), `${tag} '## Grok Build (formerly Cursor)' must name ${token}`);
+    }
+    assert(
+      /--agent-budget N`\) applies to a named workflow[^.]*belongs in a setup note, never in the prompt body/.test(grok),
+      `${tag} --agent-budget must stay a setup-note knob of a named workflow, never prompt body`
+    );
+    const devin = collapseWs(requireSection(coding, 'Devin Desktop (formerly Windsurf)', 2, `${tag} profiles/coding-agents.md`));
+    for (const token of ['.devin/rules/', '.windsurf/rules/', 'AGENTS.md', 'path anchor']) {
+      assert(devin.includes(token), `${tag} '## Devin Desktop (formerly Windsurf)' must name ${token}`);
+    }
+    assert(!/Assumed surface/.test(devin) && /do not ask about the Agents Window or the Terminal UI/.test(devin), `${tag} Devin Desktop must not inherit Grok Build surfaces`);
+
+    const skill = collapseWs(sources.skill);
+    assert(!/any Grok prompt/.test(skill), `${tag} SKILL.md must not say "any Grok prompt": Grok Build is not chat/API`);
+    assert(/any Grok chat\/API prompt ask it/.test(skill), `${tag} SKILL.md format rule must be scoped to Grok chat/API`);
+    assert(/settings-as-knobs tools \([^)]*Grok chat\/API/.test(skill), `${tag} SKILL.md knob tools must name Grok chat/API, not Grok`);
+    const hosted = collapseWs(requireSection(profileBundles['hosted-text.md'], 'Grok / xAI text', 2, `${tag} profiles/hosted-text.md`));
+    assert(/Grok chat\/API only\. Grok Build is a coding agent: route it to \[coding-agents\.md\]/.test(hosted), `${tag} hosted-text Grok section must send Grok Build to coding-agents`);
+    const row = sources.profileIndex.split('\n').find((l) => l.startsWith('| **Grok Build (formerly Cursor)**')) || '';
+    const aliases = (row.split('|')[2] || '').split(',').map((x) => x.trim());
+    assert(/\[coding-agents\]/.test(row) && aliases.includes('Cursor'), `${tag} tool-profiles row Grok Build must keep the alias Cursor and route to coding-agents`);
+  },
+
   // T-11 [F06][RC-4] + G-05 — the multi-host mode file describes each host it
   // promises, and Claude-only mechanics stay inside the Claude Code section.
   function contextFilesCarryPerHostMechanics() {
@@ -1825,8 +1857,21 @@ const cases = [
     const file = sources.contextFiles;
     const claudeSection = requireSection(file, 'Claude Code', 3, tag);
     const codexSection = requireSection(file, 'Codex', 3, tag);
-    requireSection(file, 'Cursor', 3, tag);
+    // Cursor was renamed Grok Build on 2026-11-30 (docs.x.ai). Its two
+    // surfaces read rules differently, and a section that hides that sends a
+    // `.mdc` rule set to a terminal that never loads it.
+    const grokBuild = collapseWs(requireSection(file, 'Grok Build (formerly Cursor)', 3, tag));
+    for (const token of ['Agents Window', 'Terminal UI', '.grok/rules', 'AGENTS.md', '.cursor/rules']) {
+      assert(grokBuild.includes(token), `${tag} '### Grok Build (formerly Cursor)' must name ${token}`);
+    }
+    assert(
+      /does not load `\.mdc` files/.test(grokBuild),
+      `${tag} '### Grok Build (formerly Cursor)' must say the Terminal UI does not load .mdc rules`
+    );
 
+    // The tokens below are treated as Claude-only. Grok Build's Terminal UI also
+    // reads CLAUDE.local.md and .claude/rules/*.md for compatibility, with caveats
+    // (.gitignore, top level only), so its section deliberately does not name them.
     const outsideClaude = file.replace(claudeSection, '');
     for (const token of ['CLAUDE.local.md', '@path', '.claude/rules']) {
       assert(
@@ -1859,7 +1904,7 @@ const cases = [
     const hostForContextFile = {
       'CLAUDE.md': 'Claude Code',
       'AGENTS.md': 'Codex',
-      'CURSOR.md': 'Cursor',
+      'CURSOR.md': 'Grok Build (formerly Cursor)',
     };
     for (const [contextFile, heading] of Object.entries(hostForContextFile)) {
       if (!description.includes(contextFile)) continue;

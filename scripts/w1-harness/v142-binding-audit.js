@@ -48,6 +48,9 @@ const AGENTIC_MARKERS = [
   // missing from this list, so the Kimi row scored zero hits and the gap stayed
   // invisible even after the audit joined the gate.
   'kimi code', 'kimi-for-coding', 'kimi for coding',
+  // Cursor became Grok Build on 2026-11-30. The row keeps 'cursor' as an old
+  // name, but a request that says only "Grok Build" must still be policed.
+  'grok build', 'agents window',
 ];
 
 // Rows that sit in a non-agentic profile on purpose. The reason is part of the

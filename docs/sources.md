@@ -191,6 +191,83 @@ NOT_DOCUMENTED and are absent from the skill text rather than guessed.
   routes the real mechanics to `.cursor/rules`, without claiming Cursor loads
   `CURSOR.md` on its own.
 
+### 2026-12-09 — Grok Build (formerly Cursor)
+
+Cursor was renamed on 2026-11-30; the `### Cursor` section above became
+`### Grok Build (formerly Cursor)` in `references/modes/context-files.md`, the
+routing row became **Grok Build (formerly Cursor)**, and `profiles/coding-agents.md`
+gained the surface split. Read via the xAI docs MCP (docs.x.ai) and the
+announcement page on 2026-12-09.
+
+**Rename** — https://grok.com/news/cursor-is-now-grok-build (2026-11-30)
+
+- "Cursor becomes the Grok Build desktop app, with improved performance and new
+  features to help teams collaborate. The Grok Build TUI becomes its companion
+  terminal product, now with Cursor's agent harness and third-party models built in."
+- "Grok: general chat assistant" and "Grok Build: coding app, built for developers
+  and enterprise teams" — the bare name Grok keeps meaning the chat/API product.
+
+**Rules, two surfaces** — https://docs.x.ai/build/agents-window/rules and
+https://docs.x.ai/build/features/project-rules
+
+- "Project rules live in `.cursor/rules` as `.mdc` files and are version-controlled."
+- "Grok loads only plain `*.md` files sitting directly in those directories, and it
+  does not load `.mdc` files at all."
+- "Within each directory, Grok reads any of `AGENTS.md`, `Agents.md`, `AGENT.md`,
+  `CLAUDE.md`, `Claude.md`, and `CLAUDE.local.md`, plus every `*.md` file in a
+  `.grok/rules/` directory."
+- "Rules you want on both surfaces need a copy in `.grok/rules/` as `*.md`, or their
+  content in an AGENTS.md, which both surfaces read."
+- Terminal UI: "Grok loads rules in this order, with deeper files taking precedence
+  on conflicts" — global `~/.grok/`, then "Every directory from the repo root down
+  to the working directory".
+- NOT_DOCUMENTED: `CURSOR.md` and `.cursorrules` (absent from both pages).
+
+**Delegation** — https://docs.x.ai/build/agents-window/subagents and
+https://docs.x.ai/build/features/workflows
+
+- Agents Window: "When Agent encounters a complex task, it can launch a subagent
+  automatically." and "Request a specific subagent by using the `/name` syntax in
+  your prompt"
+- Terminal UI: "If the work splits into many independent pieces and should end in
+  one clear report, ask for a workflow." and "Grok asks before it starts one in the
+  background." A cap: "To cap it, pass `--agent-budget N` (1 to 1,024) before the
+  arguments" (named workflows).
+- NOT_VERIFIED: whether the Terminal UI starts subagents or a workflow unasked;
+  "Code mode" from the announcement is not on the docs pages read.
+
+**Modes and commands** — https://docs.x.ai/build/modes-and-commands and
+https://docs.x.ai/build/whats-new
+
+- "The new Grok Build CLI combines the best of the two CLIs, the Grok CLI and the
+  Cursor CLI."
+- "`/model` now lists third-party and open models next to Grok, depending on your
+  plan."
+- `/goal`: "Say what "done" looks like, so there is something concrete to check
+  the work against."
+
+**Subagents in words** — https://docs.x.ai/build/features/agent-messaging
+
+- "Start one subagent to update the parser and one to update its tests."
+
+### 2026-12-09 — Devin Desktop (formerly Windsurf)
+
+Own row **Devin Desktop (formerly Windsurf)** in `references/tool-profiles.md`
+and section in `profiles/coding-agents.md`. Read on 2026-12-09.
+
+**Rename and rules** — https://docs.devin.ai/desktop/devin-desktop-faq
+
+- "Devin Desktop is the new name for Windsurf."
+- "`.devin/rules/` is the preferred location and takes precedence, with
+  `.windsurf/rules/` kept as a fallback for backward compatibility."
+- "the legacy `.windsurfrules` file at your workspace root is still read."
+- "Devin Desktop reads rules from `AGENTS.md` / `agents.md` files".
+- "Directory-based rules support activation triggers in their frontmatter
+  (always-on, model-decision, glob-based, and manual)".
+- "Devin Local is the local agent in Devin Desktop. It is token-efficient,
+  supports subagents".
+- NOT_VERIFIED: who decides to delegate in Devin Local.
+
 ### 2026-09-06 — GPT-6 Astra and Claude Fable 5.1
 
 **GPT-6 Astra** succeeds GPT-5.6 Sol as OpenAI's frontier model; the registry
