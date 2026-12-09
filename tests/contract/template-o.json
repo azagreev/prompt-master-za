@@ -19,13 +19,14 @@
       "  1. [card 1 claim title + the evidence it shows]",
       "  2. [card 2 claim title + the evidence it shows]",
       "  3. [continue — name every card]",
+      "Data and charts: [each card with numbers: its message → chart type; the data as a table, a source reference (file, sheet, range) or [placeholder]; chart and layout directions stay here and in Visuals, never in Sections]",
       "Closing: [the last card asks for the action from Goal / outcome; appendix or backup cards after it]",
       "Tone: [authoritative / energetic / plain — matches audience]",
       "Text density: [registry-supported value for the selected surface that fits the Delivery profile]",
       "Visuals: [specific direction per section — charts, product shots, diagrams; avoid generic AI art / stock handshakes / abstract gradients]",
       "Exclusions: [topics, claims, or sections to leave out]",
       "Language: [output language]",
-      "Data: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers]"
+      "Data: [supply real figures, OR instruct explicit [placeholder]s — do not let Gamma fabricate numbers; several sources → one storyline, each source cited under the claim it supports]"
     ],
     "fieldOrder": [
       "Role",
@@ -36,6 +37,7 @@
       "Narrative",
       "Card count target",
       "Sections",
+      "Data and charts",
       "Closing",
       "Tone",
       "Text density",
@@ -133,12 +135,9 @@
       ]
     },
     "noLeak": {
-      "_comment": "Дополнительная проверка, не страж (#100 п.3): чужой текст ловит остаток [K6-17]; этот список только называет в ошибке кусок-владелец (K7–K11).",
+      "_comment": "Дополнительная проверка, не страж (#100 п.3): чужой текст ловит остаток [K6-17]; этот список только называет в ошибке кусок-владелец (K7–K11). K8 (charts) вынес из списка свои фрагменты «Data and charts», «chart type», «message →»: строка Data and charts и хвост строки Data — текст K8, закреплены здесь (block) и в tests/contract/charts.json (templateO, проверка K8-06).",
       "fragments": [
         "Questions",
-        "Data and charts",
-        "chart type",
-        "message →",
         "Data grounding",
         "Use only the numbers in",
         "Adapters",

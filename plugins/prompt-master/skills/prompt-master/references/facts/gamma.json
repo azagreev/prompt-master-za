@@ -14,14 +14,19 @@
       "prompting_constraints": ["surface_specific"],
       "claims": [
         { "key": "quality_values", "value": ["lite", "standard", "max"] },
-        { "key": "app_modes", "value": { "plan": "default; asks a few questions, shows a plan, builds only after approval", "express": "no questions or plan review; goes straight to a first draft", "research": "deep web research before writing; Pro and above; only with plan" } }
+        { "key": "app_modes", "value": { "plan": "default; asks a few questions, shows a plan, builds only after approval", "express": "no questions or plan review; goes straight to a first draft", "research": "deep web research before writing; Pro and above; only with plan" } },
+        { "key": "card_modes", "value": { "freeform": "the AI decides where each slide starts", "slide_by_slide": "a new slide starts only at a --- line; blocks beyond the selected slide count are left out" } },
+        { "key": "prompt_boundaries", "value": ["text handling (keep, shorten, expand) is said in the prompt; the Generate / Condense / Preserve options exist only in the classic generator", "an existing gamma is edited with Edit with Agent: a small change fixes just that without reworking the rest; the look and the theme change by request"] }
       ],
       "last_verified": "2026-12-07",
       "source": [
         { "url": "https://gamma.app/products/presentations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
         { "url": "https://developers.gamma.app/agent-gamma-5/create-agent-generation", "kind": "official_docs", "supports": ["claims.quality_values"] },
         { "url": "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma", "kind": "official_support", "supports": ["claims.app_modes"] },
-        { "url": "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it", "kind": "official_support", "supports": ["claims.quality_values"] }
+        { "url": "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it", "kind": "official_support", "supports": ["claims.quality_values"] },
+        { "url": "https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work", "kind": "official_support", "supports": ["claims.card_modes"] },
+        { "url": "https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma", "kind": "official_support", "supports": ["claims.prompt_boundaries"] },
+        { "url": "https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai", "kind": "official_support", "supports": ["claims.prompt_boundaries"] }
       ]
     },
     {
@@ -45,7 +50,7 @@
         { "key": "response_formats", "value": ["presentation", "document", "webpage", "social"] },
         { "key": "knobs", "value": ["numCards", "textMode", "textOptions.amount", "cardSplit", "cardOptions.dimensions", "themeId"] }
       ],
-      "last_verified": "2026-12-07",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://developers.gamma.app", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
         { "url": "https://developers.gamma.app/llms-full.txt", "kind": "official_docs", "supports": ["claims.endpoint", "claims.api_method", "claims.num_cards_default", "claims.num_cards_range", "claims.card_split", "claims.api_text_amount_values", "claims.dimensions", "claims.response_formats", "claims.knobs"] },
@@ -70,7 +75,7 @@
         {"key": "num_cards_semantics", "value": "soft_target"},
         {"key": "knobs", "value": ["numCards", "additionalInstructions", "format", "templateId", "themeId", "quality", "exportAs", "sourceUrls", "files", "pace"]}
       ],
-      "last_verified": "2026-12-07",
+      "last_verified": "2026-12-08",
       "source": [
         {"url": "https://developers.gamma.app", "kind": "official_docs", "supports": ["channel", "availability", "recommended_for"]},
         {"url": "https://developers.gamma.app/agent-gamma-5/create-agent-generation", "kind": "official_docs", "supports": ["model_id", "claims.endpoint", "claims.api_method", "claims.num_cards_range", "claims.response_formats", "claims.quality_values", "claims.num_cards_semantics", "claims.knobs"]},

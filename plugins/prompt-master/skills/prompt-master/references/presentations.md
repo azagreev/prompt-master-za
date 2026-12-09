@@ -50,7 +50,34 @@ The structures below are options for the presentation type, not a mandatory orde
 
 ## Charts
 
-Filled in a later release; until then follow SKILL.md and Template O.
+Pick the chart from the message, not from the data: name what the slide must show, find its relation in the table, and name the chart type in the brief ("bar chart comparing X and Y", not "include a chart") [practice: FT Visual Vocabulary].
+
+| Message | Relation | Chart | Status |
+|---|---|---|---|
+| How it changed over time | Change over time | line; columns for a short series | [practice: FT Visual Vocabulary] |
+| Who is bigger or smaller | Ranking | ordered horizontal bars; slope for two moments | [practice: FT Visual Vocabulary] |
+| What the whole is made of | Part-to-whole | stacked bar, waterfall | [practice: FT Visual Vocabulary] |
+| Gap to a plan or norm | Deviation | diverging bar, bars against a target line | [practice: FT Visual Vocabulary] |
+| How two values move together | Correlation | scatter | [practice: FT Visual Vocabulary] |
+| How values are spread | Distribution | histogram | [practice: FT Visual Vocabulary] |
+| How large, before and after | Magnitude | columns, paired columns | [practice: FT Visual Vocabulary] |
+| Where | Spatial | map | [practice: FT Visual Vocabulary] |
+| What flows where | Flow | Sankey, waterfall | [practice: FT Visual Vocabulary] |
+
+A process, stages or a schedule is a diagram, not a chart: timeline, process flow, 2×2 matrix, funnel [heuristic].
+
+One chart holds about 6–8 categories at most; above that, split it or show the top items and "other" [heuristic: lieflat-charts].
+A line chart holds 4–5 lines at most; above that, split it or highlight one line [heuristic].
+
+One chart per conclusion: no more charts than conclusions with numbers, and a slide without numbers (context, history, a qualitative risk) gets no chart [heuristic: lieflat-charts].
+
+Each chart sits under the claim it proves and names its data source: slide generators fail most at matching a chart to its claim and at turning data into the chart [research: UniPPTBench].
+
+Chart data goes in the brief as a table, a list with numbers, or a source reference (file, sheet, range); a figure that is not there yet is `[placeholder]`, never invented [design].
+
+Several sources make one storyline: one line of argument, each source cited as evidence under the claim it supports, never one block per source ("Report 1: …", "Report 2: …") [research: UniPPTBench].
+
+Layout stays out of the slide text: chart types, axes and layout go in the `Data and charts` and `Visuals` fields of the brief; a slide title and its evidence never carry a production order such as "create a bar chart" [practice: presenton].
 
 ## Density
 
@@ -99,5 +126,10 @@ The brief is the same for every tool; an adapter decides only what goes to setti
 | Tool | To settings | To prompt text | Source |
 |---|---|---|---|
 | Gamma 5 API | `numCards` as a soft target (the agent may deviate by a card or two; above the plan maximum the request fails with 400), `format`, `themeId` or `templateId` (never both: the pair fails with 400), `quality`, `sourceUrls`, `files`, `exportAs` | the brief in `prompt`; tone, audience, language, and style in `additionalInstructions`, which is guidance, not a validated constraint | [doc: https://developers.gamma.app/agent-gamma-5/create-agent-generation] |
+| Gamma app | Slide-by-slide when the text marks its slides with `---` | for ready text, keep my wording, one slide per section, with `---` between sections (the default generator takes text handling from the prompt); for an existing deck, targeted edits in Edit with Agent (the agent fixes just that, without reworking the rest); text right, look wrong: restyle by request, not a new generation | [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai] |
+| Copilot in PowerPoint | the organization's template, opened first (Copilot keeps its theme and layouts); the Brand Kit in Select brand | the brief (many languages are supported; quality is highest in English); answers to Copilot's clarifying questions (audience, length, template, imagery), or skip them and let Copilot decide; a Word file as the source (Word or PDF with a Microsoft Copilot license), one file at a time | [doc: https://support.microsoft.com/en-us/powerpoint/copilot/create-a-new-presentation-with-copilot-in-powerpoint https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot https://support.microsoft.com/en-us/powerpoint/frequently-asked-questions-about-copilot-in-powerpoint] |
+| Gemini in Slides | an existing deck as the style reference (uploaded to match a presentation style); new slides follow the current theme | the brief in English, because generating a deck or slides from a prompt is desktop- and English-only; source files named with @ in the prompt (`@ProjectNotes`); slide numbers for edits to existing slides | [doc: https://support.google.com/docs/answer/17111393?hl=en https://support.google.com/docs/answer/16961475?hl=en https://support.google.com/docs/answer/14355071?hl=en] |
 
-Other tools: adapters are added in later releases; until then use the generic brief [design].
+Gemini in Slides: the English brief asks to keep Russian names and terms as written [design].
+
+Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief; their brand and theme go to the tool's settings, not to the prompt text [design].

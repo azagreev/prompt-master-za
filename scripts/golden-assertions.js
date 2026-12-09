@@ -329,9 +329,9 @@ function evaluateScenario(scenario, rawOutput) {
   return problems;
 }
 
-// Перечень формулировок: две и больше альтернатив шаблона содержат слово (docs/PROCESS.md,
-// раздел 7, 2026-12-09) — по ответу модели только ярусом meaning. Страж — deckLiveBaseProblems
-// в scripts/test-golden-regex.js; K7-07 в scripts/test-questions.js.
+// Перечень формулировок (docs/PROCESS.md, раздел 7): две и больше альтернатив
+// шаблона со словами. Владелец стража — deckLiveBaseProblems в
+// scripts/test-golden-regex.js; здесь функция общая, чтобы ею пользовались и тесты кусков.
 function isWordList(pattern) {
   // Альтернативы верхнего и вложенных уровней: '|' вне класса [...] и не после
   // экранирующего '\\'. Перед поиском слов снимаются escape-последовательности

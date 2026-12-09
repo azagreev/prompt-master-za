@@ -291,8 +291,9 @@ const MUTATIONS = [
   { name: 'probe: templateO.rules names a paragraph that is not pinned', run: TEST, expect: '[K6-15] templateO.rules.appendix names no pinned paragraph', probe: 'remainder',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.templateO.rules.appendix = { status: '[design]', layers: { A: ['closing'], B: [] } }; }) },
   // [K6-16] explanation of a leak (the guard is K6-17)
-  { name: 'a Data and charts field (K8) lands in Template O (text + copy + fieldOrder)', run: TEST, expect: '[K6-16] Template O holds "Data and charts"',
-    apply: (d) => editBlock(d, (c) => { const b = c.templateO.block; b.splice(b.findIndex((l) => l.startsWith('Closing:')), 0, 'Data and charts: [per data slide: message → chart type; data or [placeholder]]'); c.templateO.fieldOrder.splice(c.templateO.fieldOrder.indexOf('Closing'), 0, 'Data and charts'); }) },
+  // K8 (charts) now owns the Data and charts line (tests/contract/charts.json); the leak probe takes a K10/K11 field.
+  { name: 'an Assumed surface field (K10/K11) lands in Template O (text + copy + fieldOrder)', run: TEST, expect: '[K6-16] Template O holds "Assumed surface:"',
+    apply: (d) => editBlock(d, (c) => { const b = c.templateO.block; b.splice(b.findIndex((l) => l.startsWith('Closing:')), 0, 'Assumed surface: [app or API]'); c.templateO.fieldOrder.splice(c.templateO.fieldOrder.indexOf('Closing'), 0, 'Assumed surface'); }) },
   { name: 'a Data grounding paragraph (K9) lands in Template O (text + copy)', run: TEST, expect: '[K6-16] Template O holds "Data grounding"',
     apply: (d) => editParagraph(d, 'check', ' [design].', ' [design]. Add the Data grounding block when the user attached data.') },
   // AC-8 PM-047

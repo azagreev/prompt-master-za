@@ -29,6 +29,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of `deck-gamma-board-questions` also forbids the Gamma surface question.
   Found by the K7 live gate (#127, owner decision 2026-12-09); guarded by K7-14.
 
+## [1.68.0] - 2026-12-09
+
+- Presentation adapters (K10): rows for the Gamma app (keep my wording, one
+  slide per section, `---`, targeted edits and restyle in Edit with Agent),
+  Copilot in PowerPoint (organization's template, Brand Kit, Copilot's
+  clarifying questions) and Gemini in Slides (brief in English: deck and slide
+  generation is desktop- and English-only); tools without an adapter get the
+  generic brief with brand and theme in the tool's settings. Registry: record
+  `google.gemini-in-slides.app` (a capability record of the `gemini` route),
+  Gamma app claims
+  `card_modes` and `prompt_boundaries`; quotes for Copilot in PowerPoint (no
+  registry record) in `docs/registry-evidence/microsoft.json` under
+  `reference`, which `scripts/check-registry-sources.js` now accepts without a
+  facts shard.
+- `scripts/check-registry-sources.js`: the `reference` group is checked by one
+  rule in files with and without a facts shard; an evidence file that is not a
+  JSON object is an error line, not a crash; `--fetch` also looks for every
+  `reference` quote (a missing one fails the run) and reports
+  "quotes in files: N, checked: M". Quotes now back the Copilot template claim
+  (open it first, sample slides), Gemini slide numbers and the Gamma Condense /
+  Generate options; "before the prompt" left the Copilot row (no quote).
+- K10 golden (docs/PROCESS.md, section 7): the slide-number assertion of
+  `deck-gamma-restyle` and the slide-cap assertion of `deck-copilot-powerpoint`
+  go tier `meaning` — with `evidence: request` they are still lists of
+  wordings; K10-07 of `scripts/test-adapters-a.js` fails a word-list assertion
+  at tier `form`. `isWordList` moved to `scripts/golden-assertions.js`.
+
+## [1.67.0] - 2026-12-09
+
+- Presentation charts (K8): the `Charts` section of the presentation reference
+  picks the chart from the message (message → relation → chart table), one
+  chart per conclusion with numbers, chart capacity, several sources as one
+  storyline, and layout kept out of the slide text. Template O gains a
+  `Data and charts` field after `Sections`, and `Data` asks for one storyline
+  across several sources. Seven Charts rows in the method rules of
+  docs/sources.md; new golden scenario `deck-sales-report-sources` (AC-5).
+
 ## [1.66.0] - 2026-12-09
 
 - Claude Code profile (coding-agents.md): dynamic workflows. For a large
@@ -2650,8 +2687,13 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
 
+
 [1.69.0]: https://github.com/azagreev/prompt-master-za/compare/v1.68.0...v1.69.0
+[1.68.0]: https://github.com/azagreev/prompt-master-za/compare/v1.67.0...v1.68.0
+[1.67.0]: https://github.com/azagreev/prompt-master-za/compare/v1.66.0...v1.67.0
 [1.66.0]: https://github.com/azagreev/prompt-master-za/compare/v1.65.1...v1.66.0
+
+
 [1.65.1]: https://github.com/azagreev/prompt-master-za/compare/v1.65.0...v1.65.1
 [1.65.0]: https://github.com/azagreev/prompt-master-za/compare/v1.64.0...v1.65.0
 [1.64.0]: https://github.com/azagreev/prompt-master-za/compare/v1.63.2...v1.64.0

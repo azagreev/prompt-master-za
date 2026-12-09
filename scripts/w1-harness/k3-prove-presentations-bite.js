@@ -197,9 +197,10 @@ const MUTATIONS = [
   // Each `expect` quotes the injected text, so a mutation counts as caught only
   // by its own violation, even while the baseline has other violations.
   // #53 PRS-17: the piece boundary is the map in tests/contract.
-  { name: '#53 a stub section (Charts) gets a rule', file: PRES, run: CONTRACTS, expect: '"## Charts" is a stub until',
-    find: /^(## Charts\n\n)[^\n]+\n/m, replace: '$1Use one chart per conclusion [heuristic].\n' },
-  // K7 fills Questions (tests/contract/presentations-sections.json): the stub probe moves to a section still a stub.
+  // K8 fills Charts (0003, строка K8): the stub probe moves to Data grounding (stub until K9).
+  { name: '#53 a stub section (Data grounding) gets a rule', file: PRES, run: CONTRACTS, expect: '"## Data grounding" is a stub until',
+    find: /^(## Data grounding\n\n)[^\n]+\n/m, replace: '$1Use only the numbers in the file [design].\n' },
+  // K7 fills Questions: the second-line probe moves to Data grounding too.
   { name: '#53 a stub section (Data grounding) grows a second line', file: PRES, run: CONTRACTS, expect: '"## Data grounding" is a stub until',
     find: /^(## Data grounding\n\n[^\n]+\n)/m, replace: '$1\nDeck count stays a knob [design].\n' },
   { name: '#53 the map loses a section of the reference', file: MAP, run: CONTRACTS, expect: 'must match, in order',
@@ -208,8 +209,9 @@ const MUTATIONS = [
     editJson(t) { const s = t.sections.find((x) => x.status === 'filled'); if (!s) throw new Error('gone'); s.status = 'stub'; } },
   { name: '#53 the map row has no owner piece', file: MAP, run: CONTRACTS, expect: 'needs an owner piece',
     editJson(t) { delete t.sections[0].owner; } },
-  { name: '#53 Adapters gets a table row of another piece', file: PRES, run: CONTRACTS, expect: 'row "Copilot in PowerPoint" has no owner',
-    find: /^(\| Gamma 5 API \|[^\n]*\n)/m, replace: '$1| Copilot in PowerPoint | theme | the brief | [design] |\n' },
+  { name: '#53 Adapters gets a table row of another piece', file: PRES, run: CONTRACTS, expect: 'row "Canva" has no owner',
+    // K10 owns the Copilot in PowerPoint, Gemini in Slides and Gamma app rows (tests/contract/presentations-sections.json); Canva has no adapter row (AC-7).
+    find: /^(\| Gamma 5 API \|[^\n]*\n)/m, replace: '$1| Canva | theme | the brief | [design] |\n' },
   { name: '#53 a filled section (Adapters) is emptied', file: PRES, run: CONTRACTS, expect: '"## Adapters" is filled in the map but is empty',
     find: /(## Adapters\n)[\s\S]*$/, replace: '$1\n' },
   // #54 PRS-18: shape of the tag; the claim -> quote cases are D_MUTATIONS.
@@ -338,8 +340,9 @@ function applyClaimFixture(dir) {
 const PASS_CASES = [
   { name: 'P1 a Gamma 5 [doc] claim with claim rows, quotes stored, every literal quoted',
     apply(dir) {
-      insertAfterHeading(dir, 'Layout defaults', `The Gamma 5 agent caps \`numCards\` at the plan maximum: 10 on Free, 100 on paid plans [doc: ${G5_URL}].`);
-      const f = 'The Gamma 5 agent caps `numCards` at the plan maximum';
+      // The words of the claim are words of its quotes (PRS-18 D3, words; wave 2, #119).
+      insertAfterHeading(dir, 'Layout defaults', `The Gamma 5 agent: \`numCards\` capped at the plan maximum, 10 on Free, 100 on paid plans [doc: ${G5_URL}].`);
+      const f = 'The Gamma 5 agent: `numCards` capped at the plan maximum';
       addClaimRows(dir, [claimRow(f, 'Layout defaults', Q.start), claimRow(f, 'Layout defaults', Q.numCards), claimRow(f, 'Layout defaults', Q.capped)]);
     } },
   { name: 'P2 "Canva, Beautiful.ai and Pitch get the generic brief" [design] with a decision row',
@@ -355,8 +358,8 @@ const PASS_CASES = [
     apply(dir) { const map = JSON.parse(fs.readFileSync(path.join(dir, MAP), 'utf8')); if (!map.sections.some((s) => s.status === 'stub')) throw new Error('no stub section left to prove the case'); } },
   { name: 'P6 (#55 too) one stored quote bound to two claims in different rules',
     apply(dir) {
-      insertAfterHeading(dir, 'Layout defaults', `The agent takes at most 10 \`sourceUrls\` [doc: ${G5_URL}].\n\nUp to 10 \`sourceUrls\` go to settings, never to prompt text [doc: ${G5_URL}].`);
-      addClaimRows(dir, [claimRow('The agent takes at most 10 `sourceUrls`', 'Layout defaults', Q.sourceUrls), claimRow('Up to 10 `sourceUrls` go to settings', 'Layout defaults', Q.sourceUrls)]);
+      insertAfterHeading(dir, 'Layout defaults', `\`sourceUrls\` is a uri string, max 10 [doc: ${G5_URL}].\n\nIn settings, \`sourceUrls\`: uri string, max 10; never in prompt text [doc: ${G5_URL}].`);
+      addClaimRows(dir, [claimRow('`sourceUrls` is a uri string, max 10', 'Layout defaults', Q.sourceUrls), claimRow('`sourceUrls`: uri string, max 10', 'Layout defaults', Q.sourceUrls)]);
     } },
   { name: 'P7 (#55) a rule with exactly one status',
     apply(dir) { insertAfterHeading(dir, 'Narratives', 'Each slide carries one message [heuristic].'); } },

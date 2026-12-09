@@ -20,6 +20,16 @@
 //                        records. The shard is edited as text, one line per
 //                        record, never re-serialised (REFRESH_CHECKLIST lesson).
 //
+// The `reference` group. Besides `records`, an evidence file may hold
+// `reference`: claim id -> URL -> [verbatim quotes] for [doc] claims of a
+// reference file (docs/sources.md, Tool behaviour — claim → quote), including
+// tools with no registry record (a file with only `reference` and no shard).
+// --offline checks its structure by the same rules as `records` (in a file
+// with a shard and in one without); --fetch looks for every reference quote on
+// its page too. A missing reference quote fails the run: it has no record and
+// no last_verified that would ever show it. --bump never touches it. The fetch
+// summary counts every stored quote: "quotes in files: N, checked: M".
+//
 // A quote that disappears is not an error to be silenced: it is the short list
 // of records a person must re-read. Nothing here decides what a changed page
 // means.
@@ -217,20 +227,38 @@ function loadShards(factsDir, vendors) {
   return shards;
 }
 
-function loadEvidence(evidenceDir, vendor, errors) {
-  const file = path.join(evidenceDir, `${vendor}.json`);
-  if (!fs.existsSync(file)) return { file, records: {} };
+const isObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+// Parse one evidence file. Returns null (and records the error) when the file
+// is not JSON or not a JSON object, so no caller ever reads a field of null.
+function readEvidenceFile(file, errors) {
   let data;
   try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (error) {
     errors.push(`${rel(file)}: invalid JSON (${error.message})`);
-    return { file, records: {} };
+    return null;
   }
+  if (!isObject(data)) { errors.push(`${rel(file)}: must be a JSON object`); return null; }
+  return data;
+}
+
+function loadEvidence(evidenceDir, vendor, errors) {
+  const file = path.join(evidenceDir, `${vendor}.json`);
+  if (!fs.existsSync(file)) return { file, records: {}, reference: null };
+  const data = readEvidenceFile(file, errors);
+  if (!data) return { file, records: {}, reference: null };
   if (data.vendor !== vendor) errors.push(`${rel(file)}: vendor must be "${vendor}"`);
+  // `reference` is optional next to `records`; when present it follows the
+  // same rules as in a file without a shard.
+  let reference = null;
+  if (data.reference !== undefined) {
+    if (!isObject(data.reference)) errors.push(`${rel(file)}: reference must be an object keyed by claim id`);
+    else { checkReference(file, data.reference, errors); reference = data.reference; }
+  }
   if (!data.records || typeof data.records !== 'object' || Array.isArray(data.records)) {
     errors.push(`${rel(file)}: records must be an object keyed by record id`);
-    return { file, records: {} };
+    return { file, records: {}, reference };
   }
-  return { file, records: data.records };
+  return { file, records: data.records, reference };
 }
 
 function rel(file) {
@@ -272,44 +300,61 @@ function checkStructure(shard, evidence, options, errors, warnings) {
   }
 }
 
+// Look for the quotes of one URL: raw page first, then the rendered one.
+function checkSource(url, quotes, memo, options) {
+  const entry = { url, status: 'confirmed', missing: [], quotes: quotes.length };
+  if (!quotes.length) { entry.status = 'no_evidence'; return entry; }
+  const raw = cachedPage('raw', url, options, memo);
+  const rawMissing = raw.ok ? missingOn(raw, quotes) : quotes;
+  if (rawMissing.length) {
+    const rendered = cachedPage('rendered', url, options, memo);
+    if (rendered.ok) {
+      entry.seen_by = 'rendered';
+      entry.missing = missingOn(rendered, rawMissing);
+      if (entry.missing.length) entry.status = 'quote_missing';
+    } else if (!raw.ok) {
+      entry.status = 'fetch_failed';
+      entry.error = `${raw.error}; ${rendered.error}`;
+    } else {
+      // The page was read, the quote is not in its raw HTML, and nothing
+      // rendered it: unknown, not missing.
+      entry.status = 'unrendered';
+      entry.error = rendered.error;
+      entry.missing = rawMissing;
+    }
+  } else entry.seen_by = 'raw';
+  return entry;
+}
+
+const STATUS_ORDER = ['quote_missing', 'fetch_failed', 'unrendered', 'no_evidence'];
+function worstStatus(sources) {
+  if (!sources.length) return 'no_evidence';
+  return STATUS_ORDER.find((status) => sources.some((source) => source.status === status)) || 'confirmed';
+}
+
 function checkQuotes(shard, evidence, memo, options) {
   const results = [];
   for (const record of shard.data.records) {
     const stored = evidence.records[record.id] || {};
     const result = { id: record.id, vendor: shard.vendor, last_verified: record.last_verified, status: 'confirmed', sources: [] };
-    for (const source of record.source || []) {
-      const quotes = stored[source.url] || [];
-      const entry = { url: source.url, status: 'confirmed', missing: [] };
-      if (!quotes.length) entry.status = 'no_evidence';
-      else {
-        const raw = cachedPage('raw', source.url, options, memo);
-        const rawMissing = raw.ok ? missingOn(raw, quotes) : quotes;
-        if (rawMissing.length) {
-          const rendered = cachedPage('rendered', source.url, options, memo);
-          if (rendered.ok) {
-            entry.seen_by = 'rendered';
-            entry.missing = missingOn(rendered, rawMissing);
-            if (entry.missing.length) entry.status = 'quote_missing';
-          } else if (!raw.ok) {
-            entry.status = 'fetch_failed';
-            entry.error = `${raw.error}; ${rendered.error}`;
-          } else {
-            // The page was read, the quote is not in its raw HTML, and nothing
-            // rendered it: unknown, not missing.
-            entry.status = 'unrendered';
-            entry.error = rendered.error;
-            entry.missing = rawMissing;
-          }
-        } else entry.seen_by = 'raw';
-      }
-      result.sources.push(entry);
-    }
-    const order = ['quote_missing', 'fetch_failed', 'unrendered', 'no_evidence'];
-    for (const status of order) {
-      if (result.sources.some((source) => source.status === status)) { result.status = status; break; }
-    }
-    if (!result.sources.length) result.status = 'no_evidence';
+    for (const source of record.source || []) result.sources.push(checkSource(source.url, stored[source.url] || [], memo, options));
+    result.status = worstStatus(result.sources);
     results.push(result);
+  }
+  return results;
+}
+
+// --fetch over the `reference` groups of every evidence file: each claim id is
+// one result with the same statuses as a record.
+function checkReferenceQuotes(references, memo, options) {
+  const results = [];
+  for (const group of references) {
+    for (const [id, sources] of Object.entries(group.reference)) {
+      const result = { id, vendor: group.vendor, status: 'confirmed', sources: [] };
+      for (const [url, quotes] of Object.entries(sources)) result.sources.push(checkSource(url, quotes, memo, options));
+      result.status = worstStatus(result.sources);
+      results.push(result);
+    }
   }
   return results;
 }
@@ -335,21 +380,80 @@ function bumpShard(shard, ids, today) {
   return bumped;
 }
 
+// Structure of a `reference` group (claim id -> URL -> [verbatim quotes]), the
+// same rules in a file with a facts shard and in one without.
+function checkReference(file, reference, errors) {
+  for (const [id, sources] of Object.entries(reference)) {
+    const where = `${rel(file)}: reference ${id}`;
+    if (!isObject(sources)) { errors.push(`${where}: must map URL -> [quotes]`); continue; }
+    for (const [url, quotes] of Object.entries(sources)) {
+      if (!/^https?:\/\//.test(url)) errors.push(`${where}: ${url} is not a URL`);
+      if (!Array.isArray(quotes) || quotes.length === 0) { errors.push(`${where}: ${url} needs at least one quote`); continue; }
+      const seen = new Set();
+      for (const quote of quotes) {
+        if (typeof quote !== 'string') { errors.push(`${where}: ${url}: quotes must be strings`); continue; }
+        const n = normalize(quote);
+        if (n.length < MIN_QUOTE_CHARS) errors.push(`${where}: ${url}: quote too short to prove anything: "${quote}"`);
+        if (quote.length > MAX_QUOTE_CHARS) errors.push(`${where}: ${url}: quote longer than ${MAX_QUOTE_CHARS} chars; quote the sentence, not the page`);
+        if (seen.has(n)) errors.push(`${where}: ${url}: duplicate quote "${quote}"`);
+        seen.add(n);
+      }
+    }
+  }
+}
+
+// An evidence file without a facts shard is allowed only when it has no
+// `records` and a `reference` group. Returns false when the file is not of
+// that shape (the caller reports the missing shard); structural faults of the
+// group itself are errors here. An accepted group goes to `references` for --fetch.
+function checkReferenceOnly(file, errors, references = []) {
+  const data = readEvidenceFile(file, errors);
+  if (!data) return true;
+  if (data.records !== undefined && !(isObject(data.records) && Object.keys(data.records).length === 0)) return false;
+  if (!isObject(data.reference) || !Object.keys(data.reference).length) return false;
+  const vendor = path.basename(file, '.json');
+  if (data.vendor !== vendor) errors.push(`${rel(file)}: vendor must be "${vendor}"`);
+  checkReference(file, data.reference, errors);
+  references.push({ file, vendor, reference: data.reference });
+  return true;
+}
+
+const countQuotes = (groups) => groups.reduce((n, sources) => n + Object.values(sources || {}).reduce((m, quotes) => m + (Array.isArray(quotes) ? quotes.length : 0), 0), 0);
+
 function main(argv) {
   const options = parseArgs(argv);
   const errors = [];
   const warnings = [];
   const shards = loadShards(options.factsDir, options.vendors);
   const evidence = new Map();
+  // The `reference` groups of every evidence file (selected shards, shards left
+  // out by --vendor, files without a shard): --fetch reads them all.
+  const references = [];
   for (const shard of shards) {
     const ev = loadEvidence(options.evidenceDir, shard.vendor, errors);
     evidence.set(shard.vendor, ev);
     checkStructure(shard, ev, options, errors, warnings);
+    if (ev.reference) references.push({ file: ev.file, vendor: shard.vendor, reference: ev.reference });
   }
   if (fs.existsSync(options.evidenceDir)) {
     const known = new Set(fs.readdirSync(options.factsDir).map((name) => name.replace(/\.json$/, '')));
-    for (const name of fs.readdirSync(options.evidenceDir)) {
-      if (name.endsWith('.json') && !known.has(name.replace(/\.json$/, ''))) errors.push(`docs/registry-evidence/${name}: no matching facts shard`);
+    const loaded = new Set(shards.map((shard) => shard.vendor));
+    for (const name of fs.readdirSync(options.evidenceDir).sort()) {
+      if (!name.endsWith('.json')) continue;
+      const vendor = name.replace(/\.json$/, '');
+      const file = path.join(options.evidenceDir, name);
+      if (known.has(vendor)) {
+        if (loaded.has(vendor)) continue;
+        // A shard left out by --vendor: its records are not checked against the
+        // shard, its reference is read (and checked) all the same.
+        const ev = loadEvidence(options.evidenceDir, vendor, errors);
+        if (ev.reference) references.push({ file, vendor, reference: ev.reference });
+        continue;
+      }
+      // A vendor with no registry record (a tool that is `none (evergreen-only)`)
+      // may still back [doc] claims of a reference: its file holds only the
+      // `reference` group (docs/sources.md, Tool behaviour — claim → quote).
+      if (!checkReferenceOnly(file, errors, references)) errors.push(`docs/registry-evidence/${name}: no matching facts shard`);
     }
   }
 
@@ -357,6 +461,16 @@ function main(argv) {
   if (options.mode === 'fetch' && !errors.length) {
     const memo = new Map();
     for (const shard of shards) report.records.push(...checkQuotes(shard, evidence.get(shard.vendor), memo, options));
+    report.reference = checkReferenceQuotes(references, memo, options);
+    for (const claim of report.reference) {
+      if (claim.status === 'quote_missing') errors.push(`reference quote missing: ${rel(references.find((group) => group.vendor === claim.vendor).file)}: reference ${claim.id}`);
+    }
+    // Every stored quote is looked for: the quotes in the files (records of the
+    // selected shards, reference of every file) against those given a status.
+    const inFiles = shards.reduce((n, shard) => n + countQuotes(Object.values(evidence.get(shard.vendor).records)), 0) + countQuotes(references.flatMap((group) => Object.values(group.reference)));
+    const checked = [...report.records, ...report.reference].reduce((n, result) => n + result.sources.reduce((m, source) => m + (source.status === 'no_evidence' ? 0 : source.quotes), 0), 0);
+    report.quotes = { in_files: inFiles, checked };
+    if (inFiles !== checked) errors.push(`quotes in files: ${inFiles}, checked: ${checked}`);
     if (options.bump) {
       const today = options.today || new Date().toISOString().slice(0, 10);
       report.bumped = 0;
@@ -382,11 +496,24 @@ function main(argv) {
         }
       }
     }
+    const refCounts = {};
+    for (const claim of report.reference || []) {
+      refCounts[claim.status] = (refCounts[claim.status] || 0) + 1;
+      if (claim.status === 'quote_missing' || claim.status === 'fetch_failed' || claim.status === 'unrendered') {
+        console.log(`${claim.status.toUpperCase()}: reference ${claim.id}`);
+        for (const source of claim.sources) {
+          if (source.status === 'fetch_failed' || source.status === 'unrendered') console.log(`  ${source.url}: ${source.error}`);
+          for (const quote of source.missing) console.log(`  ${source.url}: missing "${quote}"`);
+        }
+      }
+    }
     const viaRender = report.records.flatMap((record) => record.sources).filter((source) => source.status === 'confirmed' && source.seen_by === 'rendered').length;
     report.confirmed_only_rendered = viaRender;
     // The evidence for #39: pages whose quotes curl could not see.
-    for (const url of new Set(report.records.flatMap((record) => record.sources).filter((source) => source.status === 'confirmed' && source.seen_by === 'rendered').map((source) => source.url))) console.log(`RENDERED: ${url}`);
+    for (const url of new Set([...report.records, ...(report.reference || [])].flatMap((result) => result.sources).filter((source) => source.status === 'confirmed' && source.seen_by === 'rendered').map((source) => source.url))) console.log(`RENDERED: ${url}`);
     console.log(`records: ${JSON.stringify(counts)}${report.bumped !== undefined ? `; bumped ${report.bumped}` : ''}; sources confirmed only after rendering: ${viaRender}`);
+    console.log(`reference: ${JSON.stringify(refCounts)}`);
+    if (report.quotes) console.log(`quotes in files: ${report.quotes.in_files}, checked: ${report.quotes.checked}`);
   } else {
     const total = shards.reduce((n, shard) => n + shard.data.records.length, 0);
     const covered = shards.reduce((n, shard) => n + shard.data.records.filter((record) => {
