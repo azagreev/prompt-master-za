@@ -34,6 +34,13 @@
 - `cma-predefined-specialists`: нет строки `Allowed tools:` / `Инструменты:` в пакетах. На main нарушено 2/3.
 - Соседи (по 1 ответу): plan-big-execute-small, worker-contract-mirror, delegation-granularity, multi-agent-root-mode-line, advisor-cost-knobs.
 
+## Живой прогон (39 вызовов, sonnet-5-5)
+
+- cma-when-to-run: 10/10 против 0/10 в базе, интервалы Вильсона не пересекаются.
+- cma-predefined-specialists: 10/10 против 5/10, интервалы пересекаются (0,72–1,00 и 0,24–0,76), эффект по правилу остановки не доказан; мерж не блокирует.
+- Строка `Recommended setup:` 20/20 против 9/14. Ответы на 6% короче.
+- Соседи: 1 PASS, 4 падения хрупких ассертов при верном поведении (отчёт `research/managed-agents/live-report.md`).
+
 ## Открыто
 
 - Маршруты `advisor` и `advisor tool` тоже дают `selected: null` (то же устройство, отдельная работа).
