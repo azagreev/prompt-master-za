@@ -18,6 +18,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   note. Method and decision rows in `docs/sources.md`. Golden scenarios for
   CJ-04 with `checkNumbers`, A4 in the live verdict, gate piece K9.
 
+## [1.71.0] - 2026-12-09
+
+- Early stops in unattended runs (spec 0006): new registry tag
+  `early_stop_guard` on the Fable 5.2, Opus 5.5 and GPT-6.2 Astra/Sol API
+  records, with quotes. For an unattended run on a tagged record (Fable 5.2:
+  only at `low`/`medium` effort or after seen early stops), quality-gate.md
+  routes to the new `Finish the whole task` fragment in templates.md: it names
+  the turn endings that stop a run, separates ordinary obstacles from blockers
+  put there on purpose, keeps the prompt's own stop rules and the confirmation
+  before risky actions. Not for interactive sessions, untagged models, Codex or
+  apps. Golden: three scenarios and three neighbours (tier meaning). Live run:
+  0/10 on main, 8/10 with the rule.
+
+
 ## [1.70.0] - 2026-12-09
 
 - Presentation visuals (K11): new `## Visuals` section in
@@ -2710,6 +2724,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.71.0]: https://github.com/azagreev/prompt-master-za/compare/v1.70.0...v1.71.0
 [1.70.0]: https://github.com/azagreev/prompt-master-za/compare/v1.69.0...v1.70.0
 [1.69.0]: https://github.com/azagreev/prompt-master-za/compare/v1.68.0...v1.69.0
 [1.68.0]: https://github.com/azagreev/prompt-master-za/compare/v1.67.0...v1.68.0

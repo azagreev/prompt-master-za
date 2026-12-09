@@ -32,6 +32,9 @@ the route is agentic.
 - Silent long-running agent → report only meaningful milestones, state
   transitions, blockers, approvals, and final evidence, with no ceremonial
   progress after every step.
+- Unattended run and the selected record carries `early_stop_guard` (Fable 5.2:
+  only at `low`/`medium` effort or after seen early stops) →
+  `pm-load.js section references/templates.md "Finish the whole task"`.
 - Unrestricted filesystem → scope lock on which files and directories are
   touchable.
 - No human review trigger → add "Stop and ask before: [irreversible action or any
