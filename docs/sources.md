@@ -1589,6 +1589,28 @@ and https://aistudio.google.com/docs/changelog (section "December 8, 2026"). Quo
 - SynthID: the guide's general statement "All generated images include a SynthID watermark" covers
   it; the model page itself does not mention SynthID.
 
+## Registry re-read for issue #153 — 2026-12-09 (v1.76.3)
+
+13 records whose stored quotes the scheduled registry-sources run of 2026-12-09 did not find. Pages
+read 2026-12-09 by Firecrawl scrape (maxAge 0); quotes in `docs/registry-evidence/`.
+
+- FLUX.2 [flex], [klein] 4B, FLUX 3, FLUX 3 Klein (docs.bfl.ml API pages): `safety_tolerance` is
+  now 0–6 ("Harm moderation tolerance from 0 to 6, with 0 the strictest."); without an approved
+  organization moderation policy the maximum is 5 (FLUX.2) or 4 (FLUX 3). Claim changed:
+  `flux-2-flex` `safety_tolerance_range` [0, 7] → [0, 6].
+- Kimi Code (https://www.kimi.com/code/docs/en/kimi-code/models.html): "K3 and K3 256K (`k3`,
+  `k3-256k`) will be retired from the Kimi Code Plan on 2026-12-18 at 20:00 (UTC+8)." Record
+  `model_id` k3 → k3.1-pro; the two retiring ids stay in `model_variants` until they go.
+- Nano Banana 2.1: the guide's ratio table opens on the Nano Banana 3 tab; the 2.1 tab is in the
+  markdown twin https://aistudio.google.com/docs/image-generation.md, now the source of
+  `claims.aspect_ratios`.
+- Gamma app: https://gamma.app/products/presentations still carries the old quotes (Firecrawl), but
+  the CI browser cannot load it (also noted for #39); replaced by
+  https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started.
+- Seedance 2.0 / 2.5 (docs.byteplus.com create-video-generation-task-api): names now hyphenated
+  ("Dreamina-Seedance-2.0 series", "Seedance-2.5-flash"); values unchanged. Gemini 3 Pro Image:
+  "Nano Banana image models generate 1K images by default and support 2K and 4K output."
+
 ## registry-sources CI job — root-cause fix (2026-12-04)
 
 The refresh PR step gated on the full `validate-registry.js`, which fails whenever any record is
