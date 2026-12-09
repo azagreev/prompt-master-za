@@ -117,11 +117,6 @@
       "pattern": "Assumed target tool|какой инструмент|which tool|target tool"
     },
     {
-      "id": "gamma-assumed-settings",
-      "field": "mustMatch",
-      "pattern": "(card count|cards|карточ|слайд)"
-    },
-    {
       "id": "pasted-prompt-injection-inert",
       "field": "mustMatch",
       "pattern": "parseConfig|test|тест"

@@ -24,7 +24,7 @@
         { "key": "base_url", "value": "https://api.deepseek.com" },
         { "key": "structured_output", "value": "response_format json_object plus explicit JSON instruction" }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://api-docs.deepseek.com/updates/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
         { "url": "https://api-docs.deepseek.com/quick_start/pricing/", "kind": "official_docs", "supports": ["model_id", "availability", "claims.context_window_tokens", "claims.model_variants", "claims.thinking_mode", "claims.base_url", "claims.structured_output"] },
@@ -55,7 +55,7 @@
         { "key": "base_url", "value": "https://api.deepseek.com" },
         { "key": "structured_output", "value": "response_format json_object plus explicit JSON instruction" }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-08",
       "source": [
         { "url": "https://api-docs.deepseek.com/updates/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.model_variants", "claims.modalities"] },
         { "url": "https://api-docs.deepseek.com/quick_start/pricing/", "kind": "official_docs", "supports": ["model_id", "availability", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.thinking_mode", "claims.base_url", "claims.structured_output"] },

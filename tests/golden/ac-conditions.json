@@ -7,7 +7,10 @@
     "scripts/test-golden-regex.js, per scenario, with its fixtures marked \"minimal\": true (good samples with only what the AC demands; one per anyOf path):",
     "  condition absent  -> no minimal sample carries any path of a conditional element, every one passes every assertion (so no mustMatch requires them), and each minimal sample plus each of 'optional_samples' still passes (so no mustNotMatch forbids them);",
     "  condition present -> every minimal sample carries each element by at least one path, removing all paths of any one element makes the scenario fail (the requirement is enforced), and every anyOf path is the only path in some minimal sample (so the test accepts every path the AC allows).",
-    "Every condition used by some deck-* scenario must appear both present and absent across deck-* scenarios (a pair)."
+    "Every condition used by some deck-* scenario must appear both present and absent across deck-* scenarios (a pair).",
+    "Coverage (issue #121, class C of wave 2, K7 round 3): scripts/test-golden-regex.js walks every deck-* scenario that gives a prompt (each of its minimal samples carries a fenced block) × every condition of every clause here: when a detect holds on the request, the clause stands in the scenario 'ac', or the condition lists the scenario in 'exceptions' [{ scenario, reason, decided_by }]. An exception is refused when its scenario does not give a prompt, the detect does not hold there (stale) or the clause is already in 'ac' (redundant). A clause in 'ac' whose condition does not hold is the pair side and is checked as before.",
+    "AC-5-split detect (K7 round 3): a decision is read from the goal of the request (нужно решение, решение руководства, на утверждение, совет директоров, board, need a decision, approve), not from the bare word «решение» — a slide title list (проблема, решение, рынок) is not a decision deck. The forms are pinned in tests/contract/questions.json questions.twoStep (K7-06).",
+    "AC-5 on every deck (decision of the orchestrator 2026-12-09, K7 round 4, by analogy with the owner decision for the sales report): the K1 decks deck-gamma-api-pitch-target, deck-gamma-api-pitch-soft and deck-gamma-classic-breaks (8 slides) carry AC-5 in ac and the «What you’ll get» line in every synthetic sample; the three round-3 exceptions are removed. The form «слайдов на 20» (deck-large-split) is not recognised by the AC-5 detect — recorded in tests/contract/questions.json limits."
   ],
   "clauses": {
     "AC-1": {
@@ -44,7 +47,7 @@
       "conditions": {}
     },
     "AC-5": {
-      "text": "Бриф. Промпт содержит: ключевую мысль одной фразой; аудиторию и нужное действие; схему повествования; список слайдов с заголовками-утверждениями (или правило писать их так); … профиль плотности; запрет выдуманных цифр … Совет «что проверить после генерации» стоит заметкой под блоком промпта (SKILL.md:37, PM-064), внутрь блока — только для адаптера «обычная LLM». Условная часть (0002 «Template O: что добавляется»): для колод от ~6 слайдов и презентаций-решений над промптом стоит одна строка «Что получится» — указатель на раздел Sections; список слайдов второй раз не печатается.",
+      "text": "Бриф. Промпт содержит: ключевую мысль одной фразой; аудиторию и нужное действие; схему повествования; список слайдов с заголовками-утверждениями (или правило писать их так); … профиль плотности; запрет выдуманных цифр … Совет «что проверить после генерации» стоит заметкой под блоком промпта (SKILL.md:37, PM-064), внутрь блока — только для адаптера «обычная LLM». Условная часть (0002 «Template O: что добавляется»): для колод от ~6 слайдов и презентаций-решений над промптом стоит одна строка «Что получится» — указатель на раздел Sections; список слайдов второй раз не печатается. Условная часть K8 (0002 AC-5, Template O «Data + источники»): при нескольких источниках — одно повествование.",
       "conditions": {
         "decision_or_large_deck": {
           "detect": "решени|рекомендац|утверд|согласова|совет[а-яё]*\\s+директоров|\\bboard\\b|\\bdecision|\\brecommend|\\bapprov|\\b(?:[6-9]|[1-9]\\d)\\s*(?:слайд|карточ|slides?|cards?)",
@@ -54,6 +57,49 @@
           "optional_samples": [
             "Что получится: квартальный отчёт для отдела продаж, слайды — в разделе Sections промпта.",
             "What you'll get: a quarterly sales review for the sales team; the slides are in the prompt's Sections."
+          ]
+        },
+        "several_sources": {
+          "detect": "(?:два|две|три|четыре|пять|несколько|\\d+)\\s+(?:источник|отч[её]т|файл|документ)|(?:several|multiple|two|three|four)\\s+(?:sources|reports|files|documents)",
+          "elements": {
+            "one_storyline": "\\b(?:one|single)\\s+(?:storyline|story|narrative|line of argument)\\b|одн(?:у|а|о)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|един(?:ую|ая|ое|ый)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|общ(?:ую|ая|ее)\\s+(?:истори|лини|повествовани|рассказ)"
+          },
+          "optional_samples": [
+            "Data: one source — the meeting notes; one storyline from answer to ask.",
+            "Data: один источник — заметки встречи; одна линия рассказа от ответа к просьбе."
+          ]
+        }
+      }
+    },
+    "AC-2": {
+      "text": "Вопросы только о развилках, меняющих бриф. Смысловые развилки перечисляет раздел Questions в presentations.md; ядро не меняется. Развилка задаётся, только если ответ меняет бриф и его нельзя вывести из запроса. Не больше двух смысловых вопросов сверх вопроса об инструменте; приоритет — способ показа, затем аудитория и нужное действие. Число слайдов, плотность, тема и картинки остаются knobs.",
+      "conditions": {}
+    },
+    "AC-4": {
+      "text": "Без вопросов (no questions). Новой строки допущения нет. Способ показа идёт в поле Delivery: промпта и пунктом в заметке о допущениях и открытых развилках (SKILL.md:38). Assumed goal: пишется только по действующему условию intent.md.",
+      "conditions": {
+        "no_questions": {
+          "detect": "\\bno questions\\b|без вопросов|вопросов не задавай|не задавай(?:те)?\\s+(?:мне\\s+)?вопрос",
+          "elements": {
+            "delivery_field": "(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*[^\\s\\[]",
+            "delivery_note": "(?<=```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*)(?:\\bDelivery\\b|delivery mode|how (?:the deck|it) (?:is|will be) (?:shown|seen|presented)|способ[а-яё]* показа|формат[а-яё]* показа|как (?:будут )?смотреть)"
+          },
+          "optional_samples": [
+            "Delivery: assumed a live talk until you answer."
+          ]
+        }
+      }
+    },
+    "AC-5-split": {
+      "text": "Двухшаговый режим для больших колод (0002 «Двухшаговый режим для больших колод», путь CJ-13): для колод больше ~12 слайдов или презентаций-решений скилл предлагает его строкой открытой развилки под промптом; реализуется режимом split ядра (Prompt 1 — план, Prompt 2 — колода по согласованному плану).",
+      "conditions": {
+        "large_or_decision_deck": {
+          "detect": "(?:нуж[а-яё]*|принять|принят[а-яё]*|получить|за|на|для)\\s+решени[а-яё]*|решени[а-яё]*\\s+(?:руководств|правлени|совет|комитет|собственник|акционер)|на\\s+утвержд|утверди(?:ть|те|ли|ла|л|т)(?![а-яё])|согласова(?:ть|ния|ние)(?![а-яё])|рекоменду(?:ю|ем)(?![а-яё])|совет[а-яё]*\\s+директоров|\\bboard\\b|\\b(?:need|needs|ask(?:ing)?\\s+for|get|make|for)\\s+(?:a\\s+|the\\s+)?decision\\b|\\bdecision\\s+(?:deck|memo|meeting)\\b|\\b(?:we|I)\\s+recommend\\b|\\bapprov(?:e|al|ing)\\b|(?<!\\d)(?:1[3-9]|[2-9]\\d|[1-9]\\d{2,})\\s*(?:слайд|карточ|slides?\\b|cards?\\b)|(?:слайд|карточ)[а-яё]*\\s+на\\s+(?:1[3-9]|[2-9]\\d|[1-9]\\d{2,})(?!\\d)",
+          "elements": {
+            "two_step_fork": "(?<=```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*)(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+          },
+          "optional_samples": [
+            "- Two-step mode, if you want it: first agree the plan (claim titles and their evidence), then build the deck from it."
           ]
         }
       }

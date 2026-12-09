@@ -18,6 +18,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`S (<scenario>:Sn)`), checked by PRS-19. Golden scenarios
   `deck-chatgpt-images` and `deck-deepseek-chat`; gate piece K11.
 
+## [1.69.0] - 2026-12-09
+
+- Presentations: the `Questions` section of `references/presentations.md` is
+  filled. After the target question at most two meaning questions by default
+  (how the deck will be seen, then audience and action), each with "Doesn't
+  matter" and "Don't know"; type and key message are not asked on their own;
+  slide count, density, theme and images stay knobs. Under `no questions` the
+  answers go into Template O fields without a new assumption line. Gamma app:
+  Express mode only when key message, audience and delivery are confirmed.
+  Decks of more than about 12 slides or decision decks get the two-step mode
+  (plan, then deck) as an open-fork line (K7, spec 0003).
+- Golden: `gamma-assumed-settings` gets tiers — the card-count wordings
+  (`card count|cards|карточ|слайд`) go `meaning` by docs/PROCESS.md section 7,
+  the `Assumed settings` label stays `form`; `isWordList` moves to
+  `scripts/golden-assertions.js` so K7-07 checks the pinned tiers with it (K7).
+- Presentations, `Questions`: Gamma named without saying the deck is built by
+  code (API, script, automation) is the Gamma app: no surface question, and the
+  assumptions note under the prompt says the prompt is for the Gamma app; a
+  request that says the deck is built by code names the API surface. Rubric S2
+  of `deck-gamma-board-questions` also forbids the Gamma surface question.
+  Found by the K7 live gate (#127, owner decision 2026-12-09); guarded by K7-14.
+
 ## [1.68.0] - 2026-12-09
 
 - Presentation adapters (K10): rows for the Gamma app (keep my wording, one
@@ -44,6 +66,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   go tier `meaning` — with `evidence: request` they are still lists of
   wordings; K10-07 of `scripts/test-adapters-a.js` fails a word-list assertion
   at tier `form`. `isWordList` moved to `scripts/golden-assertions.js`.
+
+## [1.67.0] - 2026-12-09
+
+- Presentation charts (K8): the `Charts` section of the presentation reference
+  picks the chart from the message (message → relation → chart table), one
+  chart per conclusion with numbers, chart capacity, several sources as one
+  storyline, and layout kept out of the slide text. Template O gains a
+  `Data and charts` field after `Sections`, and `Data` asks for one storyline
+  across several sources. Seven Charts rows in the method rules of
+  docs/sources.md; new golden scenario `deck-sales-report-sources` (AC-5).
 
 ## [1.66.0] - 2026-12-09
 
@@ -2666,9 +2698,14 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 <!-- Версии 1.0.0–1.7.0 предшествуют форк-релизу в маркетплейс и в этом репозитории не тегированы. Footer-ссылки добавляются начиная с 1.8.0. -->
 
 
+
 [1.70.0]: https://github.com/azagreev/prompt-master-za/compare/v1.69.0...v1.70.0
+[1.69.0]: https://github.com/azagreev/prompt-master-za/compare/v1.68.0...v1.69.0
 [1.68.0]: https://github.com/azagreev/prompt-master-za/compare/v1.67.0...v1.68.0
+[1.67.0]: https://github.com/azagreev/prompt-master-za/compare/v1.66.0...v1.67.0
 [1.66.0]: https://github.com/azagreev/prompt-master-za/compare/v1.65.1...v1.66.0
+
+
 [1.65.1]: https://github.com/azagreev/prompt-master-za/compare/v1.65.0...v1.65.1
 [1.65.0]: https://github.com/azagreev/prompt-master-za/compare/v1.64.0...v1.65.0
 [1.64.0]: https://github.com/azagreev/prompt-master-za/compare/v1.63.2...v1.64.0

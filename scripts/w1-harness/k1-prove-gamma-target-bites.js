@@ -169,7 +169,9 @@ const MUTATIONS = [
       s.tier.mustMatch.push('form');
     },
     run: GOLDEN,
-    expect: ['deck-gamma-api-pitch-soft: mustMatch[2] fails on the minimal-by-AC sample'],
+    // mustMatch[2] is the AC-5 «What you'll get» line since K7 round 4 (orchestrator decision 2026-12-09:
+    // AC-5 on every deck), so the pushed template assertion is mustMatch[3].
+    expect: ['deck-gamma-api-pitch-soft: mustMatch[3] fails on the minimal-by-AC sample'],
   },
   {
     id: 'K1-G5',

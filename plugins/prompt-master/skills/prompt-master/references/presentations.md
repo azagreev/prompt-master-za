@@ -6,7 +6,29 @@ Status tags on method rules: **[research]** a published study; **[practice]** pr
 
 ## Questions
 
-Filled in a later release; until then follow SKILL.md and Template O.
+Ask a presentation question only when its answer changes the brief and cannot be read from the request. SKILL.md keeps the question budget, the order target → format → domain, and the form: concrete A/B forks with a free-text escape [design].
+
+Gamma named without saying the deck is built by code (through the API, a script or an automation) is the Gamma app: the request names the surface, so no surface question is asked, and the assumptions note under the prompt says the prompt is for the Gamma app. A request that says the deck is built by code names the API surface, and SKILL.md resolves which API [design].
+
+After the target question, ask at most two meaning questions by default, highest priority first: how the deck will be seen, then who the audience is and what they must do. A question budget the user sets wins and is asked in layers, as SKILL.md says [design].
+
+How the deck will be seen: Live talk · Read without a presenter · Both · Doesn't matter · Don't know. The answer fills the `Delivery:` field of Template O and picks the density profile [design].
+
+Who the audience is and what they must do: options built from the request (for a new pricing plan: the sales team, to start selling it; leadership, to approve the launch; clients, to switch to it) · Doesn't matter · Don't know [design].
+
+The presentation type is read from the situation and confirmed inside one of these questions, never asked on its own [design].
+
+The key message is not a question by default: assume it and list 2–3 other wordings among the open forks under the prompt. It becomes a question only when budget is left after the two questions above [design].
+
+Doesn't matter takes the default. Don't know takes a conservative assumption, marked as an assumption in the note under the prompt [design].
+
+Slide count, density, theme and images are knobs, never questions (SKILL.md). A talk length the user names gives the slide count as a knob, not a question [design].
+
+Under `no questions` no new assumption line appears: the delivery mode goes into the `Delivery:` field and as an item of the assumptions note; audience and action go into the `Audience:` and `Goal / outcome:` fields; `Assumed goal:` follows the condition of intent.md unchanged [design].
+
+Gamma app: recommend Express mode in `⚙️ Recommended setup:` only when the user confirmed the key message, the audience and the delivery mode; otherwise recommend no mode [design].
+
+For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. It is the split mode of SKILL.md, not a new mechanism [design].
 
 ## Narratives
 
@@ -28,7 +50,34 @@ The structures below are options for the presentation type, not a mandatory orde
 
 ## Charts
 
-Filled in a later release; until then follow SKILL.md and Template O.
+Pick the chart from the message, not from the data: name what the slide must show, find its relation in the table, and name the chart type in the brief ("bar chart comparing X and Y", not "include a chart") [practice: FT Visual Vocabulary].
+
+| Message | Relation | Chart | Status |
+|---|---|---|---|
+| How it changed over time | Change over time | line; columns for a short series | [practice: FT Visual Vocabulary] |
+| Who is bigger or smaller | Ranking | ordered horizontal bars; slope for two moments | [practice: FT Visual Vocabulary] |
+| What the whole is made of | Part-to-whole | stacked bar, waterfall | [practice: FT Visual Vocabulary] |
+| Gap to a plan or norm | Deviation | diverging bar, bars against a target line | [practice: FT Visual Vocabulary] |
+| How two values move together | Correlation | scatter | [practice: FT Visual Vocabulary] |
+| How values are spread | Distribution | histogram | [practice: FT Visual Vocabulary] |
+| How large, before and after | Magnitude | columns, paired columns | [practice: FT Visual Vocabulary] |
+| Where | Spatial | map | [practice: FT Visual Vocabulary] |
+| What flows where | Flow | Sankey, waterfall | [practice: FT Visual Vocabulary] |
+
+A process, stages or a schedule is a diagram, not a chart: timeline, process flow, 2×2 matrix, funnel [heuristic].
+
+One chart holds about 6–8 categories at most; above that, split it or show the top items and "other" [heuristic: lieflat-charts].
+A line chart holds 4–5 lines at most; above that, split it or highlight one line [heuristic].
+
+One chart per conclusion: no more charts than conclusions with numbers, and a slide without numbers (context, history, a qualitative risk) gets no chart [heuristic: lieflat-charts].
+
+Each chart sits under the claim it proves and names its data source: slide generators fail most at matching a chart to its claim and at turning data into the chart [research: UniPPTBench].
+
+Chart data goes in the brief as a table, a list with numbers, or a source reference (file, sheet, range); a figure that is not there yet is `[placeholder]`, never invented [design].
+
+Several sources make one storyline: one line of argument, each source cited as evidence under the claim it supports, never one block per source ("Report 1: …", "Report 2: …") [research: UniPPTBench].
+
+Layout stays out of the slide text: chart types, axes and layout go in the `Data and charts` and `Visuals` fields of the brief; a slide title and its evidence never carry a production order such as "create a bar chart" [practice: presenton].
 
 ## Density
 
