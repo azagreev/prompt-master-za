@@ -285,7 +285,12 @@
         "| `interrupt_agent` | Interrupt another agent's active turn without deleting its context. |",
         "| `list_agents` | Return the current agent tree, statuses, and each agent's `last_task_message`. |",
         "- `multi_agent_call_output`: contains the result from execution of a hosted action.",
-        "- `agent_message`: carries an encrypted message from one agent to another."
+        "- `agent_message`: carries an encrypted message from one agent to another.",
+        "Add a developer message to tune when the root model should spawn subagents.",
+        "This developer message is additive to the instructions injected for the root agent and subagents.",
+        "you should frame your developer instructions as additive to these automatically injected instructions.",
+        "All agents in the team, including the agents that you can assign tasks to, are equally intelligent and capable, and have access to the same set of tools.",
+        "Multi-agent imposes no fixed limit on the total number of subagents or tree depth."
       ]
     },
     "openai.codex-runtime.codex": {
@@ -762,7 +767,8 @@
       "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
         "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
         "- **`ultra`**: Use for the deepest reasoning when the selected model supports it.",
-        "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels."
+        "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels.",
+        "Current local Codex releases spawn agents after a direct request or applicable project or skill instruction."
       ],
       "https://developers.openai.com/api/docs/guides/latest-model": [
         "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
@@ -773,6 +779,11 @@
       "https://learn.chatgpt.com/docs/pricing": [
         "GPT-6.2 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on web, mobile, and desktop, and in the Codex app and CLI.",
         "Both models are off by default in Enterprise and Edu workspaces. An administrator must enable them in the workspace model settings."
+      ],
+      "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": [
+        "With Ultra, Codex decides on its own when to bring in subagents.",
+        "When a task has several parts that can move ahead independently, tell Codex to use subagents as needed.",
+        "That gives Codex permission to decide when parallel work will help and how to divide the task."
       ]
     },
     "openai.gpt-6-2-sol.codex": {
@@ -800,7 +811,8 @@
         "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
         "- **`ultra`**: Use for the deepest reasoning when the selected model supports it.",
         "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels.",
-        "Use Sol for everyday agents that plan, use tools, and check their work."
+        "Use Sol for everyday agents that plan, use tools, and check their work.",
+        "Current local Codex releases spawn agents after a direct request or applicable project or skill instruction."
       ],
       "https://developers.openai.com/api/docs/guides/latest-model": [
         "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
@@ -811,6 +823,11 @@
       "https://learn.chatgpt.com/docs/pricing": [
         "GPT-6.2 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on web, mobile, and desktop, and in the Codex app and CLI.",
         "Both models are off by default in Enterprise and Edu workspaces. An administrator must enable them in the workspace model settings."
+      ],
+      "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": [
+        "With Ultra, Codex decides on its own when to bring in subagents.",
+        "When a task has several parts that can move ahead independently, tell Codex to use subagents as needed.",
+        "That gives Codex permission to decide when parallel work will help and how to divide the task."
       ]
     },
     "openai.gpt-6-1-terra.app": {

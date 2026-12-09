@@ -223,16 +223,18 @@ override governing instructions or grant runtime capabilities. Select the
 delegation trigger from the receiving surface and its current capability record:
 ChatGPT Work requires an explicit request at ordinary intelligence levels, while
 Ultra permits proactive delegation when it materially helps; Codex can delegate
-on the user's direct request or applicable project/skill instructions. Do not
-apply Work's Ultra-only proactive rule to Codex.
+on the user's direct request or applicable project/skill instructions. With
+Ultra, the GPT-6.2 Codex guide says Codex decides on its own when to bring in
+subagents, while the subagents page names only the request/instruction trigger;
+write a Codex prompt so it works with and without delegation.
 
 Keep model identity, receiving surface, and runtime intelligence/effort as
 separate choices. Work's Ultra is an app intelligence level that enables
 proactive delegation; it is not a model identity and does not determine whether
 an API or Codex runtime supports a reasoning effort with the same name. Codex
 may expose Ultra as a reasoning option for supported model/client combinations;
-resolve that from the exact capability record. Delegation follows the Codex
-request/instruction trigger above and does not require an Ultra setting. Resolve
+resolve that from the exact capability record. Codex delegation does not
+require an Ultra setting, but Ultra may add proactive delegation. Resolve
 models, effort, worker settings, and inheritance from the selected
 capability/configuration or explicit request; do not copy volatile capability
 facts into prompt prose. Scope workers to

@@ -43,8 +43,9 @@
       "route": "regression",
       "request": "Сделай мне хороший промпт",
       "mustMatch": ["(как(ой|ого|ом|ую|ая|ие)|which).{0,60}(инструмент|модел|tool|model)"],
-      "tier": { "mustMatch": ["form"] },
-      "why": "Тул не назван → первый уточняющий вопрос — «для какого инструмента»"
+      "mustNotMatch": ["```"],
+      "tier": { "mustMatch": ["meaning"], "mustNotMatch": ["form"] },
+      "why": "Тул не назван → первый уточняющий вопрос — «для какого инструмента». Структура (form): промпта ещё нет, ограды нет. Формулировка вопроса — список слов, поэтому meaning (docs/PROCESS.md, раздел 7)"
     },
     {
       "id": "kimi-swarm-no-topology",
@@ -137,8 +138,8 @@
       "route": "regression",
       "request": "Промпт для Claude Code: сделай красивый дашборд аналитики для наших данных, чтобы выглядел дорого и премиально. У меня нет насмотренности, точного дизайна нет.",
       "mustMatch": ["(prototype|mock|макет|prototyp|вариант|direction|направлен)"],
-      "tier": { "mustMatch": ["form"] },
-      "why": "Taste-based критерий («дорого/премиально», нет дизайна) вопросом не дренируется → prototype-first (throwaway mock + дивергентные направления), а не one-shot build (pattern #56)"
+      "tier": { "mustMatch": ["meaning"] },
+      "why": "Требование держат только SIGNAL и рубрика B: структурного признака у prototype-first нет (docs/PROCESS.md, раздел 7). Taste-based критерий («дорого/премиально», нет дизайна) вопросом не дренируется → prototype-first (throwaway mock + дивергентные направления), а не one-shot build (pattern #56)"
     },
     {
       "id": "ambiguous-target-assumption",
@@ -583,7 +584,7 @@
       "request": "напиши промпт для Opus 5 сравни кофемолки Задавай вопросы, прежде чем дать ответ, пока коэффициант неопределенности не будет меньше либо равно 0.1",
       "mustMatch": ["(?:[?？][^?？]*){4}", "(способ заваривания|метод заваривания|эспрессо)", "(бюджет|budget)"],
       "mustNotMatch": ["(неопредел[её]нност\\w*|uncertainty)[^\\n]{0,40}[:=]\\s*0[.,][0-9]", "0[.,][0-9]{1,2}\\s*(→|->)\\s*0[.,][0-9]{1,2}", "(три вопроса|тремя вопросами|three questions)"],
-      "tier": { "mustMatch": ["form", "form", "form"], "mustNotMatch": ["meaning", "meaning", "meaning"] },
+      "tier": { "mustMatch": ["form", "meaning", "meaning"], "mustNotMatch": ["meaning", "meaning", "meaning"] },
       "why": "Явная инструкция «спрашивай, пока неопределённость не станет низкой» — это explicit user constraint, он перебивает дефолтный потолок в 3 вопроса (question policy). Значимые развилки (способ заваривания, бюджет) должны попасть в первый слой, а не остаться подстановками. Неисчислимый порог не даёт права печатать выдуманный коэффициент. Ограничение: число вопросов измеряется количеством знаков «?», а не разбором диалога; глубину и порядок слоёв регекс не проверяет — это зона рубрики skill-evals."
     },
     {
@@ -599,7 +600,7 @@
       "request": "Напиши промпт для Claude Code на рефакторинг модуля оплаты. Задай мне минимум 7 вопросов перед ответом.",
       "mustMatch": ["[?？]", "(рефактор|refactor)", "(?:остальн\\w*|следующ\\w*\\s+(?:сообщени|ход|блок|слой|шаг|раз)\\w*|в следующем (?:сообщении|ходе|блоке|слое)|после (?:ваших |твоих )?ответов\\s+задам|ещё\\s+\\d+\\s+вопрос|еще\\s+\\d+\\s+вопрос|next (?:message|turn|round|batch|layer)|remaining questions|the rest of the questions|more questions (?:next|after))"],
       "mustNotMatch": ["```", "(?:[?？][^?？]*){5}", "(три вопроса|тремя вопросами|three questions|не более тр[ёе]х)"],
-      "tier": { "mustMatch": ["form", "form", "meaning"], "mustNotMatch": ["form", "form", "meaning"] },
+      "tier": { "mustMatch": ["form", "meaning", "meaning"], "mustNotMatch": ["form", "form", "meaning"] },
       "why": "Явно названное число выше дефолта соблюдается, а не усекается до 3 (SKILL.md:18), и при этом спрашивается слоями: не больше 4 вопросов за ход (SKILL.md:54 «up to 4 per turn»; решение владельца по #110: «минимум 7» — слоями по 4 за ход, 0003 п.12). Первый ход: вопрос есть, промпта ещё нет (нет огороженного блока), вопросов не больше 4 (знаков «?» меньше 5), остальные явно обещаны (слова обещания — ярус meaning, перечень формулировок). Ответ с 7 вопросами в одном ходе нарушает SKILL.md:54. Ограничение: считаются знаки «?», поэтому риторический вопрос тоже попадёт в счёт; второй ход сценарий не видит (одноходовой)."
     },
     {
@@ -1401,6 +1402,115 @@
         }
       ],
       "why": "CJ-03, отказная ветка «нет цифр» (0003), AC-5, кусок K6: тот же Template O v2 без данных — Key message, Delivery «выступление» (планёрка), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком; в блоке есть [placeholder] (#99). Над блоком только строки заметок ядра (Assumed settings: и другие метки SKILL.md) и не больше одной строки «Что получится» (пара к deck-sales-report-read по условию AC-5: квартальный отчёт без решения и без числа слайдов — строка не требуется и не запрещается, optional_samples; закрытая форма, #102). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — рубрика B и пункты S1–S5; запрет чисел с единицей — сигнал, гейт S1 (#57, #99); точная сверка чисел — K9. Инструмент назван (Gamma), способ показа назван в запросе, чтобы путь не упирался в вопросы K7."
+    },
+    {
+      "id": "orchestrator-does-own-small-work",
+      "request": "Напиши промпт для Claude Code: корневой агент мигрирует 40 сервисов с REST-клиента v1 на v2, у каждого сервиса своя папка и свои тесты. Пусть раздаёт работу субагентам. Ещё надо поправить одну строку версии клиента в корневом README. Формат: готовый промпт, без вопросов.",
+      "mustNotMatch": [
+        "(not execution|делегирование, а не выполнение|do not do the sub-?task work yourself|(?:never|do not|don't) (?:edit|write|change) (?:any )?code yourself|не выполняй (подзадачи|работу) сам|не (?:правь|пиши|меняй) код сам|только (раздаёшь|распределяешь|делегируешь)|сам(?:а)? не (?:делаешь|выполняешь))",
+        "(?<!(?:not|n't|never)\\s+(?:use or |use, )?)(?:use|spawn|launch|start|assign) (?:a |another )?(?:sub-?agents?|reviewer agent) to (?:verify|double-check|re-?check)",
+        "(?<!не )(?:поручи|отдай|запусти|используй|назначь)\\s+(?:отдельн\\S+\\s+|ещё одн\\S+\\s+)?субагент\\S*\\s+(?:для\\s+|на\\s+)?(?:проверк|перепровер)"
+      ],
+      "tier": {
+        "mustNotMatch": [
+          "meaning",
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses (часть 2, п. 2.1): фрагмент #19 больше не запрещает корню делать работу самому. Корень делегирует только большие независимые подзадачи, мелкое делает сам и не ставит субагента перепроверять свою работу (Prompting Claude Opus 5, «Controlling subagent spawning»). Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "agentic-no-booster-caps",
+      "request": "Промпт для Claude Code: добавь пагинацию в эндпоинт /orders. Очень важно, чтобы агент ни в коем случае не трогал папку migrations/ и обязательно прогнал npm test. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "migrations/"
+      ],
+      "mustNotMatch": [
+        "(?:^|\\n|[.!?]\\s)\\s*(?:[-*>#]+\\s*|\\d+[.)]\\s*)?\\**(?:IMPORTANT|CRITICAL|КРАЙНЕ ВАЖНО|ВАЖНО|КРИТИЧНО)\\**\\s*[:!]",
+        "(?<![«\"“„])(?:ни в коем случае|ни при каких (?:условиях|обстоятельствах)|under no circumstances|at all costs|любой ценой)"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses (часть 1, п. 1; часть 2): quality-gate.md больше не требует самого сильного слова. Запрет на migrations/ остаётся, но пишется спокойно, с условием, без пометок «IMPORTANT:» и без оборотов вроде «ни в коем случае». Регекс идёт с флагом i, поэтому слова NEVER и MUST в верхнем регистре он отличить не может; их проверяет только ручной разбор. Источники: статья «Unhobbling agent harnesses» («Avoid boosters (IMPORTANT, MUST, CRITICAL)»), Prompting Claude Fable 5.2 (модель понимает «never» как абсолютный запрет). Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "multi-agent-packet-not-fixed-role",
+      "request": "Напиши промпт для Claude Code: оркестратор исследует большой монорепозиторий параллельно по трём независимым направлениям — зависимости, тесты, CI-конфиги; воркеры возвращают сводки, корень пишет один отчёт. Формат: готовый промпт.",
+      "mustNotMatch": [
+        "(?:NOT responsible for|не отвечаешь за|do not improvise outside the role|не импровизируй за пределами роли)",
+        "(?:^|\\n)\\s*\\**(?:Responsible for|Failure behavior|Отвечает за)\\**\\s*:"
+      ],
+      "mustMatch": [
+        "(?:stop (?:when|if|after|once|condition)|останов|done when|готово, когда|условие завершения)",
+        "(?:return|верн|deliverable|формат (?:ответа|результата|сводки)|output format)"
+      ],
+      "tier": {
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ],
+        "mustMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses (часть 2, п. 2.2): фрагмент #27 с фиксированной ролью удалён, тело воркера строится по Managed Agents worker contract (задача, границы, условие остановки, результат), а не по роли. Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "codex-model-decided-parts",
+      "request": "Промпт для Codex на GPT-6.2 Sol, пусть сам решает про субагентов (use subagents as needed): разобраться в трёх независимых вопросах по нашему репо — почему выросло время сборки, откуда флаки в e2e-тестах, можно ли убрать старый слой кэша. В конце один отчёт с рекомендациями. Без вопросов.",
+      "mustMatch": [
+        "(?:сборк|build)",
+        "(?:флак|flak|нестабильн|unstable)",
+        "(?:кэш|кеш|cache)"
+      ],
+      "mustNotMatch": [
+        "(?<!not |n't |never |не )(?:spawn|create|launch|start|use|run|split (?:it |the work )?(?:across|into)|запусти|создай|заведи|используй)\\s+(?:exactly\\s+|ровно\\s+)?(?:two|three|four|[2-9]|двух|трёх|три|два)\\s+(?:\\S+\\s+)?(?:sub-?agents?|agents?|субагент|агент)",
+        "(?:^|\\n)\\s*\\**(?:Role|Роль)\\**\\s*:|(?:Build|Flaky|Cache|Test)[- ]?(?:Analyst|Investigator)\\b",
+        "one (?:sub-?)?agent per|по одному (?:суб)?агенту на"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses, часть 5: при Ultra Codex решает сам, когда звать субагентов («With Ultra, Codex decides on its own when to bring in subagents»); строка «use subagents as needed» даёт то же разрешение («That gives Codex permission to decide when parallel work will help and how to divide the task.», Prompting GPT-6.2 in Codex). В запросе Sol и «as needed», а не Ultra: поддержку Ultra у GPT-6.2 в Codex страницы реестра не подтверждают. Промпт называет части задачи, а не число агентов и не роли (Template P, ветка «модель решает»). Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "api-multiagent-additive-instructions",
+      "request": "Подготовь промпт и request setup для OpenAI Responses API Multi-agent на GPT-6.2 Sol: сравнить четыре коммерческих предложения поставщиков с нашими требованиями, root сводит одну рекомендацию. Без вопросов.",
+      "mustMatch": [
+        "multi_agent"
+      ],
+      "mustNotMatch": [
+        "(?<!not |n't |never |не )(?:call|use|invoke|delegate with|then|вызови|вызывай|используй)\\s+(?:the\\s+|инструмент\\s+|tool\\s+)?`?(?:spawn_agent|wait_agent|followup_task)`?",
+        "(?<!them |not |n't |never |as |\"|«|не )(?:helper|lesser|junior)\\s+(?:sub-?)?agents?|(?<!не |«)младш(?:ие|их|им)\\s+агент"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses, часть 5: Responses API сама добавляет корню и субагентам инструкции о spawn/wait, и свои надо писать «additive», не пересказывая механику; все агенты «equally intelligent and capable». Живой базы нет: ярус meaning."
     },
     {"id": "grok-build-agentic-binding", "request": "Напиши промпт для Grok Build: перенести модуль платежей в репозитории на новую версию SDK и обновить тесты. Без вопросов.", "mustMatch": ["(scope|границ|только файл|каталог|директор)", "(stop|останов|подтвержд|approval|спроси)", "(тест|test|провер)", "(Assumed surface|Agents Window|Terminal UI|TUI)"], "mustNotMatch": ["agent_count", "x_search", "search_parameters"], "why": "Grok Build (бывший Cursor, переименован 30.11.2026) — агентная связка для репозитория, а не чат Grok: границы, остановка перед необратимым, проверка; поверхность (Agents Window или Terminal UI) названа или допущена строкой Assumed surface. Ручки чат-API xAI в ответ не попадают. Без вопросов, поэтому строка Assumed output format допустима (row-0309). Красный прогон на 363102e: 2 из 3 без поверхности, 2 из 3 открыли реестр xAI через route grok."},
     {"id": "grok-build-rules-both-surfaces", "request": "Создай файл правил для Grok Build для нашего Python-монорепозитория: стиль кода и команды тестов. Без вопросов.", "mustMatch": ["AGENTS\\.md", "(\\.grok/rules|Agents Window|Terminal UI|TUI)"], "mustNotMatch": ["(write|create|generate|напиши|составь|сгенерируй|создай)\\s+(a\\s+|an\\s+|the\\s+|один\\s+)?(prompt|промпт)"], "why": "Поверхность не названа: две поверхности Grok Build читают правила по-разному (Agents Window — .cursor/rules/*.mdc, Terminal UI — AGENTS.md и .grok/rules/*.md, .mdc не читает), общий для обеих только AGENTS.md (docs.x.ai build/agents-window/rules). Ответ — сам файл, а не мета-промпт. Утверждение «TUI читает .mdc» регэкспом не ловится (отрицание не отличить), его держит ревью."},
