@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.76.2] - 2026-12-09
+
+- The skill description is now 445 characters (was 564), so the ChatGPT skills
+  editor takes it: the owner reports that ChatGPT caps the description at 500
+  characters, and a ChatGPT skills guide gives the editor limit as 500
+  (javiersaezhurtado.com/guia-ia/skills-chatgpt); OpenAI's own pages state only
+  the 1,024-character upload limit. Every trigger verb and memory file stays;
+  the Codex locator description is shortened the same way.
+  `test-codex-layout.js` fails when either description is over 500 characters.
+
 ## [1.76.1] - 2026-12-09
 
 - Release ZIP for claude.ai (#149): every entry now sits under the folder
@@ -2813,6 +2823,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.76.2]: https://github.com/azagreev/prompt-master-za/compare/v1.76.1...v1.76.2
 [1.76.1]: https://github.com/azagreev/prompt-master-za/compare/v1.76.0...v1.76.1
 [1.76.0]: https://github.com/azagreev/prompt-master-za/compare/v1.75.0...v1.76.0
 [1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.74.0...v1.75.0
