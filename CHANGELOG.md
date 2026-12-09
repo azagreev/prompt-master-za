@@ -19,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   registry record) in `docs/registry-evidence/microsoft.json` under
   `reference`, which `scripts/check-registry-sources.js` now accepts without a
   facts shard.
+- `scripts/check-registry-sources.js`: the `reference` group is checked by one
+  rule in files with and without a facts shard; an evidence file that is not a
+  JSON object is an error line, not a crash; `--fetch` also looks for every
+  `reference` quote (a missing one fails the run) and reports
+  "quotes in files: N, checked: M". Quotes now back the Copilot template claim
+  (open it first, sample slides), Gemini slide numbers and the Gamma Condense /
+  Generate options; "before the prompt" left the Copilot row (no quote).
 
 ## [1.63.0] - 2026-12-08
 
