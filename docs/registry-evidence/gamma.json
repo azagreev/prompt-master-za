@@ -2,7 +2,10 @@
   "vendor": "gamma",
   "retrieved_via": {
     "https://help.gamma.app/en/articles/15002203-how-do-i-create-with-agent-in-gamma": "firecrawl",
-    "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it": "firecrawl"
+    "https://help.gamma.app/en/articles/16951195-what-is-the-effort-picker-and-how-do-i-use-it": "firecrawl",
+    "https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work": "firecrawl",
+    "https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma": "firecrawl",
+    "https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai": "firecrawl"
   },
   "records": {
     "gamma.gamma-app.app": {
@@ -29,6 +32,25 @@
         "you won’t be able to change the power mode after you’ve started the conversation.",
         "Every plan includes Lite and has a default level, and paid plans unlock more of the ladder:",
         "Pro: Lite, Standard, and Max."
+      ],
+      "https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work": [
+        "Slide-by-slide starts a new slide only where you put a --- line, so each block of content (and any image instruction in it) stays on its own slide.",
+        "Freeform lets the AI decide where each slide starts.",
+        "In Slide-by-slide, blocks beyond the number of slides you've selected are left out, even if your plan allows more."
+      ],
+      "https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma": [
+        "To control how your text is handled, say what you want in your prompt when you add your content.",
+        "Keep my text exactly as written. Don't add, remove, or reword anything.",
+        "Click Use classic generator on your Gamma dashboard. After you paste in text or import a file, these options appear on the outline page before you click Generate:",
+        "Preserve: Keeps the content exactly as it is, maintaining all the original information without adding, removing, or rewording anything.",
+        "Condense: Shortens the content to make it more precise and direct, focusing on the key information.",
+        "Generate: Enhances your content by adding helpful details to improve clarity."
+      ],
+      "https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai": [
+        "Click Edit with Agent on the left edge of a slide to edit that slide.",
+        "Ask for a small change and the AI fixes just that, without reworking the rest of your gamma.",
+        "Restyle instantly: Transform your entire gamma's look with a simple request.",
+        "Change the theme of the presentation with a simple request."
       ]
     },
     "gamma.generate-api.generate-api": {

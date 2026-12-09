@@ -48,8 +48,11 @@ function readSourcesReport(file) {
 // A section is about sources, so a record belongs to it when any of its
 // sources has one of the section's statuses. The record's own status is a
 // priority fold and would hide its lower-ranked sources (issue #71).
+// Claims of the `reference` group (no facts record) go through the same
+// section: a page that failed or did not render needs a person just as much.
 function quoteSection(report, statuses = QUOTE_STATUSES) {
-  const bad = report.records.filter((record) => (record.sources || []).some((source) => statuses.has(source.status)));
+  const results = [...report.records, ...(Array.isArray(report.reference) ? report.reference : [])];
+  const bad = results.filter((record) => (record.sources || []).some((source) => statuses.has(source.status)));
   return bad.map((record) => {
     const sources = (record.sources || [])
       .filter((source) => statuses.has(source.status))

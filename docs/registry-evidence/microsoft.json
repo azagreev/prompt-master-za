@@ -1,0 +1,27 @@
+{
+  "vendor": "microsoft",
+  "_comment": "No facts shard: Copilot in PowerPoint is `none (evergreen-only)` (spec 0002 AC-7). Quotes for the [doc] claims of references/presentations.md live under `reference` (docs/sources.md, Tool behaviour — claim → quote); there are no `records`.",
+  "retrieved_via": {
+    "https://support.microsoft.com/en-us/powerpoint/copilot/create-a-new-presentation-with-copilot-in-powerpoint": "firecrawl",
+    "https://support.microsoft.com/en-us/powerpoint/frequently-asked-questions-about-copilot-in-powerpoint": "firecrawl",
+    "https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot": "firecrawl"
+  },
+  "reference": {
+    "presentations.copilot-in-powerpoint": {
+      "https://support.microsoft.com/en-us/powerpoint/copilot/create-a-new-presentation-with-copilot-in-powerpoint": [
+        "In the prompt box, describe the presentation you want Copilot to create.",
+        "Copilot may ask clarifying questions, such as who the audience is, how long the deck should be, which template or design direction to use, and what kind of imagery to include. Answer the questions or skip them and let Copilot decide.",
+        "If your organization requires a Brand Kit, in Select brand, choose the Brand Kit you want Copilot to use for the presentation.",
+        "Starting with a template will let Copilot know that you'd like to retain the presentation's theme and design. Copilot will use existing layouts to build a presentation for you."
+      ],
+      "https://support.microsoft.com/en-us/powerpoint/frequently-asked-questions-about-copilot-in-powerpoint": [
+        "Many languages are supported in Copilot scenarios. The quality is expected to be highest in English, while in other languages, the quality is expected to be improved over time.",
+        "Generate a presentation based on the content of an existing Word document, with support for one file at a time. If you're licensed with Microsoft Copilot, you can choose from Word or PDF—and encrypted documents are included as well."
+      ],
+      "https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot": [
+        "Will Copilot follow the template if I open it first? Yes.",
+        "Copilot primarily uses your sample slides, and secondarily your template’s structure and layouts to understand how your organization communicates visually."
+      ]
+    }
+  }
+}
