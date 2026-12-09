@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { compare, decide, inspect } = require('./check-version-bump');
-const { gitExecutable } = require('./lib/release-state');
+const { descriptionVersionError, gitExecutable } = require('./lib/release-state');
 
 let failures = 0;
 let passed = 0;
@@ -18,6 +18,13 @@ function check(name, fn) {
   catch (error) { failures += 1; console.log(`FAIL ${name}: ${error.message}`); }
 }
 function assert(condition, message) { if (!condition) throw new Error(message); }
+
+check('description opens with the release version (claude.ai card shows only it)', () => {
+  assert(descriptionVersionError('v1.76.0. Generates prompts.', '1.76.0') === null, 'matching prefix must pass');
+  assert(/must start with "v1\.76\.0\. "/.test(descriptionVersionError('Generates prompts.', '1.76.0') || ''), 'missing prefix must fail');
+  assert(descriptionVersionError('v1.75.0. Generates prompts.', '1.76.0'), 'stale version must fail');
+  assert(descriptionVersionError('v1.76.0 Generates prompts.', '1.76.0'), 'prefix without the period must fail');
+});
 
 // --- decision ---------------------------------------------------------------
 

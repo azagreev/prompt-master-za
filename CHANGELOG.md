@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.76.0] - 2026-12-09
 
+- The SKILL.md description opens with the release version (`v1.76.0. Generates ...`), because the claude.ai skill card shows only the description; `lint.js` fails when the prefix does not match the plugin version.
 - Presentation adapters for ChatGPT, Claude and DeepSeek chat (K11 adapters-b):
   three `[doc]` rows in `## Adapters` of `references/presentations.md` (ChatGPT
   Slides in Space, an example deck, .pptx when prompted directly, custom
