@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.74.0] - 2026-12-09
+
+- Claude Advisor Tool (spec 0008): the `advisor` and `advisor tool` routes now
+  select the executor model (Claude Sonnet 5.5 by default, candidates are the
+  Claude API records) and attach the beta tool record
+  `anthropic.advisor-tool-2026-03-01.api` as a capability. Before, both routes
+  returned no selected record, so the prompt shipped without a model and could
+  drop the `Recommended setup:` line. The default follows the Advisor Tool docs:
+  a Sonnet executor with a higher-tier advisor.
+
 ## [1.73.0] - 2026-12-09
 
 - Presentation data grounding (K9): new `## Data grounding` section in
@@ -2743,6 +2753,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.74.0]: https://github.com/azagreev/prompt-master-za/compare/v1.73.0...v1.74.0
 [1.73.0]: https://github.com/azagreev/prompt-master-za/compare/v1.72.0...v1.73.0
 [1.72.0]: https://github.com/azagreev/prompt-master-za/compare/v1.71.0...v1.72.0
 [1.71.0]: https://github.com/azagreev/prompt-master-za/compare/v1.70.0...v1.71.0

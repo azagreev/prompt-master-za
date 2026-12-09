@@ -590,6 +590,10 @@ try {
   // older-but-healthy record" — applies verbatim to the other 33. Changing a
   // default is a deliberate act and should require editing this map.
   const PINNED_DEFAULTS = {
+    // Advisor Tool (2026-12-09, owner's card): the route picks the executor; the
+    // tool record is a capability. Docs quick start: Sonnet executor, Opus advisor.
+    'advisor': 'anthropic.claude-sonnet-5-5.api',
+    'advisor tool': 'anthropic.claude-sonnet-5-5.api',
     'anthropic': 'anthropic.claude-opus-5-5.api',
     'antigravity': 'google.gemini-4-hydrogen.api',
     'bigmodel': 'zai-bigmodel.glm-5-4.api',
