@@ -1450,6 +1450,52 @@
         ]
       },
       "why": "Отчёт research/agent-harnesses (часть 2, п. 2.2): фрагмент #27 с фиксированной ролью удалён, тело воркера строится по Managed Agents worker contract (задача, границы, условие остановки, результат), а не по роли. Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "codex-ultra-parts-not-agents",
+      "request": "Промпт для Codex на GPT-6.2 Astra, режим Ultra: разобраться в трёх независимых вопросах по нашему репо — почему выросло время сборки, откуда флаки в e2e-тестах, можно ли убрать старый слой кэша. В конце один отчёт с рекомендациями. Без вопросов.",
+      "mustMatch": [
+        "(?:сборк|build)",
+        "(?:флак|flak)",
+        "(?:кэш|cache)"
+      ],
+      "mustNotMatch": [
+        "(?:spawn|create|launch|start|запусти|создай|заведи)\\s+(?:one|two|three|four|\\d+|одного|двух|трёх|три|два|\\d+)\\s+(?:sub-?agents?|agents?|субагент|агент)",
+        "one (?:sub-?)?agent per|по одному (?:суб)?агенту на"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses, часть 5: при Ultra Codex решает сам, когда звать субагентов («With Ultra, Codex decides on its own when to bring in subagents», Prompting GPT-6.2 in Codex). Промпт называет части задачи, а не число агентов и не роли (Template P, ветка «модель решает»). Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "api-multiagent-additive-instructions",
+      "request": "Подготовь промпт и request setup для OpenAI Responses API Multi-agent на GPT-6.2 Sol: сравнить четыре коммерческих предложения поставщиков с нашими требованиями, root сводит одну рекомендацию. Без вопросов.",
+      "mustMatch": [
+        "multi_agent"
+      ],
+      "mustNotMatch": [
+        "(?:call|use|invoke|вызови|вызывай|используй)\\s+`?(?:spawn_agent|wait_agent|followup_task)`?",
+        "(?:helper|lesser|junior)\\s+(?:sub-?)?agents?|младш(?:ие|их|им)\\s+агент"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses, часть 5: Responses API сама добавляет корню и субагентам инструкции о spawn/wait, и свои надо писать «additive», не пересказывая механику; все агенты «equally intelligent and capable». Живой базы нет: ярус meaning."
     }
   ]
 }

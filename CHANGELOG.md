@@ -24,6 +24,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Golden: scenarios `orchestrator-does-own-small-work`,
   `agentic-no-booster-caps`, `multi-agent-packet-not-fixed-role` (tier meaning).
   Spec: docs/specs/0004-delegation-and-boosters.md.
+- Model-decided delegation (ChatGPT Work Ultra, Codex with Ultra or `use
+  subagents as needed`, Responses Multi-agent): Template P lists the task's
+  independent parts and what must not be split, not an agent count or roles;
+  the Vendor-managed swarm carve-out now covers these modes. The rule "do not
+  apply Work's Ultra rule to Codex" is replaced: a Codex prompt must work with
+  and without delegation, since the GPT-6.2 Codex guide says Ultra decides on
+  its own while the subagents page names only the request/instruction trigger
+  (both quotes in the registry). Responses Multi-agent profile: developer
+  instructions are additive to the injected ones, no restated spawn/wait
+  mechanics, no "helper" framing, unwanted nesting stated in words. Golden:
+  `codex-ultra-parts-not-agents`, `api-multiagent-additive-instructions`.
 
 ## [1.63.2] - 2026-12-09
 

@@ -762,7 +762,8 @@
       "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
         "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
         "- **`ultra`**: Use for the deepest reasoning when the selected model supports it.",
-        "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels."
+        "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels.",
+        "Current local Codex releases spawn agents after a direct request or applicable project or skill instruction."
       ],
       "https://developers.openai.com/api/docs/guides/latest-model": [
         "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
@@ -773,6 +774,9 @@
       "https://learn.chatgpt.com/docs/pricing": [
         "GPT-6.2 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on web, mobile, and desktop, and in the Codex app and CLI.",
         "Both models are off by default in Enterprise and Edu workspaces. An administrator must enable them in the workspace model settings."
+      ],
+      "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": [
+        "Codex decides on its own when to bring in subagents."
       ]
     },
     "openai.gpt-6-2-sol.codex": {
@@ -800,7 +804,8 @@
         "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
         "- **`ultra`**: Use for the deepest reasoning when the selected model supports it.",
         "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels.",
-        "Use Sol for everyday agents that plan, use tools, and check their work."
+        "Use Sol for everyday agents that plan, use tools, and check their work.",
+        "Current local Codex releases spawn agents after a direct request or applicable project or skill instruction."
       ],
       "https://developers.openai.com/api/docs/guides/latest-model": [
         "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
@@ -811,6 +816,9 @@
       "https://learn.chatgpt.com/docs/pricing": [
         "GPT-6.2 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on web, mobile, and desktop, and in the Codex app and CLI.",
         "Both models are off by default in Enterprise and Edu workspaces. An administrator must enable them in the workspace model settings."
+      ],
+      "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": [
+        "Codex decides on its own when to bring in subagents."
       ]
     },
     "openai.gpt-6-1-terra.app": {

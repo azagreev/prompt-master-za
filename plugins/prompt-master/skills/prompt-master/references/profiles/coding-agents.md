@@ -67,7 +67,10 @@ Load it with
   resources, result/evidence schema, and stop condition; the coordinator owns
   dependency order, integration, conflict resolution, and final verification.
 - Use native Codex subagents only when available and triggered by the user's
-  direct request or applicable `AGENTS.md`/skill instructions. A generated prompt
+  direct request or applicable `AGENTS.md`/skill instructions. With `Ultra` or a
+  `use subagents as needed` instruction, Codex decides when and how to split the
+  work: give the task's independent parts per Template P, not an agent count or
+  roles. A generated prompt
   cannot override governing instructions or grant a capability. Check the
   selected runtime record for inheritance and configuration behavior; do not
   copy ChatGPT Work's intelligence setting into Codex configuration.

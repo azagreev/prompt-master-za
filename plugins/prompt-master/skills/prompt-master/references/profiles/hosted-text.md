@@ -162,9 +162,8 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   effort. At other Work intelligence levels, ask explicitly for native
   subagents. Resolve current eligibility, inheritance, and model/effort controls
   through the selected runtime capability record. In Codex, delegation follows
-  its direct-request or applicable-instruction trigger independently of whether
-  an `Ultra` reasoning option is available. Effort alone does not enable
-  delegation. For hard but sequential work, prefer the deeper single-agent mode.
+  its direct-request or applicable-instruction trigger, and with `Ultra` Codex
+  may also delegate on its own. Effort below Ultra does not enable delegation. For hard but sequential work, prefer the deeper single-agent mode.
 - Choose a `frontier` candidate for ambiguous, difficult, high-value, or polished
   work; a `general` candidate for everyday work; and a `fast`/`economy` candidate
   for clear repeatable work. Use only registry-eligible candidates and defaults.
@@ -226,7 +225,13 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
   level does not configure an API request.
 - Keep the beta header and request fields in registry-backed setup, outside the
   prompt. Agents in one request share its selected model and tools; do not promise
-  heterogeneous workers.
+  heterogeneous workers or describe them as lesser helpers.
+- The platform appends its own root and subagent instructions; write developer
+  instructions as additive to them and do not restate how to spawn, message, or
+  wait for agents. The root decides when to delegate, so the prompt gives the
+  task's independent parts, not an agent count or roles (Template P fill rules).
+- Subagent tree depth has no fixed limit; when nested delegation is unwanted,
+  say so in the prompt, since no request field caps depth.
 - Mode: `multi-agent root` only; write the root developer message with Template P
   in [templates.md](../templates.md), resolved after the surface per
   `## Execution Mode` in [agentic.md](../agentic.md).
