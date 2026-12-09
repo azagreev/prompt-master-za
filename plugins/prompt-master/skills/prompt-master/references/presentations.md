@@ -171,7 +171,36 @@ The brief is the same for every tool; an adapter decides only what goes to setti
 | Gamma app | Slide-by-slide when the text marks its slides with `---` | for ready text, keep my wording, one slide per section, with `---` between sections (the default generator takes text handling from the prompt); for an existing deck, targeted edits in Edit with Agent (the agent fixes just that, without reworking the rest); text right, look wrong: restyle by request, not a new generation | [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai] |
 | Copilot in PowerPoint | the organization's template, opened first (Copilot keeps its theme and layouts); the Brand Kit in Select brand | the brief (many languages are supported; quality is highest in English); answers to Copilot's clarifying questions (audience, length, template, imagery), or skip them and let Copilot decide; a Word file as the source (Word or PDF with a Microsoft Copilot license), one file at a time | [doc: https://support.microsoft.com/en-us/powerpoint/copilot/create-a-new-presentation-with-copilot-in-powerpoint https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot https://support.microsoft.com/en-us/powerpoint/frequently-asked-questions-about-copilot-in-powerpoint] |
 | Gemini in Slides | an existing deck as the style reference (uploaded to match a presentation style); new slides follow the current theme | the brief in English, because generating a deck or slides from a prompt is desktop- and English-only; source files named with @ in the prompt (`@ProjectNotes`); slide numbers for edits to existing slides | [doc: https://support.google.com/docs/answer/17111393?hl=en https://support.google.com/docs/answer/16961475?hl=en https://support.google.com/docs/answer/14355071?hl=en] |
+| ChatGPT | the surface: ChatGPT Slides, created in Space (Create > Slide); an example deck shared to guide the style and layout | the brief; a .pptx file when prompted directly; images by the Visuals briefs (Slides can generate custom images); attached spreadsheets (XLSX, XLS, CSV) referred to as files | [doc: https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt https://help.openai.com/en/articles/6825453-chatgpt-release-notes https://help.openai.com/en/articles/8555545-file-uploads-faq] |
+| Claude | Code execution and file creation on (called Create and edit files in the updated Settings layout): Settings > Capabilities; on Team and Enterprise, Organization settings > Capabilities | the brief and one output form: the Slides artifact (export to PowerPoint or PDF) or a .pptx file; data: an uploaded CSV file referred to as a file; an XLSX file only with code execution and file creation on | [doc: https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them https://support.claude.com/en/articles/8241126-upload-files-to-claude] |
+| DeepSeek chat | — | the brief; an attached file goes through file upload and text extraction | [doc: https://api-docs.deepseek.com/news/news250115] |
 
 Gemini in Slides: the English brief asks to keep Russian names and terms as written [design].
+
+ChatGPT: when the request does not name the surface, the skill asks one surface chooser (ChatGPT Slides or a .pptx file); with `no questions` it writes `Assumed surface: ChatGPT Slides (Space)` and puts one neutral fallback line in the prompt: "If an editable slide deck is not available, create a downloadable .pptx file instead." [design]
+
+ChatGPT: the prompt asks for speaker notes as a wish, not as a promised result [design].
+
+ChatGPT Work: a deck prompt for Work also follows `agentic.md` [design].
+
+ChatGPT: research for the deck goes in a separate prompt before the deck prompt (split mode) [design].
+
+ChatGPT: the prompt ends with a final block that lists the assumptions, the missing data and the sources it could not open [design].
+
+Claude: the prompt names exactly one output form, the Slides artifact or a .pptx file [design].
+
+Claude: the prompt asks Claude to check the rendered slides (no overflow, overlap or text outside the slide) before handing them over [design].
+
+DeepSeek chat and other text LLMs: the prompt names one output format (an outline, Markdown, HTML or Marp) and never presents one format as another [design].
+
+DeepSeek chat and other text LLMs: the prompt promises no .pptx file and no generated images; visuals are described in words with a `[placeholder]` [design].
+
+DeepSeek chat: the data goes into the prompt as a verbatim table by default; an attached file is the second option [design].
+
+DeepSeek Harness is an unknown tool: the prompt gets the existing `Capability fingerprint:`, not an adapter of its own [design].
+
+Claude, DeepSeek chat and other text LLMs: the prompt carries a layout block with the values of Layout defaults: at most 2 typefaces, text sizes, margins, one palette with one accent, and labels with units on every chart [design].
+
+In that layout block every image and chart gets alt text, and colour is never the only carrier of meaning [practice: WCAG 2.2 SC 1.1.1, SC 1.4.1].
 
 Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief; their brand and theme go to the tool's settings, not to the prompt text [design].

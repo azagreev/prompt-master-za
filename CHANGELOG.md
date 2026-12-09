@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Presentation adapters for ChatGPT, Claude and DeepSeek chat (K11 adapters-b):
+  three `[doc]` rows in `## Adapters` of `references/presentations.md` (ChatGPT
+  Slides in Space, an example deck, .pptx when prompted directly, custom
+  images, XLSX/CSV by file; Claude's Code execution and file creation setting,
+  one output form: the Slides artifact or a .pptx file, CSV, XLSX only with the
+  setting on; DeepSeek chat file upload), eleven `[design]` decision lines
+  (surface chooser or `Assumed surface:` with one neutral .pptx fallback,
+  speaker notes as a wish, one output format and no .pptx or image promises for
+  text LLMs, DeepSeek Harness through `Capability fingerprint:`) and the A10
+  layout block with alt text and colour rules (`[practice: WCAG 2.2]`).
+  Registry: capability record `openai.chatgpt-slides.app` (Plus, Pro, Business,
+  Enterprise with Space access; short window) on the `chatgpt` and
+  `chatgpt work` routes. Claim, decision and method rows in `docs/sources.md`;
+  quotes in `docs/registry-evidence` (openai, anthropic, deepseek).
+
 ## [1.73.0] - 2026-12-09
 
 - Presentation data grounding (K9): new `## Data grounding` section in
