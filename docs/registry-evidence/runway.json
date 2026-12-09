@@ -30,5 +30,20 @@
         "Jul 30, 2026"
       ]
     }
+  },
+  "verified_on": {
+    "records": {
+      "runway.gen4-5.video-api": {
+        "https://docs.dev.runwayml.com/api/#tag/Start-generating/paths/~1v1~1image_to_video/post": "2026-12-08",
+        "https://docs.dev.runwayml.com/api/#tag/Start-generating/paths/~1v1~1text_to_video/post": "2026-12-08"
+      },
+      "runway.aleph2.video-api": {
+        "https://docs.dev.runwayml.com/api/#tag/Start-generating/paths/~1v1~1video_to_video/post": "2026-12-08",
+        "https://docs.dev.runwayml.com/changelog/": "2026-12-08"
+      },
+      "runway.gen4-aleph.video-api": {
+        "https://docs.dev.runwayml.com/changelog/": "2026-12-08"
+      }
+    }
   }
 }

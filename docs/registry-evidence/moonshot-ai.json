@@ -180,5 +180,52 @@
         "a 3T-class model with native visual understanding and a 1M-token context window"
       ]
     }
+  },
+  "verified_on": {
+    "records": {
+      "moonshot-ai.kimi-code.coding-plan-api": {
+        "https://www.kimi.com/code/docs/en/kimi-code/models.html": "2026-12-08",
+        "https://platform.kimi.ai/docs/guide/product-plans": "2026-12-08",
+        "https://platform.kimi.ai/docs/guide/kimi-code-cli": "2026-12-08"
+      },
+      "moonshot-ai.kimi-k3.api": {
+        "https://platform.kimi.ai/docs/guide/kimi-k3-quickstart": "2026-12-08",
+        "https://platform.kimi.ai/docs/api/models-overview": "2026-12-08",
+        "https://platform.kimi.ai/docs/models.md": "2026-12-08"
+      },
+      "moonshot-ai.kimi-k2-6.api": {
+        "https://platform.kimi.ai/docs/models.md": "2026-08-25",
+        "https://platform.kimi.ai/docs/api/models-overview": "2026-08-25",
+        "https://platform.kimi.ai/docs/api/chat": "2026-08-25"
+      },
+      "moonshot-ai.kimi-k2-7-code.api": {
+        "https://platform.kimi.ai/docs/models.md": "2026-08-25",
+        "https://platform.kimi.ai/docs/api/models-overview": "2026-08-25"
+      },
+      "moonshot-ai.kimi-k2-7-code-highspeed.api": {
+        "https://platform.kimi.ai/docs/models.md": "2026-12-08",
+        "https://platform.kimi.ai/docs/api/models-overview": "2026-12-08"
+      },
+      "moonshot-ai.kimi-agent-swarm.app": {
+        "https://www.kimi.ai/blog/agent-swarm": "2026-12-08",
+        "https://www.kimi.com/en/help/agent/agent-swarm": "2026-12-08",
+        "https://www.kimi.com/en/help/membership/membership-overview": "2026-12-08"
+      },
+      "moonshot-ai.kimi-researcher.app": {
+        "https://moonshotai.github.io/Kimi-Researcher/": "2026-12-08",
+        "https://www.kimi.com/help/deep-research/deep-research-overview": "2026-12-08",
+        "https://www.kimi.com/en/help/membership/membership-overview": "2026-12-08"
+      },
+      "moonshot-ai.kimi-k3-1-pro.api": {
+        "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart": "2026-12-08",
+        "https://platform.kimi.ai/docs/api/models-overview": "2026-12-08",
+        "https://platform.kimi.ai/docs/models.md": "2026-12-08"
+      },
+      "moonshot-ai.kimi-k3-1-pro-highspeed.api": {
+        "https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart": "2026-12-08",
+        "https://platform.kimi.ai/docs/api/models-overview": "2026-12-08",
+        "https://platform.kimi.ai/docs/models.md": "2026-12-08"
+      }
+    }
   }
 }

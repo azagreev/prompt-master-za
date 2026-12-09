@@ -379,5 +379,90 @@
         "| GLM-5.3-FlashX | \\$0.37 | \\$0.075 | Limited-time Free | \\$1.25 |"
       ]
     }
+  },
+  "verified_on": {
+    "records": {
+      "zai-bigmodel.glm-5-3.api": {
+        "https://docs.z.ai/guides/llm/glm-5.3": "2026-12-08",
+        "https://docs.z.ai/guides/tools/stream-tool": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking-mode": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking": "2026-12-08",
+        "https://docs.z.ai/api-reference/llm/chat-completion": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/struct-output": "2026-12-08",
+        "https://docs.z.ai/guides/overview/pricing": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5-3.coding-plan-api": {
+        "https://docs.z.ai/devpack/latest-model": "2026-12-08",
+        "https://docs.z.ai/devpack/overview": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking-mode": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking": "2026-12-08",
+        "https://docs.z.ai/guides/llm/glm-5.3": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5-3-flash.api": {
+        "https://docs.z.ai/guides/vlm/glm-5.3-flash": "2026-12-08",
+        "https://docs.z.ai/guides/tools/stream-tool": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/struct-output": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking-mode": "2026-12-08",
+        "https://docs.z.ai/api-reference/llm/chat-completion": "2026-12-08",
+        "https://docs.z.ai/guides/overview/pricing": "2026-12-08",
+        "https://z.ai/blog/glm-5.3-flash": "2026-12-08",
+        "https://huggingface.co/zai-org/GLM-5.3-Flash": "2026-12-08",
+        "https://docs.z.ai/release-notes/new-released": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5-3-flash.coding-plan-api": {
+        "https://docs.z.ai/guides/vlm/glm-5.3-flash": "2026-12-08",
+        "https://docs.z.ai/devpack/overview": "2026-12-08",
+        "https://docs.z.ai/devpack/latest-model": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking-mode": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5-2.api": {
+        "https://docs.z.ai/guides/llm/glm-5.2": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking-mode": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking": "2026-12-08",
+        "https://docs.z.ai/api-reference/llm/chat-completion": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/struct-output": "2026-12-08",
+        "https://docs.z.ai/guides/overview/concept-param": "2026-12-08",
+        "https://docs.z.ai/guides/overview/pricing": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5-1.api": {
+        "https://docs.z.ai/guides/llm/glm-5.1": "2026-12-08",
+        "https://docs.z.ai/guides/overview/pricing": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5.api": {
+        "https://docs.z.ai/guides/llm/glm-5": "2026-12-08",
+        "https://docs.z.ai/guides/overview/pricing": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5-turbo.api": {
+        "https://docs.z.ai/guides/llm/glm-5-turbo": "2026-12-08",
+        "https://docs.z.ai/openapi.json": "2026-12-08",
+        "https://docs.z.ai/guides/overview/pricing": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5-4.api": {
+        "https://docs.z.ai/guides/llm/glm-5.4": "2026-12-08",
+        "https://docs.z.ai/guides/overview/migrate-to-glm-new": "2026-12-08",
+        "https://docs.z.ai/guides/tools/stream-tool": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking-mode": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking": "2026-12-08",
+        "https://docs.z.ai/api-reference/llm/chat-completion": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/struct-output": "2026-12-08",
+        "https://docs.z.ai/guides/overview/pricing": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5-4.coding-plan-api": {
+        "https://docs.z.ai/devpack/latest-model": "2026-12-08",
+        "https://docs.z.ai/devpack/overview": "2026-12-08",
+        "https://docs.z.ai/guides/llm/glm-5.4": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking-mode": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/thinking": "2026-12-08"
+      },
+      "zai-bigmodel.glm-5-3-flashx.api": {
+        "https://docs.z.ai/guides/vlm/glm-5.3-flash": "2026-12-08",
+        "https://docs.z.ai/guides/tools/stream-tool": "2026-12-08",
+        "https://docs.z.ai/guides/capabilities/struct-output": "2026-12-08",
+        "https://docs.z.ai/api-reference/llm/chat-completion": "2026-12-08",
+        "https://docs.z.ai/guides/overview/pricing": "2026-12-08"
+      }
+    }
   }
 }
