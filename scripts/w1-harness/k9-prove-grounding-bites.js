@@ -10,13 +10,15 @@
 // check to fail. A mutation that cannot be applied is a FAILURE, never a skip.
 // Every check of kind «list» (trace of the contract) has a remainder probe: a
 // mutation marked probe: 'remainder' that adds an element outside the pinned
-// set (0003 п.2); META requires it and is itself proven on the list without probes.
+// set (0003 п.2); the shared META (scripts/w1-harness/lib/remainder-meta.js) requires
+// it and is itself proven on the list without probes.
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
+const { remainderMeta } = require('./lib/remainder-meta');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const PRES = 'plugins/prompt-master/skills/prompt-master/references/presentations.md';
@@ -192,8 +194,9 @@ const MUTATIONS = [
   { name: '[doc]: a quote of the claim rows not stored in docs/registry-evidence', tag: 'K9-16', fn: (d) => { const x = contract(d).sources.doc[0]; editJson(d, x.evidence, (o) => { const list = o.records[x.record][x.url]; const q = list.findIndex((s) => /\.xlsx/.test(s)); if (q < 0) throw new Error('no xlsx quote'); list.splice(q, 1); }); } },
 ];
 
-// META: at most 3 mutations per check, at least one; a remainder probe for every check of kind list.
-function metaProblems(mutations, trace) {
+// META: at most 3 mutations per check, at least one. The remainder probe of every
+// check of kind list is the shared META (scripts/w1-harness/lib/remainder-meta.js, #139).
+function countProblems(mutations) {
   const out = [];
   const count = {};
   for (const m of mutations) count[m.tag] = (count[m.tag] || 0) + 1;
@@ -201,7 +204,6 @@ function metaProblems(mutations, trace) {
     if (!count[tag]) out.push(`${tag} has no mutation`);
     else if (count[tag] > 3) out.push(`${tag} has ${count[tag]} mutations, at most 3 (PROCESS.md 3)`);
   }
-  for (const t of trace) if (t.kind === 'list' && !mutations.some((m) => m.tag === t.check && m.probe === 'remainder')) out.push(`${t.check} is kind list but has no remainder probe (a mutation that adds an element outside the set)`);
   return out;
 }
 
@@ -232,15 +234,14 @@ try {
     fs.rmSync(d, { recursive: true, force: true });
   }
   const trace = rdJson(ROOT, CONTRACT).trace;
-  const meta = metaProblems(MUTATIONS, trace);
-  for (const p of meta) bad(`META: ${p}`);
-  if (!meta.length) ok(`META: ${CHECKS.length} checks with 1–3 mutations each; every list check has a remainder probe`);
-  // The meta check bites: without the probes every list check is reported.
-  const lists = trace.filter((t) => t.kind === 'list').map((t) => t.check);
-  const stripped = metaProblems(MUTATIONS.map((m) => ({ ...m, probe: undefined })), trace);
-  const missed = lists.filter((id) => !stripped.some((p) => p.startsWith(`${id} is kind list`)));
-  if (!lists.length || missed.length) bad(`META self-check: without probes the meta check misses ${missed.join(', ') || 'every list check (no list in trace)'}`);
-  else ok(`META self-check: without probes the meta check reports all ${lists.length} list checks`);
+  const counts = countProblems(MUTATIONS);
+  for (const p of counts) bad(`META: ${p}`);
+  if (!counts.length) ok(`META: ${CHECKS.length} checks with 1–3 mutations each`);
+  const meta = remainderMeta(trace, MUTATIONS);
+  for (const p of meta.missing) bad(`META: ${p.check} is kind list but has no remainder probe (a mutation that adds an element outside the set)`);
+  if (!meta.missing.length) ok(`META: every list check has a remainder probe (${meta.lists.join(', ')})`);
+  for (const p of meta.bites) bad(`META self-check: ${p}`);
+  if (!meta.bites.length) ok(`META self-check: the remainder META bites (a list row without a probe and the ${meta.lists.length} list checks without probes are reported)`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

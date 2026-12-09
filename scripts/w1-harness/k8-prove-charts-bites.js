@@ -23,7 +23,8 @@
 //               own message. A mutation that cannot be applied is a FAILURE,
 //               never a skip. probe: 'remainder' adds an element the contract
 //               list does not hold (0003 п.2).
-//   4. META   — every list check of the trace has a remainder probe here.
+//   4. META   — every list check of the trace has a remainder probe here (shared:
+//               scripts/w1-harness/lib/remainder-meta.js).
 //
 // Offline: no network, no model calls, no Claude CLI.
 //   node scripts/w1-harness/k8-prove-charts-bites.js
@@ -32,6 +33,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { remainderMeta } = require('./lib/remainder-meta');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
@@ -202,14 +204,6 @@ function applySampleForce(d) {
   setChartsLines(d, out);
 }
 
-function probeProblems(mutations, trace) {
-  const out = [];
-  for (const row of trace.filter((r) => r.kind === 'list')) {
-    if (!mutations.some((m) => m.probe === 'remainder' && m.expect.includes(`[${row.check}]`))) out.push(`list check ${row.check} has no remainder probe in the harness (0003 п.2)`);
-  }
-  return out;
-}
-
 function copyTree(from, to) {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
@@ -269,16 +263,14 @@ for (const m of MUTATIONS) {
   if (!caught) failLines(r.output).slice(0, 4).forEach((l) => console.log(`    ${l.slice(0, 220)}`));
 }
 
-// 4. META
+// 4. META (shared: scripts/w1-harness/lib/remainder-meta.js, #139)
 {
-  const trace = rdJson(sandbox, CONTRACT).trace || [];
-  const real = probeProblems(MUTATIONS, trace);
-  real.forEach((p) => console.log(`META FAIL ${p}`));
-  problems += real.length;
-  const stripped = probeProblems(MUTATIONS.filter((m) => !(m.probe === 'remainder' && m.expect.includes('[K8-01]'))), trace);
-  const ok = stripped.some((p) => p.includes('K8-01'));
-  console.log(`${ok ? 'META BIT  ' : 'META SURVIVED'} the probe check notices a list check whose remainder probes are removed (K8-01)`);
-  if (!ok) problems++;
+  const meta = remainderMeta(rdJson(sandbox, CONTRACT).trace || [], MUTATIONS);
+  meta.missing.forEach((p) => console.log(`META FAIL list check ${p.check} has no remainder probe in the harness (0003 п.2)`));
+  problems += meta.missing.length;
+  meta.bites.forEach((p) => console.log(`META SURVIVED ${p}`));
+  problems += meta.bites.length;
+  if (!meta.bites.length) console.log(`META BIT   the probe check notices a list row without a probe and each of the ${meta.lists.length} list checks whose remainder probes are removed`);
 }
 
 console.log(`\n${bit}/${MUTATIONS.length} mutations caught; ${problems} problem(s)`);

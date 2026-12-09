@@ -6,12 +6,16 @@
 // the implementation from tests/contract/visuals.json when it is not there yet
 // (section, method rows, map row), requires the checks green, then damages one
 // requirement at a time and requires the named check to fail. A mutation that
-// cannot be applied is a FAILURE, never a skip.
+// cannot be applied is a FAILURE, never a skip. Every check of kind «list» (trace
+// of the contract) has a remainder probe: a mutation marked probe: 'remainder' that
+// adds an element outside the pinned set (0003 п.2); the shared META
+// (scripts/w1-harness/lib/remainder-meta.js, #139) requires it and is itself proven.
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { remainderMeta } = require('./lib/remainder-meta');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const PRES = 'plugins/prompt-master/skills/prompt-master/references/presentations.md';
@@ -105,7 +109,7 @@ function editScenario(dir, id, fn) {
 
 const MUTATIONS = [
   // K11-01
-  { name: 'Visuals: a line outside the pinned list (remainder)', tag: 'K11-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, '\n## Adapters\n', '\nAlways add a stock photo to every slide [design].\n\n## Adapters\n')) },
+  { name: 'Visuals: a line outside the pinned list (remainder)', tag: 'K11-01', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, '\n## Adapters\n', '\nAlways add a stock photo to every slide [design].\n\n## Adapters\n')) },
   { name: 'Visuals: a pinned line dropped', tag: 'K11-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 5)}\n\n`, '')) },
   { name: 'Visuals: two lines swapped', tag: 'K11-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, `${line(d, 1)}\n\n${line(d, 2)}`, `${line(d, 2)}\n\n${line(d, 1)}`)) },
   { name: 'Visuals: rule 3 reworded (numbers drawn into images)', tag: 'K11-01', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, 'are not drawn into images', 'are drawn into images')) },
@@ -114,17 +118,18 @@ const MUTATIONS = [
   // K11-02
   { name: 'AC-10: rule 5 with two statuses (text and copy)', tag: 'K11-02', fn: (d) => editLine(d, 5, '[design].', '[heuristic] [design].') },
   { name: 'AC-10: rule 3 carries another status (text and copy)', tag: 'K11-02', fn: (d) => editLine(d, 3, '[design].', '[heuristic].') },
+  { name: 'AC-10: a section line outside the pinned list without a status (remainder)', tag: 'K11-02', probe: 'remainder', fn: (d) => edit(d, PRES, (t) => replaceOnce(t, '\n## Adapters\n', '\nAlways add a stock photo to every slide.\n\n## Adapters\n')) },
   // K11-03
   { name: 'method rows: a Visuals row dropped', tag: 'K11-03', fn: (d) => edit(d, SOURCES, (t) => replaceOnce(t, `${contract(d).methodRows[0]}\n`, '')) },
-  { name: 'method rows: an extra Visuals row (remainder)', tag: 'K11-03', fn: (d) => edit(d, SOURCES, (t) => replaceOnce(t, `${contract(d).methodRows[2]}\n`, `${contract(d).methodRows[2]}\n| Stock photos sell (Visuals) | practice | S (deck-chatgpt-images:S2) | blog |\n`)) },
+  { name: 'method rows: an extra Visuals row (remainder)', tag: 'K11-03', probe: 'remainder', fn: (d) => edit(d, SOURCES, (t) => replaceOnce(t, `${contract(d).methodRows[2]}\n`, `${contract(d).methodRows[2]}\n| Stock photos sell (Visuals) | practice | S (deck-chatgpt-images:S2) | blog |\n`)) },
   { name: 'method rows: the layer names a removed rubric item (scenario and copy)', tag: 'K11-03', fn: (d) => editScenario(d, CI, (s) => { s.rubric = s.rubric.filter((r) => r.id !== 'S4'); }) },
   { name: 'method rows: the layer names an item of another piece (scenario and copy)', tag: 'K11-03', fn: (d) => editScenario(d, CI, (s) => { s.rubric.find((r) => r.id === 'S1').owner = 'K10'; }) },
   // K11-04
   { name: 'golden: the ChatGPT request loses the title background', tag: 'K11-04', fn: (d) => editJson(d, SCENARIOS, (o) => { const s = scenarioOf(o, CI); s.request = replaceOnce(s.request, 'на титул фон — фото уютной кофейни под заголовок, и ещё ', ''); }) },
   { name: 'golden: a tier form without a live base (scenario and copy)', tag: 'K11-04', fn: (d) => editScenario(d, DS, (s) => { s.tier.mustMatch[0] = 'form'; }) },
-  { name: 'golden: a K11 item on a scenario outside the copy (remainder)', tag: 'K11-04', fn: (d) => editJson(d, SCENARIOS, (o) => { scenarioOf(o, 'deck-gemini-onboarding').rubric[3].owner = 'K11'; }) },
+  { name: 'golden: a K11 item on a scenario outside the copy (remainder)', tag: 'K11-04', probe: 'remainder', fn: (d) => editJson(d, SCENARIOS, (o) => { scenarioOf(o, 'deck-gemini-onboarding').rubric[3].owner = 'K11'; }) },
   { name: 'golden: the bad «model name» sample passes (fixture and copy)', tag: 'K11-04', fn: (d) => { const from = 'Картинки рисуй в Nano Banana'; const to = 'Картинки рисуй сам'; editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === CI && x.output.includes(from)); f.output = f.output.replace(from, to); }); editJson(d, CONTRACT, (c) => { const f = c.golden.fixtures.find((x) => x.id === CI && x.output.includes(from)); f.output = f.output.replace(from, to); }); } },
-  { name: 'golden: an extra fixture outside the copy (remainder)', tag: 'K11-04', fn: (d) => editJson(d, FIXTURES, (o) => { o.fixtures.push({ id: DS, name: 'stray', source: 'synthetic', expectedPass: true, output: '```\nx\n```' }); }) },
+  { name: 'golden: an extra fixture outside the copy (remainder)', tag: 'K11-04', probe: 'remainder', fn: (d) => editJson(d, FIXTURES, (o) => { o.fixtures.push({ id: DS, name: 'stray', source: 'synthetic', expectedPass: true, output: '```\nx\n```' }); }) },
   { name: 'golden: no minimal sample for DeepSeek (fixture and copy)', tag: 'K11-04', fn: (d) => { const drop = (arr) => arr.forEach((x) => { if (x.id === DS) delete x.minimal; }); editJson(d, FIXTURES, (o) => drop(o.fixtures)); editJson(d, CONTRACT, (c) => drop(c.golden.fixtures)); } },
   // K11-05
   { name: 'gate pieces: K11 dropped', tag: 'K11-05', fn: (d) => editJson(d, PIECES, (o) => { o.pieces = o.pieces.filter((p) => p !== 'K11'); }) },
@@ -138,7 +143,8 @@ const PRS = [
 ];
 
 let failed = 0;
-const ok = (m) => console.log(`PASS ${m}`);
+let passed = 0;
+const ok = (m) => { passed++; console.log(`PASS ${m}`); };
 const bad = (m) => { failed++; console.log(`FAIL ${m}`); };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'k11-prove-'));
 function fresh() {
@@ -170,8 +176,13 @@ try {
   }
   const tags = new Set(MUTATIONS.map((m) => m.tag));
   for (const tag of ['K11-01', 'K11-02', 'K11-03', 'K11-04', 'K11-05']) if (tags.has(tag)) ok(`META: ${tag} has a mutation`); else bad(`META: ${tag} has no mutation`);
+  const meta = remainderMeta(rdJson(ROOT, CONTRACT).trace, MUTATIONS);
+  for (const p of meta.missing) bad(`META: ${p.check} is kind list but has no remainder probe (a mutation that adds an element outside the set)`);
+  if (!meta.missing.length) ok(`META: every list check has a remainder probe (${meta.lists.join(', ')})`);
+  for (const p of meta.bites) bad(`META self-check: ${p}`);
+  if (!meta.bites.length) ok('META self-check: the remainder META bites (a list row without a probe and the list checks without probes are reported)');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
-console.log(`\n${MUTATIONS.length + PRS.length + 7 - failed} passed, ${failed} failed`);
+console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -34,7 +34,7 @@
 //                checkReference( / checkReferenceQuotes( (adapters-a.json, registrySources).
 //   4. META    — every check the contract's trace marks as a list check has at least one
 //                remainder probe here; the meta check is proven on a copy of the list
-//                without the probes.
+//                without the probes (shared: scripts/w1-harness/lib/remainder-meta.js).
 //
 // Offline: no network, no model calls, no Claude CLI.
 //   node scripts/w1-harness/k10-prove-adapters-a-bites.js
@@ -43,6 +43,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { remainderMeta } = require('./lib/remainder-meta');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
@@ -514,18 +515,12 @@ try {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   }
-  // 4. META
-  const listChecks = (mutations) => {
-    const trace = rdJson(ROOT, CONTRACT).trace;
-    const lists = trace.filter((t) => t.kind === 'list').map((t) => t.check);
-    return lists.filter((tag) => !mutations.some((m) => m.expect === tag && m.probe === 'remainder'));
-  };
-  const missing = listChecks(MUTATIONS);
-  if (missing.length) bad(`META: list checks without a remainder probe: ${missing.join(', ')}`);
-  else ok('META: every list check has a remainder probe');
-  const control = listChecks(MUTATIONS.filter((m) => m.probe !== 'remainder'));
-  if (control.length) ok(`META: the meta check bites (without the probes it names ${control.join(', ')})`);
-  else bad('META: the meta check does not bite on a list without remainder probes');
+  // 4. META (shared: scripts/w1-harness/lib/remainder-meta.js, #139)
+  const meta = remainderMeta(rdJson(ROOT, CONTRACT).trace, MUTATIONS);
+  if (meta.missing.length) bad(`META: list checks without a remainder probe: ${meta.missing.map((x) => x.check).join(', ')}`);
+  else ok(`META: every list check has a remainder probe (${meta.lists.join(', ')})`);
+  if (meta.bites.length) bad(`META: the meta check does not bite: ${meta.bites.join('; ')}`);
+  else ok('META: the meta check bites (a list row without a probe and the list checks without probes are reported)');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

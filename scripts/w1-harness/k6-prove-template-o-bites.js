@@ -47,6 +47,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const { remainderMeta } = require('./lib/remainder-meta');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
@@ -617,15 +618,6 @@ const MUTATIONS = [
     apply: (d) => editJson(d, CONTRACT, (o) => { o.routes.regression.cases = []; }) },
 ];
 
-// #97 «Страж»: every list check of the contract trace has a remainder probe.
-function probeProblems(mutations, trace) {
-  const out = [];
-  for (const row of trace.filter((r) => r.kind === 'list')) {
-    if (!mutations.some((m) => m.probe === 'remainder' && m.expect.includes(`[${row.check}]`))) out.push(`list check ${row.check} (${row.set.slice(0, 60)}…) has no remainder probe in the harness (#97 п.2)`);
-  }
-  return out;
-}
-
 function copyTree(from, to) {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
@@ -700,17 +692,15 @@ for (const m of MUTATIONS) {
   if (!caught) failLines(r.output).slice(0, 4).forEach((l) => console.log(`    ${l.slice(0, 220)}`));
 }
 
-// 4. META (#97 «Страж»)
+// 4. META (#97 «Страж»; shared: scripts/w1-harness/lib/remainder-meta.js, #139)
 {
-  const trace = rdJson(sandbox, CONTRACT).trace || [];
-  const real = probeProblems(MUTATIONS, trace);
-  real.forEach((p) => console.log(`META FAIL ${p}`));
-  problems += real.length;
-  const stripped = probeProblems(MUTATIONS.filter((m) => !(m.probe === 'remainder' && m.expect.includes('[K6-17]'))), trace);
-  const ok = stripped.some((p) => p.includes('K6-17'));
-  console.log(`${ok ? 'META BIT  ' : 'META SURVIVED'} the probe check notices a list check whose remainder probes are removed (K6-17)`);
-  if (!ok) problems++;
-  console.log(`META      ${trace.filter((r) => r.kind === 'list').length} list checks in the trace, each with a remainder probe: ${real.length ? 'NO' : 'yes'}`);
+  const meta = remainderMeta(rdJson(sandbox, CONTRACT).trace || [], MUTATIONS);
+  meta.missing.forEach((p) => console.log(`META FAIL list check ${p.check} (${p.set.slice(0, 60)}…) has no remainder probe in the harness (#97 п.2)`));
+  problems += meta.missing.length;
+  meta.bites.forEach((p) => console.log(`META SURVIVED ${p}`));
+  problems += meta.bites.length;
+  if (!meta.bites.length) console.log('META BIT   the probe check notices a list row without a probe and every list check whose remainder probes are removed');
+  console.log(`META      ${meta.lists.length} list checks in the trace, each with a remainder probe: ${meta.missing.length ? 'NO' : 'yes'}`);
 }
 
 console.log(`\n${bit}/${MUTATIONS.length} mutations caught; ${problems} problem(s)`);
