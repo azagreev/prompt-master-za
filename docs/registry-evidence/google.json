@@ -362,6 +362,42 @@
         "Enhanced text rendering and infographic layout accuracy",
         "Output Image and Text"
       ]
+    },
+    "google.gemini-in-slides.app": {
+      "https://support.google.com/docs/answer/17111393?hl=en": [
+        "This feature is currently available on desktop and in English only.",
+        "This feature requires an eligible Google Workspace or Google AI plan.",
+        "With Gemini in Google Slides, you can generate fully editable presentations."
+      ],
+      "https://support.google.com/docs/answer/16961475?hl=en": [
+        "This feature is currently available on desktop and in English only.",
+        "You can create a new slide or multiple slides simultaneously in an existing presentation."
+      ],
+      "https://support.google.com/docs/answer/14925782?hl=en": [
+        "You can use the Gemini in Slides side panel in:",
+        "Use Gemini to generate and edit images using artificial intelligence in:",
+        "For other Google Workspace with Gemini features, English is the only supported language."
+      ]
+    }
+  },
+  "retrieved_via": {
+    "https://support.google.com/docs/answer/17111393?hl=en": "firecrawl",
+    "https://support.google.com/docs/answer/16961475?hl=en": "firecrawl",
+    "https://support.google.com/docs/answer/14925782?hl=en": "firecrawl",
+    "https://support.google.com/docs/answer/14355071?hl=en": "firecrawl"
+  },
+  "reference": {
+    "presentations.gemini-in-slides": {
+      "https://support.google.com/docs/answer/17111393?hl=en": [
+        "Optional: To upload an existing deck to match a presentation style:"
+      ],
+      "https://support.google.com/docs/answer/16961475?hl=en": [
+        "You can ask Gemini to use specific files to write, edit, or refine content. For example: \"Create a summary slide based on @ProjectNotes.\"",
+        "You can directly edit or improve one or multiple slides design or content with a prompt in Google Slides."
+      ],
+      "https://support.google.com/docs/answer/14355071?hl=en": [
+        "Tip: New slides will be generated using your current theme."
+      ]
     }
   }
 }

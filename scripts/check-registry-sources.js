@@ -335,6 +335,41 @@ function bumpShard(shard, ids, today) {
   return bumped;
 }
 
+// An evidence file without a facts shard is allowed only when it has no
+// `records` and a `reference` group: claim id -> URL -> [verbatim quotes].
+// Returns false when the file is not of that shape (the caller reports the
+// missing shard); structural faults of the group itself are errors here.
+function checkReferenceOnly(file, errors) {
+  let data;
+  try { data = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (error) {
+    errors.push(`${rel(file)}: invalid JSON (${error.message})`);
+    return true;
+  }
+  const isObject = (value) => value && typeof value === 'object' && !Array.isArray(value);
+  if (data.records !== undefined && !(isObject(data.records) && Object.keys(data.records).length === 0)) return false;
+  if (!isObject(data.reference) || !Object.keys(data.reference).length) return false;
+  const vendor = path.basename(file, '.json');
+  if (data.vendor !== vendor) errors.push(`${rel(file)}: vendor must be "${vendor}"`);
+  for (const [id, sources] of Object.entries(data.reference)) {
+    const where = `${rel(file)}: reference ${id}`;
+    if (!isObject(sources)) { errors.push(`${where}: must map URL -> [quotes]`); continue; }
+    for (const [url, quotes] of Object.entries(sources)) {
+      if (!/^https?:\/\//.test(url)) errors.push(`${where}: ${url} is not a URL`);
+      if (!Array.isArray(quotes) || quotes.length === 0) { errors.push(`${where}: ${url} needs at least one quote`); continue; }
+      const seen = new Set();
+      for (const quote of quotes) {
+        if (typeof quote !== 'string') { errors.push(`${where}: ${url}: quotes must be strings`); continue; }
+        const n = normalize(quote);
+        if (n.length < MIN_QUOTE_CHARS) errors.push(`${where}: ${url}: quote too short to prove anything: "${quote}"`);
+        if (quote.length > MAX_QUOTE_CHARS) errors.push(`${where}: ${url}: quote longer than ${MAX_QUOTE_CHARS} chars; quote the sentence, not the page`);
+        if (seen.has(n)) errors.push(`${where}: ${url}: duplicate quote "${quote}"`);
+        seen.add(n);
+      }
+    }
+  }
+  return true;
+}
+
 function main(argv) {
   const options = parseArgs(argv);
   const errors = [];
@@ -349,7 +384,11 @@ function main(argv) {
   if (fs.existsSync(options.evidenceDir)) {
     const known = new Set(fs.readdirSync(options.factsDir).map((name) => name.replace(/\.json$/, '')));
     for (const name of fs.readdirSync(options.evidenceDir)) {
-      if (name.endsWith('.json') && !known.has(name.replace(/\.json$/, ''))) errors.push(`docs/registry-evidence/${name}: no matching facts shard`);
+      if (!name.endsWith('.json') || known.has(name.replace(/\.json$/, ''))) continue;
+      // A vendor with no registry record (a tool that is `none (evergreen-only)`)
+      // may still back [doc] claims of a reference: its file holds only the
+      // `reference` group (docs/sources.md, Tool behaviour — claim → quote).
+      if (!checkReferenceOnly(path.join(options.evidenceDir, name), errors)) errors.push(`docs/registry-evidence/${name}: no matching facts shard`);
     }
   }
 

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Presentation adapters (K10): rows for the Gamma app (keep my wording, one
+  slide per section, `---`, targeted edits and restyle in Edit with Agent),
+  Copilot in PowerPoint (organization's template, Brand Kit, Copilot's
+  clarifying questions) and Gemini in Slides (brief in English: deck and slide
+  generation is desktop- and English-only); tools without an adapter get the
+  generic brief with brand and theme in the tool's settings. Registry: record
+  `google.gemini-in-slides.app` (a capability record of the `gemini` route),
+  Gamma app claims
+  `card_modes` and `prompt_boundaries`; quotes for Copilot in PowerPoint (no
+  registry record) in `docs/registry-evidence/microsoft.json` under
+  `reference`, which `scripts/check-registry-sources.js` now accepts without a
+  facts shard.
+
 ## [1.63.0] - 2026-12-08
 
 - Presentation brief (Template O): new `Key message`, `Delivery`, `Narrative`
