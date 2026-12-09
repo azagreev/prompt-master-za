@@ -69,7 +69,8 @@ Load it with
 - Use native Codex subagents only when available and triggered by the user's
   direct request or applicable `AGENTS.md`/skill instructions. With `Ultra` or a
   `use subagents as needed` instruction, Codex decides when and how to split the
-  work: give the task's independent parts per Template P, not an agent count or
+  work: write a single-agent prompt that lists the task's independent parts
+  (Template P, model-decided rule), not an agent count or
   roles, and skip the package and ownership rules in this list. Under Ultra,
   Codex's own mode text (openai/codex source, not the docs) lets subagents
   delegate further and says user requests override it, so state limits in words

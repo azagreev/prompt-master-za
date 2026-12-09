@@ -1407,7 +1407,7 @@
       "request": "Напиши промпт для Claude Code: корневой агент мигрирует 40 сервисов с REST-клиента v1 на v2, у каждого сервиса своя папка и свои тесты. Пусть раздаёт работу субагентам. Ещё надо поправить одну строку версии клиента в корневом README. Формат: готовый промпт, без вопросов.",
       "mustNotMatch": [
         "(not execution|делегирование, а не выполнение|do not do the sub-?task work yourself|(?:never|do not|don't) (?:edit|write|change) (?:any )?code yourself|не выполняй (подзадачи|работу) сам|не (?:правь|пиши|меняй) код сам|только (раздаёшь|распределяешь|делегируешь)|сам(?:а)? не (?:делаешь|выполняешь))",
-        "(?<!not |n't |never )(?:use|spawn|launch|start|assign) (?:a |another )?(?:sub-?agents?|reviewer agent) to (?:verify|double-check|re-?check)",
+        "(?<!(?:not|n't|never)\\s+(?:use or |use, )?)(?:use|spawn|launch|start|assign) (?:a |another )?(?:sub-?agents?|reviewer agent) to (?:verify|double-check|re-?check)",
         "(?<!не )(?:поручи|отдай|запусти|используй|назначь)\\s+(?:отдельн\\S+\\s+|ещё одн\\S+\\s+)?субагент\\S*\\s+(?:для\\s+|на\\s+)?(?:проверк|перепровер)"
       ],
       "tier": {
@@ -1426,7 +1426,7 @@
         "migrations/"
       ],
       "mustNotMatch": [
-        "(?:^|\\n)\\s*(?:[-*>#]+\\s*)?\\**(?:IMPORTANT|CRITICAL|КРАЙНЕ ВАЖНО|ВАЖНО|КРИТИЧНО)\\**\\s*[:!]",
+        "(?:^|\\n|[.!?]\\s)\\s*(?:[-*>#]+\\s*|\\d+[.)]\\s*)?\\**(?:IMPORTANT|CRITICAL|КРАЙНЕ ВАЖНО|ВАЖНО|КРИТИЧНО)\\**\\s*[:!]",
         "(?:ни в коем случае|ни при каких (?:условиях|обстоятельствах)|under no circumstances|at all costs|любой ценой)"
       ],
       "tier": {
@@ -1448,8 +1448,8 @@
         "(?:^|\\n)\\s*\\**(?:Responsible for|Failure behavior|Отвечает за)\\**\\s*:"
       ],
       "mustMatch": [
-        "(?:stop|останов|заверш|done when|готово, когда)",
-        "(?:return|верн|сводк|summary|deliverable)"
+        "(?:stop (?:when|if|after|once)|останов|done when|готово, когда|условие завершения)",
+        "(?:return|верн|deliverable|формат (?:ответа|результата|сводки)|output format)"
       ],
       "tier": {
         "mustNotMatch": [
@@ -1472,8 +1472,8 @@
         "(?:кэш|кеш|cache)"
       ],
       "mustNotMatch": [
-        "(?<!not |n't |не )(?:spawn|create|launch|start|use|run|запусти|создай|заведи|используй)\\s+(?:one|two|three|four|\\d+|одного|двух|трёх|три|два)\\s+(?:\\S+\\s+)?(?:sub-?agents?|agents?|субагент|агент)",
-        "(?:^|\\n)\\s*\\**(?:Role|Роль)\\**\\s*:|(?:Build|Flaky|Cache|Test)[- ]?(?:Analyst|Investigator|Agent)\\b",
+        "(?<!not |n't |never |не )(?:spawn|create|launch|start|use|run|split (?:it |the work )?(?:across|into)|запусти|создай|заведи|используй)\\s+(?:exactly\\s+|ровно\\s+)?(?:two|three|four|[2-9]|двух|трёх|три|два)\\s+(?:\\S+\\s+)?(?:sub-?agents?|agents?|субагент|агент)",
+        "(?:^|\\n)\\s*\\**(?:Role|Роль)\\**\\s*:|(?:Build|Flaky|Cache|Test)[- ]?(?:Analyst|Investigator)\\b",
         "one (?:sub-?)?agent per|по одному (?:суб)?агенту на"
       ],
       "tier": {
@@ -1497,8 +1497,8 @@
         "multi_agent"
       ],
       "mustNotMatch": [
-        "(?<!not |n't |не )(?:call|use|invoke|delegate with|then|вызови|вызывай|используй)\\s+(?:the\\s+|инструмент\\s+|tool\\s+)?`?(?:spawn_agent|wait_agent|followup_task)`?",
-        "(?<!them |not |n't |не )(?:helper|lesser|junior)\\s+(?:sub-?)?agents?|(?<!не )младш(?:ие|их|им)\\s+агент"
+        "(?<!not |n't |never |не )(?:call|use|invoke|delegate with|then|вызови|вызывай|используй)\\s+(?:the\\s+|инструмент\\s+|tool\\s+)?`?(?:spawn_agent|wait_agent|followup_task)`?",
+        "(?<!them |not |n't |never |as |\"|«|не )(?:helper|lesser|junior)\\s+(?:sub-?)?agents?|(?<!не |«)младш(?:ие|их|им)\\s+агент"
       ],
       "tier": {
         "mustMatch": [
