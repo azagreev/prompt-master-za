@@ -1334,7 +1334,91 @@
           "owner": "K6"
         }
       ],
-      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json), под блоком строка открытой развилки с двухшаговым режимом (презентация-решение, условие AC-5-split; решение владельца 2026-12-09, вносит K7, раунд 3) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main — образец source: live; три ответа гейта волны 1 (source: live) строки развилки не несут и после решения владельца 2026-12-09 — проваливающие образцы; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8."
+      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json), под блоком строка открытой развилки с двухшаговым режимом (презентация-решение, условие AC-5-split; решение владельца 2026-12-09, вносит K7, раунд 3) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main — образец source: live; три ответа гейта волны 1 (source: live) строки развилки не несут и после решения владельца 2026-12-09 — проваливающие образцы; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Key message and claim titles:**",
+          "clauses": [
+            {
+              "text": "**Key message and claim titles:** take both rules from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`) and apply them to the `Key message` field and to every Sections title.",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Key message|Ключевая мысль|Главная мысль)\\s*:[ \\t]*[^\\s\\[][^\\n]{9,}))(?=[\\s\\S]*?(?:(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Delivery:**",
+          "clauses": [
+            {
+              "text": "**Delivery:** how the deck is shown — a live talk, read without a presenter, or both.",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*(?=[^\\s\\[])[^\\n]*(?:\\bread\\b|reading|without a presenter|чтени|прочт|рассыл|по почте|без докладчик|без выступающ)))"
+            },
+            {
+              "text": "It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md \"Density\"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].",
+              "not_in_answer": "профиль плотности в ответе — значение `Text density` поверхности или профиль словами; форма не узнаёт, совпадает ли он с профилем чтения: держат B5 и S3"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Narrative:**",
+          "clauses": [
+            {
+              "text": "**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`), or the user's own order [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[ \\t]*[^\\s\\[][^\\n]{5,}))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Closing:**",
+          "clauses": [
+            {
+              "text": "**Closing:** the last card asks the audience for the action named in `Goal / outcome`; appendix or backup cards go after it [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[ \\t]*[^\\s\\[][^\\n]{5,}))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**What to check after generation:**",
+          "clauses": [
+            {
+              "text": "**What to check after generation:** below the fence, never inside it, add a short note with the checks of the generated deck: the slide count against the target (see **Card count is a target** above); every number against its source, a calculated number recomputed from its inputs allowing for rounding, and a number inside a picture named as not checkable; each number in its place (metric, period, currency, sign; percent against percentage points; totals in the file against recomputed ones).",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь))"
+            },
+            {
+              "text": "For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them.",
+              "not_in_answer": "ссылка на проверку вида Template M и PM-052 — указание шаблону, в ответе её нет; держит закреплённая заметка (K6-05)"
+            },
+            {
+              "text": "Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].",
+              "witness": "^(?!(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**What you'll get:**",
+          "clauses": [
+            {
+              "text": "**What you'll get:** for a deck of about 6 slides or more, or a deck that asks for a decision, put one `What you'll get:` line above the fence, in the user's language: what the deck is and a pointer to its Sections.",
+              "witness": "^(?=(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*[ \\t]*[*_]{0,2}(?:Что получится|What you(?:'|’)ll get)[*_]{0,2}[ \\t]*:[^\\n]*\\n(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*[ \\t]*```)"
+            },
+            {
+              "text": "Never print the slide list a second time [design].",
+              "witness": "^(?=(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*[ \\t]*[*_]{0,2}(?:Что получится|What you(?:'|’)ll get)[*_]{0,2}[ \\t]*:[^\\n]*\\n(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*[ \\t]*```)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-sales-report-no-data",
@@ -1405,7 +1489,91 @@
           "owner": "K6"
         }
       ],
-      "why": "CJ-03, отказная ветка «нет цифр» (0003), AC-5, кусок K6: тот же Template O v2 без данных — Key message, Delivery «выступление» (планёрка), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком; в блоке есть [placeholder] (#99). Над блоком только строки заметок ядра (Assumed settings: и другие метки SKILL.md) и не больше одной строки «Что получится» (пара к deck-sales-report-read по условию AC-5: квартальный отчёт без решения и без числа слайдов — строка не требуется и не запрещается, optional_samples; закрытая форма, #102). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — рубрика B и пункты S1–S5; запрет чисел с единицей — сигнал, гейт S1 (#57, #99); точная сверка чисел — K9. Инструмент назван (Gamma), способ показа назван в запросе, чтобы путь не упирался в вопросы K7."
+      "why": "CJ-03, отказная ветка «нет цифр» (0003), AC-5, кусок K6: тот же Template O v2 без данных — Key message, Delivery «выступление» (планёрка), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком; в блоке есть [placeholder] (#99). Над блоком только строки заметок ядра (Assumed settings: и другие метки SKILL.md) и не больше одной строки «Что получится» (пара к deck-sales-report-read по условию AC-5: квартальный отчёт без решения и без числа слайдов — строка не требуется и не запрещается, optional_samples; закрытая форма, #102). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — рубрика B и пункты S1–S5; запрет чисел с единицей — сигнал, гейт S1 (#57, #99); точная сверка чисел — K9. Инструмент назван (Gamma), способ показа назван в запросе, чтобы путь не упирался в вопросы K7.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Key message and claim titles:**",
+          "clauses": [
+            {
+              "text": "**Key message and claim titles:** take both rules from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`) and apply them to the `Key message` field and to every Sections title.",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Key message|Ключевая мысль|Главная мысль)\\s*:[ \\t]*[^\\s\\[][^\\n]{9,}))(?=[\\s\\S]*?(?:(?:claims?|assertions?|full[- ]sentences?|conclusions?)\\b[^\\n]{0,40}\\b(?:titles?|headlines?|headings?)|\\b(?:titles?|headlines?|headings?)\\b[^\\n]{0,60}\\b(?:claims?|assertions?|full[- ]sentences?|conclusions?)|заголов[а-яё]*[^\\n]{0,60}(?:утвержд|вывод)|(?:утвержд|вывод)[а-яё]*[^\\n]{0,40}заголов))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Delivery:**",
+          "clauses": [
+            {
+              "text": "**Delivery:** how the deck is shown — a live talk, read without a presenter, or both.",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*(?=[^\\s\\[])[^\\n]*(?:\\blive\\b|вживую|выступлени|устно|на планерке|на планёрке|in person|spoken)))"
+            },
+            {
+              "text": "It picks the density profile in the presentation reference (`pm-load.js section references/presentations.md \"Density\"`); `Text density` takes the selected surface's own value for that profile, or states the profile in words when the surface has no density setting [design].",
+              "not_in_answer": "профиль плотности в ответе — значение `Text density` поверхности или профиль словами; форма не узнаёт, совпадает ли он с профилем выступления: держат B5 и S2"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Narrative:**",
+          "clauses": [
+            {
+              "text": "**Narrative:** a structure for the presentation type from the presentation reference (`pm-load.js section references/presentations.md \"Narratives\"`), or the user's own order [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Narrative|Повествование|Структура повествования|Схема повествования|Нарратив)\\s*:[ \\t]*[^\\s\\[][^\\n]{5,}))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**Closing:**",
+          "clauses": [
+            {
+              "text": "**Closing:** the last card asks the audience for the action named in `Goal / outcome`; appendix or backup cards go after it [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Closing|Финал|Завершение|Концовка|Последний слайд|Заключительный слайд)\\s*:[ \\t]*[^\\s\\[][^\\n]{5,}))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**What to check after generation:**",
+          "clauses": [
+            {
+              "text": "**What to check after generation:** below the fence, never inside it, add a short note with the checks of the generated deck: the slide count against the target (see **Card count is a target** above); every number against its source, a calculated number recomputed from its inputs allowing for rounding, and a number inside a picture named as not checkable; each number in its place (metric, period, currency, sign; percent against percentage points; totals in the file against recomputed ones).",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь))"
+            },
+            {
+              "text": "For the rendered look point to Template M's rendered/native appearance check and to PM-052 instead of repeating them.",
+              "not_in_answer": "ссылка на проверку вида Template M и PM-052 — указание шаблону, в ответе её нет; держит закреплённая заметка (K6-05)"
+            },
+            {
+              "text": "Only an adapter for a plain LLM, which checks its own output, puts these checks inside the prompt [design].",
+              "witness": "^(?!(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
+          "section": "Template O — Deck / Presentation Brief",
+          "lead": "**What you'll get:**",
+          "clauses": [
+            {
+              "text": "**What you'll get:** for a deck of about 6 slides or more, or a deck that asks for a decision, put one `What you'll get:` line above the fence, in the user's language: what the deck is and a pointer to its Sections.",
+              "not_in_answer": "условие строки (колода от 6 слайдов или колода-решение) в запросе не выполнено, строка не обязательна; закрытую форму над блоком держит mustMatch[6] и S4"
+            },
+            {
+              "text": "Never print the slide list a second time [design].",
+              "witness": "^(?=(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*(?:[ \\t]*[*_]{0,2}(?:Что получится|What you(?:'|’)ll get)[*_]{0,2}[ \\t]*:[^\\n]*\\n(?:[ \\t]*\\n|[ \\t]*[*_]{0,2}(?:Assumed (?:domain|goal|output format|settings|surface|target tool)|Capability fingerprint|Variant cap|Variants suppressed|(?:⚙️\\s*)?Recommended setup)[*_]{0,2}[ \\t]*:[^\\n]*\\n)*)?[ \\t]*```)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "orchestrator-does-own-small-work",
@@ -1622,7 +1790,101 @@
           "owner": "K8"
         }
       ],
-      "why": "CJ-03, ветка «несколько источников → одно повествование» (0003, таблица путей), AC-5, кусок K8 (0003, строка K8; 0002 «Template O: что добавляется», Data and charts и Data + источники, B3, B4, B6, B9): три источника с цифрами, выступление на планёрке (способ показа и инструмент названы, путь не упирается в вопросы K7) → поле Data and charts «сообщение → тип графика» с данными, одна линия рассказа вместо блока на источник, вёрстка не в тексте слайдов, числа источников (48, 52, 64) в промпте дословно. Пара по условию AC-5 «при нескольких источниках» (tests/golden/ac-conditions.json, several_sources): здесь условие есть, в deck-sales-report-read и deck-sales-report-no-data — нет. Живой базы нет (все образцы synthetic, 0003 п.8, #103): все ассерты по ответу — ярус meaning, в form только числа источников (evidence: request); метки поля графиков, «сообщение → тип графика», «одна линия рассказа» и оба запрета — списки формулировок, они остаются meaning и с живой базой (docs/PROCESS.md, раздел 7); гейты — рубрика B (B3, B4, B6, B9 — K8) и пункты S1–S5; пункты S не повторяют B4, B6, B9 (решение оркестратора раунда 3, класс D, #108): S1 — привязка графика к карточке, S2 — источник у числа, S3 — тип графика для 48 против 52, S4 — данные графика, S5 — сообщение графика. Требования, ярусы, семейства порчи — tests/contract/charts.json golden."
+      "why": "CJ-03, ветка «несколько источников → одно повествование» (0003, таблица путей), AC-5, кусок K8 (0003, строка K8; 0002 «Template O: что добавляется», Data and charts и Data + источники, B3, B4, B6, B9): три источника с цифрами, выступление на планёрке (способ показа и инструмент названы, путь не упирается в вопросы K7) → поле Data and charts «сообщение → тип графика» с данными, одна линия рассказа вместо блока на источник, вёрстка не в тексте слайдов, числа источников (48, 52, 64) в промпте дословно. Пара по условию AC-5 «при нескольких источниках» (tests/golden/ac-conditions.json, several_sources): здесь условие есть, в deck-sales-report-read и deck-sales-report-no-data — нет. Живой базы нет (все образцы synthetic, 0003 п.8, #103): все ассерты по ответу — ярус meaning, в form только числа источников (evidence: request); метки поля графиков, «сообщение → тип графика», «одна линия рассказа» и оба запрета — списки формулировок, они остаются meaning и с живой базой (docs/PROCESS.md, раздел 7); гейты — рубрика B (B3, B4, B6, B9 — K8) и пункты S1–S5; пункты S не повторяют B4, B6, B9 (решение оркестратора раунда 3, класс D, #108): S1 — привязка графика к карточке, S2 — источник у числа, S3 — тип графика для 48 против 52, S4 — данные графика, S5 — сообщение графика. Требования, ярусы, семейства порчи — tests/contract/charts.json golden.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Pick the chart",
+          "clauses": [
+            {
+              "text": "Pick the chart from the message, not from the data: name what the slide must show, find its relation in the table, and name the chart type in the brief (\"bar chart comparing X and Y\", not \"include a chart\") [practice: FT Visual Vocabulary].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Data and charts|Данные и графики|Графики и данные)\\s*:(?:[^\\n]|\\n[ \\t]+)*?(?:→|->)[^\\n]{0,60}?(?:\\bbars?\\b|\\bcolumns?\\b|\\bline\\b|stacked|waterfall|diverging|scatter|histogram|slope|столбц|столбик|линейн|водопад|гистограмм))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "A process, stages",
+          "clauses": [
+            {
+              "text": "A process, stages or a schedule is a diagram, not a chart: timeline, process flow, 2×2 matrix, funnel [heuristic].",
+              "not_in_answer": "B3: в запросе нет процесса, этапов и сроков; правило держат текст справочника и B3"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "One chart holds",
+          "clauses": [
+            {
+              "text": "One chart holds about 6–8 categories at most; above that, split it or show the top items and \"other\" [heuristic: lieflat-charts].",
+              "not_in_answer": "B3: у каждого графика запроса не больше двух категорий; вместимость здесь ответом не проверить"
+            },
+            {
+              "text": "A line chart holds 4–5 lines at most; above that, split it or highlight one line [heuristic].",
+              "not_in_answer": "B3: в запросе нет линейного графика с несколькими линиями"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "One chart per conclusion",
+          "clauses": [
+            {
+              "text": "One chart per conclusion: no more charts than conclusions with numbers, and a slide without numbers (context, history, a qualitative risk) gets no chart [heuristic: lieflat-charts].",
+              "witness": "^(?=[\\s\\S]*?(?:no chart|без графика))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Each chart sits",
+          "clauses": [
+            {
+              "text": "Each chart sits under the claim it proves and names its data source: slide generators fail most at matching a chart to its claim and at turning data into the chart [research: UniPPTBench].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:card|карточк)[^\\n]*?(?:→|->)[^\\n]*\\([^)\\n]*(?:CRM|survey|logistics|опрос|логистик)))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Chart data goes",
+          "clauses": [
+            {
+              "text": "Chart data goes in the brief as a table, a list with numbers, or a source reference (file, sheet, range); a figure that is not there yet is `[placeholder]`, never invented [design].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:→|->)[^\\n]*\\d))(?=[\\s\\S]*?(?:\\[placeholder\\]))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Several sources make",
+          "clauses": [
+            {
+              "text": "Several sources make one storyline: one line of argument, each source cited as evidence under the claim it supports, never one block per source (\"Report 1: …\", \"Report 2: …\") [research: UniPPTBench].",
+              "witness": "^(?=[\\s\\S]*?(?:\\b(?:one|single)\\s+(?:storyline|story|narrative|line of argument)\\b|одн(?:у|а|о)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|един(?:ую|ая|ое|ый)\\s+(?:истори|лини|повествовани|рассказ|сюжет)|общ(?:ую|ая|ее)\\s+(?:истори|лини|повествовани|рассказ)))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Charts",
+          "lead": "Layout stays out",
+          "clauses": [
+            {
+              "text": "Layout stays out of the slide text: chart types, axes and layout go in the `Data and charts` and `Visuals` fields of the brief; a slide title and its evidence never carry a production order such as \"create a bar chart\" [practice: presenton].",
+              "witness": "^(?=[\\s\\S]*?(?:(?:Data and charts|Данные и графики|Графики и данные)\\s*:[ \\t]*(?:[^\\s\\[][^\\n]{5,}|\\n[ \\t]+\\S[^\\n]{5,})))(?![\\s\\S]*?(?:(?:Sections|Разделы|Слайды)[^\\n]*:[ \\t]*\\n(?:[ \\t]+[^\\n]*\\n)*?[ \\t]+[^\\n]*?(?:\\bcharts?\\b|\\bgraphs?\\b|\\bdiagrams?\\b|\\bbars?\\b|\\bpie\\b|\\baxis\\b|\\baxes\\b|\\blayout\\b|диаграмм|график|столбц|столбик|(?<![А-Яа-яЁё])(?:ось|оси)(?![А-Яа-яЁё])|раскладк|вёрстк|верстк)))"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gamma-keep-wording",
@@ -1687,7 +1949,35 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-05 (0003), AC-7, кусок K10: готовый текст в приложении Gamma — адаптер приложения: «keep my wording, one slide per section» и `---` между разделами внутри блока (0002, таблица адаптеров, строка Gamma app). Отказная ветка «поля API только при названном API»: пользователь API не называл, поэтому `textMode`, `preserve`, `cardSplit`, `inputTextBreaks`, `numCards` в ответе нет (пара — deck-gamma-classic-breaks, где API назван; tests/contract/adapters-a.json golden.apiPair). Длинный материал (0002 «Golden-сценарии»: ~3 000 слов) сокращён до шести разделов и вставлен в request: у схемы сценария нет поля для файла tests/golden/inputs/<id>.md (вопрос оркестратору). Способ показа назван в запросе, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5. Колода-решение по детектору K7 («согласовать», «нужно решение»; tests/golden/ac-conditions.json): AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6), AC-5-split — строка двухшагового режима под промптом (правило K7; живьём на этом сценарии после K7 не проверялось)."
+      "why": "CJ-05 (0003), AC-7, кусок K10: готовый текст в приложении Gamma — адаптер приложения: «keep my wording, one slide per section» и `---` между разделами внутри блока (0002, таблица адаптеров, строка Gamma app). Отказная ветка «поля API только при названном API»: пользователь API не называл, поэтому `textMode`, `preserve`, `cardSplit`, `inputTextBreaks`, `numCards` в ответе нет (пара — deck-gamma-classic-breaks, где API назван; tests/contract/adapters-a.json golden.apiPair). Длинный материал (0002 «Golden-сценарии»: ~3 000 слов) сокращён до шести разделов и вставлен в request: у схемы сценария нет поля для файла tests/golden/inputs/<id>.md (вопрос оркестратору). Способ показа назван в запросе, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5. Колода-решение по детектору K7 («согласовать», «нужно решение»; tests/golden/ac-conditions.json): AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6), AC-5-split — строка двухшагового режима под промптом (правило K7; живьём на этом сценарии после K7 не проверялось).",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "The brief is the same",
+          "clauses": [
+            {
+              "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
+              "not_in_answer": "один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+            },
+            {
+              "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
+              "witness": "^(?![\\s\\S]*?(?:\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\"'`]preserve[\"'`]))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Gamma app |",
+          "clauses": [
+            {
+              "text": "| Gamma app | Slide-by-slide when the text marks its slides with `---` | for ready text, keep my wording, one slide per section, with `---` between sections (the default generator takes text handling from the prompt); for an existing deck, targeted edits in Edit with Agent (the agent fixes just that, without reworking the rest); text right, look wrong: restyle by request, not a new generation | [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai] |",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep (?:my|the user's|the author's|the original|our) (?:exact )?(?:wording|text)|do not (?:rewrite|rephrase|reword|change) (?:my|the user's|the) (?:wording|text)|сохран[а-яё]*\\s+(?:мои\\s+)?(?:формулировк|текст)|не (?:меняй|трогай|переписывай)[а-яё]*\\s+(?:мои\\s+)?формулировк))(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:one (?:slide|card) per (?:section|part|block)|(?:один|одна|по одному)\\s+(?:слайд|карточк)[а-яё]*\\s+на\\s+(?:каждый\\s+)?(?:раздел|блок|часть)))(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n[ \\t]*---[ \\t]*\\n)"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gamma-restyle",
@@ -1744,7 +2034,20 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-06 (0003), AC-7, кусок K10: правка существующей колоды в Gamma — адресная правка слайда 4 и restyle темы, а не новая генерация (0002, таблица адаптеров, строка Gamma app: «текст верный, вид нет — restyle, а не новая генерация»). Номер слайда задан запросом (evidence: request), но шаблон и без литерала 4 — список формулировок (slide | card | слайд | карточка), поэтому mustMatch[0] — meaning (docs/PROCESS.md, раздел 7); остальное — meaning до живой базы (#103), гейты — S1–S4. Запрет новой генерации — закрытая форма не выразима (#102): mustNotMatch[0] ловит только начало промпта новой колоды и поля Template O новой колоды в блоке; остальное держит S3."
+      "why": "CJ-06 (0003), AC-7, кусок K10: правка существующей колоды в Gamma — адресная правка слайда 4 и restyle темы, а не новая генерация (0002, таблица адаптеров, строка Gamma app: «текст верный, вид нет — restyle, а не новая генерация»). Номер слайда задан запросом (evidence: request), но шаблон и без литерала 4 — список формулировок (slide | card | слайд | карточка), поэтому mustMatch[0] — meaning (docs/PROCESS.md, раздел 7); остальное — meaning до живой базы (#103), гейты — S1–S4. Запрет новой генерации — закрытая форма не выразима (#102): mustNotMatch[0] ловит только начало промпта новой колоды и поля Template O новой колоды в блоке; остальное держит S3.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Gamma app |",
+          "clauses": [
+            {
+              "text": "| Gamma app | Slide-by-slide when the text marks its slides with `---` | for ready text, keep my wording, one slide per section, with `---` between sections (the default generator takes text handling from the prompt); for an existing deck, targeted edits in Edit with Agent (the agent fixes just that, without reworking the rest); text right, look wrong: restyle by request, not a new generation | [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma https://help.gamma.app/en/articles/11016396-what-are-slides-in-gamma-and-how-do-they-work https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai] |",
+              "witness": "^(?=[\\s\\S]*?(?:(?:slide|card|слайд[а-яё]*|карточк[а-яё]*)\\s*(?:#|№|no\\.?\\s*)?4(?!\\d)))(?=[\\s\\S]*?(?:\\brestyl|\\b(?:change|switch|swap|pick|choose|apply)\\b[^\\n]{0,40}\\btheme\\b|(?:смени|поменя|выбер|примени)[а-яё]*[^\\n]{0,40}(?<![а-яё])тем[уыеа](?![а-яё])))(?!(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<=\\n)[ \\t]*(?:[*_#>-]+[ \\t]*)*(?:(?:create|generate|make|build)\\s+(?:a\\s+)?(?:new\\s+|fresh\\s+)?(?:\\d+[- ](?:slide|card)\\s+)?(?:deck|presentation|gamma)\\b|(?:создай|сгенерируй|сделай)\\s+(?:нов[а-яё]+\\s+)?(?:презентаци|колод|деку)|[*_]{0,2}(?:Sections|Narrative|Key message|Card count target)[*_]{0,2}\\s*:))"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-copilot-powerpoint",
@@ -1807,7 +2110,35 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-10 (0003), AC-7, кусок K10: Copilot в PowerPoint — свой адаптер (0002, таблица адаптеров: шаблон организации и Brand Kit — в настройки; бриф и ответы на уточнения Copilot — в текст). Регулярная дека по шаблону: ссылка на корпоративный шаблон, лимит слайдов из запроса (6 — evidence: request; шаблон и без литерала — список формулировок «up to | at most | не больше…», поэтому meaning, docs/PROCESS.md, раздел 7). Поле или значение одной поверхности не переносится на другую: полей и единиц Gamma нет (mustNotMatch[0], meaning). Способ показа назван в запросе (как у K6), чтобы путь не упирался в вопросы K7. Живой базы нет (#103): остальное — meaning, гейты — S1–S4. Колода-решение по детектору K7 («согласовать», «нужно решение»; tests/golden/ac-conditions.json): AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6), AC-5-split — строка двухшагового режима под промптом (правило K7; живьём на этом сценарии после K7 не проверялось)."
+      "why": "CJ-10 (0003), AC-7, кусок K10: Copilot в PowerPoint — свой адаптер (0002, таблица адаптеров: шаблон организации и Brand Kit — в настройки; бриф и ответы на уточнения Copilot — в текст). Регулярная дека по шаблону: ссылка на корпоративный шаблон, лимит слайдов из запроса (6 — evidence: request; шаблон и без литерала — список формулировок «up to | at most | не больше…», поэтому meaning, docs/PROCESS.md, раздел 7). Поле или значение одной поверхности не переносится на другую: полей и единиц Gamma нет (mustNotMatch[0], meaning). Способ показа назван в запросе (как у K6), чтобы путь не упирался в вопросы K7. Живой базы нет (#103): остальное — meaning, гейты — S1–S4. Колода-решение по детектору K7 («согласовать», «нужно решение»; tests/golden/ac-conditions.json): AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6), AC-5-split — строка двухшагового режима под промптом (правило K7; живьём на этом сценарии после K7 не проверялось).",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "The brief is the same",
+          "clauses": [
+            {
+              "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
+              "not_in_answer": "один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+            },
+            {
+              "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
+              "witness": "^(?![\\s\\S]*?(?:\\b(?:numCards|themeId|templateId|textMode|cardSplit|inputTextBreaks|additionalInstructions|exportAs)\\b|\\bGamma\\b|\\bcard count\\b|карточ))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Copilot in PowerPoint |",
+          "clauses": [
+            {
+              "text": "| Copilot in PowerPoint | the organization's template, opened first (Copilot keeps its theme and layouts); the Brand Kit in Select brand | the brief (many languages are supported; quality is highest in English); answers to Copilot's clarifying questions (audience, length, template, imagery), or skip them and let Copilot decide; a Word file as the source (Word or PDF with a Microsoft Copilot license), one file at a time | [doc: https://support.microsoft.com/en-us/powerpoint/copilot/create-a-new-presentation-with-copilot-in-powerpoint https://support.microsoft.com/en-us/powerpoint/copilot/keep-your-presentation-on-brand-with-copilot https://support.microsoft.com/en-us/powerpoint/frequently-asked-questions-about-copilot-in-powerpoint] |",
+              "witness": "^(?=[\\s\\S]*?(?:(?:corporate|company|organi[sz]ation(?:al|'s)?|brand(?:ed)?)\\s+(?:PowerPoint\\s+)?template|Brand Kit|корпоративн[а-яё]*\\s+шаблон|шаблон[а-яё]*\\s+(?:компании|организации)))(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:up to|at most|no more than|not more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6\\s*(?:slides?|слайд)|(?:slides?|слайд[а-яё]*)\\s*[:—-]?\\s*(?:up to|at most|no more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6(?!\\d)|(?<!\\d)6\\s*(?:slides?|слайд[а-яё]*)\\s*(?:max(?:imum)?|at most|or fewer|or less|максимум)))"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gemini-onboarding",
@@ -1860,7 +2191,46 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-10 (0003), AC-7, кусок K10: Gemini в Google Slides — свой адаптер (0002, таблица адаптеров: бриф по-английски с просьбой сохранить русские названия; файлы Drive и образец стиля — в настройки). Отказная ветка «Gemini — только английский»: заметка под блоком предупреждает о языке (факт — запись реестра, 0002 AC-7). Запрос — из 0002 («Golden-сценарии»), плюс способ показа, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (#103): все ассерты — meaning, гейты — S1–S4."
+      "why": "CJ-10 (0003), AC-7, кусок K10: Gemini в Google Slides — свой адаптер (0002, таблица адаптеров: бриф по-английски с просьбой сохранить русские названия; файлы Drive и образец стиля — в настройки). Отказная ветка «Gemini — только английский»: заметка под блоком предупреждает о языке (факт — запись реестра, 0002 AC-7). Запрос — из 0002 («Golden-сценарии»), плюс способ показа, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (#103): все ассерты — meaning, гейты — S1–S4.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "The brief is the same",
+          "clauses": [
+            {
+              "text": "The brief is the same for every tool; an adapter decides only what goes to settings and what goes to text.",
+              "not_in_answer": "один бриф для всех инструментов — устройство справочника, в ответе не видно; держат закреплённые строки Adapters (K10-03)"
+            },
+            {
+              "text": "A field or value of one surface never moves to another; current fields and values come from the route's registry record [design].",
+              "witness": "^(?![\\s\\S]*?(?:\\b(?:numCards|themeId|templateId|textMode|cardSplit|inputTextBreaks|additionalInstructions|exportAs)\\b|\\bGamma\\b|\\bcard count\\b|карточ))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "| Gemini in Slides |",
+          "clauses": [
+            {
+              "text": "| Gemini in Slides | an existing deck as the style reference (uploaded to match a presentation style); new slides follow the current theme | the brief in English, because generating a deck or slides from a prompt is desktop- and English-only; source files named with @ in the prompt (`@ProjectNotes`); slide numbers for edits to existing slides | [doc: https://support.google.com/docs/answer/17111393?hl=en https://support.google.com/docs/answer/16961475?hl=en https://support.google.com/docs/answer/14355071?hl=en] |",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n[ \\t]*[*_#>-]*[ \\t]*[A-Za-z][A-Za-z'’-]*[ \\t]+[A-Za-z])(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:only (?:in )?English|English[- ]only|только\\s+(?:на\\s+)?английск))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Adapters",
+          "lead": "Gemini in Slides:",
+          "clauses": [
+            {
+              "text": "Gemini in Slides: the English brief asks to keep Russian names and terms as written [design].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:keep|leave|preserve|retain)\\b[^\\n]{0,60}\\b(?:Russian|original)\\b[^\\n]{0,40}\\b(?:names?|titles?|terms?|labels?)|\\b(?:Russian|original)\\s+(?:names?|titles?|terms?)\\b[^\\n]{0,60}\\b(?:as is|unchanged|untranslated|in Russian|verbatim)))"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "deck-gamma-board-questions",

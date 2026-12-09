@@ -36,7 +36,6 @@
 //   [K10-09] every variant (>= 4, distinct) of each forbidden form, under every formatting of DECOR
 //            (emphasis × list or quote prefix), fails the assertion and the scenario; the passes controls pass
 //   [K10-10] a degenerate answer never passes (empty, empty fence, the request echoed)
-//   [K10-11] the rubric items = the pinned copy; checkedOn = the passing samples of the scenario
 //   [K10-12] the API pair of CJ-05: the API is named in `present`, not in `absent`; the forbid of
 //            `absent` matches a passing sample of `present`, which still passes its own scenario
 //   [K10-13] the quotes the orchestrator's decisions pin (`reference.quotes.list`; decisions-r2 K10 п.1–3):
@@ -47,7 +46,10 @@
 // What this test does not repeat: claim row and verbatim quote of every [doc] adapter row,
 // the decision row of a tool named without [doc], are PRS-18 / PRS-19 of
 // scripts/test-contracts.js (AC-10); the deck-*
-// rules (fixtures, minimal samples, tier by live base, routes) are scripts/test-golden-regex.js;
+// rules (fixtures, minimal samples, tier by live base, routes) are scripts/test-golden-regex.js, and
+// so is the check of the scenario rubric items for every piece (S4, docs/PROCESS.md раздел 8): the
+// pinned copy with checked_on (0003 п.11) and badSamples (#108) under golden.scenarios.<id> of this
+// contract, rule_clauses (0003 п.12) of each K10 scenario over the Adapters rows;
 // the scenario schema is scripts/golden-assertions.js. The harness
 // scripts/w1-harness/k10-prove-adapters-a-bites.js proves those checks catch the K10 rows.
 
@@ -66,7 +68,7 @@ const LIVE = 'tests/contract/live-harness.json';
 const KINDS = {
   'K10-00': 'meta', 'K10-01': 'list', 'K10-02': 'positive', 'K10-03': 'pinned', 'K10-04': 'positive',
   'K10-05': 'list', 'K10-06': 'list', 'K10-07': 'list', 'K10-08': 'positive', 'K10-09': 'positive',
-  'K10-10': 'positive', 'K10-11': 'list', 'K10-12': 'positive', 'K10-13': 'pinned',
+  'K10-10': 'positive', 'K10-12': 'positive', 'K10-13': 'pinned',
 };
 const TAGS = Object.keys(KINDS);
 
@@ -136,7 +138,7 @@ const scen = isObj(golden.scenarios) ? golden.scenarios : {};
   const ap = golden.apiPair;
   need(isObj(ap) && isStr(ap.apiNamed) && isStr(ap.absent) && isStr(ap.forbidden) && isStr(ap.present), 'golden.apiPair');
   for (const [id, s] of Object.entries(scen)) {
-    need(isObj(s) && isStr(s.route) && isStr(s.base) && isStr(s.minimal) && Array.isArray(s.evidence) && Array.isArray(s.rubric) && strArr(s.checkedOn), `golden.scenarios["${id}"]`);
+    need(isObj(s) && isStr(s.route) && isStr(s.base) && isStr(s.minimal) && Array.isArray(s.evidence), `golden.scenarios["${id}"]`);
     need(isObj(s) && Array.isArray(s.requirements) && s.requirements.length > 0 && s.requirements.every((r) => isObj(r) && isStr(r.id) && Number.isInteger(r.mustMatch) && isStr(r.pattern) && ['new', 'kept'].includes(r.mark) && ['form', 'meaning'].includes(r.tier) && isStr(r.strip) && strArr(r.rubric) && isStr(r.unrecognized)), `golden.scenarios["${id}"].requirements`);
     need(isObj(s) && Array.isArray(s.forbidden) && s.forbidden.every((f) => isObj(f) && isStr(f.id) && Number.isInteger(f.mustNotMatch) && isStr(f.pattern) && ['form', 'meaning'].includes(f.tier) && ['below', 'fenceStart', 'fenceEnd'].includes(f.into) && typeof f.prefix === 'string' && strArr(f.variants) && strArr(f.passes) && f.passes.length > 0 && isStr(f.unrecognized)), `golden.scenarios["${id}"].forbidden`);
   }
@@ -388,19 +390,6 @@ function insert(text, into, line) {
     for (const d of [...golden.degenerate, sc.request || '', ...(echoed ? [echoed] : [])]) {
       if (!evaluateScenario(sc, d).length) fail('K10-10', `${id}: a degenerate answer passes: ${JSON.stringify(d.slice(0, 60))}`);
     }
-  }
-}
-
-// ------------------------------------------------------------------ [K10-11]
-{
-  for (const [id, s] of Object.entries(scen)) {
-    const sc = ownScenarios[id];
-    if (!sc) continue;
-    if (!same(sc.rubric || [], s.rubric)) fail('K10-11', `${id}: rubric must be the pinned copy of the contract`);
-    const passing = fixturesOf(id).filter((f) => f.expectedPass === true).map((f) => f.name).sort();
-    const read = s.checkedOn.slice().sort();
-    for (const n of passing) if (!read.includes(n)) fail('K10-11', `${id}: the rubric items were not read against the passing sample "${n}" (checkedOn, 0003 п.11)`);
-    for (const n of read) if (!passing.includes(n)) fail('K10-11', `${id}: checkedOn names "${n}", which is not a passing sample of the scenario`);
   }
 }
 
