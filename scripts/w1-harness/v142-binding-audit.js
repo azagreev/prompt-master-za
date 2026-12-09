@@ -57,7 +57,7 @@ const AGENTIC_MARKERS = [
 // audit: without it, a later maintainer "fixes" a vendor-managed swarm.
 const DELIBERATE_EXCEPTIONS = {
   'Claude Advisor Tool': 'bounded advisory checkpoint, explicitly not an executor',
-  'Claude Managed Agents': 'hosted agent runtime, not a repository — the agent decides when to delegate; its system prompt says when; hosted-text is correct',
+  'Claude Managed Agents': 'hosted agent runtime, not a repository — the agent decides when to delegate or start a workflow run; its system prompt says when to use a run; hosted-text is correct',
   'OpenAI Responses Multi-agent': 'vendor-managed swarm — templates forbid scripting topology; hosted-text is correct',
   'Kimi / Moonshot AI': 'chat and API use only — the swarm is a research-browser add-on, and Kimi Code has its own agentic row since v1.44.0',
   'Manus / multi-agent orchestrators': 'vendor-hosted general agent, not a repository executor',

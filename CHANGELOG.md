@@ -15,9 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   before, it selected nothing. The hosted-text profile says the prompt is the
   session agent's system prompt, names when to start a workflow run and what
   the agent does itself, and keeps tool limits in agent definitions (no
-  allowed-tools list in packets for listed agents). tool-profiles.md no longer
-  calls Managed Agents a topology the templates forbid. Golden: two scenarios
-  (tier meaning).
+  allowed-tools list in packets for listed agents; a workflow run only with
+  type `multiagent_20261001`). tool-profiles.md, the binding-audit reason and
+  the vendor-managed carve-out in templates.md no longer treat Managed Agents
+  as a topology the templates forbid. Golden: two scenarios (tier meaning).
 
 ## [1.71.0] - 2026-12-09
 

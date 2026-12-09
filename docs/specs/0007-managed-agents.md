@@ -22,11 +22,13 @@
 ## Решение
 
 1. Маршрут по образцу `openai-multi-agent`: дефолт `anthropic.claude-opus-5-5.api`, кандидаты — API-записи маршрута `claude`, запись среды в `capability_record_ids`. Пин в test-registry.js, контракт в test-contracts.js.
-2. hosted-text.md, раздел CMA, две строки: промпт — `system` агента сессии, он называет задачи для workflow run и мелкие задачи, которые агент делает сам; ограничения инструментов живут в определениях агентов, пакеты для своих агентов без allowed-tools, блок `multiagent` — в `Recommended setup:`.
-3. templates.md, Template P: для CMA пакеты без **Allowed tools**.
-4. tool-profiles.md и причина в v142-binding-audit.js: CMA — среда агента, а не репозиторий; когда делегировать, решает агент по критериям системного промпта.
+2. hosted-text.md, раздел CMA, три пункта: промпт — `system` агента сессии; при типе `multiagent_20261001` он называет задачи для workflow run и мелкие задачи, которые агент делает сам, без пакетов на агентов run. Своим агентам из `subagents.predefined_agents` работа идёт прямым делегированием, run берёт только `workflows.predefined_agents` или inline. Пакет для своего агента без allowed-tools (его определение и есть ограничение, в `Recommended setup:`), пакет inline-агента строку инструментов сохраняет.
+3. templates.md: в Template P и у Managed Agents worker contract — для своих (predefined) агентов CMA без **Allowed tools**; в carve-out vendor-managed — фраза, что CMA под него не подпадает.
+4. tool-profiles.md и причина в v142-binding-audit.js: CMA — среда агента, а не репозиторий; когда делегировать или запускать run, решает агент, системный промпт говорит, когда нужен run.
 
-Не меняется: agentic.md (режим `multi-agent root` остаётся верным), Managed Agents worker contract, 8 старых CMA-сценариев, SKILL.md.
+Не меняется: agentic.md (режим `multi-agent root` остаётся верным), 8 старых CMA-сценариев, SKILL.md.
+
+Ревью Fable раунд 2 (по диффу PR): блокеров нет; 5 важных (inline-агент без своего промпта, условия run, узость правила Allowed tools, contract воркера, carve-out) исправлены после живого прогона уточнением текста.
 
 ## Сценарии
 
