@@ -476,27 +476,26 @@ const MUTATIONS = [
   // [K6-20] / страж 1 (#103): no live base -> meaning, except evidence: request
   { name: 'no-data: Key message goes back to tier form without a live sample (scenario + contract)', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement key-message is tier form, but the scenario has no passing source: live sample',
     apply: (d) => { editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[0] = 'form'; }); editJson(d, CONTRACT, (o) => { requirementOf(o, NODATA, 'key-message').tier = 'form'; }); } },
-  { name: 'страж 1: a meaning tier becomes form on a synthetic base (golden owner of deck-*)', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-no-data: mustMatch[0] is tier form',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, NODATA).tier.mustMatch[0] = 'form'; }) },
+  // The «no live base» branch is probed on structural assertions (numCards, the fence): a list of
+  // wordings is refused before it, by the branch of docs/PROCESS.md, раздел 7 (review 2026-12-09).
+  { name: 'страж 1: a structural meaning assertion becomes form on a synthetic base (golden owner of deck-*)', run: GOLDEN, expect: 'FAIL deck tier: deck-gamma-api-pitch-soft: mustMatch[1] is tier form, but the scenario has no passing source: live sample',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-gamma-api-pitch-soft').tier.mustMatch[1] = 'form'; }) },
+  { name: 'control: a structural assertion goes form where the scenario has a passing live sample', run: GOLDEN, green: true, expect: 'OK:',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-no-target').tier.mustNotMatch[4] = 'form'; }) },
+  { name: 'страж 1: that scenario loses its live sample (it becomes synthetic), the form tier is refused again', run: GOLDEN, expect: 'FAIL deck tier: deck-no-target: mustNotMatch[4] is tier form, but the scenario has no passing source: live sample',
+    apply: (d) => {
+      editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-no-target').tier.mustNotMatch[4] = 'form'; });
+      editJson(d, FIXTURES, (o) => { let n = 0; for (const f of o.fixtures) if (f.id === 'deck-no-target' && f.source === 'live') { f.source = 'synthetic'; n++; } if (!n) throw new Error('no live sample'); });
+    } },
+  { name: 'страж 1: a K1 fence ban goes back to form on a synthetic base', run: GOLDEN, expect: 'FAIL deck tier: deck-no-target-ru-slides-pitch: mustNotMatch[4] is tier form, but the scenario has no passing source: live sample',
+    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-no-target-ru-slides-pitch').tier.mustNotMatch[4] = 'form'; }) },
   // docs/PROCESS.md, раздел 7 (2026-12-09): a live base no longer lets a list of wordings into tier form
   { name: 'read has passing live samples (wave 1), but the Key message wordings stay out of tier form', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form, but the pattern is a list of wordings',
     apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; }) },
-  { name: 'страж 1: read loses its live samples (they become synthetic), the form tier is refused again', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-read: mustMatch[0] is tier form',
-    apply: (d) => {
-      editJson(d, SCENARIOS, (o) => { scenario(o, READ).tier.mustMatch[0] = 'form'; });
-      editJson(d, FIXTURES, (o) => { let n = 0; for (const f of o.fixtures) if (f.id === READ && f.source === 'live') { f.source = 'synthetic'; n++; } if (n < 4) throw new Error(`read has ${n} live samples`); });
-    } },
-  { name: 'страж 1: a K1 scenario goes back to form on a synthetic base', run: GOLDEN, expect: 'FAIL deck tier: deck-gamma-api-pitch-target: mustNotMatch[0] is tier form',
-    apply: (d) => editJson(d, SCENARIOS, (o) => { scenario(o, 'deck-gamma-api-pitch-target').tier.mustNotMatch[0] = 'form'; }) },
   { name: 'a passing source: live sample does not let the no-data wordings into tier form', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-no-data: mustMatch[0] is tier form, but the pattern is a list of wordings',
     apply: (d) => {
       editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.tier = { mustMatch: s.mustMatch.map(() => 'form'), mustNotMatch: s.mustNotMatch.map(() => 'form') }; });
       editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === NODATA && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (live copy)`, source: 'live', minimal: undefined }); });
-    } },
-  { name: 'страж 1: the live sample of that control becomes synthetic', run: GOLDEN, expect: 'FAIL deck tier: deck-sales-report-no-data: mustMatch[0] is tier form',
-    apply: (d) => {
-      editJson(d, SCENARIOS, (o) => { const s = scenario(o, NODATA); s.tier = { mustMatch: s.mustMatch.map(() => 'form'), mustNotMatch: s.mustNotMatch.map(() => 'form') }; });
-      editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === NODATA && x.minimal === true); o.fixtures.push({ ...f, name: `${f.name} (live copy)`, source: 'synthetic', minimal: undefined }); });
     } },
   { name: 'страж 1: evidence: request names a literal the request does not hold', run: GOLDEN, expect: 'is not a word of the scenario request',
     apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch[7] = s.mustMatch[7].replace('19', '18'); s.evidence.find((e) => e.mustMatch === 7).request = '18'; }) },

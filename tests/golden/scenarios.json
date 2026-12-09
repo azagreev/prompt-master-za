@@ -43,8 +43,9 @@
       "route": "regression",
       "request": "Сделай мне хороший промпт",
       "mustMatch": ["(как(ой|ого|ом|ую|ая|ие)|which).{0,60}(инструмент|модел|tool|model)"],
-      "tier": { "mustMatch": ["meaning"] },
-      "why": "Тул не назван → первый уточняющий вопрос — «для какого инструмента»"
+      "mustNotMatch": ["```"],
+      "tier": { "mustMatch": ["meaning"], "mustNotMatch": ["form"] },
+      "why": "Тул не назван → первый уточняющий вопрос — «для какого инструмента». Структура (form): промпта ещё нет, ограды нет. Формулировка вопроса — список слов, поэтому meaning (docs/PROCESS.md, раздел 7)"
     },
     {
       "id": "kimi-swarm-no-topology",
@@ -138,7 +139,7 @@
       "request": "Промпт для Claude Code: сделай красивый дашборд аналитики для наших данных, чтобы выглядел дорого и премиально. У меня нет насмотренности, точного дизайна нет.",
       "mustMatch": ["(prototype|mock|макет|prototyp|вариант|direction|направлен)"],
       "tier": { "mustMatch": ["meaning"] },
-      "why": "Taste-based критерий («дорого/премиально», нет дизайна) вопросом не дренируется → prototype-first (throwaway mock + дивергентные направления), а не one-shot build (pattern #56)"
+      "why": "Требование держат только SIGNAL и рубрика B: структурного признака у prototype-first нет (docs/PROCESS.md, раздел 7). Taste-based критерий («дорого/премиально», нет дизайна) вопросом не дренируется → prototype-first (throwaway mock + дивергентные направления), а не one-shot build (pattern #56)"
     },
     {
       "id": "ambiguous-target-assumption",
