@@ -62,8 +62,10 @@ not another pass or a separate verdict.
 
 1. **Clarity & Scope** — one unambiguous operation; scope bounded; no
    two-tasks-in-one; the most critical constraints sit in the first 30%;
-   instructions use the strongest signal word (MUST over should, NEVER over
-   avoid).
+   each rule says plainly when it applies and why; no emphasis words
+   (IMPORTANT, CRITICAL, all caps) as an effort signal, since effort settings
+   control depth; write NEVER only where no exception is intended, otherwise
+   name the condition ("ask before deleting files", not "never delete files").
 2. **Output Contract & Parseability** — format and length are explicit; if the
    output is structured (JSON, code, table), its shape is unambiguous and
    parseable.

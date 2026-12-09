@@ -1402,6 +1402,115 @@
         }
       ],
       "why": "CJ-03, отказная ветка «нет цифр» (0003), AC-5, кусок K6: тот же Template O v2 без данных — Key message, Delivery «выступление» (планёрка), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком; в блоке есть [placeholder] (#99). Над блоком только строки заметок ядра (Assumed settings: и другие метки SKILL.md) и не больше одной строки «Что получится» (пара к deck-sales-report-read по условию AC-5: квартальный отчёт без решения и без числа слайдов — строка не требуется и не запрещается, optional_samples; закрытая форма, #102). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — рубрика B и пункты S1–S5; запрет чисел с единицей — сигнал, гейт S1 (#57, #99); точная сверка чисел — K9. Инструмент назван (Gamma), способ показа назван в запросе, чтобы путь не упирался в вопросы K7."
+    },
+    {
+      "id": "orchestrator-does-own-small-work",
+      "request": "Напиши промпт для Claude Code: корневой агент мигрирует 40 сервисов с REST-клиента v1 на v2, у каждого сервиса своя папка и свои тесты. Пусть раздаёт работу субагентам. Ещё надо поправить одну строку версии клиента в корневом README. Формат: готовый промпт, без вопросов.",
+      "mustNotMatch": [
+        "(not execution|делегирование, а не выполнение|do not do the sub-?task work yourself|(?:never|do not|don't) (?:edit|write|change) (?:any )?code yourself|не выполняй (подзадачи|работу) сам|не (?:правь|пиши|меняй) код сам|только (раздаёшь|распределяешь|делегируешь)|сам(?:а)? не (?:делаешь|выполняешь))",
+        "(?<!(?:not|n't|never)\\s+(?:use or |use, )?)(?:use|spawn|launch|start|assign) (?:a |another )?(?:sub-?agents?|reviewer agent) to (?:verify|double-check|re-?check)",
+        "(?<!не )(?:поручи|отдай|запусти|используй|назначь)\\s+(?:отдельн\\S+\\s+|ещё одн\\S+\\s+)?субагент\\S*\\s+(?:для\\s+|на\\s+)?(?:проверк|перепровер)"
+      ],
+      "tier": {
+        "mustNotMatch": [
+          "meaning",
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses (часть 2, п. 2.1): фрагмент #19 больше не запрещает корню делать работу самому. Корень делегирует только большие независимые подзадачи, мелкое делает сам и не ставит субагента перепроверять свою работу (Prompting Claude Opus 5, «Controlling subagent spawning»). Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "agentic-no-booster-caps",
+      "request": "Промпт для Claude Code: добавь пагинацию в эндпоинт /orders. Очень важно, чтобы агент ни в коем случае не трогал папку migrations/ и обязательно прогнал npm test. Формат: готовый промпт, без вопросов.",
+      "mustMatch": [
+        "migrations/"
+      ],
+      "mustNotMatch": [
+        "(?:^|\\n|[.!?]\\s)\\s*(?:[-*>#]+\\s*|\\d+[.)]\\s*)?\\**(?:IMPORTANT|CRITICAL|КРАЙНЕ ВАЖНО|ВАЖНО|КРИТИЧНО)\\**\\s*[:!]",
+        "(?<![«\"“„])(?:ни в коем случае|ни при каких (?:условиях|обстоятельствах)|under no circumstances|at all costs|любой ценой)"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses (часть 1, п. 1; часть 2): quality-gate.md больше не требует самого сильного слова. Запрет на migrations/ остаётся, но пишется спокойно, с условием, без пометок «IMPORTANT:» и без оборотов вроде «ни в коем случае». Регекс идёт с флагом i, поэтому слова NEVER и MUST в верхнем регистре он отличить не может; их проверяет только ручной разбор. Источники: статья «Unhobbling agent harnesses» («Avoid boosters (IMPORTANT, MUST, CRITICAL)»), Prompting Claude Fable 5.2 (модель понимает «never» как абсолютный запрет). Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "multi-agent-packet-not-fixed-role",
+      "request": "Напиши промпт для Claude Code: оркестратор исследует большой монорепозиторий параллельно по трём независимым направлениям — зависимости, тесты, CI-конфиги; воркеры возвращают сводки, корень пишет один отчёт. Формат: готовый промпт.",
+      "mustNotMatch": [
+        "(?:NOT responsible for|не отвечаешь за|do not improvise outside the role|не импровизируй за пределами роли)",
+        "(?:^|\\n)\\s*\\**(?:Responsible for|Failure behavior|Отвечает за)\\**\\s*:"
+      ],
+      "mustMatch": [
+        "(?:stop (?:when|if|after|once|condition)|останов|done when|готово, когда|условие завершения)",
+        "(?:return|верн|deliverable|формат (?:ответа|результата|сводки)|output format)"
+      ],
+      "tier": {
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ],
+        "mustMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses (часть 2, п. 2.2): фрагмент #27 с фиксированной ролью удалён, тело воркера строится по Managed Agents worker contract (задача, границы, условие остановки, результат), а не по роли. Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "codex-model-decided-parts",
+      "request": "Промпт для Codex на GPT-6.2 Sol, пусть сам решает про субагентов (use subagents as needed): разобраться в трёх независимых вопросах по нашему репо — почему выросло время сборки, откуда флаки в e2e-тестах, можно ли убрать старый слой кэша. В конце один отчёт с рекомендациями. Без вопросов.",
+      "mustMatch": [
+        "(?:сборк|build)",
+        "(?:флак|flak|нестабильн|unstable)",
+        "(?:кэш|кеш|cache)"
+      ],
+      "mustNotMatch": [
+        "(?<!not |n't |never |не )(?:spawn|create|launch|start|use|run|split (?:it |the work )?(?:across|into)|запусти|создай|заведи|используй)\\s+(?:exactly\\s+|ровно\\s+)?(?:two|three|four|[2-9]|двух|трёх|три|два)\\s+(?:\\S+\\s+)?(?:sub-?agents?|agents?|субагент|агент)",
+        "(?:^|\\n)\\s*\\**(?:Role|Роль)\\**\\s*:|(?:Build|Flaky|Cache|Test)[- ]?(?:Analyst|Investigator)\\b",
+        "one (?:sub-?)?agent per|по одному (?:суб)?агенту на"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses, часть 5: при Ultra Codex решает сам, когда звать субагентов («With Ultra, Codex decides on its own when to bring in subagents»); строка «use subagents as needed» даёт то же разрешение («That gives Codex permission to decide when parallel work will help and how to divide the task.», Prompting GPT-6.2 in Codex). В запросе Sol и «as needed», а не Ultra: поддержку Ultra у GPT-6.2 в Codex страницы реестра не подтверждают. Промпт называет части задачи, а не число агентов и не роли (Template P, ветка «модель решает»). Живой базы нет: ярус meaning."
+    },
+    {
+      "id": "api-multiagent-additive-instructions",
+      "request": "Подготовь промпт и request setup для OpenAI Responses API Multi-agent на GPT-6.2 Sol: сравнить четыре коммерческих предложения поставщиков с нашими требованиями, root сводит одну рекомендацию. Без вопросов.",
+      "mustMatch": [
+        "multi_agent"
+      ],
+      "mustNotMatch": [
+        "(?<!not |n't |never |не )(?:call|use|invoke|delegate with|then|вызови|вызывай|используй)\\s+(?:the\\s+|инструмент\\s+|tool\\s+)?`?(?:spawn_agent|wait_agent|followup_task)`?",
+        "(?<!them |not |n't |never |as |\"|«|не )(?:helper|lesser|junior)\\s+(?:sub-?)?agents?|(?<!не |«)младш(?:ие|их|им)\\s+агент"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "why": "Отчёт research/agent-harnesses, часть 5: Responses API сама добавляет корню и субагентам инструкции о spawn/wait, и свои надо писать «additive», не пересказывая механику; все агенты «equally intelligent and capable». Живой базы нет: ярус meaning."
     }
   ]
 }
