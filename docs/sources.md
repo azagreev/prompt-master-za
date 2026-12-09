@@ -228,7 +228,7 @@ https://docs.x.ai/build/features/workflows
 
 - Agents Window: "When Agent encounters a complex task, it can launch a subagent
   automatically." and "Request a specific subagent by using the `/name` syntax in
-  your prompt."
+  your prompt"
 - Terminal UI: "If the work splits into many independent pieces and should end in
   one clear report, ask for a workflow." and "Grok asks before it starts one in the
   background." A cap: "To cap it, pass `--agent-budget N` (1 to 1,024) before the
