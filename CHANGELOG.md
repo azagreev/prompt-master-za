@@ -34,6 +34,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   wordings; K10-07 of `scripts/test-adapters-a.js` fails a word-list assertion
   at tier `form`. `isWordList` moved to `scripts/golden-assertions.js`.
 
+## [1.65.1] - 2026-12-09
+
+- Devin Desktop (formerly Windsurf): the coding-agents section and a new
+  `### Devin Desktop (formerly Windsurf)` context-file section use the Devin
+  Local docs. A rule file in `.devin/rules/` carries `trigger:` frontmatter
+  (`always_on`, `glob`, `model_decision`, `manual`); `AGENTS.md` and
+  `AGENTS.local.md` are always-on; the Windsurf names are legacy imports.
+  Devin Local may delegate to subagents on its own, so a prompt does not script
+  a count or fixed roles; Cascade workflows are not suggested. Quotes in `docs/sources.md`.
+
 ## [1.65.0] - 2026-12-09
 
 - Routing: Cursor is now Grok Build (renamed 2026-11-30). The row

@@ -115,3 +115,24 @@ write for both.
 
 Sources: [Rules in the Agents Window](https://docs.x.ai/build/agents-window/rules),
 [AGENTS.md in the Terminal UI](https://docs.x.ai/build/features/project-rules).
+
+### Devin Desktop (formerly Windsurf)
+
+Devin Desktop has no Grok Build surfaces; do not ask about the Agents Window or
+the Terminal UI.
+
+- **`AGENTS.md`:** read as always-on rules at the workspace root and in each
+  directory between the root and the one the agent works in; `AGENTS.local.md` holds personal
+  rules kept out of version control.
+- **`.devin/rules/*.md`:** one rule per file, with `trigger` frontmatter:
+  `always_on` (every session), `glob` with `globs:` (when the agent works with
+  matching files), `model_decision` (when the agent decides the rule's
+  description is relevant), or `manual` (only when invoked). Write the `trigger:` line
+  whenever you write a file here. `.devin/global_rules.md` is a single always-on
+  file.
+- **Legacy names:** `.windsurf/rules/*.md`, `.windsurf/global_rules.md`, and
+  `.windsurfrules` are imported by default. When the user asks for a Windsurf
+  rules file, write `.devin/rules/<name>.md` and mention the legacy path only if
+  the repository already uses it.
+
+Source: [Devin Local customizations](https://docs.devin.ai/desktop/devin-local/customizations).

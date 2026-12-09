@@ -488,6 +488,46 @@ function deckLiveBaseProblems(list, allFixtures) {
   return problems;
 }
 
+// Трещотка для старых сценариев (не deck-* и не regression, docs/PROCESS.md
+// раздел 7). Список формулировок в ярусе form запрещён и здесь, кроме записей
+// базы tests/golden/legacy-wordlists.json — нарушений, известных на 2026-12-09.
+// База только убывает: запись, которой больше нет в сценарии как form-списка,
+// тоже провал — её надо удалить из базы.
+const legacyKey = (id, field, pattern) => JSON.stringify([id, field, pattern]);
+// Потолок базы: число записей на 2026-12-09. Снижать вместе с базой можно,
+// поднимать нельзя — иначе база растёт вместе с новым списком.
+const LEGACY_WORDLIST_CEILING = 239;
+function legacyWordListProblems(list, baseline, ceiling = LEGACY_WORDLIST_CEILING) {
+  const problems = [];
+  if (baseline.length > ceiling) problems.push(`legacy-wordlists.json: ${baseline.length} entries, the ceiling is ${ceiling} — the base only shrinks`);
+  const known = new Map();
+  for (const e of baseline) {
+    const key = legacyKey(e.id, e.field, e.pattern);
+    if (known.has(key)) problems.push(`${e.id}: legacy-wordlists.json lists ${e.field} ${JSON.stringify(e.pattern)} twice`);
+    known.set(key, 0);
+  }
+  // Исключения evidence здесь нет: проверка «литерал держит ассерт» работает
+  // только для deck-* и regression.
+  for (const s of list.filter((x) => !x.id.startsWith('deck-') && !isRegression(x))) {
+    for (const field of ['mustMatch', 'mustNotMatch']) {
+      (s[field] || []).forEach((pattern, i) => {
+        const tier = ((s.tier || {})[field] || [])[i] || 'form';
+        if (tier !== 'form' || !isWordList(pattern)) return;
+        const key = legacyKey(s.id, field, pattern);
+        if (!known.has(key)) {
+          problems.push(`${s.id}: ${field}[${i}] is tier form, but the pattern is a list of wordings and it is not in tests/golden/legacy-wordlists.json — give it tier meaning or a structural assertion (docs/PROCESS.md, раздел 7)`);
+          return;
+        }
+        known.set(key, known.get(key) + 1);
+        if (known.get(key) > 1) problems.push(`${s.id}: ${field}[${i}] repeats a list of wordings from the base — one entry covers one assertion`);
+      });
+    }
+  }
+  for (const e of baseline) {
+    if (known.get(legacyKey(e.id, e.field, e.pattern)) === 0) problems.push(`${e.id}: legacy-wordlists.json lists ${e.field} ${JSON.stringify(e.pattern)}, but the scenario no longer has it as a tier-form list of wordings — remove the entry (the base only shrinks)`);
+  }
+  return problems;
+}
 {
   // Самопроверки правила на синтетике (deck-probe-*), как у блока AC.
   const base = { id: 'deck-probe-tier', request: 'notes: rate 19', mustMatch: ['(?<!\\d)19(?!\\d)', 'Key message'], mustNotMatch: ['exactly'], tier: { mustMatch: ['form', 'meaning'], mustNotMatch: ['meaning'] }, evidence: [{ mustMatch: 0, request: '19' }] };
@@ -519,6 +559,36 @@ function deckLiveBaseProblems(list, allFixtures) {
     const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
     if (!ok) {
       console.error(`FAIL deck tier probe ${name}: ${got.join('; ') || 'no problem reported'}`);
+      process.exit(1);
+    }
+  }
+  {
+    // Мутации трещотки (PROCESS.md раздел 3): новый список вне базы, устаревшая
+    // запись базы; список из базы проходит.
+    const sc = { id: 'probe-legacy', request: 'x', mustMatch: ['(format|формат)'] };
+    const entry = { id: 'probe-legacy', field: 'mustMatch', pattern: '(format|формат)' };
+    for (const [name, list, base, want] of [
+      ['a list of wordings that is in the base', [sc], [entry], ''],
+      ['a new list of wordings outside the base', [sc], [], 'not in tests/golden/legacy-wordlists.json'],
+      ['a new list in mustNotMatch outside the base', [{ ...sc, mustNotMatch: ['(exactly|ровно)'] }], [entry], 'mustNotMatch[0] is tier form'],
+      ['evidence does not exempt a legacy list', [{ ...sc, evidence: [{ mustMatch: 0, request: 'x' }] }], [], 'not in tests/golden/legacy-wordlists.json'],
+      ['a second copy of a base list', [{ ...sc, mustMatch: ['(format|формат)', '(format|формат)'] }], [entry], 'repeats a list of wordings'],
+      ['a base entry listed twice', [sc], [entry, entry], 'twice'],
+      ['the base above its ceiling', [sc], [entry], 'the ceiling is 0'],
+      ['a base entry the scenario no longer has', [{ ...sc, tier: { mustMatch: ['meaning'] } }], [entry], 'the base only shrinks'],
+      ['deck and regression scenarios are not the ratchet', [{ ...sc, id: 'deck-probe-legacy' }, { ...sc, route: 'regression' }], [], ''],
+    ]) {
+      const got = legacyWordListProblems(list, base, name === 'the base above its ceiling' ? 0 : undefined);
+      const ok = want ? got.some((p) => p.includes(want)) : got.length === 0;
+      if (!ok) {
+        console.error(`FAIL legacy word-list probe ${name}: ${got.join('; ') || 'no problem reported'}`);
+        process.exit(1);
+      }
+    }
+    const baselinePath = path.join(repoRoot, 'tests/golden/legacy-wordlists.json');
+    const legacyProblems = legacyWordListProblems(scenarioList, JSON.parse(fs.readFileSync(baselinePath, 'utf8')).entries);
+    if (legacyProblems.length) {
+      for (const problem of legacyProblems) console.error(`FAIL legacy word list: ${problem}`);
       process.exit(1);
     }
   }
