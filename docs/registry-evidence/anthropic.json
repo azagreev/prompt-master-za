@@ -125,7 +125,10 @@
       "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5": [
         "Claude Opus 5.5 runs safety classifiers, including for biology, cybersecurity, and reasoning extraction.",
         "Finding vulnerabilities in source code is allowed. High-risk dual-use cybersecurity activities are not.",
-        "Set `display: \"updates\"` (beta, `thinking-display-updates-2026-08-18` header) to receive a short summary of each note"
+        "Set `display: \"updates\"` (beta, `thinking-display-updates-2026-08-18` header) to receive a short summary of each note",
+        "An unattended agent loop that treats such a turn as the end of the task stops running there.",
+        "Claude Opus 5.5 is responsive to instructions that name the specific kinds of early stop you want it to avoid, such as ending the turn with a summary that announces the next step instead of taking it.",
+        "leave the addition out of human-in-the-loop applications, where someone is there to answer."
       ],
       "https://platform.claude.com/docs/en/build-with-claude/effort": [
         "Claude Opus 5.5 supports all five effort levels, and `medium` is the default."
@@ -354,6 +357,11 @@
       "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": [
         "is Anthropic’s most capable model open to all customers. It’s built for demanding reasoning and long-horizon agentic work.",
         "| The highest available capability | Claude Fable 5.2 | Agent sessions that run for hours, multistep deep research, analysis carried through to a finished document, spreadsheet, or deck |"
+      ],
+      "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2": [
+        "On long, multistep tasks, Claude Fable 5.2 sometimes ends a turn before the work is done.",
+        "It might end the turn by listing what’s left to be done, offering to continue, or stopping at an ordinary obstacle such as a timeout.",
+        "The model is more likely to stop early at lower effort levels."
       ]
     },
     "anthropic.claude-sonnet-5-5.api": {
@@ -585,7 +593,8 @@
         "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide": "2026-12-08",
         "https://platform.claude.com/docs/en/build-with-claude/task-budgets": "2026-12-08",
         "https://platform.claude.com/docs/en/build-with-claude/effort-per-message": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-08"
+        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-08",
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2": "2026-12-08"
       },
       "anthropic.claude-sonnet-5-5.api": {
         "https://platform.claude.com/docs/en/models/sonnet-5-5/overview": "2026-12-08",

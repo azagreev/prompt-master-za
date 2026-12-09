@@ -766,7 +766,7 @@
       "channel": "production",
       "availability": {"status":"public","scope":["api"],"regions":["global"],"sunset_on":null},
       "recommended_for": ["general","frontier","coding","long_context","multimodal","structured_output","agentic"],
-      "prompting_constraints": ["outcome_first","no_cot","surface_specific"],
+      "prompting_constraints": ["outcome_first","no_cot","surface_specific","early_stop_guard"],
       "claims": [
         {"key":"context_window_tokens","value":1050000},
         {"key":"max_output_tokens","value":128000},
@@ -796,7 +796,7 @@
       "channel": "production",
       "availability": {"status":"public","scope":["api"],"regions":["global"],"sunset_on":null},
       "recommended_for": ["general","coding","long_context","multimodal","structured_output","agentic"],
-      "prompting_constraints": ["outcome_first","no_cot","surface_specific"],
+      "prompting_constraints": ["outcome_first","no_cot","surface_specific","early_stop_guard"],
       "claims": [
         {"key":"context_window_tokens","value":1050000},
         {"key":"max_output_tokens","value":128000},

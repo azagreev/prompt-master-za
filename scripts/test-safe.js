@@ -157,6 +157,14 @@ const DEFAULT_CHECKS = [
   // Linux: ~0.3s and ~17s.
   { command: process.execPath, args: ['scripts/test-questions.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/w1-harness/k7-prove-questions-bites.js'], group: 'fast' },
+  // Added for K11 visuals (spec 0003, row K11 — the Visuals slice, owner decision
+  // 2026-12-09): the pinned «## Visuals» section, its statuses, the method rows
+  // with the scenario layer S (<scenario>:<item>) of PRS-19, the K11 golden and the
+  // gate piece (tests/contract/visuals.json). The harness copies the tree, builds
+  // the implementation from the contract, damages one requirement at a time and
+  // requires the named check (or PRS-19) to fail. Linux: ~0.2s and ~4s.
+  { command: process.execPath, args: ['scripts/test-visuals.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/k11-prove-visuals-bites.js'], group: 'fast' },
   // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
   // conditional references by route, attachments[], the second turn, the SET
   // prepared without the CLI, meta.json — and the refusal of the live mode

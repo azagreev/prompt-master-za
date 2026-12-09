@@ -569,7 +569,9 @@
         "GPT-6.2 Astra and Sol don't support Flex processing (`service_tier: flex`).",
         "Models starting with GPT-6.2 append top-level `instructions` after `input` in the Responses API. To make reusable instructions eligible for prompt caching, put them in a `developer` message as the first item in `input`.",
         "When migrating from GPT-5.5 or earlier, replace `prompt_cache_retention` with `prompt_cache_options.ttl` set to `\"30m\"`.",
-        "Background mode requests support a two-hour or eight-hour completion window with Standard processing."
+        "Background mode requests support a two-hour or eight-hour completion window with Standard processing.",
+        "Avoid stopping to end the turn while the task is incomplete or if there is an authorized next step you can take",
+        "Only stop to clarify with the user if there is significant change in task scope, you are concretely blocked, have a decision that the user needs to resolve, or before irreversible or destructive actions."
       ],
       "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": [
         "In standard, single-agent mode, you can change reasoning effort or switch from plain text to structured output between replies. Append a `configuration_update` item before the next user message and keep the request-level settings unchanged."
@@ -615,7 +617,9 @@
         "GPT-6.2 Astra and Sol don't support Flex processing (`service_tier: flex`).",
         "Models starting with GPT-6.2 append top-level `instructions` after `input` in the Responses API. To make reusable instructions eligible for prompt caching, put them in a `developer` message as the first item in `input`.",
         "When migrating from GPT-5.5 or earlier, replace `prompt_cache_retention` with `prompt_cache_options.ttl` set to `\"30m\"`.",
-        "Background mode requests support a two-hour or eight-hour completion window with Standard processing."
+        "Background mode requests support a two-hour or eight-hour completion window with Standard processing.",
+        "Avoid stopping to end the turn while the task is incomplete or if there is an authorized next step you can take",
+        "Only stop to clarify with the user if there is significant change in task scope, you are concretely blocked, have a decision that the user needs to resolve, or before irreversible or destructive actions."
       ],
       "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": [
         "In standard, single-agent mode, you can change reasoning effort or switch from plain text to structured output between replies. Append a `configuration_update` item before the next user message and keep the request-level settings unchanged."

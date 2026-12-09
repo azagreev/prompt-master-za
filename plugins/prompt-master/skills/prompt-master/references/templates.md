@@ -414,7 +414,7 @@ Data gaps & confidence: [REQUIRED compatibility label — what could not be foun
 
 ## Agentic Prompt Fragments
 
-*Opt-in drop-ins for prompts that drive a **real multi-agent / tool-using runtime** (orchestrator + sub-agents, an eval loop, a review gate). Add ONLY when the user explicitly asks for an agentic prompt — never as a default. Each fragment is a clause to paste into the relevant section of a canonical text-LLM prompt; do not restate that skeleton here. Any numeric ceiling below is an illustrative heuristic, not a measured limit; real caps come from the runtime and its registry record.*
+*Opt-in drop-ins for prompts that drive a **real multi-agent / tool-using runtime** (orchestrator + sub-agents, an eval loop, a review gate). Add ONLY when the user explicitly asks for an agentic prompt — never as a default; the one exception is Finish the whole task at the end of this section, which quality-gate.md routes by registry tag. Each fragment is a clause to paste into the relevant section of a canonical text-LLM prompt; do not restate that skeleton here. Any numeric ceiling below is an illustrative heuristic, not a measured limit; real caps come from the runtime and its registry record.*
 
 **When to orchestrate (default: one agent).** Keep one agent for a bounded task that fits one context. Delegate when the selected runtime supports native subagents, its surface-specific trigger and governing instructions permit delegation, and independent bounded work would materially improve speed, coverage, isolation, or quality; a failed single-agent attempt is not required first. Do NOT add orchestration for simple edits, small read-only questions, or ordinary drafting. Useful signs include: (1) context too large/noisy for one window; (2) independent packets can proceed concurrently; (3) explicit budget control is needed; (4) high impact calls for independent review before execution; (5) findings may conflict; (6) broad coverage across many files/records/systems is needed; (7) verification is substantial.
 
@@ -647,6 +647,26 @@ When you compact the conversation, preserve the difficulties and dead ends that 
 ```
 
 **Progress updates** *(use when the prompt needs user-visible progress — pointer, not a new fragment):* take the cadence from Template M's `## Progress` block and the long-run progress guidance in the selected hosted-text profile; do not write a competing statement here.
+
+### Finish the whole task
+
+*Use when the run is unattended and the selected record carries `early_stop_guard`; for Fable 5.2 only at `low` or `medium` effort, or when the user has seen early stops. Routed from quality-gate.md, so the opt-in note at the top of this section does not apply. Put it last in the prompt. It replaces the Last-paragraph check. Leave it out of interactive sessions where someone answers, because there it removes useful check-ins.*
+```
+Keep working until the task is done. Do not end a turn by announcing the next
+step, listing what is left, offering to continue or to wait, listing decisions
+that do not block the rest of the work, or stopping to report because a
+milestone is done; take the next step instead. Put status notes and
+recommendations in the same message as your next tool call. Treat an ordinary
+obstacle such as an error, a timeout, an empty result, or a failing tool as
+something to diagnose and work through with the access you have, within any
+attempt limit this prompt sets. If a blocker was put there on purpose (a file
+marked not to be touched, access that was withheld, a safety guardrail), leave
+it alone, say plainly what you found, and finish the rest another safe way.
+Stop only where this prompt tells you to stop, when nothing can move without
+the user, or when the task scope would change significantly. This does not
+replace confirmation before risky or irreversible actions.
+```
+With this block, a prompt line such as "do not write progress messages" contradicts it: status notes go with the next tool call instead. In Template H, turn "Two valid implementation paths exist" and "Do NOT make architecture decisions without human approval" into the Deviations rule (conservative option, logged, continue) unless the decision crosses the R4-R6 boundary. `Recommended setup:` says the block costs more tool calls and output tokens; for Opus 5.5 it says to send the block from the first request of the session and to set `thinking.display: "updates"` to see the status notes; for an API harness that re-prompts after a text-only turn, stop after two or three automatic continuations on the same task.
 
 ---
 
