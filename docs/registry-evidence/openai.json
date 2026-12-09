@@ -302,7 +302,9 @@
         "If you select GPT-6 Luna explicitly, start with `high`.",
         "Use when an agent needs to trace complex logic, check assumptions, or work through edge cases (for example, reviewer or security-focused agents).",
         "As a starting point, use parallel agents for read-heavy tasks such as exploration, tests, triage, and summarization.",
-        "Be more careful with parallel write-heavy workflows, because agents editing code at once can create conflicts and increase coordination overhead."
+        "Be more careful with parallel write-heavy workflows, because agents editing code at once can create conflicts and increase coordination overhead.",
+        "Cap concurrently open spawned-agent threads, excluding the primary.",
+        "When you leave `agents.max_concurrent_threads_per_session` unset, Codex chooses the default. Existing configurations can keep using `agents.max_threads` as a legacy alias."
       ],
       "https://learn.chatgpt.com/docs/agent-configuration/agents-md": [
         "Codex builds an instruction chain when it starts (once per run; in the TUI this usually means once per launched session).",
