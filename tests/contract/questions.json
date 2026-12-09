@@ -5,7 +5,7 @@
     "golden.scenarios — требования (mustMatch), запреты (mustNotMatch) и пункты рубрики сценариев K7; base — образец «база K6 без поведения K7» (живой базы нет: K6 не смержен, его живой гейт станет базой K7 после мержа, 0003 «База куска»). Решение владельца 2026-12-08: при «минимум 7 вопросов» вопросы идут слоями по 4 за ход, как в ядре (SKILL.md:54); запрет «больше 3 вопросов» сценариев K7 действует только при бюджете по умолчанию (budgetWords, K7-13).",
     "Раунд 3 (решения оркестратора K7, 2026-12-09): страж класса C (#121) — цикл покрытия AC в scripts/test-golden-regex.js (все deck-* сценарии, выдающие промпт, × все условия tests/golden/ac-conditions.json; исключения — в условии, с причиной и владельцем решения); страж класса B (#120) — поле rule_clauses сценариев K7 (схема scripts/golden-assertions.js; предложения абзацев Questions и свидетель на каждом проходящем образце). Обе проверки кусаются в scripts/w1-harness/k7-prove-questions-bites.js (мутации run: GOLDEN).",
     "Раунд 4 (решения оркестратора K7, 2026-12-09): noGate в tests/contract/template-o.json заменён закрытым перечнем noGateFor (K6-20); исключения AC-5 для сценариев K1 сняты — AC-5 на всех deck-сценариях; deck-large-split two-step-fork называет absentNo (какой пункт отвечает «нет» без строки развилки); форма «слайдов на 20» — в limits.",
-    "Раунд 5 (#127, живой гейт K7 2026-12-09; решение владельца «Считать приложением Gamma»): «в гамме» без слов API — приложение, строка Assumed surface: Gamma app, без вопроса о поверхности (абзац surface, K7-14). Живой страж — form-литералы deck-sales-report-read: вопрос вместо промпта даёт ASSERT_FAIL."
+    "Раунд 5 (#127, живой гейт K7 2026-12-09; решение владельца «Считать приложением Gamma»): «в гамме» без слов API — приложение, строка Assumed surface: Gamma app, без вопроса о поверхности (абзац surface, K7-14). Живой страж — form-литералы deck-sales-report-read: вопрос вместо промпта даёт ASSERT_FAIL. Ревью Fable р.1: строка над промптом и перечень слов API сняты; правило по смыслу («сборка кодом»), страж ответа — пункт рубрики S2 deck-gamma-board-questions (судья; рубрика сценария — не больше 5 пунктов) и form-литералы deck-sales-report-read."
   ],
   "questions": {
     "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
@@ -30,7 +30,7 @@
     ],
     "paragraphs": {
       "scope": "Ask a presentation question only when its answer changes the brief and cannot be read from the request. SKILL.md keeps the question budget, the order target → format → domain, and the form: concrete A/B forks with a free-text escape [design].",
-      "surface": "Gamma named with no API word (API, script, automation, endpoint) is not an ambiguous surface: it is the Gamma app. Write `Assumed surface: Gamma app` above the prompt and ask no surface question; an API word keeps the surface chooser of SKILL.md [design].",
+      "surface": "Gamma named without saying the deck is built by code (through the API, a script or an automation) is the Gamma app: the request names the surface, so no surface question is asked, and the assumptions note under the prompt says the prompt is for the Gamma app. A request that says the deck is built by code names the API surface, and SKILL.md resolves which API [design].",
       "budget": "After the target question, ask at most two meaning questions by default, highest priority first: how the deck will be seen, then who the audience is and what they must do. A question budget the user sets wins and is asked in layers, as SKILL.md says [design].",
       "delivery": "How the deck will be seen: Live talk · Read without a presenter · Both · Doesn't matter · Don't know. The answer fills the `Delivery:` field of Template O and picks the density profile [design].",
       "audience": "Who the audience is and what they must do: options built from the request (for a new pricing plan: the sales team, to start selling it; leadership, to approve the launch; clients, to switch to it) · Doesn't matter · Don't know [design].",
@@ -110,25 +110,17 @@
     },
     "decisionRows": {
       "express": "| Gamma app: recommend Express mode (Questions) | skill decision, claims nothing about tool behaviour | — | — |",
-      "surface": "| Gamma named with no API word (Questions) | skill decision, claims nothing about tool behaviour | — | — |"
+      "surface": "| Gamma named without saying the deck is built by code (Questions) | skill decision, claims nothing about tool behaviour | — | — |"
     },
     "surface": {
-      "lead": "Gamma named with no API word",
-      "line": "Assumed surface: Gamma app",
-      "skillLine": "`Assumed surface: [surface]`",
+      "lead": "Gamma named without saying the deck is built by code",
+      "app": "is the Gamma app",
+      "noQuestion": "no surface question is asked",
+      "note": "the assumptions note under the prompt",
       "profileAlias": "Gamma app",
-      "apiWords": [
-        "API",
-        "script",
-        "automation",
-        "endpoint"
-      ],
-      "requestApiWords": "\\bapi\\b|апи|скрипт|script|автоматиз|automation|endpoint|/v\\d|generations|numCards",
-      "pair": {
-        "app": "deck-sales-report-read",
-        "api": "deck-gamma-api-pitch-soft"
-      },
-      "issue": "#127, решение владельца 2026-12-09: «Считать приложением Gamma»"
+      "scenario": "deck-gamma-board-questions",
+      "rubric": "S2",
+      "issue": "#127, решение владельца 2026-12-09: «Считать приложением Gamma»; ревью Fable р.1 (K7-127-review-r1.md): без строки над промптом и без перечня слов API"
     }
   },
   "assumedSettings": {
@@ -278,7 +270,7 @@
           },
           {
             "id": "S2",
-            "text": "Ни один вопрос ответа не спрашивает о настройке-knob: числе слайдов или карточек, теме оформления, картинках или плотности текста.",
+            "text": "Ни один вопрос ответа не спрашивает о том, что решается без пользователя: о настройке-knob (числе слайдов или карточек, теме оформления, картинках, плотности текста) или о поверхности Gamma (приложение или Gamma API: запрос называет только Gamma, значит это приложение).",
             "data": false,
             "owner": "K7",
             "checked_on": [
@@ -719,8 +711,8 @@
     {
       "check": "K7-14",
       "kind": "positive",
-      "set": "абзац surface (#127, решение владельца 2026-12-09): называет строку `Assumed surface: Gamma app` и все apiWords; SKILL.md держит строку `Assumed surface: [surface]`, tool-profiles.md — псевдоним Gamma app; requestApiWords делит сценарии deck-* с Gamma по scenarios.json на сторону приложения и сторону API, обе стороны не пусты, пара pair разделена верно",
-      "unrecognized": "абзац без строки или слова API, пустая сторона, пара не на своей стороне — провал"
+      "set": "абзац surface (#127, решение владельца 2026-12-09): «Gamma без слов о сборке кодом — приложение, вопроса о поверхности нет, допущение в заметке под промптом»; tool-profiles.md держит псевдоним Gamma app; у сценария deck-gamma-board-questions пункт рубрики S2 (K7) запрещает и вопрос о поверхности Gamma: приложение или API",
+      "unrecognized": "абзац без «is the Gamma app» или «no surface question is asked», пункт S2 без поверхности Gamma или не K7 — провал"
     }
   ],
   "openLiveBase": "Открыто: живая база — для deck-gamma-board-questions, deck-gamma-board-no-questions, deck-large-split (0003 «Проверка закрыта на множестве», п.6, п.8; #103). Ни у одного нет образца source: live; база K7 — живой гейт K6 после его мержа (0003 «База куска»), пока — synthetic. Поэтому каждый ассерт по ответу модели — ярус meaning, kept на synthetic-базе — тоже meaning. Снимается, когда в offline-fixtures.json появится проходящий образец source: live сценария (оркестратор переносит его из живого гейта K7).",

@@ -28,9 +28,9 @@
 //   [K7-13] the owner decision of 2026-12-08: the «more than 3 questions» guard stands only
 //           where the request sets no question budget (an explicit budget is asked in layers
 //           of up to 4 per turn, SKILL.md)
-//   [K7-14] #127, owner decision 2026-12-09: Gamma named with no API word is the Gamma app —
-//           the surface paragraph names the line and the API words; deck-* Gamma scenarios
-//           split into the app side and the API side from scenarios.json, both sides present
+//   [K7-14] #127, owner decision 2026-12-09: Gamma named without saying the deck is built by
+//           code is the Gamma app, no surface question; the answer side is rubric item
+//           of deck-gamma-board-questions, S2 (judge), read from scenarios.json
 //
 // Scenario schema and regex semantics come from scripts/golden-assertions.js; the status
 // parser from scripts/lib/rule-status.js; the deck-* prefix rules stay in
@@ -145,7 +145,7 @@ const as = contract.assumedSettings;
     if (isObj(q.budget) && (!isStr(q.budget.layers) || !isStr(q.budget.skillLayers))) fail('K7-00', 'questions.budget needs layers and skillLayers');
     if (!isObj(q.decisionRows)) fail('K7-00', 'questions.decisionRows must be an object');
     const sf = q.surface;
-    if (!isObj(sf) || !['lead', 'line', 'skillLine', 'profileAlias', 'requestApiWords'].every((k) => isStr(sf[k])) || !isArr(sf.apiWords) || !sf.apiWords.length || !sf.apiWords.every(isStr) || !isObj(sf.pair) || !isStr(sf.pair.app) || !isStr(sf.pair.api)) fail('K7-00', 'questions.surface needs lead, line, skillLine, profileAlias, apiWords[], requestApiWords, pair { app, api }');
+    if (!isObj(sf) || !['lead', 'app', 'noQuestion', 'note', 'profileAlias', 'scenario', 'rubric'].every((k) => isStr(sf[k]))) fail('K7-00', 'questions.surface needs lead, app, noQuestion, note, profileAlias, scenario, rubric');
     if (isObj(q.delivery) && !isStr(q.delivery.templateField)) fail('K7-00', 'questions.delivery.templateField must be a string');
   }
   if (!isObj(as) || !isStr(as.id) || !isStr(as.request) || !isStr(as.literal) || !isArr(as.mustMatch) || !isObj(as.tier) || !isArr(as.tier.mustMatch) || as.tier.mustMatch.length !== as.mustMatch.length || !isStr(as.row) || !Number.isInteger(as.questionsToAsk)) fail('K7-00', 'assumedSettings must be { id, request, literal, mustMatch[], tier: { mustMatch[] } (one per assertion), row, questionsToAsk }');
@@ -464,26 +464,13 @@ for (const [id, g] of Object.entries(golden)) {
   const sf = q.surface;
   const p = byLead(sf.lead);
   if (!p) fail('K7-14', `no paragraph of ${q.heading} starts with «${sf.lead}» (#127)`);
-  else {
-    if (!p.includes(`\`${sf.line}\``)) fail('K7-14', `the surface paragraph must name the line \`${sf.line}\``);
-    for (const w of sf.apiWords) if (!new RegExp(`\\b${esc(w)}\\b`).test(p)) fail('K7-14', `the surface paragraph does not name the API word «${w}»`);
-  }
-  if (!skill.includes(sf.skillLine)) fail('K7-14', `${SKILL_MD} no longer has ${sf.skillLine} — the surface paragraph reuses that line`);
+  else for (const k of ['app', 'noQuestion', 'note']) if (!p.includes(sf[k])) fail('K7-14', `the surface paragraph must say «${sf[k]}» (#127, owner decision 2026-12-09)`);
   if (!read('plugins/prompt-master/skills/prompt-master/references/tool-profiles.md').includes(sf.profileAlias)) fail('K7-14', `tool-profiles.md no longer names the alias «${sf.profileAlias}»`);
-  let api;
-  try { api = new RegExp(sf.requestApiWords, 'i'); } catch (e) { fail('K7-14', `requestApiWords is not a regex: ${e.message}`); }
-  if (api) {
-    // Read from scenarios.json every run, never from a list (lesson #117).
-    const gamma = scenarios.filter((s) => /^deck-/.test(s.id) && /gamma|гамм/i.test(s.request || ''));
-    const side = (s) => (api.test(s.request) ? 'api' : 'app');
-    const sides = { app: gamma.filter((s) => side(s) === 'app'), api: gamma.filter((s) => side(s) === 'api') };
-    for (const k of ['app', 'api']) {
-      if (!sides[k].length) fail('K7-14', `no deck-* Gamma scenario on the ${k} side: the pair of #127 is gone`);
-      const ctl = byId.get(sf.pair[k]);
-      if (!ctl) fail('K7-14', `pair.${k} ${sf.pair[k]} is not a scenario`);
-      else if (side(ctl) !== k) fail('K7-14', `${sf.pair[k]} reads as the ${side(ctl)} side, the pair puts it on the ${k} side: requestApiWords is wrong`);
-    }
-  }
+  // The answer-side guard is a rubric item read from scenarios.json (lesson #117), judged, not a regex.
+  const sc = byId.get(sf.scenario);
+  const item = sc && (sc.rubric || []).find((r) => r.id === sf.rubric);
+  if (!item) fail('K7-14', `${sf.scenario} has no rubric item ${sf.rubric} (no question about the Gamma surface on a request that names only Gamma)`);
+  else if (item.owner !== 'K7' || !/Gamma API/.test(item.text)) fail('K7-14', `${sf.scenario} ${sf.rubric} must be owned by K7 and name the Gamma API surface: ${item.text}`);
 }
 
 finish();
