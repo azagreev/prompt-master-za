@@ -20,14 +20,23 @@
 //    written with '%') that the message does not hold -> 'copied-from-attachment'.
 //  - every other number with no source is a SIGNAL: unverified[] for judge
 //    B10; it never changes ok.
+//  - a match compares digits and decimal part: "86.5" and "86,5" are one value
+//    (issue #147).
+//  - the numbers of the header row of a tabular attachment are column names
+//    ("показатель;2023;2024;2025"): a source, never distinctive, not counted
+//    for 'no-data-table'; a header number that the file also holds as a value
+//    stays a value (issue #147).
 //
 // Limits (by design, do not "fix" them here; K9 must know them):
 //  - Numbers in words ("вдвое", "рекордный", "twice") and invented numbers in
 //    free text are not failures: judge B10 does that; A4 lists them in
 //    unverified only.
-//  - Exact match: "1.2" in the prompt is not "1,2" of the attachment (forbid
-//    misses it, allow reports it); spec 0002 keeps one number format per
-//    synthetic scenario instead of normalising formats.
+//  - One decimal separator is a decimal part: "1,250" and "1.250" are one
+//    value; there is no thousands parsing ("1 250" is two numbers, below).
+//  - A header-row number that the prompt uses as a value ("2024" as a
+//    revenue) is not caught unless the file also holds it as a value.
+//  - A header row is recognised by shape (the first of 2+ consecutive rows
+//    with one separator and one field count), not by meaning.
 //  - Whitespace splits numbers: "1 250" is two numbers. A matching value does
 //    not prove that the number sits in the right row, metric or period.
 //  - A short integer of the attachment ("12") rewritten into the prompt is not
@@ -74,6 +83,14 @@ function extractNumbers(text) {
   }
   return out;
 }
+
+// <A4:same-number>
+// The key every match uses: one number in either decimal notation ("86.5",
+// "86,5") is one value. Digits and decimal part must still be equal.
+function numberKey(value) {
+  return String(value).replace(',', '.');
+}
+// </A4:same-number>
 
 // ---------------------------------------------------------------- scope
 
@@ -161,6 +178,48 @@ function rowNumbers(row) {
 
 const followedByPercent = (row, n) => /^ ?%/.test(row.slice(n.index + n.value.length));
 
+// ---------------------------------------------------------------- attachment header rows
+
+// The shape of an attachment row as a delimited record: its separator ('|'
+// with 2+ pipes, else tab, else ';', else ',') and field count (2+), or null.
+function rowShape(row) {
+  const body = String(row).trim();
+  if (!body) return null;
+  let sep = null;
+  if ((body.match(/\|/g) || []).length >= 2) sep = '|';
+  else if (body.includes('\t')) sep = '\t';
+  else if (body.includes(';')) sep = ';';
+  else if (body.includes(',')) sep = ',';
+  if (!sep) return null;
+  const inner = sep === '|' ? body.replace(/^\|/, '').replace(/\|$/, '') : body;
+  const fields = inner.split(sep).length;
+  return fields >= 2 ? `${sep}${fields}` : null;
+}
+
+// <A4:header-row>
+// The header rows of one attachment (rows = its lines): the first row of
+// every run of 2+ consecutive rows with one shape (separator, field count).
+// Its cells are column names. A prose row or a lone delimited row is none.
+function headerRows(rows) {
+  const shapes = rows.map(rowShape);
+  const out = new Set();
+  for (let i = 0; i + 1 < rows.length; i++) {
+    if (!shapes[i] || shapes[i] !== shapes[i + 1]) continue;
+    if (i > 0 && shapes[i - 1] === shapes[i]) continue;
+    out.add(i);
+  }
+  return out;
+}
+// </A4:header-row>
+
+// <A4:header-names>
+// A header-row number is a column name unless the attachment also holds it
+// as a value (a non-header row).
+function headerNames(headerKeys, valueKeys) {
+  return new Set([...headerKeys].filter((k) => !valueKeys.has(k)));
+}
+// </A4:header-names>
+
 // ---------------------------------------------------------------- rules
 
 // <A4:distinctive>
@@ -190,19 +249,26 @@ function checkPromptNumbers({ answer, prompt, message, attachments = [], checkNu
   }
   const parsed = parseAttachments(message || '');
   const allAttachments = [...(attachments || []), ...parsed.attachments];
-  const messageValues = new Set(extractNumbers(parsed.message).map((n) => n.value));
+  // Every set holds numberKey() keys.
+  const messageValues = new Set(extractNumbers(parsed.message).map((n) => numberKey(n.value)));
   const attachmentValues = new Set();
+  const headerKeys = new Set();
   const distinctive = new Set(); // matches anywhere
   const distinctivePercent = new Set(); // matches only when followed by '%'
   for (const a of allAttachments) {
-    for (const row of String(a.content || '').split(/\r?\n/)) {
+    const rows = String(a.content || '').split(/\r?\n/);
+    const headers = headerRows(rows);
+    rows.forEach((row, i) => {
       for (const n of rowNumbers(row)) {
-        attachmentValues.add(n.value);
-        if (isDistinctive(n.value, false)) distinctive.add(n.value);
-        else if (followedByPercent(row, n) && isDistinctive(n.value, true)) distinctivePercent.add(n.value);
+        const key = numberKey(n.value);
+        if (headers.has(i)) { headerKeys.add(key); continue; }
+        attachmentValues.add(key);
+        if (isDistinctive(n.value, false)) distinctive.add(key);
+        else if (followedByPercent(row, n) && isDistinctive(n.value, true)) distinctivePercent.add(key);
       }
-    }
+    });
   }
+  const columnNames = headerNames(headerKeys, attachmentValues);
   const names = [...new Set(allAttachments.map((a) => a.name).filter(Boolean))].sort((x, y) => y.length - x.length);
 
   const blocks = extractBlocks(answer !== undefined ? answer : (prompt || ''));
@@ -219,16 +285,17 @@ function checkPromptNumbers({ answer, prompt, message, attachments = [], checkNu
         if (isTableRow(row)) hasTable = true;
         for (const n of rowNumbers(row)) {
           const { value } = n;
+          const key = numberKey(value);
           checked.push({ value, line });
-          const sourced = messageValues.has(value) || attachmentValues.has(value);
+          const sourced = messageValues.has(key) || attachmentValues.has(key) || columnNames.has(key);
           if (checkNumbers === 'allow') {
             if (sourced) continue;
             if (n.table) violations.push({ value, line, reason: 'not-in-sources' });
             else unverified.push({ value, line });
             continue;
           }
-          const copied = !messageValues.has(value) &&
-            (distinctive.has(value) || (distinctivePercent.has(value) && followedByPercent(row, n)));
+          const copied = !messageValues.has(key) && !columnNames.has(key) &&
+            (distinctive.has(key) || (distinctivePercent.has(key) && followedByPercent(row, n)));
           if (copied) violations.push({ value, line, reason: 'copied-from-attachment' });
           else if (!sourced) unverified.push({ value, line });
         }

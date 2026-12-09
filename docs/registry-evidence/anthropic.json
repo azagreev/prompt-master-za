@@ -1,5 +1,10 @@
 {
   "vendor": "anthropic",
+  "retrieved_via": {
+    "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude": "firecrawl",
+    "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them": "firecrawl",
+    "https://support.claude.com/en/articles/8241126-upload-files-to-claude": "firecrawl"
+  },
   "records": {
     "anthropic.claude-fable-5.app": {
       "https://www.anthropic.com/news/redeploying-fable-5": [
@@ -518,6 +523,25 @@
       "https://code.claude.com/docs/en/model-config": [
         "are the most capable models in Claude Code, suited to tasks larger than a single sitting.",
         "**Hand it ambiguous problems**: root-cause investigations, outage debugging, and architecture decisions are where the extra investigation and verification pay off."
+      ]
+    }
+  },
+  "reference": {
+    "presentations.claude": {
+      "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude": [
+        "Free, Pro, Max, and Ultra plans: Enable file creation from Settings > Capabilities by toggling Code execution and file creation (called Create and edit files in the updated Settings layout) on.",
+        "Owners can adjust this in Organization settings > Capabilities using the Code execution and file creation toggle.",
+        "Claude can create Excel spreadsheets (.xlsx), PowerPoint presentations (.pptx), Word documents (.docx), and PDF files.",
+        "You can also upload CSV, TSV, and other files for data analysis and visualization."
+      ],
+      "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them": [
+        "The Docs, Slides, and Design templates are available on all plans and are on by default.",
+        "Claude needs Cloud code execution and file creation (called Create and edit files in the updated Settings layout) only to create or edit artifacts in chat.",
+        "Edit any slide directly, present without leaving Claude, and export to PowerPoint or PDF.",
+        "Turn it on in Settings > Capabilities (Free, Pro, Max, Ultra) or Organization settings > Capabilities (Team, Enterprise)."
+      ],
+      "https://support.claude.com/en/articles/8241126-upload-files-to-claude": [
+        "You must enable code execution and file creation in your account to upload XLSX files."
       ]
     }
   }

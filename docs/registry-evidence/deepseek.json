@@ -1,5 +1,8 @@
 {
   "vendor": "deepseek",
+  "retrieved_via": {
+    "https://api-docs.deepseek.com/news/news250115": "firecrawl"
+  },
   "records": {
     "deepseek.deepseek-v4-pro.api": {
       "https://api-docs.deepseek.com/updates/": [
@@ -59,6 +62,13 @@
         "ID of the model to use. Use `deepseek-flash` or `deepseek-v4-pro`.",
         "The value must be between 1 and 384K (393216).",
         "When using JSON Output, you must also instruct the model to produce JSON yourself via a system or user message."
+      ]
+    }
+  },
+  "reference": {
+    "presentations.deepseek-chat": {
+      "https://api-docs.deepseek.com/news/news250115": [
+        "File upload & text extraction"
       ]
     }
   }
