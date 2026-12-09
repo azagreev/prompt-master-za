@@ -1756,6 +1756,11 @@ const cases = [
       assert(devin.includes(token), `${tag} '## Devin Desktop (formerly Windsurf)' must name ${token}`);
     }
     assert(!/Assumed surface/.test(devin) && /do not ask about the Agents Window or the Terminal UI/.test(devin), `${tag} Devin Desktop must not inherit Grok Build surfaces`);
+    assert(/Do not script a subagent count or fixed roles/.test(devin) && /trigger: always_on/.test(devin), `${tag} Devin Desktop: Devin Local decides delegation itself; rule files carry trigger frontmatter`);
+    const devinCtx = collapseWs(requireSection(sources.contextFiles, 'Devin Desktop (formerly Windsurf)', 3, `${tag} modes/context-files.md`));
+    for (const token of ['`always_on`', '`glob`', '`model_decision`', '`manual`', 'AGENTS.local.md', '.windsurfrules']) {
+      assert(devinCtx.includes(token), `${tag} '### Devin Desktop (formerly Windsurf)' in context-files.md must name ${token}`);
+    }
 
     const skill = collapseWs(sources.skill);
     assert(!/any Grok prompt/.test(skill), `${tag} SKILL.md must not say "any Grok prompt": Grok Build is not chat/API`);

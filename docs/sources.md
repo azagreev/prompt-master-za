@@ -266,7 +266,32 @@ and section in `profiles/coding-agents.md`. Read on 2026-12-09.
   (always-on, model-decision, glob-based, and manual)".
 - "Devin Local is the local agent in Devin Desktop. It is token-efficient,
   supports subagents".
-- NOT_VERIFIED: who decides to delegate in Devin Local.
+
+**Rules, modes, delegation** — read on 2026-12-09.
+
+- https://docs.devin.ai/desktop/devin-local/customizations: "`AGENTS.md`,
+  `AGENTS.local.md` (for personal rules you keep out of version control), and
+  `AGENT.md` are all read as always-on rules"; "The agent reads them at the
+  workspace root and in each directory between the workspace root and the
+  directory it is working in"; "put one rule per file in
+  `.devin/rules/*.md`. Each file can declare when it applies with `trigger`
+  frontmatter", example `trigger: glob` with `globs: "**/*.test.ts"`; table:
+  "`always_on` | Every session", "`glob` | When the agent works with files
+  matching `globs`", "`model_decision` | When the agent decides the rule's
+  description is relevant", "`manual` | Only when you invoke it";
+  "`.devin/global_rules.md` is a single always-on file"; "The legacy
+  `.windsurf/rules/*.md`, `.windsurf/global_rules.md`, and `.windsurfrules` files
+  are imported by default."
+- https://docs.devin.ai/desktop/devin-local/overview: "Devin Local is our
+  next-generation agent harness shared with Devin CLI." and "is the primary
+  local agent for Devin Desktop".
+- https://docs.devin.ai/cli/subagents: "You can ask the agent to use subagents
+  explicitly (e.g. "research how auth works in a subagent"), or the agent may
+  decide to delegate on its own when it determines a task would benefit from
+  independent work."; "By default, subagents cannot spawn their own subagents".
+- https://docs.devin.ai/desktop/cascade: "Devin Desktop no longer starts new
+  Cascade conversations"; "Workflows are specific to Cascade — Devin Local does
+  not support them."
 
 ### 2026-09-06 — GPT-6 Astra and Claude Fable 5.1
 
