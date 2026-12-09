@@ -7,8 +7,11 @@
 // It never writes inside the repository: it copies the tree into an OS temp
 // directory and runs the checks there.
 //
-//   1. BEFORE — scripts/test-charts.js on the tree as it is is in one of two
-//               known states: no K8 text yet (red on exactly MAIN_RED) or done
+//   1. BEFORE — scripts/test-charts.js on the tree as it is is in one of three
+//               known states: no K8 text yet (red on exactly MAIN_RED), the
+//               round-2 text before the round-3 fixes (red on exactly R3_RED:
+//               the tail of onePerConclusion and «4–5 lines» under lieflat-charts
+//               are still in presentations.md and docs/sources.md) or done
 //               (green). Anything else is a problem.
 //   2. SAMPLE — the copy gets a sample implementation built from the contract
 //               itself (tests/contract/charts.json: the Charts section from
@@ -48,6 +51,7 @@ const BASELINE = [TEST, 'scripts/test-template-o.js', 'scripts/test-contracts.js
 const SNAP = [TEMPLATES, PRES, SOURCES, SCENARIOS, FIXTURES, AC, MAP, K6, CONTRACT, GATE, 'tests/contract/rubric-b-text.json'];
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
 const MAIN_RED = ['K8-01', 'K8-03', 'K8-04', 'K8-05', 'K8-06'];
+const R3_RED = ['K8-01', 'K8-04', 'K8-05'];
 const ID = 'deck-sales-report-sources';
 
 const rd = (d, f) => fs.readFileSync(path.join(d, f), 'utf8');
@@ -85,6 +89,9 @@ function applySample(d) {
     for (const l of c.charts.lines) { if (out.length && !(l.startsWith('|') && out[out.length - 1].startsWith('|'))) out.push(''); out.push(l); }
     setChartsLines(d, out);
   }
+  // Charts rows that the contract no longer holds go (round 3: the capacity row is split).
+  const kept = rd(d, SOURCES).split('\n').filter((l) => !(/^\|[^|]*\(Charts\)\s*\|/.test(l) && !c.sources.rows.includes(l))).join('\n');
+  wr(d, SOURCES, kept);
   const src = rd(d, SOURCES);
   const missing = c.sources.rows.filter((r) => !src.includes(r));
   if (missing.length) {
@@ -149,12 +156,17 @@ const MUTATIONS = [
   { name: 'message → chart mustMatch accepts any arrow', expect: `[K8-08] ${ID}: requirement message-chart is not enforced`, apply: editS((s) => { s.mustMatch[1] = `${s.mustMatch[1]}|three sources`; }) },
   { name: 'one-storyline mustMatch matches the request words', expect: `[K8-08] ${ID}: requirement one-storyline is not enforced`, apply: editS((s) => { s.mustMatch[2] = `${s.mustMatch[2]}|three sources`; }) },
   { name: 'a mustNotMatch bans an allowed control (Visuals with chart style)', expect: `[K8-08] ${ID}: the control "Visuals names the chart style`, apply: editS((s) => { s.mustNotMatch[1] = 'labelled axes'; }) },
+  { name: 'message → chart mustMatch is not bound to the chart field (round-1 regex)', expect: `[K8-08] ${ID}: the must-fail edit`, apply: editS((s) => { s.mustMatch[1] = "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:→|->)[^\\n]{0,60}?(?:\\bbars?\\b|\\bcolumns?\\b|\\bline\\b|stacked|waterfall|diverging|scatter|histogram|slope|столбц|столбик|линейн|водопад|гистограмм)"; }) },
+  { name: 'the per-source ban catches a source list in Data (round-1 regex)', expect: `[K8-08] ${ID}: the control "Data lists the sources`, apply: editS((s) => { s.mustNotMatch[0] = "(?:^|\\n)[ \\t]*(?:[-*][ \\t]+|\\d+[.)][ \\t]*)?(?:[*_#]+[ \\t]*)?(?:Source|Report|Источник|Отч[её]т|Файл|Документ)[ \\t]*(?:№[ \\t]*|#[ \\t]*)?(?:1|one|первый)(?![0-9A-Za-zА-Яа-яЁё])"; }) },
+  { name: 'a must-fail edit names no requirement', expect: `[K8-08] ${ID}: the must-fail edit "message → chart only outside`, apply: editC((c) => { c.golden.mustFail[0].requirement = 'no-such'; }) },
   // K8-09 forbidden
   { name: 'the per-source ban never matches', expect: `[K8-09] ${ID}: the family per-source-blocks`, apply: editS((s) => { s.mustNotMatch[0] = NEVER; }) },
   { name: 'the per-source ban misses the bold label', expect: `[K8-09] ${ID}: the family per-source-blocks [bold`, apply: editS((s) => { s.mustNotMatch[0] = s.mustNotMatch[0].replace('(?:[*_#]+[ \\t]*)?', '(?:[_#]+[ \\t]*)?'); }) },
   { name: 'the layout ban misses Russian orders', expect: `[K8-09] ${ID}: the family layout-in-sections [plain×график — линия`, apply: editS((s) => { s.mustNotMatch[1] = s.mustNotMatch[1].replace('|диаграмм|график|столбц|столбик|(?<![А-Яа-яЁё])(?:ось|оси)(?![А-Яа-яЁё])|раскладк|вёрстк|верстк', ''); }) },
   { name: 'probe: the scenario gains a mustNotMatch with no forbidden entry', probe: 'remainder', expect: `[K8-09] ${ID}: mustNotMatch[2] has no forbidden entry`, apply: editS((s) => { s.mustNotMatch.push('lorem ipsum'); s.tier.mustNotMatch.push('meaning'); }) },
-  { name: 'a family is reduced to fewer than 4 variants', expect: `[K8-09] ${ID}: the family per-source-blocks has 2 variant(s)`, apply: editC((c) => { c.golden.forbidden[0].family.axes = { label: ['Source 1', 'Report 1'], style: ['plain'], separator: [':'] }; }) },
+  { name: 'a family is reduced to fewer than 4 variants', expect: `[K8-09] ${ID}: the family per-source-blocks has 2 variant(s)`, apply: editC((c) => { c.golden.forbidden[0].family.axes = { label: ['Source 1', 'Report 1'], style: ['plain'], separator: [':'] }; c.golden.forbidden[0].family.itemIndex = [0]; }) },
+  { name: 'the per-source family loses its position axis', expect: `[K8-09] ${ID}: the family per-source-blocks has no position axis`, apply: editC((c) => { c.golden.forbidden[0].family.itemIndex = [0]; }) },
+  { name: 'the per-source ban catches only the first Sections item', expect: `×item1] is not caught`, apply: editS((s) => { s.mustNotMatch[0] = s.mustNotMatch[0].replace('(?:[ \\t]+[^\\n]*\\n)*?', ''); }) },
   { name: 'a forbidden entry goes form', expect: `[K8-09] ${ID}: forbidden layout-in-sections must be tier meaning`, apply: editS((s) => { s.tier.mustNotMatch[1] = 'form'; }) },
   // K8-10 rubric
   { name: 'a rubric item is reworded in the scenario only', expect: `[K8-10] ${ID}: rubric item S4 differs from its pinned copy`, apply: editS((s) => { s.rubric[3].text = 'Вёрстка отдельно.'; }) },
@@ -172,11 +184,24 @@ const MUTATIONS = [
   { name: 'a K8 scenario item is owned by another piece (scenario and copy)', expect: `[K8-13] ${ID}/S4 is owned by "K6", not K8`, apply: (d) => { editS((s) => { s.rubric[3].owner = 'K6'; })(d); editC((c) => { c.golden.rubric[3].owner = 'K6'; })(d); } },
   { name: 'the gate registry of the copy lacks K8', expect: '[K8-13] tests/contract/gate-pieces.json does not list K8', apply: (d) => wr(d, GATE, `${JSON.stringify({ pieces: ['K1', 'K2', 'K3', 'K4', 'K5', 'K6'] })}\n`) },
   { name: 'owner.scenario points at a K6 scenario', expect: '[K8-13] owner.scenario is deck-sales-report-read', apply: editC((c) => { c.owner.scenario = 'deck-sales-report-read'; }) },
+  // K8-14 rule clauses (class B; control case of the class analysis: the tail of onePerConclusion)
+  { name: 'probe: the round-1 tail «a few numbers make a text slide» comes back (text and copy)', probe: 'remainder', expect: '[K8-14] the clause of onePerConclusion has no rule_clauses record: "a few numbers make a text slide', apply: editLine('One chart per conclusion', (l) => l.replace(' gets no chart [heuristic', ' gets no chart; a few numbers make a text slide, not a decorative chart [heuristic')) },
+  { name: 'rule_clauses holds a clause no rule line has', expect: '[K8-14] rule_clauses holds a clause that no Charts rule line has: diagram', apply: editC((c) => { c.golden.rule_clauses.push({ rule: 'diagram', clause: 'Use a funnel for sales stages', not_in_answer: { layer: 'B3', why: 'x' } }); }) },
+  { name: 'a passing sample breaks a clause (no «без графика» on the Russian sample)', expect: '[K8-14] onePerConclusion: the witness does not hold on the passing sample', apply: (d) => editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === ID && x.expectedPass && x.output.includes('карточки 4 и 5 без графика')); if (!f) throw new Error('no Russian sample'); f.output = f.output.replace('; карточки 4 и 5 без графика', ''); }) },
+  { name: 'a witness that holds everywhere (empty)', expect: '[K8-14] claimTie: the witness holds on every failing sample', apply: editC((c) => { c.golden.rule_clauses.find((r) => r.rule === 'claimTie').witness = { match: '[\\s\\S]' }; }) },
+  { name: 'not_in_answer names a layer of another piece', expect: '[K8-14] capacity: not_in_answer names the layer B5', apply: editC((c) => { c.golden.rule_clauses.find((r) => r.rule === 'capacity').not_in_answer.layer = 'B5'; }) },
+  { name: 'a witness names a mustMatch the scenario lacks', expect: '[K8-14] messageFirst: the witness names an assertion the scenario does not have', apply: editC((c) => { c.golden.rule_clauses.find((r) => r.rule === 'messageFirst').witness = { mustMatch: 9 }; }) },
+  // K8-15 bad samples (class D)
+  { name: 'probe: a failing sample without a badSamples record', probe: 'remainder', expect: '[K8-15] the failing sample "K8 bad (synthetic): pie for revenue', apply: (d) => editJson(d, FIXTURES, (o) => { const at = o.fixtures.findIndex((x) => x.id === ID && x.expectedPass === false); o.fixtures.splice(at, 0, { id: ID, name: 'K8 bad (synthetic): pie for revenue against plan', source: 'synthetic', expectedPass: false, output: 'pie' }); }) },
+  { name: 'a one-defect sample names an item outside the rubric', expect: '[K8-15] the badSamples record "K8 bad (synthetic): a production order" names X9', apply: editC((c) => { c.golden.badSamples.find((b) => b.item === 'B9').item = 'X9'; }) },
+  { name: 'a badSamples record covers several samples', expect: '[K8-15] the badSamples record "K8 bad (synthetic)" names 3 failing samples', apply: editC((c) => { c.golden.badSamples.push({ name: 'K8 bad (synthetic)', item: 'B6' }); }) },
   // K8-00 meta
   { name: 'a trace row is gone', expect: '[K8-00] trace has no row for K8-09', apply: editC((c) => { c.trace = c.trace.filter((r) => r.check !== 'K8-09'); }) },
   { name: 'a trace row has the wrong kind', expect: '[K8-00] trace row K8-05 is kind positive', apply: editC((c) => { c.trace.find((r) => r.check === 'K8-05').kind = 'positive'; }) },
   { name: 'the contract loses golden.rubric', expect: '[K8-00] golden.rubric must be the pinned items', apply: editC((c) => { c.golden.rubric = null; }) },
   { name: 'the pinned rubric loses its owner', expect: '[K8-00] golden.rubric must be the pinned items { id, text, data, owner }', apply: editC((c) => { delete c.golden.rubric[0].owner; }) },
+  { name: 'the contract loses limits', expect: '[K8-00] limits must list', apply: editC((c) => { delete c.limits; }) },
+  { name: 'a rule clause has both witness and not_in_answer', expect: '[K8-00] golden.rule_clauses: every record needs', apply: editC((c) => { c.golden.rule_clauses[0].not_in_answer = { layer: 'B3', why: 'x' }; }) },
   { name: 'the contract loses owner', expect: '[K8-00] owner needs piece, scenario and registry', apply: editC((c) => { delete c.owner; }) },
 ];
 
@@ -223,9 +248,10 @@ let problems = 0;
   const before = runCheck(sandbox, TEST);
   const lines = failLines(before.output);
   const tags = [...new Set(lines.map((l) => (l.match(/\[(K8-\d\d)\]/) || [])[1]).filter(Boolean))].sort();
-  const want = before.status === 0 ? [] : MAIN_RED;
-  console.log(`BEFORE  ${before.status === 0 ? 'done (green)' : 'K8 not implemented'}: ${TEST} red on ${tags.join(', ') || 'nothing'}`);
-  if (JSON.stringify(tags) !== JSON.stringify(want)) { problems++; console.log(`    expected exactly ${want.join(', ') || 'nothing'} red and nothing else`); lines.slice(0, 10).forEach((l) => console.log(`    ${l.slice(0, 200)}`)); }
+  const states = before.status === 0 ? [[]] : [MAIN_RED, R3_RED];
+  const state = before.status === 0 ? 'done (green)' : JSON.stringify(tags) === JSON.stringify(R3_RED) ? 'round-3 fixes not in the text yet' : 'K8 not implemented';
+  console.log(`BEFORE  ${state}: ${TEST} red on ${tags.join(', ') || 'nothing'}`);
+  if (!states.some((w) => JSON.stringify(tags) === JSON.stringify(w))) { problems++; console.log(`    expected exactly ${states.map((w) => w.join(', ') || 'nothing').join(' or ')} red and nothing else`); lines.slice(0, 10).forEach((l) => console.log(`    ${l.slice(0, 200)}`)); }
   try { applySample(sandbox); console.log(`SAMPLE  applied the sample implementation (from ${CONTRACT}) to the copy`); }
   catch (error) { problems++; console.log(`SAMPLE NOT APPLIED: ${error.message}`); }
 }
