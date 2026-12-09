@@ -13,7 +13,8 @@
 //            meaning; fixtures = pinned copies; every good sample passes, every bad one
 //            fails, each scenario has a minimal one
 //   [K11-05] tests/contract/gate-pieces.json names K11
-// Every rubric item owned by K11 must belong to a pinned scenario (remainder of K11-04).
+// Every rubric item owned by K11 must belong to a pinned scenario (remainder of K11-04):
+// of this contract or of tests/contract/adapters-b.json (K11 adapters-b, same piece).
 //
 // The scenario rubric items are checked for every piece by scripts/test-golden-regex.js
 // (S4, docs/PROCESS.md раздел 8): the pinned copy with checked_on (0003 п.11) and badSamples
@@ -32,6 +33,7 @@ const SOURCES = 'docs/sources.md';
 const SCENARIOS = 'tests/golden/scenarios.json';
 const FIXTURES = 'tests/golden/offline-fixtures.json';
 const PIECES = 'tests/contract/gate-pieces.json';
+const ADAPTERS_B = 'tests/contract/adapters-b.json';
 
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n?/g, '\n');
 const readJson = (rel) => JSON.parse(read(rel));
@@ -100,8 +102,11 @@ for (const p of pinned) {
   if (!same(strip(got), strip(p))) fail('K11-04', `${p.id} differs from the pinned copy in ${CONTRACT}`);
   for (const f of ['mustMatch', 'mustNotMatch']) if ((p.tier[f] || []).some((t) => t !== 'meaning')) fail('K11-04', `${p.id}: no live base, every ${f} assertion is tier meaning`);
 }
+// The K11 adapters-b slice pins its own scenarios in tests/contract/adapters-b.json
+// (owner K11 as well, gate piece K11): a K11 item belongs to one of the two contracts.
+const adaptersB = readJson(ADAPTERS_B).golden.scenarios;
 for (const x of scenarios) {
-  if ((x.rubric || []).some((r) => r.owner === c.piece) && !pinned.some((p) => p.id === x.id)) fail('K11-04', `${x.id} has a ${c.piece} rubric item but is not a pinned K11 scenario (remainder)`);
+  if ((x.rubric || []).some((r) => r.owner === c.piece) && !pinned.some((p) => p.id === x.id) && !Object.prototype.hasOwnProperty.call(adaptersB, x.id)) fail('K11-04', `${x.id} has a ${c.piece} rubric item but is not a pinned K11 scenario of ${CONTRACT} or ${ADAPTERS_B} (remainder)`);
 }
 const fixtures = readJson(FIXTURES).fixtures;
 const ids = new Set(pinned.map((p) => p.id));

@@ -44,7 +44,9 @@
         "Click Use classic generator on your Gamma dashboard. After you paste in text or import a file, these options appear on the outline page before you click Generate:",
         "Preserve: Keeps the content exactly as it is, maintaining all the original information without adding, removing, or rewording anything.",
         "Condense: Shortens the content to make it more precise and direct, focusing on the key information.",
-        "Generate: Enhances your content by adding helpful details to improve clarity."
+        "Generate: Enhances your content by adding helpful details to improve clarity.",
+        "Excel (.xlsx) and CSV files: attach them in the prompt box, and Gamma can use the data in your gamma.",
+        "Yes. Attach your .xlsx or .csv file in the prompt box or agent chat, and Gamma can read the data to build your gamma."
       ],
       "https://help.gamma.app/en/articles/8033284-how-do-i-edit-my-content-with-ai": [
         "Click Edit with Agent on the left edge of a slide to edit that slide.",

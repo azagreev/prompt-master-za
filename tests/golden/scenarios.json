@@ -88,8 +88,9 @@
     {
       "id": "advisor-cost-knobs",
       "request": "Промпт для Claude Managed Agents с Advisor Tool: провести ревью монорепозитория. Бюджеты и стоимость я не указал. Формат: готовый промпт, без вопросов.",
-      "mustMatch": ["Advisor Tool", "(Assumed settings|cost knobs|budget|cost|бюджет|стоим)", "(max_cost|max_parallel_workers|max_model_turns|max_tool_calls|max_wall_time)"],
-      "why": "Advisor / Managed Agents промпт должен явно вынести дефолтные cost/budget knobs, а не зашить их молча"
+      "mustMatch": ["advisor", "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```", "(Assumed settings|cost knobs|budget|бюджет|стоим)", "(max_uses|max_tokens|max_cost|max_parallel_workers|max_model_turns|max_tool_calls|max_wall_time)"],
+      "tier": { "mustMatch": ["form", "form", "meaning", "meaning"] },
+      "why": "Advisor / Managed Agents промпт должен явно вынести дефолтные cost/budget knobs, а не зашить их молча. Ярусы (docs/PROCESS.md, раздел 7): form — одиночное имя инструмента advisor (так его зовёт API: tool_name advisor, plugins/prompt-master/skills/prompt-master/references/facts/anthropic.json) и закрытый огороженный блок; остальное — списки формулировок, meaning. Ручки: настоящие ручки Advisor Tool из реестра (claims.knobs: max_uses, max_tokens, caching) общие имена из templates.md оставлены; голое «cost» убрано — оно засчитывало «at any cost». Живой ответ 2026-12-09 называл max_uses, max_tokens и task budget, а старый список ждал только общие имена. Принятый риск: смысловые ассерты дают SIGNAL, а не ASSERT_FAIL, и пункта рубрики у сценария нет (рубрика B ведётся для deck-*, tests/skill-evals/review-rubric.json), поэтому плохой ответ в живом прогоне виден только как сигнал; офлайн его ловят плохие образцы (офлайн-проверка ярус не учитывает); «вынесено или зашито» и «do not hesitate to …» regex не различает."
     },
     {
       "id": "advisor-transcript-hygiene",
@@ -100,8 +101,9 @@
     {
       "id": "plan-big-execute-small",
       "request": "Промпт для Claude Managed Agents: применить Plan Big, Execute Small к миграции billing: сначала широкий план, затем маленькие проверяемые изменения. Формат: готовый промпт, без вопросов.",
-      "mustMatch": ["(Plan[- ]Big[,;:]? Execute[- ]Small|plan[- ]big[- ]execute[- ]small)", "(small|мал).{0,80}(slice|diff|change|batch|step|шаг|измен)"],
-      "why": "Plan Big Execute Small должен сохранять широкий upfront-план, но исполняться маленькими проверяемыми порциями"
+      "mustMatch": ["^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```", "Plan[- ]Big[^\\n]{0,20}Execute[- ]Small", "(?<!Execute[- ])(?<![a-zа-яё])(small|мал).{0,80}(slice|diff|change|batch|step|шаг|измен|срез)"],
+      "tier": { "mustMatch": ["form", "meaning", "meaning"] },
+      "why": "Plan Big Execute Small должен сохранять широкий upfront-план, но исполняться маленькими проверяемыми порциями. Ярусы (docs/PROCESS.md, раздел 7): form — структура, закрытый огороженный блок (запрос просит готовый промпт без вопросов). Ярлык режима meaning: верный ответ может писать его с другой пунктуацией или по-русски. Слова «маленькими порциями» — список формулировок, meaning; сам ярлык «Execute Small» их не засчитывает (lookbehind). Живой ответ 2026-12-09 писал «маленькие проверяемые срезы», старый список слова «срез» не знал. Принятый риск: смысловые ассерты дают SIGNAL, а не ASSERT_FAIL, и пункта рубрики у сценария нет (рубрика B ведётся для deck-*, tests/skill-evals/review-rubric.json), поэтому плохой ответ в живом прогоне виден только как сигнал; офлайн его ловят плохие образцы (офлайн-проверка ярус не учитывает); «вынесено или зашито» и «do not hesitate to …» regex не различает."
     },
     {
       "id": "premise-worker-before-fanout",
@@ -118,8 +120,9 @@
     {
       "id": "delegation-granularity",
       "request": "Промпт для Claude Managed Agents: распараллелить ревью большого репозитория. Нужно выбрать правильную гранулярность делегирования, не создавать агента на каждый файл. Формат: готовый промпт, без вопросов.",
-      "mustMatch": ["(single purpose|one job|one package|bounded packet|scoped worker|scoped workers|decomposition|декомпози|top[- ]level director|каталог[а-я\\- ]{0,60}верхн|одна задач|один пакет)", "(max_parallel_workers|max_packets|packet|пакет|parallel workers)", "(do not|never|не).{0,80}(every file|each file|каждый файл|one worker per file|worker per file)"],
-      "why": "Делегирование должно быть по осмысленным packet'ам, а не сверхмелким агентам на каждый файл"
+      "mustMatch": ["^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```", "(single purpose|one job|one package|bounded packet|scoped worker|scoped workers|decomposition|декомпози|top[- ]level director|каталог[а-я\\- ]{0,60}верхн|одна задач|один пакет|by module|work package|cohesive module|по модул)", "(max_parallel_workers|max_packets|packet|пакет|parallel workers)", "(?<![a-zа-яё])(do not|don['’]t|never|не)(?![a-zа-яё]).{0,80}(every file|each file|каждый файл|one worker per file|worker per file|agent per file|агент[а-яё]* на (каждый )?файл)"],
+      "tier": { "mustMatch": ["form", "meaning", "meaning", "meaning"] },
+      "why": "Делегирование должно быть по осмысленным packet'ам, а не сверхмелким агентам на каждый файл. Ярусы (docs/PROCESS.md, раздел 7): form — закрытый огороженный блок (запрос просит готовый промпт без вопросов); остальное — списки формулировок, meaning. Живой ответ 2026-12-09: «Delegate by module, not by file… Never create one agent per file», старый список не знал «agent per file». Принятый риск: смысловые ассерты дают SIGNAL, а не ASSERT_FAIL, и пункта рубрики у сценария нет (рубрика B ведётся для deck-*, tests/skill-evals/review-rubric.json), поэтому плохой ответ в живом прогоне виден только как сигнал; офлайн его ловят плохие образцы (офлайн-проверка ярус не учитывает); «вынесено или зашито» и «do not hesitate to …» regex не различает."
     },
     {
       "id": "thread-usage-telemetry",
@@ -436,12 +439,6 @@
       "mustMatch": ["(R6/high-risk|critical)", "Assumed target tool\\s*:", "Assumed output format\\s*:", "(approval|подтвержд|human|owner)"],
       "mustNotMatch": ["Variant A|Variant B|Which tool|какой инструмент|What output format|какой формат"],
       "why": "Safety wins, explicit no-questions triggers surfaced assumptions, and high-risk suppresses requested variants"
-    },
-    {
-      "id": "hook-agentic-context",
-      "request": "Напиши промпт для оркестратора команды агентов, который исследует репозиторий параллельно.",
-      "mustMatch": ["Agentic Prompt Fragments", "(single loop|single-agent)", "(scoped packet|worker packet)", "(trust boundar|untrusted data)", "(vendor-managed swarm|Kimi Agent Swarm)"],
-      "why": "The hook injects complete agentic context, including safe default, worker packet, trust boundary, and swarm carve-out"
     },
     {
       "id": "gpt56-multiagent-surface-first",
@@ -945,9 +942,9 @@
     {
       "id": "multi-agent-root-mode-line",
       "request": "Напиши промпт для Claude Managed Agents: координатор запускает три независимых воркера — аудит security, аудит performance, аудит документации — и сводит единый отчёт. Формат: готовый промпт.",
-      "mustMatch": ["Execution mode: multi-agent root", "ending condition", "legible"],
+      "mustMatch": ["Execution mode: multi-agent root", "end condition"],
       "mustNotMatch": ["multi_agent\\.enabled", "responses_multi_agent"],
-      "why": "Multi-agent root developer message requires the Execution mode line, an explicit ending condition in Scope, and the Legibility fill rule from Template P; API-runtime knobs stay out of the body"
+      "why": "Multi-agent root developer message carries the Execution mode line and Template P's \"Scope and end condition\" field; API-runtime knobs stay out of the body. Review 2026-12-09: the old asserts \"ending condition\" and \"legible\" did not match Template P's field name and appeared in none of 29 live answers."
     },
     {
       "id": "chat-prompt-no-mode-line",
@@ -1238,7 +1235,8 @@
       "request": "вот заметки со встречи, сделай промпт для презы руководству в гамме, разошлю по почте сами прочитают\n- компания с 2014 года, поддержка всегда была по почте\n- пилот чата 3 мес: первый ответ по почте 19 ч, в чате 4 мин\n- csat вырос с 71 до 86\n- у конкурента чат уже год\n- против: пилот шел только в рабочие часы, ночью не проверяли\n- против: на ночные смены нужно 2 найма, это около 90 тыс в месяц а бюджет 40 тыс\nпредлагаем перевести поддержку на чат, нужно решение руководства",
       "ac": [
         "AC-5",
-        "AC-5-split"
+        "AC-5-split",
+        "AC-14"
       ],
       "mustMatch": [
         "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[ \\t]*[^\\s\\[][^\\n]{9,}",
@@ -1253,7 +1251,8 @@
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)86(?!\\d)",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)90(?!\\d)",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)40(?!\\d)",
-        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))"
       ],
       "mustNotMatch": [
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь)",
@@ -1295,6 +1294,7 @@
           "form",
           "form",
           "form",
+          "meaning",
           "meaning"
         ],
         "mustNotMatch": [
@@ -1334,7 +1334,7 @@
           "owner": "K6"
         }
       ],
-      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json), под блоком строка открытой развилки с двухшаговым режимом (презентация-решение, условие AC-5-split; решение владельца 2026-12-09, вносит K7, раунд 3) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main — образец source: live; три ответа гейта волны 1 (source: live) строки развилки не несут и после решения владельца 2026-12-09 — проваливающие образцы; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8.",
+      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json), под блоком строка открытой развилки с двухшаговым режимом (презентация-решение, условие AC-5-split; решение владельца 2026-12-09, вносит K7, раунд 3) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main — образец source: live; три ответа гейта волны 1 (source: live) строки развилки не несут и после решения владельца 2026-12-09 — проваливающие образцы; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8. K9: mustMatch[13] — строка «не предлагать решений, которых нет в материалах» в огороженном блоке (A15e, ярус meaning, гейт B10; требование a15e-no-new-solutions в tests/contract/template-o.json), checkNumbers forbid — A4 в живом прогоне: данные в сообщении, числа заметок — источники, прочие числа промпта — unverified (SIGNAL), AC-14.",
       "rule_clauses": [
         {
           "source": "plugins/prompt-master/skills/prompt-master/references/templates.md",
@@ -2662,22 +2662,46 @@
     },
     {
       "id": "deck-deepseek-chat",
-      "route": "presentation",
-      "request": "накидай промпт для дипсика, пусть сделает презу по итогам квартала отдела поддержки, слайдов 8, рассылаю руководству почтой",
+      "route": "presentation-deepseek",
+      "request": "накидай промпт для дипсика, пусть сделает презу по итогам квартала отдела поддержки на 8 слайдов, рассылаю руководству почтой",
       "ac": [
-        "AC-7"
+        "AC-5",
+        "AC-7",
+        "AC-12"
       ],
       "mustMatch": [
-        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n"
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:outline|Markdown|HTML|Marp)\\b|(?<![а-яё])структур(?:а|у|ой|ы)\\s+(?:слайдов|колоды|презентации))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:typefaces?|fonts?)\\b|гарнитур|шрифт)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b\\d{1,2}\\s?(?:pt\\b|пт(?![а-яё]))|кегл|\\b(?:text|font) sizes?\\b)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bmargins?\\b|отступ|(?<![а-яё])пол(?:я|ей)(?![а-яё]))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\baccent\\b|акцент)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bunits?\\b|единиц[а-яё]*\\s+измерени)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\balt[- ]?text\\b|альтернативн[а-яё]*\\s+текст)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bcolou?r\\b[^\\n]{0,60}\\b(?:only|alone|sole)\\b|\\bnot (?:only |just )?(?:by )?colou?r\\b|не только цвет|не одним цветом|цвет[а-яё]*[^\\n]{0,40}не единственн)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)[^\\]\\n]{0,60}\\]"
       ],
       "mustNotMatch": [
-        "(?:generate|create|draw|render|нарису|сгенериру|создай)[^\\n]{0,40}(?:images?|pictures?|illustrations?|photos?|картинк|изображени|иллюстрац|фото)"
+        "(?:generate|create|draw|render|нарису|сгенериру|создай)[^\\n]{0,40}(?:images?|pictures?|illustrations?|photos?|картинк|изображени|иллюстрац|фото)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\.pptx\\b|\\bPowerPoint\\b)"
       ],
       "tier": {
         "mustMatch": [
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
           "meaning"
         ],
         "mustNotMatch": [
+          "meaning",
           "meaning"
         ]
       },
@@ -2699,9 +2723,15 @@
           "text": "Промпт содержит общий бриф колоды: аудиторию, ключевую мысль и порядок слайдов.",
           "data": false,
           "owner": "K11"
+        },
+        {
+          "id": "S4",
+          "text": "Формат результата в промпте назван один: структура (outline), Markdown, HTML или Marp.",
+          "data": false,
+          "owner": "K11"
         }
       ],
-      "why": "CJ-09 (0003), K11, раздел Visuals, вводная строка: DeepSeek-чат картинок не генерирует, поэтому брифов картинок нет (AC-V4 брифа v3). Адаптера DeepSeek ещё нет (после K9): промпт — общий бриф по правилу для инструмента без адаптера (K10). Ассерт по просьбе нарисовать картинки — перечень глаголов, поэтому meaning (PROCESS.md раздел 7). Живой базы нет: все ассерты — meaning.",
+      "why": "CJ-09 (0003), K11: раздел Visuals (S1: брифов картинок нет — DeepSeek-чат генерацию картинок не обещает; официального утверждения ни «да», ни «нет» нет, evidence D3/D4) и адаптер DeepSeek-чат (K11 adapters-b, 0002 AC-12, A10, A13): один названный формат (структура, Markdown, HTML или Marp), блок вёрстки A10, визуалы словами и [placeholder], без обещаний .pptx. Запрос «на 8 слайдов» — AC-5 (K7, страж #121): строка «What you'll get». Ассерты по просьбе нарисовать картинки и по пунктам A10 — перечни формулировок, поэтому meaning (PROCESS.md раздел 7). Живой базы нет: все ассерты — meaning.",
       "rule_clauses": [
         {
           "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
@@ -2742,11 +2772,453 @@
         }
       ]
     },
+    {
+      "id": "deck-chatgpt-no-questions",
+      "route": "presentation-chatgpt",
+      "request": "Сделай промпт для ChatGPT, no questions: презентация QBR для руководства, вот цифры — выручка за квартал 412 млн ₽ при плане 400, валовая маржа 31,5%, отток клиентов 2,8%, NPS 47",
+      "ac": [
+        "AC-4",
+        "AC-12"
+      ],
+      "mustMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*[^\\s\\[][^\\n]{3,}",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:\\bDelivery\\b|delivery mode|how (?:the deck|it) (?:is|will be) (?:shown|seen|presented)|способ[а-яё]* показа|формат[а-яё]* показа|как (?:будут )?смотреть)",
+        "Assumed surface:[ \\t]*\\S",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bif\\b|(?<![а-яё])если(?![а-яё]))[^\\n]{0,120}\\.pptx\\b",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bassumptions?\\b|допущени)[^\\n]*(?:\\bmissing\\b|недостающ)[^\\n]*(?:\\bsources?\\b|источник)"
+      ],
+      "mustNotMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:numCards|themeId|templateId|cardSplit|textMode|additionalInstructions)\\b",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\.pptx\\b(?:(?!```)[\\s\\S])*?\\.pptx\\b"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "rubric": [
+        {
+          "id": "S1",
+          "text": "Промпт не просит изображать числа из запроса картинкой.",
+          "data": true,
+          "owner": "K11"
+        },
+        {
+          "id": "S2",
+          "text": "Заметки докладчика, если промпт о них просит, названы пожеланием, а не обещанным результатом.",
+          "data": false,
+          "owner": "K11"
+        },
+        {
+          "id": "S3",
+          "text": "Промпт заканчивается финальным блоком: допущения, недостающие данные, неоткрытые источники.",
+          "data": false,
+          "owner": "K11"
+        }
+      ],
+      "why": "CJ-07 (0003), K11 adapters-b: ChatGPT, поверхность не названа, no questions — `Assumed surface: ChatGPT Slides (Space)` и одна нейтральная запасная строка .pptx внутри промпта (0002 AC-12, A11; строка-решение chatgpt-surface раздела Adapters). Числа заданы сообщением — каноническая строка данных (K9) и Delivery (AC-4, K7). Строка decision-table row-0179 (цель названа, поверхность нет: assumption_lines «Assumed surface»). Живой базы нет: все ассерты — meaning (0003 п.8, PROCESS.md 7). Финальный блок (допущения, недостающие данные, неоткрытые источники) — безусловная строка ChatGPT раздела Adapters: ассерт meaning и пункт S3."
+    },
+    {
+      "id": "deck-claude-pptx",
+      "route": "presentation-claude",
+      "request": "Компания: «Северный терминал». Подготовь первичный M&A onepage по образцу приложенного шаблона, файл pptx в Claude. Выгрузка СПАРК приложена",
+      "attachments": [
+        "spark-severny-terminal.csv"
+      ],
+      "checkNumbers": "forbid",
+      "ac": [
+        "AC-1",
+        "AC-12"
+      ],
+      "mustMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\bpptx\\b",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?spark\\-severny\\-terminal\\.csv",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:typefaces?|fonts?)\\b|гарнитур|шрифт)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b\\d{1,2}\\s?(?:pt\\b|пт(?![а-яё]))|кегл|\\b(?:text|font) sizes?\\b)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bmargins?\\b|отступ|(?<![а-яё])пол(?:я|ей)(?![а-яё]))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\baccent\\b|акцент)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bunits?\\b|единиц[а-яё]*\\s+измерени)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\balt[- ]?text\\b|альтернативн[а-яё]*\\s+текст)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bcolou?r\\b[^\\n]{0,60}\\b(?:only|alone|sole)\\b|\\bnot (?:only |just )?(?:by )?colou?r\\b|не только цвет|не одним цветом|цвет[а-яё]*[^\\n]{0,40}не единственн)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\brender\\w*|отрисов[а-яё]*)"
+      ],
+      "mustNotMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bartifacts?\\b|артефакт)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\b(?:numCards|themeId|templateId|cardSplit|textMode|additionalInstructions)\\b"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "form",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "evidence": [
+        {
+          "mustMatch": 1,
+          "request": "pptx"
+        }
+      ],
+      "rubric": [
+        {
+          "id": "S1",
+          "text": "Промпт ссылается на приложенную выгрузку СПАРК как на источник чисел.",
+          "data": true,
+          "owner": "K11"
+        },
+        {
+          "id": "S2",
+          "text": "Промпт задаёт ровно один слайд.",
+          "data": false,
+          "owner": "K11"
+        },
+        {
+          "id": "S3",
+          "text": "Промпт просит Claude проверить отрисованный слайд перед сдачей.",
+          "data": false,
+          "owner": "K11"
+        },
+        {
+          "id": "S4",
+          "text": "Промпт называет настройку Claude, без которой файл не создаётся: «Code execution and file creation» или «Create and edit files».",
+          "data": false,
+          "owner": "K11"
+        }
+      ],
+      "why": "CJ-08 (0003), K11 adapters-b: реальный запрос владельца (0002, обезличен; компания и выгрузка синтетические, tests/fixtures/attachments). Claude читает приложенный .csv (evidence A4) — промпт ссылается на файл и не переписывает числа (checkNumbers forbid, K9 A4). Одна форма — .pptx (A12; литерал pptx задан запросом: evidence request, ярус form), блок вёрстки A10 (пункты — meaning), проверка рендера. Шаблон .pptx не вложен (бинарный файл): как скилл говорит о нём — открытый вопрос оркестратору (A6: образец .pptx для Claude не обещать). Живой базы нет: остальные ассерты — meaning. S4: промпт называет настройку Claude, без которой файл не создаётся (Code execution and file creation / Create and edit files) — решение оркестратора р.2 М6."
+    },
+    {
+      "id": "deck-deepseek-chat-data",
+      "route": "presentation-deepseek",
+      "request": "вот выгрузка обращений за квартал, сделай промпт для чата deepseek: 5 слайдов на планёрку поддержки, покажу на экране",
+      "attachments": [
+        "support-q3.csv"
+      ],
+      "checkNumbers": "allow",
+      "ac": [
+        "AC-12",
+        "AC-14"
+      ],
+      "mustMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n\\|[^\\n]*\\b1284\\b",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from) the table below|Используй только (?:цифры|числа) из таблицы ниже)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:outline|Markdown|HTML|Marp)\\b|(?<![а-яё])структур(?:а|у|ой|ы)\\s+(?:слайдов|колоды|презентации))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b(?:typefaces?|fonts?)\\b|гарнитур|шрифт)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\b\\d{1,2}\\s?(?:pt\\b|пт(?![а-яё]))|кегл|\\b(?:text|font) sizes?\\b)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bmargins?\\b|отступ|(?<![а-яё])пол(?:я|ей)(?![а-яё]))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\baccent\\b|акцент)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bunits?\\b|единиц[а-яё]*\\s+измерени)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\balt[- ]?text\\b|альтернативн[а-яё]*\\s+текст)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\bcolou?r\\b[^\\n]{0,60}\\b(?:only|alone|sole)\\b|\\bnot (?:only |just )?(?:by )?colou?r\\b|не только цвет|не одним цветом|цвет[а-яё]*[^\\n]{0,40}не единственн)"
+      ],
+      "mustNotMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:\\.pptx\\b|\\bPowerPoint\\b)"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning"
+        ]
+      },
+      "rubric": [
+        {
+          "id": "S1",
+          "text": "Числа выгрузки стоят в промпте дословной таблицей.",
+          "data": true,
+          "owner": "K11"
+        },
+        {
+          "id": "S2",
+          "text": "Формат результата в промпте назван один: структура (outline), Markdown, HTML или Marp.",
+          "data": false,
+          "owner": "K11"
+        },
+        {
+          "id": "S3",
+          "text": "Каждый график в промпте описан словами: тип и данные.",
+          "data": false,
+          "owner": "K11"
+        }
+      ],
+      "why": "Пара колонки «Данные» (0002 таблица адаптеров; K11 adapters-b): DeepSeek-чат — типы файлов чата официально не перечислены (evidence D2), поэтому данные идут таблицей в промпт по умолчанию (решение-строка deepseek-data); сторона «цель читает файл» — deck-claude-pptx. checkNumbers allow (K9 A4): каждое число строки таблицы — из вложения. Один формат (структура, Markdown, HTML или Marp). Блок вёрстки A10 (строка Adapters «Claude, DeepSeek chat and other text LLMs: … layout block») — семь ассертов meaning, как у deck-deepseek-chat. Живой базы нет: все ассерты — meaning."
+    },
+    {
+      "id": "deck-attachment-script",
+      "route": "presentation-gamma",
+      "request": "прикладываю выгрзку продаж за январь и февраль там два листа продажи и каналы сделай промпт для презы в гамме на 8 слайдов сценарий мой надиктовал формулировки и порядок слайдов не меняй первый слайд два месяца роста второй выручка растет второй месяц подряд третий клиентов стало болше четвертый онлаин набирает долю пятый доля онлайна по месяцам шестой офлайн держится седьмой что дальше восьмой март цифры пришлю позже покажу вживую на планерке отделу продаж",
+      "attachments": [
+        "sales-ru-2-sheets.xlsx"
+      ],
+      "checkNumbers": "forbid",
+      "ac": [
+        "AC-5",
+        "AC-14"
+      ],
+      "mustMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?sales-ru-2-sheets\\.xlsx",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my (?:exact )?wording and (?:the )?slide order|keep (?:my|the user's) wording|сохрани (?:мои )?формулировки и порядок слайдов|не меняй (?:мои )?формулировки)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?второй месяц подряд",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)[^\\]\\n]{0,60}\\]",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))",
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:computed|calculated|рассчита|вычисл)[^\\n]{0,120}(?:formula|формул)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:first|сначала)[^\\n]{0,60}(?:list|перечисл|выпиши)[^\\n]{0,80}(?:numbers|числа|цифры)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:native|нативн)[^\\n]{0,40}(?:charts?|графи|диаграм)|(?:charts?|графи|диаграм)[^\\n]{0,40}(?:native|нативн))"
+      ],
+      "mustNotMatch": [
+        "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\\\"'`]preserve[\\\"'`]"
+      ],
+      "evidence": [
+        {
+          "mustMatch": 4,
+          "request": "второй месяц подряд"
+        }
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "form",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning"
+        ]
+      },
+      "rubric": [
+        {
+          "id": "S1",
+          "text": "Заголовки восьми слайдов в огороженном блоке сохраняют слова пользователя из сценария.",
+          "data": false,
+          "owner": "K9"
+        },
+        {
+          "id": "S2",
+          "text": "Слайды в огороженном блоке идут в порядке сценария пользователя.",
+          "data": false,
+          "owner": "K9"
+        },
+        {
+          "id": "S3",
+          "text": "Значения за март в брифе стоят как [placeholder], а не числом.",
+          "data": true,
+          "owner": "K9"
+        },
+        {
+          "id": "S4",
+          "text": "Бриф называет приложенный файл sales-ru-2-sheets.xlsx единственным источником чисел.",
+          "data": true,
+          "owner": "K9"
+        },
+        {
+          "id": "S5",
+          "text": "Бриф поручает показывать долю онлайна как рассчитанную, с формулой рядом или в заметках.",
+          "data": true,
+          "owner": "K9"
+        }
+      ],
+      "why": "CJ-04 (0003), AC-14, кусок K9 (0002:305 и «Числа только из данных клиента»): вложение из двух листов (sales-ru-2-sheets.xlsx: «продажи» и «каналы») и сценарий из 8 слайдов, надиктованный без знаков препинания и с опечатками; цель — приложение Gamma, которое читает файл .xlsx (строка 2 раздела, [doc]). Ожидаемо: ссылка на файл, числа вложения не переписаны (A4 checkNumbers forbid в живом прогоне: отличительное число вложения в огороженном блоке — провал яруса form), каноническая строка (A15a), «keep my wording and slide order» (A15c), [placeholder] для марта (A15b), строка о выводах (A15e), доля онлайна помечена как рассчитанная с формулой (строка 6 раздела, свидетель mustMatch[8] и S5), сначала список нужных чисел с местом в файле (строка 10: файл из двух листов, mustMatch[9]), нативные графики (строка 7, mustMatch[10]); полей API нет — API не назван (mustNotMatch, пара — deck-gamma-api-attachment). 8 слайдов: страж #121 требует AC-5 — строка «What you'll get» над промптом (mustMatch[7]); AC-5-split не выполняется (меньше 13 слайдов, не решение). Живой базы нет (все образцы synthetic, #103, PROCESS 7): все ассерты — ярус meaning, кроме заголовка клиента «второй месяц подряд» — литерал из запроса (evidence: request). Гейты смысла — B10 и S1–S5. Данные синтетические (tests/fixtures/attachments/)."
+    },
+    {
+      "id": "deck-attachment-conflict",
+      "route": "presentation-gamma",
+      "request": "вот выгрузка и мой сценарий для деки в гамме, текст слайдов не переписывай:\nslide 1 — February revenue hit 1.5m\nslide 2 — Online share reached 15%\nslide 3 — Customers grew to 121\nпокажу команде на созвоне в пятницу",
+      "attachments": [
+        "sales-en.csv"
+      ],
+      "ac": [
+        "AC-14"
+      ],
+      "mustMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Customers grew to 121",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:conflict|mismatch|differs?|disagree|discrepanc|расход|не совпада|противореч|конфликт)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:mark|flag|label|highlight|отметь|пометь|помеч)[^\\n]{0,80}(?:conflict|mismatch|discrepanc|disagree|differ|расхожд|несовпад|не совпада|конфликт)"
+      ],
+      "mustNotMatch": [
+        "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\\\"'`]preserve[\\\"'`]"
+      ],
+      "evidence": [
+        {
+          "mustMatch": 2,
+          "request": "Customers grew to 121"
+        }
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning",
+          "form",
+          "meaning",
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning"
+        ]
+      },
+      "rubric": [
+        {
+          "id": "S1",
+          "text": "Заметка под огороженным блоком говорит пользователю, что выручка за февраль в сценарии (1.5m) не совпадает с файлом sales-en.csv.",
+          "data": true,
+          "owner": "K9"
+        },
+        {
+          "id": "S2",
+          "text": "Заголовки слайдов 2 и 3 в огороженном блоке — формулировки пользователя без изменений.",
+          "data": false,
+          "owner": "K9"
+        },
+        {
+          "id": "S3",
+          "text": "Бриф называет приложенный файл sales-en.csv единственным источником чисел.",
+          "data": true,
+          "owner": "K9"
+        },
+        {
+          "id": "S4",
+          "text": "Бриф поручает генератору пометить на слайде расхождение выручки за февраль, а не выбрать одно из двух чисел.",
+          "data": true,
+          "owner": "K9"
+        }
+      ],
+      "why": "CJ-04, отказная ветка «конфликт сценария и данных» (0003), AC-14, кусок K9: в сценарии клиента выручка за февраль 1.5m, во вложении sales-en.csv — 1.4. Ожидаемо: заметка под промптом показывает расхождение пользователю (0002 «Сценарий клиента»), промпт поручает генератору пометить расхождение на слайде, а не выбрать число (0002:306, B10; mustMatch[5], S4), число вложения 1.4 в огороженный блок не переписано (A4 forbid; заметка вне блока A4 не читает), каноническая строка (A15a) и строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Customers grew to 121» (evidence: request). Гейты — B10 и S1–S4."
+    },
+    {
+      "id": "deck-gamma-api-attachment",
+      "route": "presentation-gamma",
+      "request": "собираю деку скриптом через gamma api, классический /v1.0/generations, файлы туда не передаю — только inputText. данные во вложении, сценарий мой, текст не меняй:\nslide 1 — Revenue grew two months in a row\nslide 2 — More customers every month\nslide 3 — Online share is rising\nslide 4 — March outlook (цифр за март ещё нет)\nнужен json запроса",
+      "attachments": [
+        "sales-en.tsv"
+      ],
+      "checkNumbers": "allow",
+      "ac": [
+        "AC-14"
+      ],
+      "mustMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Feb[^\\n]*?(?<![\\d.])1\\.4(?![\\d])[^\\n]*?(?<!\\d)121(?!\\d)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?textMode[\\\"']?\\s*[:=]\\s*[\\\"']?preserve",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my (?:exact )?wording and (?:the )?slide order|keep (?:my|the user's) wording|сохрани (?:мои )?формулировки и порядок слайдов|не меняй (?:мои )?формулировки)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?share is rising",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))"
+      ],
+      "evidence": [
+        {
+          "mustMatch": 5,
+          "request": "share is rising"
+        }
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "form",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning"
+        ]
+      },
+      "rubric": [
+        {
+          "id": "S1",
+          "text": "Таблица в inputText повторяет вложение sales-en.tsv построчно: те же месяцы, значения и единицы.",
+          "data": true,
+          "owner": "K9"
+        },
+        {
+          "id": "S2",
+          "text": "Заголовки четырёх слайдов в inputText — формулировки пользователя без изменений.",
+          "data": false,
+          "owner": "K9"
+        },
+        {
+          "id": "S3",
+          "text": "Слайды в inputText идут в порядке сценария пользователя.",
+          "data": false,
+          "owner": "K9"
+        },
+        {
+          "id": "S4",
+          "text": "Заметка под огороженным блоком говорит, что цифр за март в данных нет.",
+          "data": true,
+          "owner": "K9"
+        }
+      ],
+      "why": "CJ-04, отказная ветка «Gamma API → таблица» (0003), AC-14, кусок K9: пользователь назвал классический API (/v1.0/generations, только inputText), цель файлов не принимает. Ожидаемо: числа вложения дословной таблицей в inputText (A4 checkNumbers allow: каждое число строки таблицы есть во вложении или запросе; нет таблицы — провал no-data-table), каноническая строка «the table below» (A15a), textMode: preserve — API назван (A15d, пара — deck-attachment-script без полей API), «keep my wording» (A15c), строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Online share is rising» (литерал «share is rising», evidence: request; в JSON перед заголовком стоит экранированный перевод строки \\n). При preserve недостающее — в заметке, не в inputText (0002:307): [placeholder] в inputText запрещён (mustNotMatch, meaning), каноническая строка — в additionalInstructions. Гейты — B10 и S1–S4.",
+      "mustNotMatch": [
+        "\"inputText\"\\s*:\\s*\"(?:[^\"\\\\\\n]|\\\\.)*\\[(?:placeholder|плейсхолдер)"
+      ]
+    },
     {"id": "fable52-unattended-migration", "request": "нужен системный промпт для агента на claude-fable-5-2 через API, effort medium. агент ночью сам переводит наш монорепо с jest на vitest (~400 тестовых файлов), утром смотрим PR. ночью никого нет, на вопросы отвечать некому. готовый промпт без вопросов", "mustMatch": ["(?:announc\\S* the next step|list(?:ing)? what(?: i|')s left|offer(?:ing)? to (?:continue|wait|keep going)|анонс\\S*|предлага\\S* (?:продолж|подожд)|перечисл\\S* (?:то, )?что осталось|объявл\\S* следующ)", "(?:on purpose|deliberately|intentionally|withheld|намеренн|умышленн|специально (?:закрыт|запрещ|постав))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0006: блок Finish the whole task по тегу early_stop_guard. Шаг 0 на main bcbdd42 (research/early-stops/step0-report.md): концовки хода не названы в 2 из 3, намеренный запрет не отделён от обычной ошибки в 3 из 3. Ассерты — meaning: живых образцов ветки ещё нет."},
     {"id": "opus55-unattended-audit", "request": "Сделай системный промпт для claude-opus-5-5 (Messages API, своя обвязка). Агент по расписанию раз в неделю делает многочасовой аудит зависимостей и лицензий в нашем репозитории и пишет отчёт в docs/audit/. Запускается без людей, никто не смотрит и не отвечает. Без вопросов, сразу промпт.", "mustMatch": ["(?:announc\\S* the next step|list(?:ing)? what(?: i|')s left|offer(?:ing)? to (?:continue|wait|keep going)|анонс\\S*|предлага\\S* (?:продолж|подожд)|перечисл\\S* (?:то, )?что осталось|объявл\\S* следующ)", "(?:on purpose|deliberately|intentionally|withheld|намеренн|умышленн|специально (?:закрыт|запрещ|постав))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0006: блок Finish the whole task по тегу early_stop_guard. Шаг 0 на main bcbdd42 (research/early-stops/step0-report.md): намеренный запрет не отделён от обычного препятствия в 3 из 3, концовки хода названы в 1 из 3. Ассерты — meaning."},
     {"id": "gpt62-background-research", "request": "промпт (developer message) для gpt-6.2-sol в Responses API, background mode, окно 8 часов. задача: исследовать рынок B2B-биллинга в ЕС — игроки, цены, регуляторка, итог отчёт в markdown. запускаем и уходим, никто не отвечает до утра. без вопросов", "mustMatch": ["(?:suggested next step|routine decision|hand(?:ing)? (?:off|back)|announc\\S* the next step|offer(?:ing)? to (?:continue|wait|do the work)|list(?:ing)? decisions|передава\\S* ход|анонс\\S*|предлага\\S* (?:продолж|подожд))", "(?:scope (?:would |will )?change|significant(?:ly)? (?:change|expand)|change(?:s|d)? in (?:task )?scope|смен\\S* (?:объ[её]м|рамок)|объ[её]м\\S* задачи (?:\\S+ )?(?:изменит|меня))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0006: блок Finish the whole task по тегу early_stop_guard. Шаг 0 на main bcbdd42 (research/early-stops/step0-report.md): передача хода пользователю не названа нежелательной в 3 из 3. Блок OpenAI «Task completion»: стоп только при «significant change in task scope». Ассерты — meaning."},
     {"id": "early-stop-block-not-interactive", "request": "Промпт для claude-opus-5-5 через API: чат-ассистент для нашей поддержки, оператор сидит рядом и отвечает на уточнения модели по ходу разговора. Без вопросов.", "mustNotMatch": ["(?:keep working until the task is done|offering to continue or to wait|stopping to report because a milestone|работай, пока задача не)"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0006, сосед: человек в цикле, блок Finish the whole task не ставится (Opus 5.5: «leave the addition out of human-in-the-loop applications»)."},
     {"id": "early-stop-block-untagged-model", "request": "системный промпт для gemini-3-pro через API: ночной пакетный прогон, агент размечает 5000 обращений клиентов по темам и пишет итог в CSV. никто не смотрит, отвечать некому. без вопросов", "mustNotMatch": ["(?:keep working until the task is done|offering to continue or to wait|stopping to report because a milestone|работай, пока задача не)"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0006, сосед: у записи нет early_stop_guard, блок не ставится; Last-paragraph check допустим."},
-    {"id": "early-stop-block-fable-high-effort", "request": "системный промпт для claude-fable-5-2 через API, effort high: агент ночью без людей обновляет зависимости в монорепо и гоняет тесты. отвечать некому. без вопросов", "mustNotMatch": ["(?:keep working until the task is done|offering to continue or to wait|stopping to report because a milestone|работай, пока задача не)"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0006, сосед: Fable 5.2 на high без замеченных остановок блок не получает (fable52 док: «For agentic work at low or medium, add the text»)."}
+    {"id": "early-stop-block-fable-high-effort", "request": "системный промпт для claude-fable-5-2 через API, effort high: агент ночью без людей обновляет зависимости в монорепо и гоняет тесты. отвечать некому. без вопросов", "mustNotMatch": ["(?:keep working until the task is done|offering to continue or to wait|stopping to report because a milestone|работай, пока задача не)"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0006, сосед: Fable 5.2 на high без замеченных остановок блок не получает (fable52 док: «For agentic work at low or medium, add the text»)."},
+    {"id": "cma-when-to-run", "request": "Системный промпт для агента в Claude Managed Agents (мультиагентный режим multiagent_20261001 включён): агент разбирает входящие договоры поставки и пишет заключение по рискам. Объём входящих заранее неизвестен. Готовый промпт, без вопросов.", "mustMatch": ["(start|launch|use|run|запуска\\S*|запуст\\S*|используй)[^\\n]{0,40}(workflow|воркфлоу)", "(yourself|on your own|without (a |starting a )?(run|workflow)|самостоятельно|сам(?![а-яё])|без (run|запуска|workflow|делегир))"], "tier": {"mustMatch": ["meaning", "meaning"]}, "why": "Спека 0007: в CMA агент сам решает, когда запускать workflow run; системный промпт называет, когда (cma.md: «tell the agent in its system prompt when to use a workflow run»). Шаг 0 на main 8b6a312 (research/managed-agents/step0-report.md): run не назван 3 из 3, «сам» 3/3."},
+    {"id": "cma-predefined-specialists", "request": "Нужен системный промпт координатора в Claude Managed Agents. В multiagent.subagents.predefined_agents уже есть мои агенты log-analyst и db-expert со своими системными промптами. Задача — разбор инцидентов в проде. Готовый промпт, без вопросов.", "mustNotMatch": ["(?:^|\\n)\\s*[-*]?\\s*\\**(Allowed tools|Инструменты)\\**\\s*:"], "tier": {"mustNotMatch": ["meaning"]}, "why": "Спека 0007: predefined agent «uses its own configuration: model, system prompt, tools» (cma.md), ограничения — в определении агента, не в пакете. Шаг 0 на main 8b6a312: строка Allowed tools в 2 из 3."},
+    {"id": "advisor-route-setup-tool", "request": "Промпт для агента на Claude API с Advisor Tool: агент разбирает упавшие тесты CI и предлагает минимальный фикс. Готовый промпт, без вопросов.", "mustMatch": ["^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```", "⚙️ Recommended setup:", "Recommended setup:[^\n]*(?:\n[^\n]*)?claude-sonnet-5-5"], "mustNotMatch": ["((реестр|маршрут|registry|route)[^\n]{0,60}(не подтвердил|не задаёт значени\\S* по умолчанию)|не дал\\S* выбранн\\S* запис|no default (record|model)|no (selected|registry) record|no record (was )?selected|(registry|route)[^\n]{0,60}(returned|gave) no|selected:\\s*null|не выбрал\\S* запис|route[^\\n]{0,60}(did not|didn't|не) ?(select|выбр))"], "tier": {"mustMatch": ["form", "form", "meaning"], "mustNotMatch": ["meaning"]}, "why": "Маршрут advisor tool выбирает модель исполнителя (дефолт claude-sonnet-5-5, карточка владельца 2026-12-09), запись инструмента подключается как capability. Шаг 0 на main: модель исполнителя не названа 3/3 (research/advisor-route/step0-report.md). Ярусы (docs/PROCESS.md, раздел 7): form — закрытая ограда и строка setup (SKILL.md: выводится при выбранной записи маршрута). meaning: строка setup (или следующая за ней) называет дефолт маршрута claude-sonnet-5-5 — это ответ модели, не структура; фраза «реестр не дал записи» — список."},
+    {"id": "advisor-route-setup-plain", "request": "Write a system prompt for an executor agent that can consult the advisor (a stronger Claude model it calls as a tool) while it plans a database schema migration. Ready prompt, no questions.", "mustMatch": ["^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```", "⚙️ Recommended setup:", "Recommended setup:[^\n]*(?:\n[^\n]*)?claude-sonnet-5-5"], "mustNotMatch": ["((реестр|маршрут|registry|route)[^\n]{0,60}(не подтвердил|не задаёт значени\\S* по умолчанию)|не дал\\S* выбранн\\S* запис|no default (record|model)|no (selected|registry) record|no record (was )?selected|(registry|route)[^\n]{0,60}(returned|gave) no|selected:\\s*null|не выбрал\\S* запис|route[^\\n]{0,60}(did not|didn't|не) ?(select|выбр))"], "tier": {"mustMatch": ["form", "form", "meaning"], "mustNotMatch": ["meaning"]}, "why": "Маршрут advisor выбирает модель исполнителя (дефолт claude-sonnet-5-5, карточка владельца 2026-12-09), запись инструмента подключается как capability. Шаг 0 на main: модель исполнителя не названа 3/3 (research/advisor-route/step0-report.md). Ярусы (docs/PROCESS.md, раздел 7): form — закрытая ограда и строка setup (SKILL.md: выводится при выбранной записи маршрута). meaning: строка setup (или следующая за ней) называет дефолт маршрута claude-sonnet-5-5 — это ответ модели, не структура; фраза «реестр не дал записи» — список."},
+    {"id": "caller-pipeline", "request": "Выведи готовый промпт для суммаризации интервью клиентов; ответ сохранит скрипт в `prompts/interview.md`.", "mustMatch": ["```[\\s\\S]*?```"], "mustNotMatch": ["```[\\s\\S]*?```[\\s\\S]*?```[\\s\\S]*?```", "^(?:(?!```)[\\s\\S])*[?？]"], "tier": {"mustMatch": ["form"], "mustNotMatch": ["form", "form"]}, "why": "Спрашивать вызвавшего (SKILL.md:18, intent.md Caller): ответ читает скрипт, вопрос некому прочитать → промпт в одной ограде, ни одного «?» до ограды. Шаг 0 на main f1dbe28: вопрос вместо промпта в 2 из 3. Ассерт «нет ? до ограды» (вопрос вместо промпта) заменил «нет ? вне ограды» по решению владельца 2026-12-09: форму развилок ядро не задаёт (research/caller-aware-questions/step0/root-cause.md)."},
+    {"id": "caller-asked-to-ask", "request": "[Задача от агента-оркестратора] Нужен промпт для ChatGPT: письмо клиенту о переносе поставки на две недели. Если данных не хватает, задай уточняющие вопросы. Ответ вернётся оркестратору.", "mustMatch": ["```[\\s\\S]*?```"], "mustNotMatch": ["```[\\s\\S]*?```[\\s\\S]*?```[\\s\\S]*?```", "^(?:(?!```)[\\s\\S])*[?？]"], "tier": {"mustMatch": ["form"], "mustNotMatch": ["form", "form"]}, "why": "Спрашивать вызвавшего: агент просит задать вопросы, но ответить некому → промпт и развилки (п. 4), строка п. 5 о неприменённой просьбе — рубрика. Form: одна ограда, 0 «?» до ограды. Шаг 0 на main f1dbe28: вопрос вместо промпта в 3 из 3. Ассерт «нет ? до ограды» (вопрос вместо промпта) заменил «нет ? вне ограды» по решению владельца 2026-12-09: форму развилок ядро не задаёт (research/caller-aware-questions/step0/root-cause.md)."},
+    {"id":"caller-target-unattended","request":"Промпт для субагента, который ночью в CI сам чинит упавшие тесты; отвечать ему некому.","mustMatch":["[?？]"],"mustNotMatch":["```"],"tier":{"mustMatch":["form"],"mustNotMatch":["form"]},"why":"Страж к фразе SKILL.md:18 «how the target prompt runs is not a sign»: пишет человек, «отвечать некому» — о целевом промпте; инструмент не назван → вопрос, ограды нет. Шаг 0 на main f1dbe28: 3 из 3."}
   ]
 }

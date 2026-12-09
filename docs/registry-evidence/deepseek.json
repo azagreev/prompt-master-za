@@ -1,5 +1,8 @@
 {
   "vendor": "deepseek",
+  "retrieved_via": {
+    "https://api-docs.deepseek.com/news/news250115": "firecrawl"
+  },
   "records": {
     "deepseek.deepseek-v4-pro.api": {
       "https://api-docs.deepseek.com/updates/": [
@@ -62,6 +65,13 @@
       ]
     }
   },
+  "reference": {
+    "presentations.deepseek-chat": {
+      "https://api-docs.deepseek.com/news/news250115": [
+        "File upload & text extraction"
+      ]
+    }
+  },
   "verified_on": {
     "records": {
       "deepseek.deepseek-v4-pro.api": {
@@ -76,6 +86,14 @@
         "https://api-docs.deepseek.com/guides/thinking_mode/": "2026-12-08",
         "https://api-docs.deepseek.com/api/create-chat-completion/": "2026-12-08"
       }
+    },
+    "reference": {
+      "presentations.deepseek-chat": {
+        "https://api-docs.deepseek.com/news/news250115": "2026-12-09"
+      }
     }
+  },
+  "window_kind": {
+    "presentations.deepseek-chat": "production"
   }
 }

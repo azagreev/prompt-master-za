@@ -587,9 +587,13 @@ try {
   // "flagship" rows in traceability.md claim to prevent.
   // Pin EVERY default, not just the two flagships. The argument for pinning the
   // flagships — "the generic contract still passes if a default reverts to an
-  // older-but-healthy record" — applies verbatim to the other 33. Changing a
+  // older-but-healthy record" — applies verbatim to all the others. Changing a
   // default is a deliberate act and should require editing this map.
   const PINNED_DEFAULTS = {
+    // Advisor Tool (2026-12-09, owner's card): the route picks the executor; the
+    // tool record is a capability. Docs quick start: Sonnet executor, Opus advisor.
+    'advisor': 'anthropic.claude-sonnet-5-5.api',
+    'advisor tool': 'anthropic.claude-sonnet-5-5.api',
     'anthropic': 'anthropic.claude-opus-5-5.api',
     'antigravity': 'google.gemini-4-hydrogen.api',
     'bigmodel': 'zai-bigmodel.glm-5-4.api',
@@ -611,6 +615,7 @@ try {
     'grok': 'xai.grok-4-7.api',
     'haiku': 'anthropic.claude-haiku-5-5.api',
     'kimi': 'moonshot-ai.kimi-k3-1-pro.api',
+    'managed-agents': 'anthropic.claude-opus-5-5.api',
     'moonshot': 'moonshot-ai.kimi-k3-1-pro.api',
     'nano banana': 'google.gemini-nano-banana-3.images-api',
     'openai-api': 'openai.gpt-6-2-astra.api',

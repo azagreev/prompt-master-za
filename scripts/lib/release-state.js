@@ -470,6 +470,18 @@ if (require.main === module) {
   }
 }
 
+// The installed-skill card in claude.ai shows only the description, so the
+// release version opens it: "v1.76.0. Generates ...". Returns an error string
+// or null.
+function descriptionVersionError(description, version) {
+  const want = `v${version}. `;
+  if (!version) return null;
+  if (!String(description || '').startsWith(want)) {
+    return `SKILL.md description must start with "${want}" (the version a user sees on the installed skill card); got "${String(description || '').slice(0, 20)}"`;
+  }
+  return null;
+}
+
 module.exports = {
   CANONICAL_VERSION_FILE,
   REPO_ROOT,
@@ -477,6 +489,7 @@ module.exports = {
   SAFE_GIT_ENV,
   VERSION_FILES,
   assertVersionsAgree,
+  descriptionVersionError,
   describeVersionFiles,
   gitExecutable,
   headSha,

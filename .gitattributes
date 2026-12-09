@@ -13,3 +13,6 @@
 
 # Verification logs are byte-hashed evidence; preserve their original bytes.
 docs/release-evidence/**/*.log -text whitespace=trailing-space,space-before-tab,cr-at-eol
+
+# Attachment fixtures are pinned by sha256 (K9-15): keep LF on every OS
+tests/fixtures/attachments/** text eol=lf

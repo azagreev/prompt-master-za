@@ -9,6 +9,9 @@
     "regression": { "load": [["section", "references/intent.md", "Intent"]], "forbid": [["section", "references/presentations.md", "Presentations"]] },
     "presentation-gamma-adapter": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"], ["route", "gamma"], ["template", "O"]] },
     "presentation-copilot": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"]], "forbid": [["route", "gamma"]] },
-    "presentation-gemini": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"]], "forbid": [["route", "gamma"]] }
+    "presentation-gemini": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"]], "forbid": [["route", "gamma"]] },
+    "presentation-chatgpt": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"]], "forbid": [["route", "gamma"]] },
+    "presentation-claude": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"]], "forbid": [["route", "gamma"]] },
+    "presentation-deepseek": { "load": [["section", "references/presentations.md", "Presentations"], ["section", "references/presentations.md", "Adapters"]], "forbid": [["route", "gamma"]] }
   }
 }

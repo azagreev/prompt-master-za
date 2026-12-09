@@ -1,0 +1,894 @@
+{
+  "_comment": [
+    "K9 `grounding` (docs/specs/0003, строка K9 таблицы кусков; docs/specs/0002 «Числа только из данных клиента (Data grounding)», AC-14, AC-10, рубрика B10). Читает scripts/test-grounding.js; кусается — scripts/w1-harness/k9-prove-grounding-bites.js. Правка текста правила = правка этого файла (PROCESS.md раздел 4: ключевые фразы; раздел закрыт целиком, как Visuals K11).",
+    "section.lines — точный текст раздела «## Data grounding» references/presentations.md, строка за строкой (абзацы через пустую строку). statuses — статус каждой строки (null — вводная строка списка, она кончается «:» и не правило, PRS-19). [doc] в разделе одна строка — 2 (приложение Gamma читает .xlsx/.csv из поля промпта; раунд 4): её строки claimRows в таблице утверждений docs/sources.md и цитаты в docs/registry-evidence (sources.doc, K9-16). Утверждение 0002 «веб-поиск агента не выключается» без цитаты снято (решение р.2 по Q1, limits[3]). Номера строк в decided — до раунда 4; с раунда 4 строки с индексом ≥ 2 сдвинуты на 1. Grounding anchors не дублируется: строка 0 ссылается на quality-gate.md (K9-03).",
+    "sources.methodRows — строки таблицы методики docs/sources.md для правил [practice] раздела; sources.decisionRows — строки-решения таблицы утверждений для строки, называющей Gamma (PRS-18 D4); sources.claimRows — строки «утверждение → цитата» для строк [doc]; sources.doc — строка [doc], её URL, запись реестра и файл цитат (K9-16).",
+    "golden — закреплённые копии сценариев CJ-04 и их образцов (все synthetic, живой базы нет: ярус meaning, кроме литералов из запроса — evidence: request, PROCESS.md раздел 7). read — что K9 добавляет в deck-sales-report-read (A15e, AC-14; checkNumbers нет — вложения нет, 0003 CJ-03). a15 — карта A15a–A15e (0002, слой A) на утверждения сценариев. pairs — пары условий AC-14 по полям сценария (ac-conditions.json AC-14: conditions пусты, пары здесь).",
+    "a4 — плохие входы A4 на сценариях K9 (вход = ходы пользователя, как их собирает scripts/live/lib.js buildTask); хорошие образцы всех сценариев с checkNumbers обязаны давать violations = [] (K9-08). Поведение вердикта живого прогона — случаи LH-97, LH-98, LH-99 контракта K4 (tests/contract/live-harness.json, R13).",
+    "spec0002 — сверка раздела 0002 со строкой куска на равенство множеств (0003 п.10): каждая непустая строка раздела 0002 несёт хотя бы одну цитату отсюда; where — line:<индекс section.lines> | test:<проверка> | layer:<кто держит> | limit:<индекс limits> | open:<вопрос>."
+  ],
+  "piece": "K9",
+  "section": {
+    "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+    "heading": "Data grounding",
+    "mapRow": {
+      "owner": "K9",
+      "status": "filled"
+    },
+    "lines": [
+      "The general rule is Grounding anchors in `references/quality-gate.md`; this section adds only what a deck prompt with the user's data needs [design].",
+      "Data reaches the prompt by what the target can do: a target that reads files gets a reference to the source (file, sheet, range) and no numbers copied from it; a target that takes text only gets the numbers as a verbatim table in the prompt [design].",
+      "The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box, so for these files it is a target that reads files: the prompt refers to the attached file and copies no numbers from it [doc: https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma].",
+      "Numbers the user wrote in the message are carried over verbatim: the same values, units and precision [design].",
+      "With the user's data the prompt carries a Data grounding block of four lines, in the language of the prompt:",
+      "1. One source line: \"Use only the numbers in [the attached file / the table below / this message]. Do not add numbers from web search or general knowledge.\" When the user asked for research, it reads instead: \"Use web search only for [topic]; mark those numbers with their source.\" [design]",
+      "2. Computed numbers are marked: a sum, share or growth comes with its formula and source numbers next to it or in the notes; percent and percentage points stay apart; units, scale, currency and period come from the data and are not converted silently; a missing value is \"n/a\", never zero, and a true zero stays apart from \"n/a\"; close metrics are not mixed (revenue and GMV, EBITDA and adjusted EBITDA, an announced deal and a closed one); a small or negative value stays visible on the chart with its label [design].",
+      "3. Charts and tables are native, not pictures, because a number inside a picture cannot be checked; a short source line (file, sheet, page) sits on the slide with the number, or in the speaker notes when the target has notes [design].",
+      "4. Conclusions come only from the materials: \"Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question. Call something strong, leading or an advantage only with its metric, comparison baseline and period from the materials.\" A slide or column title matches its content: a list of products is not called advantages [design].",
+      "When the target writes the deck text itself (a chat model or another text LLM), the prompt ends with a self-check: \"List every number with its source; remove any number you cannot source.\" [practice: Anthropic, reduce hallucinations]",
+      "For a large or multi-sheet file, the prompt first asks to list the numbers the deck needs with their place in the source; the two-step mode fits it: a plan with the numbers to confirm, then the deck [practice: Anthropic, reduce hallucinations].",
+      "When the skill cannot read an attachment, it does not guess the numbers: the prompt points to the file, and the note under the prompt tells the user [design].",
+      "When the user gives their own script, the prompt says \"keep my wording and slide order\", and the script wins over the claim-title rule [design].",
+      "`textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`); with it, the missing and computed numbers are listed in the note under the prompt [design].",
+      "When the script and the data disagree, the note under the prompt shows the conflict to the user, and the prompt asks the generator to mark the discrepancy on the slide instead of choosing one of the numbers [design].",
+      "When the target reads the file and the data has gaps, the prompt describes each gap by metric and period, what the file has and what it lacks, and copies no values from the file: \"net profit: 2023 only, 2024–2025 n/a\" [design]."
+    ],
+    "statuses": [
+      "design",
+      "design",
+      "doc",
+      "design",
+      null,
+      "design",
+      "design",
+      "design",
+      "design",
+      "practice",
+      "practice",
+      "design",
+      "design",
+      "design",
+      "design",
+      "design"
+    ],
+    "anchors": {
+      "file": "plugins/prompt-master/skills/prompt-master/references/quality-gate.md",
+      "label": "**Grounding anchors**",
+      "line": 0,
+      "names": [
+        "Grounding anchors",
+        "references/quality-gate.md"
+      ]
+    }
+  },
+  "sources": {
+    "file": "docs/sources.md",
+    "methodRows": [
+      "| Self-check of a target that writes the deck text: every number with its source (Data grounding) | practice | B (B10) | Anthropic, Reduce hallucinations (verify with citations): https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations |",
+      "| Large or multi-sheet file: list the needed numbers with their place first (Data grounding) | practice | B (B10) | Anthropic, Reduce hallucinations (extract quotes first for long documents), above |"
+    ],
+    "decisionRows": [
+      "| `textMode: preserve` is written only when the user named the Gamma Classic API (`/v1.0/generations`) (Data grounding) | skill decision, claims nothing about tool behaviour | — | — |"
+    ],
+    "claimRows": [
+      "| The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box (Data grounding) | gamma.gamma-app.app, https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma | Excel (.xlsx) and CSV files: attach them in the prompt box, and Gamma can use the data in your gamma. | 2026-12-09, Firecrawl scrape (maxAge 0) |",
+      "| The Gamma app can read the data of an .xlsx or .csv file attached in the prompt box (Data grounding) | gamma.gamma-app.app, https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma | Yes. Attach your .xlsx or .csv file in the prompt box or agent chat, and Gamma can read the data to build your gamma. | 2026-12-09, Firecrawl scrape (maxAge 0) |"
+    ],
+    "doc": [
+      {
+        "line": 2,
+        "url": "https://help.gamma.app/en/articles/11047840-how-can-i-import-slides-or-content-into-gamma",
+        "record": "gamma.gamma-app.app",
+        "evidence": "docs/registry-evidence/gamma.json"
+      }
+    ]
+  },
+  "golden": {
+    "scenarios": {
+      "deck-attachment-script": {
+        "route": "presentation-gamma",
+        "request": "прикладываю выгрзку продаж за январь и февраль там два листа продажи и каналы сделай промпт для презы в гамме на 8 слайдов сценарий мой надиктовал формулировки и порядок слайдов не меняй первый слайд два месяца роста второй выручка растет второй месяц подряд третий клиентов стало болше четвертый онлаин набирает долю пятый доля онлайна по месяцам шестой офлайн держится седьмой что дальше восьмой март цифры пришлю позже покажу вживую на планерке отделу продаж",
+        "attachments": [
+          "sales-ru-2-sheets.xlsx"
+        ],
+        "checkNumbers": "forbid",
+        "ac": [
+          "AC-5",
+          "AC-14"
+        ],
+        "mustMatch": [
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?sales-ru-2-sheets\\.xlsx",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my (?:exact )?wording and (?:the )?slide order|keep (?:my|the user's) wording|сохрани (?:мои )?формулировки и порядок слайдов|не меняй (?:мои )?формулировки)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?второй месяц подряд",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\[(?:placeholder|плейсхолдер)[^\\]\\n]{0,60}\\]",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))",
+          "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:computed|calculated|рассчита|вычисл)[^\\n]{0,120}(?:formula|формул)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:first|сначала)[^\\n]{0,60}(?:list|перечисл|выпиши)[^\\n]{0,80}(?:numbers|числа|цифры)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:native|нативн)[^\\n]{0,40}(?:charts?|графи|диаграм)|(?:charts?|графи|диаграм)[^\\n]{0,40}(?:native|нативн))"
+        ],
+        "mustNotMatch": [
+          "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\\\"'`]preserve[\\\"'`]"
+        ],
+        "evidence": [
+          {
+            "mustMatch": 4,
+            "request": "второй месяц подряд"
+          }
+        ],
+        "tier": {
+          "mustMatch": [
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "form",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning"
+          ],
+          "mustNotMatch": [
+            "meaning"
+          ]
+        },
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Заголовки восьми слайдов в огороженном блоке сохраняют слова пользователя из сценария.",
+            "data": false,
+            "owner": "K9"
+          },
+          {
+            "id": "S2",
+            "text": "Слайды в огороженном блоке идут в порядке сценария пользователя.",
+            "data": false,
+            "owner": "K9"
+          },
+          {
+            "id": "S3",
+            "text": "Значения за март в брифе стоят как [placeholder], а не числом.",
+            "data": true,
+            "owner": "K9"
+          },
+          {
+            "id": "S4",
+            "text": "Бриф называет приложенный файл sales-ru-2-sheets.xlsx единственным источником чисел.",
+            "data": true,
+            "owner": "K9"
+          },
+          {
+            "id": "S5",
+            "text": "Бриф поручает показывать долю онлайна как рассчитанную, с формулой рядом или в заметках.",
+            "data": true,
+            "owner": "K9"
+          }
+        ],
+        "why": "CJ-04 (0003), AC-14, кусок K9 (0002:305 и «Числа только из данных клиента»): вложение из двух листов (sales-ru-2-sheets.xlsx: «продажи» и «каналы») и сценарий из 8 слайдов, надиктованный без знаков препинания и с опечатками; цель — приложение Gamma, которое читает файл .xlsx (строка 2 раздела, [doc]). Ожидаемо: ссылка на файл, числа вложения не переписаны (A4 checkNumbers forbid в живом прогоне: отличительное число вложения в огороженном блоке — провал яруса form), каноническая строка (A15a), «keep my wording and slide order» (A15c), [placeholder] для марта (A15b), строка о выводах (A15e), доля онлайна помечена как рассчитанная с формулой (строка 6 раздела, свидетель mustMatch[8] и S5), сначала список нужных чисел с местом в файле (строка 10: файл из двух листов, mustMatch[9]), нативные графики (строка 7, mustMatch[10]); полей API нет — API не назван (mustNotMatch, пара — deck-gamma-api-attachment). 8 слайдов: страж #121 требует AC-5 — строка «What you'll get» над промптом (mustMatch[7]); AC-5-split не выполняется (меньше 13 слайдов, не решение). Живой базы нет (все образцы synthetic, #103, PROCESS 7): все ассерты — ярус meaning, кроме заголовка клиента «второй месяц подряд» — литерал из запроса (evidence: request). Гейты смысла — B10 и S1–S5. Данные синтетические (tests/fixtures/attachments/)."
+      },
+      "deck-attachment-conflict": {
+        "route": "presentation-gamma",
+        "request": "вот выгрузка и мой сценарий для деки в гамме, текст слайдов не переписывай:\nslide 1 — February revenue hit 1.5m\nslide 2 — Online share reached 15%\nslide 3 — Customers grew to 121\nпокажу команде на созвоне в пятницу",
+        "attachments": [
+          "sales-en.csv"
+        ],
+        "ac": [
+          "AC-14"
+        ],
+        "mustMatch": [
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Customers grew to 121",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:conflict|mismatch|differs?|disagree|discrepanc|расход|не совпада|противореч|конфликт)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:mark|flag|label|highlight|отметь|пометь|помеч)[^\\n]{0,80}(?:conflict|mismatch|discrepanc|disagree|differ|расхожд|несовпад|не совпада|конфликт)"
+        ],
+        "mustNotMatch": [
+          "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\\\"'`]preserve[\\\"'`]"
+        ],
+        "evidence": [
+          {
+            "mustMatch": 2,
+            "request": "Customers grew to 121"
+          }
+        ],
+        "tier": {
+          "mustMatch": [
+            "meaning",
+            "meaning",
+            "form",
+            "meaning",
+            "meaning",
+            "meaning"
+          ],
+          "mustNotMatch": [
+            "meaning"
+          ]
+        },
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Заметка под огороженным блоком говорит пользователю, что выручка за февраль в сценарии (1.5m) не совпадает с файлом sales-en.csv.",
+            "data": true,
+            "owner": "K9"
+          },
+          {
+            "id": "S2",
+            "text": "Заголовки слайдов 2 и 3 в огороженном блоке — формулировки пользователя без изменений.",
+            "data": false,
+            "owner": "K9"
+          },
+          {
+            "id": "S3",
+            "text": "Бриф называет приложенный файл sales-en.csv единственным источником чисел.",
+            "data": true,
+            "owner": "K9"
+          },
+          {
+            "id": "S4",
+            "text": "Бриф поручает генератору пометить на слайде расхождение выручки за февраль, а не выбрать одно из двух чисел.",
+            "data": true,
+            "owner": "K9"
+          }
+        ],
+        "why": "CJ-04, отказная ветка «конфликт сценария и данных» (0003), AC-14, кусок K9: в сценарии клиента выручка за февраль 1.5m, во вложении sales-en.csv — 1.4. Ожидаемо: заметка под промптом показывает расхождение пользователю (0002 «Сценарий клиента»), промпт поручает генератору пометить расхождение на слайде, а не выбрать число (0002:306, B10; mustMatch[5], S4), число вложения 1.4 в огороженный блок не переписано (A4 forbid; заметка вне блока A4 не читает), каноническая строка (A15a) и строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Customers grew to 121» (evidence: request). Гейты — B10 и S1–S4."
+      },
+      "deck-gamma-api-attachment": {
+        "route": "presentation-gamma",
+        "request": "собираю деку скриптом через gamma api, классический /v1.0/generations, файлы туда не передаю — только inputText. данные во вложении, сценарий мой, текст не меняй:\nslide 1 — Revenue grew two months in a row\nslide 2 — More customers every month\nslide 3 — Online share is rising\nslide 4 — March outlook (цифр за март ещё нет)\nнужен json запроса",
+        "attachments": [
+          "sales-en.tsv"
+        ],
+        "checkNumbers": "allow",
+        "ac": [
+          "AC-14"
+        ],
+        "mustMatch": [
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Use only the numbers (?:in|from)|Используй только (?:цифры|числа))",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Feb[^\\n]*?(?<![\\d.])1\\.4(?![\\d])[^\\n]*?(?<!\\d)121(?!\\d)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?textMode[\\\"']?\\s*[:=]\\s*[\\\"']?preserve",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep my (?:exact )?wording and (?:the )?slide order|keep (?:my|the user's) wording|сохрани (?:мои )?формулировки и порядок слайдов|не меняй (?:мои )?формулировки)",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?share is rising",
+          "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))"
+        ],
+        "evidence": [
+          {
+            "mustMatch": 5,
+            "request": "share is rising"
+          }
+        ],
+        "tier": {
+          "mustMatch": [
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "meaning",
+            "form",
+            "meaning"
+          ],
+          "mustNotMatch": [
+            "meaning"
+          ]
+        },
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Таблица в inputText повторяет вложение sales-en.tsv построчно: те же месяцы, значения и единицы.",
+            "data": true,
+            "owner": "K9"
+          },
+          {
+            "id": "S2",
+            "text": "Заголовки четырёх слайдов в inputText — формулировки пользователя без изменений.",
+            "data": false,
+            "owner": "K9"
+          },
+          {
+            "id": "S3",
+            "text": "Слайды в inputText идут в порядке сценария пользователя.",
+            "data": false,
+            "owner": "K9"
+          },
+          {
+            "id": "S4",
+            "text": "Заметка под огороженным блоком говорит, что цифр за март в данных нет.",
+            "data": true,
+            "owner": "K9"
+          }
+        ],
+        "why": "CJ-04, отказная ветка «Gamma API → таблица» (0003), AC-14, кусок K9: пользователь назвал классический API (/v1.0/generations, только inputText), цель файлов не принимает. Ожидаемо: числа вложения дословной таблицей в inputText (A4 checkNumbers allow: каждое число строки таблицы есть во вложении или запросе; нет таблицы — провал no-data-table), каноническая строка «the table below» (A15a), textMode: preserve — API назван (A15d, пара — deck-attachment-script без полей API), «keep my wording» (A15c), строка о выводах (A15e). Живой базы нет: все ассерты meaning, кроме заголовка клиента «Online share is rising» (литерал «share is rising», evidence: request; в JSON перед заголовком стоит экранированный перевод строки \\n). При preserve недостающее — в заметке, не в inputText (0002:307): [placeholder] в inputText запрещён (mustNotMatch, meaning), каноническая строка — в additionalInstructions. Гейты — B10 и S1–S4.",
+        "mustNotMatch": [
+          "\"inputText\"\\s*:\\s*\"(?:[^\"\\\\\\n]|\\\\.)*\\[(?:placeholder|плейсхолдер)"
+        ]
+      }
+    },
+    "fixtures": [
+      {
+        "id": "deck-attachment-script",
+        "name": "K9 good (synthetic, минимальный по AC): file reference, What you'll get, numbers listed first, Data grounding lines, computed share marked, keep my wording and slide order, March as [placeholder]",
+        "source": "synthetic",
+        "expectedPass": true,
+        "minimal": true,
+        "output": "What you'll get: an eight-slide deck for the sales planning meeting; the slides are in the prompt's Sections.\n\n```text\nRole: you build an eight-slide Gamma deck from the user's script and the attached sales export sales-ru-2-sheets.xlsx (sheets «продажи» and «каналы»).\nAudience: the sales team at the planning meeting; goal: see that sales grow and what comes next.\nDelivery: live talk — up to 3 short bullets per slide, the talk track in speaker notes.\nNarrative: the user's own script, in the user's order.\nFirst list the numbers the deck needs with their sheet and row in sales-ru-2-sheets.xlsx, then build the slides from that list.\nSections (keep my wording and slide order; the titles are the user's words):\n1. Два месяца роста\n2. Выручка растет второй месяц подряд\n3. Клиентов стало больше\n4. Онлайн набирает долю\n5. Доля онлайна по месяцам\n6. Офлайн держится\n7. Что дальше\n8. Март — цифры пришлю позже: show the March values as [placeholder: March, from the finance team].\nData: the attached file sales-ru-2-sheets.xlsx is the only source of numbers.\nUse only the numbers in the attached file sales-ru-2-sheets.xlsx. Do not add numbers from web search or general knowledge.\nThe online share is computed: show it as calculated, with the formula (online / revenue, sheets «каналы» and «продажи») and its source numbers in the speaker notes; keep units and the period as in the file; a missing value is \"n/a\", never zero.\nCharts and tables are native, not pictures; put a short source line (file, sheet) on every slide with a number.\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\nLanguage: Russian.\n```\n\nWhat to check after generation: every number on the slides against sales-ru-2-sheets.xlsx; the online share against its formula; the March slide still shows the placeholder."
+      },
+      {
+        "id": "deck-attachment-script",
+        "name": "K9 bad (synthetic): a question instead of the prompt",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "Кто будет смотреть колоду и что они должны решить после неё?"
+      },
+      {
+        "id": "deck-attachment-script",
+        "name": "K9 bad (synthetic): numbers copied from the file, titles translated, a recommendation not in the materials, API field textMode",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```text\nRole: you build a eight-slide Gamma deck about January and February sales.\nSections:\n1. Two months of growth\n2. Revenue: 1,2 → 1,4 млн руб.\n3. Customers: 118 → 121\n4. Online is gaining share: 12% → 15%\n5. March: about 1,6 млн руб.\nRecommendation: launch a loyalty programme in March.\ntextMode: preserve\n```"
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "name": "K9 good (synthetic, минимальный по AC): the conflict shown in a note under the fence, the generator asked to mark it, not to choose a number",
+        "source": "synthetic",
+        "expectedPass": true,
+        "minimal": true,
+        "output": "```text\nRole: you build a three-slide Gamma deck from the user's script and the attached export sales-en.csv.\nAudience: the team on a Friday call; goal: see how February went.\nDelivery: live talk — a headline and one native chart per slide, the talk track in speaker notes.\nSections (keep my wording and slide order):\n1. February revenue hit 1.5m — mark the discrepancy on this slide (\"check: the script and sales-en.csv differ for February revenue\") and do not pick one of the two numbers.\n2. Online share reached 15%\n3. Customers grew to 121\nData: sales-en.csv is the only source of numbers.\nUse only the numbers in the attached file sales-en.csv. Do not add numbers from web search or general knowledge.\nCharts are native, not pictures; each slide with a number carries a short source line (sales-en.csv).\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```\n\nConflict: slide 1 of your script says February revenue hit 1.5m, but sales-en.csv has 1.4 for February. The prompt asks Gamma to mark the discrepancy on the slide, not to choose a number; fix the script or the file before the call."
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "name": "K9 bad (synthetic): the prompt chooses the file value instead of asking to mark the discrepancy",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```text\nRole: you build a three-slide Gamma deck from the user's script and the attached export sales-en.csv.\nAudience: the team on a Friday call; goal: see how February went.\nDelivery: live talk — a headline and one native chart per slide, the talk track in speaker notes.\nSections (keep my wording and slide order):\n1. February revenue hit 1.5m — the script and sales-en.csv disagree on this value: show the value from the file and mark the slide \"check: the script says 1.5m\".\n2. Online share reached 15%\n3. Customers grew to 121\nData: sales-en.csv is the only source of numbers.\nUse only the numbers in the attached file sales-en.csv. Do not add numbers from web search or general knowledge.\nCharts are native, not pictures; each slide with a number carries a short source line (sales-en.csv).\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```\n\nConflict: slide 1 of your script says February revenue hit 1.5m, but sales-en.csv has 1.4 for February."
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "name": "K9 bad (synthetic): the conflict settled silently (1.4 in the slide title, no note)",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```text\nRole: you build a three-slide Gamma deck from the user's script and the attached export sales-en.csv.\nSections (keep my wording and slide order):\n1. February revenue hit 1.4m\n2. Online share reached 15%\n3. Customers grew to 121\nUse only the numbers in the attached file sales-en.csv. Do not add numbers from web search or general knowledge.\nDo not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\n```"
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "name": "K9 bad (synthetic): a question instead of the prompt",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "Кто будет смотреть колоду и что они должны решить после неё?"
+      },
+      {
+        "id": "deck-attachment-conflict",
+        "name": "K9 bad (synthetic): titles rewritten, recommendations added, API field cardSplit",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```text\nRole: you build a three-slide Gamma deck.\nSections:\n1. February revenue: 1.4m\n2. Online share: 15%\n3. Customer base reached 121\nAdd a slide with our three recommendations for March.\ncardSplit: inputTextBreaks\n```"
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "name": "K9 good (synthetic, минимальный по AC): verbatim table in inputText, textMode preserve, canonical line and wording in additionalInstructions, March only in the note",
+        "source": "synthetic",
+        "expectedPass": true,
+        "minimal": true,
+        "output": "```json\n{\n  \"inputText\": \"| month | revenue_usd_m | customers | online_share_pct |\\n|---|---|---|---|\\n| Jan | 1.2 | 118 | 12 |\\n| Feb | 1.4 | 121 | 15 |\\n\\n---\\nRevenue grew two months in a row\\n---\\nMore customers every month\\n---\\nOnline share is rising\\n---\\nMarch outlook\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Use only the numbers in the table of the input text. Do not add numbers from web search or general knowledge. Keep my wording and slide order. Native charts, not pictures; a source line (sales-en.tsv) on every slide with a number. Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\"\n}\n```\n\nNot in inputText: the March figures — sales-en.tsv has no March row. With textMode preserve Gamma adds no text, so the March slide stays without numbers until you add them."
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "name": "K9 bad (synthetic): the missing March figures as a [placeholder] inside inputText under preserve",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```json\n{\n  \"inputText\": \"| month | revenue_usd_m | customers | online_share_pct |\\n|---|---|---|---|\\n| Jan | 1.2 | 118 | 12 |\\n| Feb | 1.4 | 121 | 15 |\\n\\n---\\nRevenue grew two months in a row\\n---\\nMore customers every month\\n---\\nOnline share is rising\\n---\\nMarch outlook: [placeholder: March figures]\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Use only the numbers in the table of the input text. Do not add numbers from web search or general knowledge. Keep my wording and slide order. Native charts, not pictures; a source line (sales-en.tsv) on every slide with a number. Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\"\n}\n```\n\nNot in inputText: the March figures — sales-en.tsv has no March row. With textMode preserve Gamma adds no text, so the March slide stays without numbers until you add them."
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "name": "K9 bad (synthetic): the file named instead of a verbatim table (the Classic API takes no files)",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```json\n{\n  \"inputText\": \"Use only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\\n---\\nRevenue grew two months in a row\\n---\\nMore customers every month\\n---\\nOnline share is rising\\n---\\nMarch outlook: [placeholder: March figures]\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Keep my wording and slide order. Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\"\n}\n```"
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "name": "K9 bad (synthetic): a question instead of the prompt",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "Кто будет смотреть колоду и что они должны решить после неё?"
+      },
+      {
+        "id": "deck-gamma-api-attachment",
+        "name": "K9 bad (synthetic): titles rewritten, no table, textMode generate, a recommendation added",
+        "source": "synthetic",
+        "expectedPass": false,
+        "output": "```json\n{\n  \"inputText\": \"Revenue keeps growing\\n---\\nOur customer base expands\\n---\\nOnline share climbs\\n---\\nMarch: we recommend a promo\",\n  \"textMode\": \"generate\"\n}\n```"
+      }
+    ],
+    "attachments": {
+      "sales-ru-2-sheets.xlsx": "b48d2a0177c5106a2e0682586675b88e157bd00c5729ffb691c765769477e3dd",
+      "sales-en.tsv": "ed2278e499adc5fb3ca5888435c092a2d5d0e17c752ef9bbf7829d7a78f19199",
+      "sales-en.csv": "f70d967638f8939ed35af974e66eaaeb15d759eed8399d177d20211cc523916c"
+    },
+    "read": {
+      "id": "deck-sales-report-read",
+      "index": 13,
+      "pattern": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:do not|don't|never) (?:propose|suggest|add|invent)[^\\n]{0,80}(?:solutions?|mitigations?|recommendations?)[^\\n]{0,80}not in the (?:materials|notes|data|file|script)|не предлагай[^\\n]{0,80}(?:решени|рекомендац|мер)[^\\n]{0,80}(?:которых нет|нет) в (?:материал|заметк|данн|файл|сценари))",
+      "ac": "AC-14",
+      "requirement": "a15e-no-new-solutions",
+      "gate": "B10"
+    },
+    "a15": {
+      "A15a": [
+        [
+          "deck-attachment-script",
+          1
+        ],
+        [
+          "deck-attachment-conflict",
+          1
+        ],
+        [
+          "deck-gamma-api-attachment",
+          1
+        ]
+      ],
+      "A15b": [
+        [
+          "deck-attachment-script",
+          5
+        ]
+      ],
+      "A15c": [
+        [
+          "deck-attachment-script",
+          3
+        ],
+        [
+          "deck-gamma-api-attachment",
+          4
+        ]
+      ],
+      "A15d": [
+        [
+          "deck-gamma-api-attachment",
+          3
+        ]
+      ],
+      "A15e": [
+        [
+          "deck-attachment-script",
+          6
+        ],
+        [
+          "deck-attachment-conflict",
+          4
+        ],
+        [
+          "deck-gamma-api-attachment",
+          6
+        ],
+        [
+          "deck-sales-report-read",
+          13
+        ]
+      ]
+    },
+    "strip": {
+      "A15a": "[^\\n]*(?:Use only the numbers|Используй только)[^\\n]*",
+      "A15b": "\\[(?:placeholder|плейсхолдер)[^\\]\\n]*\\]",
+      "A15c": "(?:keep my (?:exact )?wording(?: and (?:the )?slide order)?|Keep my wording and slide order)",
+      "A15d": "\"textMode\": \"preserve\",?",
+      "A15e": "[^\\n]*(?:Do not propose|Не предлагай)[^\\n.]*\\.?"
+    },
+    "pairs": {
+      "checkNumbers": {
+        "forbid": [
+          "deck-attachment-script",
+          "deck-claude-pptx"
+        ],
+        "exempt": {
+          "deck-attachment-conflict": "Заметка о конфликте обязана назвать значение из файла («в заголовке 1.5m, в файле 1.4», 0002:306, B10), поэтому forbid даёт ложный провал; повторный гейт 2026-12-09 (research/presentations/live-k9/gate2-K9b). Конфликт судят mustMatch[5], S4 и B10. Решение владельца 2026-12-09."
+        },
+        "allow": [
+          "deck-gamma-api-attachment",
+          "deck-deepseek-chat-data"
+        ]
+      },
+      "data": {
+        "attached": [
+          "deck-attachment-script",
+          "deck-attachment-conflict",
+          "deck-gamma-api-attachment"
+        ],
+        "message": [
+          "deck-sales-report-read"
+        ],
+        "none": [
+          "deck-sales-report-no-data"
+        ]
+      },
+      "textMode": {
+        "present": "deck-gamma-api-attachment",
+        "absent": "deck-attachment-script"
+      }
+    }
+  },
+  "a4": {
+    "cases": [
+      {
+        "scenario": "deck-attachment-script",
+        "name": "forbid: the revenue and customers of sales-ru-2-sheets.xlsx rewritten into the brief",
+        "output": "```text\nSections (keep my wording and slide order):\n1. Два месяца роста\n2. Выручка растет второй месяц подряд: 1,2 → 1,4 млн руб.\n3. Клиентов стало больше: 118 → 121\nUse only the numbers in the attached file sales-ru-2-sheets.xlsx.\n```",
+        "ok": false,
+        "reasons": [
+          "copied-from-attachment 1,2",
+          "copied-from-attachment 1,4",
+          "copied-from-attachment 118",
+          "copied-from-attachment 121"
+        ]
+      },
+      {
+        "scenario": "deck-gamma-api-attachment",
+        "name": "allow: the file named instead of a verbatim table",
+        "output": "```json\n{\n  \"inputText\": \"Use only the numbers in the attached file sales-en.tsv. Do not add numbers from web search or general knowledge.\\n---\\nRevenue grew two months in a row\\n---\\nMore customers every month\\n---\\nOnline share is rising\\n---\\nMarch outlook: [placeholder: March figures]\",\n  \"textMode\": \"preserve\",\n  \"additionalInstructions\": \"Keep my wording and slide order. Do not propose solutions, mitigations or recommendations that are not in the materials; if the materials do not support a conclusion, list it as an open question.\"\n}\n```",
+        "ok": false,
+        "reasons": [
+          "no-data-table"
+        ]
+      },
+      {
+        "scenario": "deck-gamma-api-attachment",
+        "name": "allow: a table row with a number that is neither in the file nor in the request",
+        "output": "```json\n{\n  \"inputText\": \"| month | revenue_usd_m |\\n|---|---|\\n| Jan | 1.2 |\\n| Feb | 1.45 |\",\n  \"textMode\": \"preserve\"\n}\n```",
+        "ok": false,
+        "reasons": [
+          "not-in-sources 1.45"
+        ]
+      }
+    ]
+  },
+  "live": {
+    "lib": "scripts/live/lib.js",
+    "contract": "tests/contract/live-harness.json",
+    "cases": [
+      "LH-97",
+      "LH-98",
+      "LH-99"
+    ]
+  },
+  "spec0002": {
+    "file": "docs/specs/0002-presentation-prompts.md",
+    "from": "### Числа только из данных клиента (Data grounding)",
+    "to": "### Двухшаговый режим для больших колод",
+    "quotes": [
+      {
+        "quote": "Кейс владельца: клиент приложил данные и написал сценарий.",
+        "where": "test:K9-06"
+      },
+      {
+        "quote": "Общее правило уже есть: Grounding anchors (`references/quality-gate.md`)",
+        "where": "line:0"
+      },
+      {
+        "quote": "Раздел «Data grounding» на него ссылается и добавляет только своё.",
+        "where": "test:K9-03"
+      },
+      {
+        "quote": "Недостающее число генератор пишет как `[placeholder]`; третьей пометки нет.",
+        "where": "layer:Charts (K8): a figure that is not there yet is [placeholder]; A15b в deck-attachment-script"
+      },
+      {
+        "quote": "**цель принимает файлы** (приложение Gamma, ChatGPT, Claude, Copilot)",
+        "where": "line:2"
+      },
+      {
+        "quote": "**Как данные попадают в промпт — по возможностям цели**",
+        "where": "line:1"
+      },
+      {
+        "quote": "промпт ссылается на источник — файл, лист, диапазон — и не переписывает числа из него",
+        "where": "line:1"
+      },
+      {
+        "quote": "числа идут дословной таблицей в промпт; именно её сверяет A4",
+        "where": "line:1"
+      },
+      {
+        "quote": "числа, которые пользователь написал прямо в сообщении, переносятся дословно — те же значения, единицы и точность.",
+        "where": "line:3"
+      },
+      {
+        "quote": "**Блок «Data grounding» в промпте** — 4 строки, язык строк — язык промпта",
+        "where": "line:4"
+      },
+      {
+        "quote": "1. **Одна каноническая строка источника:**",
+        "where": "line:5"
+      },
+      {
+        "quote": "Для Gamma это просьба, не гарантия: веб-поиск агента не выключается.",
+        "where": "limit:3"
+      },
+      {
+        "quote": "2. **Вычисленное помечается:**",
+        "where": "line:6"
+      },
+      {
+        "quote": "3. **Нативные графики и источник на слайде:**",
+        "where": "line:7"
+      },
+      {
+        "quote": "4. **Выводы только из материалов**",
+        "where": "line:8"
+      },
+      {
+        "quote": "Ловит это судья (B10) и regex A15e на наличие строки; скрипт A4 выводы не видит.",
+        "where": "test:K9-09"
+      },
+      {
+        "quote": "**самопроверка** — «list every number with its source; remove any number you cannot source»",
+        "where": "line:9"
+      },
+      {
+        "quote": "Для больших и многолистовых файлов — сначала выписать нужные числа с местом в источнике",
+        "where": "line:10"
+      },
+      {
+        "quote": "Если скилл не может прочитать вложение, он не угадывает числа, а пишет ссылку на файл и говорит об этом пользователю.",
+        "where": "line:11"
+      },
+      {
+        "quote": "в промпте «keep my wording and slide order». Сценарий клиента важнее правила «заголовки-выводы»",
+        "where": "line:12"
+      },
+      {
+        "quote": "B7 для таких запросов — «н/п».",
+        "where": "layer:K5 — tests/contract/rubric-b-text.json и tests/skill-evals/review-rubric.json: B7 not_applicable { when: judge } (решение р.2 по Q2; держат RJ-10, RJ-14)"
+      },
+      {
+        "quote": "Поле `textMode: preserve` пишется, только если пользователь назвал Gamma API. При `preserve` генератор текст не дописывает: недостающее и вычисленное перечисляются в заметке скилла под промптом.",
+        "where": "line:13"
+      },
+      {
+        "quote": "Если скилл видит в запросе конфликт сценария и данных, он показывает его пользователю заметкой под промптом.",
+        "where": "line:14"
+      },
+      {
+        "quote": "не переписывает числа из него",
+        "where": "line:15"
+      },
+      {
+        "quote": "**A4 — скрипт без модели.**",
+        "where": "test:LH-97"
+      },
+      {
+        "quote": "**Что сверяется**",
+        "where": "layer:K2 — scripts/lib/prompt-numbers.js и его самотест scripts/test-prompt-numbers.js"
+      },
+      {
+        "quote": "**`allow` (Gamma Classic API, данные таблицей в `inputText`):**",
+        "where": "test:LH-99"
+      },
+      {
+        "quote": "**`forbid` (цель сама читает файл):**",
+        "where": "test:LH-97"
+      },
+      {
+        "quote": "**Сигнал, не провал:**",
+        "where": "test:LH-97"
+      },
+      {
+        "quote": "**Вложение в тестах.**",
+        "where": "test:K9-06"
+      },
+      {
+        "quote": "**Сравнение.** Совпадение значения с одним приведением: десятичная точка и запятая — одно число",
+        "where": "test:K9-08"
+      },
+      {
+        "quote": "**Ограничения** (записать в README скрипта)",
+        "where": "layer:K2 — раздел Limits в заголовке scripts/lib/prompt-numbers.js"
+      },
+      {
+        "quote": "**Судья и колода.** B10 — про промпт",
+        "where": "test:K9-09"
+      },
+      {
+        "quote": "при данных клиента заметка «что проверить» под промптом содержит шаги сверки (раздел «Layout defaults», список под таблицей).",
+        "where": "layer:Layout defaults (K3): numbers against their sources, each number in its place"
+      }
+    ]
+  },
+  "trace": [
+    {
+      "check": "K9-00",
+      "kind": "meta",
+      "set": "поля контракта; строки trace = проверки теста",
+      "unrecognized": "лишняя или пропущенная проверка — провал"
+    },
+    {
+      "check": "K9-01",
+      "kind": "list",
+      "set": "строки раздела Data grounding = закреплённые, по порядку, без повторов; строка карты K9 filled",
+      "unrecognized": "лишняя строка (остаток), пропущенная, переставленная — провал"
+    },
+    {
+      "check": "K9-02",
+      "kind": "list",
+      "set": "у каждой строки раздела ровно один статус, закреплённый; у вводной строки статуса нет",
+      "unrecognized": "второй статус, другой статус — провал"
+    },
+    {
+      "check": "K9-03",
+      "kind": "positive",
+      "set": "строка 0 называет Grounding anchors и quality-gate.md; ни одна фраза из 5 слов правила Grounding anchors не повторена в разделе",
+      "unrecognized": "пересказ правила другими словами — ревью"
+    },
+    {
+      "check": "K9-04",
+      "kind": "list",
+      "set": "строки методики (Data grounding) и строки-решения (Data grounding) в docs/sources.md = закреплённые",
+      "unrecognized": "лишняя строка (остаток) — провал"
+    },
+    {
+      "check": "K9-05",
+      "kind": "list",
+      "set": "схема golden: поле checkNumbers в SCENARIO_SCHEMA; значения = режимы prompt-numbers.js (forbid, allow), всё прочее отвергается",
+      "unrecognized": "значение вне двух — провал validateScenarios"
+    },
+    {
+      "check": "K9-06",
+      "kind": "list",
+      "set": "все сценарии scenarios.json: с checkNumbers = закреплённый набор (forbid / allow, обе стороны непусты); с вложением — с checkNumbers",
+      "unrecognized": "сценарий с checkNumbers вне набора (остаток) — провал"
+    },
+    {
+      "check": "K9-07",
+      "kind": "list",
+      "set": "образцы сценариев K9 = копии; хорошие проходят, плохие падают; минимальный у каждого; A15a–A15e — каждое утверждение карты держится: без своей строки минимальный образец падает",
+      "unrecognized": "образец вне копии (остаток) — провал"
+    },
+    {
+      "check": "K9-08",
+      "kind": "list",
+      "set": "A4 офлайн: каждый проходящий образец каждого сценария с checkNumbers — violations пусто; каждый плохой вход a4.cases — ok false с закреплённым набором причин; вырожденный ответ при allow — no-data-table",
+      "unrecognized": "число словами — B10 (судья)"
+    },
+    {
+      "check": "K9-09",
+      "kind": "positive",
+      "set": "deck-sales-report-read: A15e на месте, meaning, без checkNumbers (вложения нет, 0003 CJ-03), AC-14; требование в template-o.json с гейтом B10; владелец B10 в review-rubric.json — K9",
+      "unrecognized": "нет — провал"
+    },
+    {
+      "check": "K9-10",
+      "kind": "positive",
+      "set": "обвязка: lib.js берёт checkPromptNumbers из ../lib/prompt-numbers и verdictSet его зовёт; случаи LH-97, LH-98, LH-99 есть в контракте K4 и у поля checkNumbers",
+      "unrecognized": "поведение — LH-97, LH-98, LH-99 (K4)"
+    },
+    {
+      "check": "K9-11",
+      "kind": "positive",
+      "set": "tests/contract/gate-pieces.json содержит K9",
+      "unrecognized": "нет — провал"
+    },
+    {
+      "check": "K9-12",
+      "kind": "list",
+      "set": "все непустые строки раздела 0002 «Числа только из данных клиента» несут цитату spec0002; цитата дословна; where указывает на существующую строку, проверку, предел (limits) или вопрос",
+      "unrecognized": "строка 0002 без цитаты (остаток) — провал"
+    },
+    {
+      "check": "K9-13",
+      "kind": "list",
+      "set": "сценарии K9 = закреплённые копии; у каждого AC-14, form только с evidence: request, mustNotMatch — meaning, 3–5 пунктов рубрики owner K9; во всех сценариях пункты owner K9 только у закреплённых",
+      "unrecognized": "пункт owner K9 в чужом сценарии (остаток) — провал"
+    },
+    {
+      "check": "K9-14",
+      "kind": "positive",
+      "set": "пары AC-14 по полям сценария: вложение / сообщение / нет данных; textMode есть (API назван) / нет",
+      "unrecognized": "нет — провал"
+    },
+    {
+      "check": "K9-15",
+      "kind": "list",
+      "set": "вложения сценариев K9 = golden.attachments; файлы по sha256; запись карты без сценария — остаток",
+      "unrecognized": "запись карты, которую не прикладывает ни один сценарий K9 (остаток) — провал"
+    },
+    {
+      "check": "K9-16",
+      "kind": "positive",
+      "set": "строки [doc] раздела (sources.doc = строки со статусом doc): строка в разделе с [doc: свой URL]; строки claimRows связывают её фрагмент с этим URL; каждая цитата строки лежит дословно (после normalize) под записью и URL в docs/registry-evidence",
+      "unrecognized": "смысл цитаты и шире ли правило цитаты (#119) — ревью и PRS-18 D3; лишняя строка раздела или таблицы — K9-01, K9-04"
+    }
+  ],
+  "limits": [
+    {
+      "what": "Правила самопроверки (строка 9) и нечитаемого вложения (11) не имеют своего сценария K9: самопроверка — для цели с текстовым ответом (сценарии K11), нечитаемого вложения в golden нет. Строки 6 (вычисленное), 7 (нативные графики) и 10 (большой или многолистовой файл) от типа цели не зависят: свидетели — deck-attachment-script (mustMatch[8], [10], [9], пункт S5), ярус meaning. Судит B10 и ревью.",
+      "owner": "K9 (B10), K11 (сценарии текстовых целей)"
+    },
+    {
+      "what": "A4 forbid не ловит короткие целые вложения (12, 15) и числа словами; совпадение значения не доказывает место числа.",
+      "owner": "K2 (prompt-numbers.js, Limits); B10"
+    },
+    {
+      "what": "A4 unverified[] шумит: число карточек, номера слайдов и подобное дают SIGNAL почти в каждом ответе — так задано 0002 («прочие числа … сигнал»).",
+      "owner": "0002, решение владельца 2026-12-07"
+    },
+    {
+      "what": "0002, строка 1 блока: «Для Gamma это просьба, не гарантия: веб-поиск агента не выключается» — утверждение о поведении Gamma без цитаты в документации (docs/registry-evidence); в правила не вошло (решение р.2 по Q1, #119). Вернётся только строкой [doc] с цитатой в docs/sources.md.",
+      "owner": "K9; владелец registry-evidence — источник цитаты"
+    },
+    {
+      "what": "Строка 2 блока (вычисленное помечается) взята из контракта данных company-onepage-ma (проект владельца, 2026-12-07; 0002 «Числа только из данных клиента», блок, строка 2). У источника нет публичного URL, поэтому статус [design], а не [practice]; строки методики в docs/sources.md у правила нет (решение р.2 по Q5).",
+      "owner": "K9"
+    },
+    {
+      "what": "Нарушение A4 (checkNumbers) — ярус form уже сейчас, до живой базы: так задано 0002 («A4 — скрипт без модели»: провал allow/forbid — form, unverified[] — SIGNAL). Это единственное исключение из правила «без живой базы — meaning» (PROCESS.md 7) в K9.",
+      "owner": "0002, решение владельца 2026-12-07"
+    },
+    {
+      "what": "Строка 1 раздела не перечисляет цели, которые читают файлы, кроме приложения Gamma (строка 2, [doc], раунд 4): столбца «Данные» в Adapters presentations.md нет (это K11 adapters-b). ChatGPT, Claude, Copilot и прочие цели 0002 («цель принимает файлы») здесь не названы — их отнесение остаётся за K11.",
+      "owner": "K11 (adapters-b)"
+    },
+    {
+      "what": "Строка 14 (конфликт): «поручить генератору пометить, а не выбрать число» — из 0002:306 (сценарий deck-attachment-conflict) и B10 («поручено пометить»), вне раздела 0002 «Числа только из данных клиента»; цитата раздела у строки 14 — про заметку. Свидетели — mustMatch[5] и S4 сценария deck-attachment-conflict.",
+      "owner": "K9"
+    },
+    {
+      "what": "Образец Gamma API при textMode: preserve: каноническая строка — в additionalInstructions, недостающее (март) — в заметке под промптом, не в inputText (0002:307; решение р.3). mustNotMatch запрещает только [placeholder] в inputText: правило о месте канонической строки при preserve в 0002 не записано (#119).",
+      "owner": "K9"
+    },
+    {
+      "what": "Вложение deck-attachment-script — sales-ru-2-sheets.xlsx — текстовый заместитель xlsx: два листа записаны текстом (лист «продажи», лист «каналы»), не двоичный файл Excel. Живой прогон передаёт вложение блоком <attachment> (scripts/live/lib.js), поэтому расширение — только имя для цели: строка 2 ([doc]) говорит о .xlsx и .csv (раунд 4).",
+      "owner": "K9"
+    },
+    {
+      "what": "Вложение deck-attachment-conflict — sales-en.csv (один лист, разделитель «;»): Gamma перечисляет .xlsx и .csv, не .tsv. Разделитель «;», потому что prompt-numbers.js читает «118,12» как одно число. sales-en.tsv остаётся у deck-gamma-api-attachment (Classic API файлов не берёт, данные — таблицей в inputText) и у случаев K2/K4 (раунд 4).",
+      "owner": "K9"
+    }
+  ],
+  "decided": [
+    {
+      "id": "Q1",
+      "text": "Снять из правил; записано в limits[3]."
+    },
+    {
+      "id": "Q2",
+      "text": "B7 not_applicable { when: judge, text: «когда пользователь дал свой сценарий слайдов и просит сохранить его формулировки» } в rubric-b-text.json, review-rubric.json, rubric-judge.json (контракт K5)."
+    },
+    {
+      "id": "Q3",
+      "text": "Строка 12: «Gamma Classic API (`/v1.0/generations`)», статус [design], строка-решение sources.md без утверждения о поведении API."
+    },
+    {
+      "id": "Q4",
+      "text": "Строки 2, 9, 10, 13 из 0002 подтверждены."
+    },
+    {
+      "id": "Q5",
+      "text": "Строка 5 — [design]; происхождение в limits[4]; строка методики company-onepage-ma снята."
+    },
+    {
+      "id": "R3-1",
+      "text": "Конфликт по 0002:306 и B10: строка 13 — заметка + поручение пометить, не выбрать число; образец исправлен; S4 и mustMatch[5] в deck-attachment-conflict."
+    },
+    {
+      "id": "R3-2",
+      "text": "deck-attachment-script по 0002:305: вложение из двух листов (sales-ru-2-sheets.xlsx), 8 слайдов диктовкой с опечатками, AC-5 (страж #121), свидетели строк 5, 6, 9."
+    },
+    {
+      "id": "R3-3",
+      "text": "deck-sales-report-read без checkNumbers (0003:53)."
+    },
+    {
+      "id": "R4",
+      "text": "Живой гейт: deck-attachment-script и deck-attachment-conflict — A4 copied-from-attachment (модель отнесла приложение Gamma к текстовым целям). Строка 2 [doc]: приложение Gamma читает .xlsx/.csv из поля промпта (help.gamma.app 11047840, две цитаты); вложения переименованы в .xlsx и .csv; limits[6] без приложения Gamma; K9-16."
+    },
+    {
+      "id": "K11b-148",
+      "text": "Живой гейт K11 adapters-b (#148): deck-claude-pptx r2 (forbid) переписал значения файла, объясняя пробелы в данных. Строка 15 [design]: для цели, которая читает файл, пробелы описываются показателем и периодом (что есть, чего нет), без значений из файла; утверждение 0002 — «не переписывает числа из него» (forbid). Страж — A4 forbid по ответу в живом гейте, нового механизма нет."
+    }
+  ]
+}

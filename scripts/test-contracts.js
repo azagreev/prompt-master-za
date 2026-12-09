@@ -524,7 +524,7 @@ const cases = [
     // cannot lose. A rewording elsewhere needs no change in this file; deleting
     // or flipping one of these phrases fails.
     const outline = sources.intent.replace(/\r\n?/g, '\n').split('\n').filter((l) => /^#{1,6} /.test(l)).map((l) => l.trim());
-    const wantOutline = ['# Intent', '## Goal', '## Domain', '## Subtasks', '## Grounded options', '## Taste vocabulary', '## Contradictions and requirements', '## Assumption lines'];
+    const wantOutline = ['# Intent', '## Goal', '## Domain', '## Subtasks', '## Grounded options', '## Taste vocabulary', '## Contradictions and requirements', '## Assumption lines', '## Caller'];
     assert(JSON.stringify(outline) === JSON.stringify(wantOutline), `[INT-19] references/intent.md sections ${JSON.stringify(outline)}, expected ${JSON.stringify(wantOutline)}`);
     const patternSection = (file, anchor) => {
       const text = read(file).replace(/\r\n?/g, '\n');
@@ -556,6 +556,14 @@ const cases = [
     requireMatch(sources.skill, /Two tasks whose results are used separately → a split \(Split is not variants, above\)/, '[INT-32] split only when the results are used separately');
     requireMatch(sources.skill, /\*\*Split is not variants:\*\* for a split \(requested or diagnosed\), output sequential/, '[INT-32] the split rule owns requested and diagnosed splits');
     requireMatch(sources.intent, /SKILL\.md keeps the order of slots and the question budget, and wins on any conflict; the Goal section below defines which request the rule reads\./, '[INT-18] SKILL.md wins over intent.md on any conflict');
+    // [INT-48] Caller (plan research/caller-aware-questions, verdict 2026-12-09):
+    // who sent the request decides questions, not how the target prompt runs;
+    // the caller sets the shape of the reply.
+    requireMatch(sources.skill, /It does not waive security\/approval or compatibility\. Sent by an agent or script, not a person = `no questions` \(intent\.md Caller\); how the target prompt runs is not a sign\./, '[INT-48a] SKILL.md: an agent or script caller means no questions; the target running unattended is not a sign');
+    const caller = markdownSection(sources.intent, 'Caller');
+    requireMatch(caller, /SKILL\.md applies `no questions` even when the caller asks you to ask: deliver the prompt, list the open forks by SKILL\.md Output format item 4, and say in one item 5 line that the request to ask was not applied/, '[INT-48b] a request to ask from an agent or script: prompt, forks, one item 5 line');
+    requireMatch(caller, /When the caller says how to return the result \(only the prompt, a JSON object, a file\), use that shape and put the open forks and the item 5 line inside it where it has room for them; an explicit shape outranks the note \(SKILL\.md precedence: explicit user constraints over output contract\)\./, '[INT-48c] the caller sets the shape of the reply; it outranks the item 4 note by SKILL.md precedence');
+    requireMatch(caller, /When the calling agent works for a person, the forks are that person's to answer: the agent relays them and does not choose for them\./, '[INT-48d] forks of an agent with a person belong to the person');
   },
 
   // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,
@@ -1452,6 +1460,22 @@ const cases = [
       assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-6-2-(astra|sol)\.api$/.test(id) || id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
       assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([betaRecords[0].id]), `${alias} must attach its beta capability record`);
     }
+    // Spec 0007: Managed Agents runs on every Claude model (multiagent-orchestration
+    // supportedModels), so the route picks a model and attaches the beta runtime record.
+    const cmaRoute = routes.get('managed-agents');
+    assert(cmaRoute?.default_record_id === 'anthropic.claude-opus-5-5.api', 'managed-agents must select a production Claude model');
+    assert(JSON.stringify(cmaRoute.capability_record_ids) === JSON.stringify(['anthropic.managed-agents-2026-04-01.api']), 'managed-agents must attach its beta runtime record as a capability');
+    const claudeApi = routes.get('claude').candidate_record_ids.filter((id) => surfaceOf.get(id) === 'api');
+    assert(JSON.stringify(cmaRoute.candidate_record_ids) === JSON.stringify(claudeApi), 'managed-agents candidates must equal the API candidates of the claude route');
+    // Advisor Tool (owner's card 2026-12-09): the route selects the executor model
+    // (docs quick start: Sonnet executor with an Opus advisor) and attaches the beta
+    // tool record as a capability, never as a candidate.
+    for (const alias of ['advisor', 'advisor tool']) {
+      const advisorRoute = routes.get(alias);
+      assert(advisorRoute?.default_record_id === 'anthropic.claude-sonnet-5-5.api', `${alias} must select a production Claude executor model`);
+      assert(JSON.stringify(advisorRoute.capability_record_ids) === JSON.stringify(['anthropic.advisor-tool-2026-03-01.api']), `${alias} must attach the advisor tool record as a capability`);
+      assert(JSON.stringify(advisorRoute.candidate_record_ids) === JSON.stringify(claudeApi), `${alias} candidates must equal the API candidates of the claude route`);
+    }
 
     const chatgpt = markdownSection(profileBundles['hosted-text.md'], 'ChatGPT Chat and Work');
     const api = markdownSection(profileBundles['hosted-text.md'], 'OpenAI API');
@@ -1862,6 +1886,21 @@ const cases = [
     const row = sources.profileIndex.split('\n').find((l) => l.startsWith('| **Grok Build (formerly Cursor)**')) || '';
     const aliases = (row.split('|')[2] || '').split(',').map((x) => x.trim());
     assert(/\[coding-agents\]/.test(row) && aliases.includes('Cursor'), `${tag} tool-profiles row Grok Build must keep the alias Cursor and route to coding-agents`);
+  },
+
+  // Review of deferred tasks (2026-12-09): templates.md lists the model-decided
+  // delegation modes in two places, the Vendor-managed swarm carve-out and
+  // Template P. A mode added to one and not the other routes the same target to
+  // two different prompt shapes.
+  function modelDecidedModeListsAgree() {
+    const tag = '[model-decided-modes]';
+    const t = collapseWs(sources.templates);
+    const carve = (t.match(/\*\*Vendor-managed swarm carve-out\.\*\*[^\n]*?This is the opposite/) || [''])[0];
+    const tplP = (t.match(/\*\*When the model decides delegation\*\* \(([^)]*\([^)]*\)[^)]*|[^)]*)\)/) || ['', ''])[1];
+    assert(carve && tplP, `${tag} both the carve-out and Template P's model-decided bullet must exist`);
+    for (const mode of ['Work Ultra', 'Codex with Ultra', 'use subagents as needed', 'Responses Multi-agent']) {
+      assert(carve.includes(mode) && tplP.includes(mode), `${tag} '${mode}' must appear in both the carve-out and Template P's model-decided list`);
+    }
   },
 
   // T-11 [F06][RC-4] + G-05 — the multi-host mode file describes each host it

@@ -1,5 +1,10 @@
 {
   "vendor": "openai",
+  "retrieved_via": {
+    "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt": "firecrawl",
+    "https://help.openai.com/en/articles/6825453-chatgpt-release-notes": "firecrawl",
+    "https://help.openai.com/en/articles/8555545-file-uploads-faq": "firecrawl"
+  },
   "records": {
     "openai.gpt-6-1-sol.api": {
       "https://developers.openai.com/api/docs/models/gpt-6.1-sol": [
@@ -1012,6 +1017,32 @@
         "- **`ultra`**: Use for the deepest reasoning when the selected model supports it.",
         "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels."
       ]
+    },
+    "openai.chatgpt-slides.app": {
+      "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt": [
+        "You can use Slides on ChatGPT Plus, Pro, Business, or Enterprise if your account has Space access.",
+        "Slides is rolling out to eligible accounts, including ChatGPT Plus accounts with Space access.",
+        "ChatGPT Slides lets you create a presentation and keep working on it with ChatGPT and your teammates."
+      ],
+      "https://help.openai.com/en/articles/6825453-chatgpt-release-notes": [
+        "Starting today, ChatGPT Space is rolling out globally to Plus users ages 18 and older."
+      ]
+    }
+  },
+  "reference": {
+    "presentations.chatgpt": {
+      "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt": [
+        "In Space, select Create > Slide. Start with a blank slide or choose a template.",
+        "Share an example deck with ChatGPT to guide the style and layout.",
+        "If prompted directly, ChatGPT will provide a PowerPoint or Google Slides presentation.",
+        "PowerPoint, to continue editing a .pptx file."
+      ],
+      "https://help.openai.com/en/articles/6825453-chatgpt-release-notes": [
+        "Generate custom images or add your own."
+      ],
+      "https://help.openai.com/en/articles/8555545-file-uploads-faq": [
+        "XLSX, XLS, CSV, TSV, OpenDocument Spreadsheet (.ods)"
+      ]
     }
   },
   "verified_on": {
@@ -1212,7 +1243,21 @@
         "https://learn.chatgpt.com/docs/pricing": "2026-10-15",
         "https://learn.chatgpt.com/docs/models": "2026-10-15",
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-10-15"
+      },
+      "openai.chatgpt-slides.app": {
+        "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt": "2026-12-09",
+        "https://help.openai.com/en/articles/6825453-chatgpt-release-notes": "2026-12-09"
+      }
+    },
+    "reference": {
+      "presentations.chatgpt": {
+        "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt": "2026-12-09",
+        "https://help.openai.com/en/articles/6825453-chatgpt-release-notes": "2026-12-09",
+        "https://help.openai.com/en/articles/8555545-file-uploads-faq": "2026-12-09"
       }
     }
+  },
+  "window_kind": {
+    "presentations.chatgpt": "production"
   }
 }

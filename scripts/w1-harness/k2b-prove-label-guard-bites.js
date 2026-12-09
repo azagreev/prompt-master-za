@@ -7,7 +7,9 @@
 // answer); under allow every number of a table row (markdown, CSV, TSV) has a
 // source and a missing table is 'no-data-table'; under forbid no DISTINCTIVE
 // attachment number is copied; every other unsourced number is unverified[]
-// and never changes ok.
+// and never changes ok. Issue #147: one number in either decimal notation is
+// one value; the numbers of a tabular attachment's header row are column
+// names, not values, unless the file also holds them as values.
 //
 // A guard that has never been seen failing is a claim, not a check. This
 // harness copies the self-test, the library and its fixtures into an OS temp
@@ -75,6 +77,27 @@ const MUTATIONS = [
     marker: 'no-data-table',
     replace: () => '',
     expect: ['FAIL A4 allow:'],
+  },
+  {
+    id: 'M6',
+    name: 'one number in two notations is two values (issue #147)',
+    marker: 'same-number',
+    replace: () => 'function numberKey(value) { return String(value); }',
+    expect: ['FAIL A4 format:'],
+  },
+  {
+    id: 'M7',
+    name: 'no header row: column names are values (issue #147)',
+    marker: 'header-row',
+    replace: () => 'function headerRows(rows) { return new Set(); }',
+    expect: ['FAIL A4 header:'],
+  },
+  {
+    id: 'M8',
+    name: 'every header number is a name, even when the file also holds it as a value (issue #147)',
+    marker: 'header-names',
+    replace: () => 'function headerNames(headerKeys, valueKeys) { return new Set(headerKeys); }',
+    expect: ['FAIL A4 header: a header number that is also a value of the file stays a value'],
   },
 ];
 

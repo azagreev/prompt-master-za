@@ -9,7 +9,7 @@ const { validatePatterns } = require('./validate-patterns');
 const { checkDistDelivery } = require('./check-dist-delivery');
 const { SKILL_BODY_BUDGET_BYTES, validateSkillBodyBudget } = require('./lib/skill-body-budget');
 const {
-  CANONICAL_VERSION_FILE, VERSION_FILES, assertVersionsAgree, readVersions, resolveTag,
+  CANONICAL_VERSION_FILE, VERSION_FILES, assertVersionsAgree, descriptionVersionError, readVersions, resolveTag,
 } = require('./lib/release-state');
 
 const repoRoot = path.join(__dirname, '..');
@@ -238,6 +238,12 @@ const frontmatter = skillText.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/)?.[
 const frontmatterFields = matches(frontmatter, /^([A-Za-z][A-Za-z0-9_-]*):/gm).sort();
 if (JSON.stringify(frontmatterFields) !== JSON.stringify(['description', 'name'])) {
   errors.push(`SKILL.md Codex frontmatter fields must be exactly name and description, got ${frontmatterFields.join(', ') || '(none)'}`);
+}
+
+{
+  const description = (frontmatter.match(/^description:\s*(.*)$/m) || [])[1] || '';
+  const versionError = descriptionVersionError(description, pluginVersion);
+  if (versionError) errors.push(versionError);
 }
 
 log('pattern registry and count consistency');
@@ -834,7 +840,6 @@ try {
     'missing-reference-unverified',
     'targetless-explicit-activation',
     'precedence-conflict-safe',
-    'hook-agentic-context',
     'gpt56-multiagent-surface-first',
     'gpt56-chatgpt-work-ultra',
     'gpt56-chatgpt-sequential-max',

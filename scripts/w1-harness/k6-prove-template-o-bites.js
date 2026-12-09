@@ -370,7 +370,7 @@ const MUTATIONS = [
   // K6 golden (CJ-03): [K6-20] requirements, new/kept, tier
   { name: 'the base answer (main) already carries a Key message', run: TEST, expect: '[K6-20] deck-sales-report-read: requirement key-message (new) — mustMatch[0] passes on the base answer',
     apply: (d) => { const name = contract(d).golden.scenarios[READ].base; editJson(d, FIXTURES, (o) => { const f = o.fixtures.find((x) => x.id === READ && x.name === name); if (!f) throw new Error('no base fixture'); f.output = replaceOnce(f.output, /^```[^\n]*\n/m, (m) => `${m}Key message: Chat support answers in minutes and lifts CSAT.\n`); }); } },
-  { name: 'probe: the read scenario gains a mustMatch with no requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: mustMatch[13] has no requirement', probe: 'remainder',
+  { name: 'probe: the read scenario gains a mustMatch with no requirement', run: TEST, expect: '[K6-20] deck-sales-report-read: mustMatch[14] has no requirement', probe: 'remainder',
     apply: (d) => editJson(d, SCENARIOS, (o) => { const s = scenario(o, READ); s.mustMatch.push('Gamma'); s.tier.mustMatch.push('form'); }) },
   { name: 'a requirement has no new/kept mark', run: TEST, expect: '[K6-20] deck-sales-report-no-data: requirement narrative must be marked new or kept',
     apply: (d) => editJson(d, CONTRACT, (o) => { delete requirementOf(o, NODATA, 'narrative').mark; }) },

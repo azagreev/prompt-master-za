@@ -16,6 +16,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (scenarios, gate set, repeats, model) from the repository and refuses operator overrides; a run
   without `--gate` is reported as «разведка, не гейт». Not in the skill package.
 - docs/PROCESS.md section 8: shared test tools and their single owner (S6).
+
+## [1.76.0] - 2026-12-09
+
+- The SKILL.md description opens with the release version (`v1.76.0. Generates ...`), because the claude.ai skill card shows only the description; `lint.js` fails when the prefix does not match the plugin version.
+- Presentation adapters for ChatGPT, Claude and DeepSeek chat (K11 adapters-b):
+  three `[doc]` rows in `## Adapters` of `references/presentations.md` (ChatGPT
+  Slides in Space, an example deck, .pptx when prompted directly, custom
+  images, XLSX/CSV by file; Claude's Code execution and file creation setting,
+  one output form: the Slides artifact or a .pptx file, CSV, XLSX only with the
+  setting on; DeepSeek chat file upload), eleven `[design]` decision lines
+  (surface chooser or `Assumed surface:` with one neutral .pptx fallback,
+  speaker notes as a wish, one output format and no .pptx or image promises for
+  text LLMs, DeepSeek Harness through `Capability fingerprint:`) and the A10
+  layout block with alt text and colour rules (`[practice: WCAG 2.2]`).
+  Registry: capability record `openai.chatgpt-slides.app` (Plus, Pro, Business,
+  Enterprise with Space access; short window) on the `chatgpt` and
+  `chatgpt work` routes. Claim, decision and method rows in `docs/sources.md`;
+  quotes in `docs/registry-evidence` (openai, anthropic, deepseek).
+- A4 (`scripts/lib/prompt-numbers.js`) reads `86.5` and `86,5` as one value and
+  the numbers of a tabular attachment's header row (`показатель;2023;2024`) as
+  column names, not copied values, unless the file also holds them as values
+  (#147). Data grounding gains one `[design]` line: for a target that reads the
+  file, gaps in the data are named by metric and period, with no values (#148).
+
+## [1.75.0] - 2026-12-09
+
+- Ask the caller, not the target: a request sent by an agent or a script,
+  not a person, is handled as `no questions` (SKILL.md hard rule on the
+  question budget); how the target prompt runs (unattended, in CI) is not a
+  sign. New `## Caller` section in `references/intent.md`: a request to ask
+  from an agent or script still gets the prompt, the open forks and one
+  item 5 line; the caller sets the shape of the reply and outranks the
+  note, by the precedence of explicit user constraints; forks of an agent that works for a person
+  are that person's to answer. Contracts [INT-48a–d], golden
+  `caller-pipeline`, `caller-asked-to-ask` and the guard
+  `caller-target-unattended`. README: how to delegate to the skill.
+
+## [1.74.0] - 2026-12-09
+
+- Claude Advisor Tool (spec 0008): the `advisor` and `advisor tool` routes now
+  select the executor model (Claude Sonnet 5.5 by default, candidates are the
+  Claude API records) and attach the beta tool record
+  `anthropic.advisor-tool-2026-03-01.api` as a capability. Before, both routes
+  returned no selected record, so the prompt shipped without a model and could
+  drop the `Recommended setup:` line. The default is the owner's choice,
+  consistent with the Advisor Tool docs' Sonnet-executor configuration (a
+  Sonnet executor with a higher-tier advisor).
+
+## [1.73.0] - 2026-12-09
+
+- Presentation data grounding (K9): new `## Data grounding` section in
+  `references/presentations.md`. Data reaches the prompt by what the target can
+  do (a file reference for targets that read files, a verbatim table
+  otherwise); a four-line Data grounding block (one source line, marked
+  computed numbers, native charts with a source line, conclusions only from the
+  materials); a self-check and a numbers-first step for targets that write deck
+  text; the user's script keeps its wording and order; `textMode: preserve`
+  only when the Gamma Classic API is named; script/data conflicts shown in the
+  note and marked on the slide, not settled by picking a number. Rubric B7 is
+  not applicable when the user gives their own script. Method and decision rows in `docs/sources.md`. Golden scenarios for
+  CJ-04 with `checkNumbers`, A4 in the live verdict, gate piece K9.
+  The Gamma app reads an .xlsx or .csv file attached in the prompt box
+  ([doc], Gamma help center), so its prompt refers to the file and copies no
+  numbers from it.
+
+## [1.72.0] - 2026-12-09
+
+- Claude Managed Agents (spec 0007): the `managed-agents` route now selects a
+  model (Claude Opus 5.5 by default, candidates are the Claude API records) and
+  attaches the beta runtime record as a capability, like `openai-multi-agent`;
+  before, it selected nothing. The hosted-text profile says the prompt is the
+  session agent's system prompt, names when to start a workflow run and what
+  the agent does itself, and keeps tool limits in agent definitions (no
+  allowed-tools list in packets for listed agents; a workflow run only with
+  type `multiagent_20261001`). tool-profiles.md, the binding-audit reason and
+  the vendor-managed carve-out in templates.md no longer treat Managed Agents
+  as a topology the templates forbid. Golden: two scenarios (tier meaning).
+
 ## [1.71.0] - 2026-12-09
 
 - Early stops in unattended runs (spec 0006): new registry tag
@@ -2722,6 +2800,11 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.76.0]: https://github.com/azagreev/prompt-master-za/compare/v1.75.0...v1.76.0
+[1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.74.0...v1.75.0
+[1.74.0]: https://github.com/azagreev/prompt-master-za/compare/v1.73.0...v1.74.0
+[1.73.0]: https://github.com/azagreev/prompt-master-za/compare/v1.72.0...v1.73.0
+[1.72.0]: https://github.com/azagreev/prompt-master-za/compare/v1.71.0...v1.72.0
 [1.71.0]: https://github.com/azagreev/prompt-master-za/compare/v1.70.0...v1.71.0
 [1.70.0]: https://github.com/azagreev/prompt-master-za/compare/v1.69.0...v1.70.0
 [1.69.0]: https://github.com/azagreev/prompt-master-za/compare/v1.68.0...v1.69.0
