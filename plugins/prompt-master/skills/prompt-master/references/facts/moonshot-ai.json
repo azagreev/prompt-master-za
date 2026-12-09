@@ -13,12 +13,12 @@
       "recommended_for": ["coding", "agentic", "long_context"],
       "prompting_constraints": ["no_cot", "thinking_required", "surface_specific"],
       "claims": [
-        { "key": "model_variants", "value": ["k3.1-pro — Kimi K3.1 Pro, latest flagship, up to 1M context for higher-tier members, thinking only", "k3.1-pro-highspeed — K3.1 Pro Highspeed, about 2-3x speed at 2x quota", "k3 — Kimi K3, up to 1M context on higher tiers; retiring from the plan 2026-12-18 20:00 UTC+8", "k3-256k — Kimi K3 256K, fixed at 256k, image input only, no video; retiring from the plan 2026-12-18 20:00 UTC+8", "kimi-for-coding — K2.8 Preview, up to 1M context, default effort max", "kimi-for-coding-highspeed — K2.7 Code Highspeed, 256k, about 6x speed at 3x quota, no adjustable effort"] },
+        { "key": "model_variants", "value": ["k3.1-pro — Kimi K3.1 Pro, latest flagship, up to 1M context for higher-tier members, thinking only", "k3.1-pro-highspeed — K3.1 Pro Highspeed, about 2-3x speed at 2x quota", "kimi-for-coding — K2.8 Preview, up to 1M context, default effort max", "kimi-for-coding-highspeed — K2.7 Code Highspeed, 256k, about 6x speed at 3x quota, no adjustable effort"] },
         { "key": "endpoint", "value": { "openai_compatible": "https://api.kimi.com/coding/v1", "anthropic_messages": "https://api.kimi.com/coding/", "openai_compatible_overseas": "https://api.kimi.ai/coding/v1", "anthropic_messages_overseas": "https://api.kimi.ai/coding/" } },
-        { "key": "thinking_mode", "value": "thinking must stay on: for k3, k3-256k, kimi-for-coding and kimi-for-coding-highspeed disabling it does not lower effort, it routes the request to K2.8 Preview without thinking instead of the model that was asked for; k3.1-pro models reject thinking-disabled requests with HTTP 400" },
+        { "key": "thinking_mode", "value": "thinking must stay on: for kimi-for-coding and kimi-for-coding-highspeed disabling it does not lower effort, it routes the request to K2.8 Preview without thinking instead of the model that was asked for; k3.1-pro models reject thinking-disabled requests with HTTP 400" },
         { "key": "reasoning_effort_values", "value": ["low", "high", "max"] },
         { "key": "default_reasoning_effort", "value": "high" },
-        { "key": "eligibility", "value": "new plans: k3.1-pro, k3, k3-256k and kimi-for-coding need Plus or above, 1M context and the two highspeed ids need Pro or above; legacy plans: Moderato or above (kimi-for-coding: Andante), 1M context and highspeed need Allegretto or above; a model or 1M context outside the plan returns HTTP 403" },
+        { "key": "eligibility", "value": "new plans: k3.1-pro and kimi-for-coding need Plus or above, 1M context and the two highspeed ids need Pro or above; legacy plans: Moderato or above (kimi-for-coding: Andante), 1M context and highspeed need Allegretto or above; a model or 1M context outside the plan returns HTTP 403" },
         { "key": "subscription_gated", "value": true },
         { "key": "platforms_supported", "value": ["Kimi Code Desktop", "Kimi Code CLI", "Kimi Code for VS Code", "Claude Code", "OpenCode", "Codex"] }
       ],

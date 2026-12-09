@@ -1600,7 +1600,7 @@ read 2026-12-09 by Firecrawl scrape (maxAge 0); quotes in `docs/registry-evidenc
   `flux-2-flex` `safety_tolerance_range` [0, 7] → [0, 6].
 - Kimi Code (https://www.kimi.com/code/docs/en/kimi-code/models.html): "K3 and K3 256K (`k3`,
   `k3-256k`) will be retired from the Kimi Code Plan on 2026-12-18 at 20:00 (UTC+8)." Record
-  `model_id` k3 → k3.1-pro; the two retiring ids stay in `model_variants` until they go.
+  `model_id` k3 → k3.1-pro; the two retiring ids are removed now (owner, 2026-12-09).
 - Nano Banana 2.1: the guide's ratio table opens on the Nano Banana 3 tab; the 2.1 tab is in the
   markdown twin https://aistudio.google.com/docs/image-generation.md, now the source of
   `claims.aspect_ratios`.

@@ -4,7 +4,6 @@
     "moonshot-ai.kimi-code.coding-plan-api": {
       "https://www.kimi.com/code/docs/en/kimi-code/models.html": [
         "Kimi Code currently offers six model IDs across K3.1 Pro (including K3.1 Pro Highspeed), K3 (including its 256K context variant), K2.8 Preview, and K2.7 Code Highspeed.",
-        "K3 and K3 256K (`k3`, `k3-256k`) will be retired from the Kimi Code Plan on 2026-12-18 at 20:00 (UTC+8).",
         "Kimi's latest flagship model: 3T-class parameters, a 1M context window, and thinking mode only",
         "| Model ID | `k3.1-pro` | `k3.1-pro-highspeed` | `k3` (retiring 2026-12-18) | `k3-256k` (retiring 2026-12-18) | `kimi-for-coding` | `kimi-for-coding-highspeed` |",
         "| Model version | K3.1 Pro | K3.1 Pro Highspeed | K3 | K3 256K | K2.8 Preview | K2.7 Code Highspeed |",

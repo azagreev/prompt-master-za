@@ -60,9 +60,9 @@
 - **2026-12-18** — 14-дневное окно preview/beta, перепроверенных 2026-12-04 (advisor,
   managed-agents, gemini-3.1-pro-preview, veo-3.1-lite-generate-001, responses-multi-agent,
   kimi-agent-swarm, grok-4.20 multi-agent). Должен продлить CI-job.
-- **2026-12-18** — `k3` и `k3-256k` уходят из Kimi Code Plan (20:00 UTC+8): убрать их из
-  `model_variants`, `thinking_mode`, `eligibility` записи `moonshot-ai.kimi-code.coding-plan-api`
-  и из списка в `test-registry.js` (v144-kimi-code). Внесено 2026-12-09 (#153).
+- **2026-12-18** — `k3` и `k3-256k` уходят из Kimi Code Plan (20:00 UTC+8). Из записи
+  `moonshot-ai.kimi-code.coding-plan-api` убраны заранее (#153); строки таблицы в цитатах ещё
+  называют их, после ухода цитаты обновить по issue бота.
 - **2026-12-23** — GPT-5.6 Sol/Terra уходят из ChatGPT Work и Codex.
 - **конец декабря 2026** — deprecation Kimi K2.6 / K2.7 Code (точной даты нет).
 - **2027-01-22** — retirement Claude Opus 4.5 (записи нет). **2027-02-10** — shutdown gpt-image-2.

@@ -32,7 +32,7 @@ Registry re-read for issue #153 (13 records whose stored quotes the daily check 
 - FLUX.2 [flex]: `safety_tolerance` range is now 0–6 (was 0–7); FLUX.2 [klein], FLUX 3 and
   FLUX 3 Klein pages say the same.
 - Kimi Code: `k3` and `k3-256k` leave the Kimi Code Plan on 2026-12-18 20:00 UTC+8. The record
-  now names `k3.1-pro`, the plan's latest flagship, and both retiring ids say when they go.
+  now names `k3.1-pro`, the plan's latest flagship, and no longer offers the two retiring ids.
 - Nano Banana 2.1: its aspect-ratio table now sits in a tab the rendered page does not show by
   default, so the aspect ratios are read from the page's markdown twin (`image-generation.md`).
 - Gamma app: the product, availability and use are read from the Gamma help center article
