@@ -7,7 +7,7 @@ Build.
 
 | Requirement | Evidence |
 |---|---|
-| Every agentic binding stays on coding-agents; the renamed row is policed | [Binding audit baseline](binding-audit.json): 41 rows, 0 violations; markers `grok build`, `agents window` |
+| Every agentic binding stays on coding-agents; the renamed row is policed | [Binding audit baseline](binding-audit.json): 42 rows, 0 violations; markers `grok build`, `agents window` |
 | Facts come from official pages with verbatim quotes | `docs/sources.md`, section "2026-12-09 — Grok Build (formerly Cursor)" |
 | Context-file mechanics per surface | `scripts/test-contracts.js` T-11 / G-05 |
 | Behaviour | `tests/golden/scenarios.json`: four new scenarios with decision-table rows and offline fixtures; live run results in the PR |

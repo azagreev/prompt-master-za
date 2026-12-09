@@ -2192,6 +2192,18 @@
       "name": "chat form without a file anchor",
       "expectedPass": false,
       "output": "Сделай, чтобы сессии истекали через 30 минут. Setup: model=grok-4-7, search_parameters: {mode: off}."
+    },
+    {
+      "id": "windsurf-file-scope-no-surface",
+      "name": "file-scoped edit without a Grok Build surface",
+      "expectedPass": true,
+      "output": "File: src/cart/total.ts\nDesired change: итог округляется до двух знаков.\nНе трогай другие файлы.\nDone when: тест итоговой суммы проходит."
+    },
+    {
+      "id": "windsurf-file-scope-no-surface",
+      "name": "asks about Grok Build surfaces for Windsurf",
+      "expectedPass": false,
+      "output": "Assumed surface: Agents Window.\nFile: src/cart/total.ts\nНе трогай другие файлы.\nDone when: тест проходит."
     }
   ]
 }

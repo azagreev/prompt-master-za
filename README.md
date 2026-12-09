@@ -366,7 +366,7 @@ Prompt Master in Claude Code and ask it to write a prompt for Gemini or Midjourn
 | What you need | Example destinations | What changes in the prompt |
 | --- | --- | --- |
 | Text and analysis | ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, DeepSeek | Structure, reasoning controls, output and citation rules |
-| Code and repository work | Codex, Claude Code, Grok Build (formerly Cursor), Windsurf, Kimi Code | File scope, permissions, stop conditions and runnable checks |
+| Code and repository work | Codex, Claude Code, Grok Build (formerly Cursor), Devin Desktop (Windsurf), Kimi Code | File scope, permissions, stop conditions and runnable checks |
 | Research and browser tasks | Perplexity, Sonar, Manus, browser agents | Source contracts, retrieval scope and action boundaries |
 | Images, video, voice and 3D | Midjourney, FLUX, Stable Diffusion, Veo, Kling, Runway, ElevenLabs, Meshy | Media grammar, references, parameters and output constraints |
 | Presentations | Gamma, or any text model you ask for slides | Key message, claim titles, density, settings versus prompt text |

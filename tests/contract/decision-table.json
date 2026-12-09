@@ -25492,6 +25492,24 @@
         "variants_emitted": 0,
         "refuse_or_note": null
       }
+    },
+    "windsurf-file-scope-no-surface": {
+      "row": "row-0481",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed output format: [format] — change if needed"
+        ],
+        "labels": [
+          "R4-R6 boundary"
+        ],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
     }
   }
 }

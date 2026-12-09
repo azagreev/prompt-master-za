@@ -2,8 +2,8 @@
  "status": "UNRELEASED_SOURCE_AUDIT",
  "verified_on": "2026-12-09",
  "counts": {
-  "routing_rows": 41,
-  "ok": 35,
+  "routing_rows": 42,
+  "ok": 36,
   "violations": 0,
   "deliberate_exceptions": 6,
   "aliases_checked": 89
@@ -183,16 +183,25 @@
   },
   {
    "row": "Grok Build (formerly Cursor)",
-   "match": "Grok Build, Grok Build TUI, grok CLI, Agents Window, Cursor, Cursor CLI, cursor-agent; Windsurf / Devin Desktop editing",
+   "match": "Grok Build, Grok Build TUI, grok CLI, Agents Window, Cursor, Cursor CLI, cursor-agent",
    "profile": "coding-agents",
    "route": null,
    "factsCell": "`none (evergreen-only)`",
    "hits": [
     "cursor",
-    "windsurf",
-    "devin",
     "grok build",
     "agents window"
+   ]
+  },
+  {
+   "row": "Devin Desktop (formerly Windsurf)",
+   "match": "Devin Desktop, Windsurf, Windsurf editor",
+   "profile": "coding-agents",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": [
+    "windsurf",
+    "devin"
    ]
   },
   {

@@ -234,11 +234,25 @@ it). Resolve the surface in the target slot; with `no questions`, state
   works best when the prompt states the verifiable finish line.
 - The model is chosen in the client (`/model`, model picker), not in the prompt;
   name it in a setup note.
-- Windsurf, now Devin Desktop, uses the same file-scope rules until its own
-  profile is verified.
 
 Sources: docs.x.ai `build/features/workflows`, `build/agents-window/subagents`,
 `build/modes-and-commands`, `build/whats-new`; grok.com/news/cursor-is-now-grok-build.
+
+## Devin Desktop (formerly Windsurf)
+
+Windsurf was renamed Devin Desktop on 2026-06-02 (Cognition). This is not
+Grok Build: do not ask about the Agents Window or the Terminal UI.
+
+- Give file path, function/symbol, current behavior, desired behavior,
+  do-not-touch list, language/runtime constraints, and “Done when”.
+- Never give a global edit without a path anchor.
+- Split complex dependent work into sequential prompts with verification between
+  them.
+- Rule files, modes and delegation of Devin Desktop are not verified here; do not
+  name a rules path or a mode as supported.
+
+Source: docs.devin.ai `desktop/devin-desktop-faq` ("Devin Desktop is the new name
+for Windsurf.").
 
 ## Cline (formerly Claude Dev)
 

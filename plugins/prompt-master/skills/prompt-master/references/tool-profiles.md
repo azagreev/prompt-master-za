@@ -66,7 +66,8 @@ by themselves.
 | **Kimi Code / Kimi Code CLI** | Kimi Code, Kimi Code CLI, Kimi For Coding, kimi-for-coding, agentic repository work on a Kimi subscription | [coding-agents](profiles/coding-agents.md) | [route: `kimi code`](facts/index.json) | — |
 | **Cortex Code** | Cortex Code, Snowflake Cortex | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Antigravity** | Antigravity, Google agentic IDE | [coding-agents](profiles/coding-agents.md) | [route: `antigravity`](facts/index.json) | — |
-| **Grok Build (formerly Cursor)** | Grok Build, Grok Build TUI, grok CLI, Agents Window, Cursor, Cursor CLI, cursor-agent; Windsurf / Devin Desktop editing | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
+| **Grok Build (formerly Cursor)** | Grok Build, Grok Build TUI, grok CLI, Agents Window, Cursor, Cursor CLI, cursor-agent | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
+| **Devin Desktop (formerly Windsurf)** | Devin Desktop, Windsurf, Windsurf editor | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Cline** | Cline, Claude Dev | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **GitHub Copilot** | GitHub Copilot inline completion | [coding-agents](profiles/coding-agents.md) | `none (evergreen-only)` | — |
 | **Bolt / v0 / Lovable / Figma Make / Google Stitch** | Named no-code/low-code or UI generator | [builders-workflows](profiles/builders-workflows.md) | `none (evergreen-only)` | — |
@@ -90,7 +91,8 @@ by themselves.
 A harness that works a repository routes to
 [coding-agents](profiles/coding-agents.md), never to a text profile, even when the
 model behind it is the same one a chat row would select: Codex, Claude Code,
-Cortex Code, Antigravity, Grok Build (formerly Cursor), Cline, GitHub Copilot, Devin/SWE-agent,
+Cortex Code, Antigravity, Grok Build (formerly Cursor), Devin Desktop
+(formerly Windsurf), Cline, GitHub Copilot, Devin/SWE-agent,
 GLM Coding Plan / ZCode, and Kimi Code / Kimi Code CLI. A plan or subscription
 name is a binding, not a model.
 

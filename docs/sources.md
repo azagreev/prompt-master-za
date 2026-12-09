@@ -234,8 +234,9 @@ https://docs.x.ai/build/features/workflows
 
 **Windsurf** — https://docs.devin.ai/desktop/devin-desktop-faq
 
-- "Devin Desktop is the new name for Windsurf." Kept on the file-scope rules of
-  the Grok Build row until Devin Desktop gets its own verified profile.
+- "Devin Desktop is the new name for Windsurf." Own row **Devin Desktop (formerly
+  Windsurf)** with the file-scope rules; rule files, modes and delegation
+  NOT_VERIFIED.
 
 ### 2026-09-06 — GPT-6 Astra and Claude Fable 5.1
 
