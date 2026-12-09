@@ -44,9 +44,10 @@ Pick the chart from the message, not from the data: name what the slide must sho
 
 A process, stages or a schedule is a diagram, not a chart: timeline, process flow, 2×2 matrix, funnel [heuristic].
 
-One chart holds about 6–8 categories or 4–5 lines at most; above that, split it or show the top items and "other" [heuristic: lieflat-charts].
+One chart holds about 6–8 categories at most; above that, split it or show the top items and "other" [heuristic: lieflat-charts].
+A line chart holds 4–5 lines at most; above that, split it or highlight one line [heuristic].
 
-One chart per conclusion: no more charts than conclusions with numbers, and a slide without numbers (context, history, a qualitative risk) gets no chart; a few numbers make a text slide, not a decorative chart [heuristic: lieflat-charts].
+One chart per conclusion: no more charts than conclusions with numbers, and a slide without numbers (context, history, a qualitative risk) gets no chart [heuristic: lieflat-charts].
 
 Each chart sits under the claim it proves and names its data source: slide generators fail most at matching a chart to its claim and at turning data into the chart [research: UniPPTBench].
 
