@@ -446,6 +446,36 @@ function deckRouteProblems(list, routes) {
 // утверждение идёт ярусом meaning (кроме evidence: request); сценарий
 // регрессии без поля tier и без единого образца source: live — провал.
 const isRegression = (s) => s.route === 'regression';
+// Перечень формулировок (решение владельца 2026-12-09, класс C: #61, #97,
+// #102, #103, #119–#121): шаблон, у которого две и больше альтернатив содержат слово, —
+// это список способов сказать одно и то же. Он не закрывается ни живой базой
+// (#109: живые ответы сказали иначе), ни новым пунктом правила, поэтому по
+// ответу модели идёт только ярусом meaning. Ярус form остаётся структуре
+// (ограда, знак вопроса, число вопросов, число из запроса) и одиночным
+// литералам (имя поля API, продукта). См. docs/PROCESS.md, раздел 7.
+function isWordList(pattern) {
+  // Альтернативы верхнего и вложенных уровней: '|' вне класса [...] и не после
+  // экранирующего '\\'. Перед поиском слов снимаются escape-последовательности
+  // (\n, \uXXXX, \p{…}) и имена групп (?<name>…).
+  const src = String(pattern);
+  const parts = [];
+  let cur = '';
+  let inClass = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (ch === '\\') { cur += ch + (src[i + 1] || ''); i++; continue; }
+    if (inClass) { if (ch === ']') inClass = false; cur += ch; continue; }
+    if (ch === '[') { inClass = true; cur += ch; continue; }
+    if (ch === '|') { parts.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  parts.push(cur);
+  const words = (a) => /\p{L}{2,}/u.test(a
+    .replace(/\[(?:\\.|[^\]\\])*\]/g, ' ')
+    .replace(/\\(?:u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[pP]\{[^}]*\}|k<[^>]*>|.)/g, ' ')
+    .replace(/\(\?<[A-Za-z_]\w*>/g, '('));
+  return parts.filter(words).length >= 2;
+}
 function deckLiveBaseProblems(list, allFixtures) {
   const { literalInText, literalRegex } = require('./golden-assertions');
   const problems = [];
@@ -457,6 +487,10 @@ function deckLiveBaseProblems(list, allFixtures) {
     for (const field of ['mustMatch', 'mustNotMatch']) {
       (s[field] || []).forEach((pattern, i) => {
         const tier = ((s.tier || {})[field] || [])[i] || 'form';
+        if (tier === 'form' && isWordList(pattern) && !(field === 'mustMatch' && evidence.has(i))) {
+          problems.push(`${s.id}: ${field}[${i}] is tier form, but the pattern is a list of wordings — it goes meaning even with a live base (docs/PROCESS.md, раздел 7)`);
+          return;
+        }
         if (tier !== 'form' || live) return;
         if (field === 'mustMatch' && evidence.has(i)) return;
         problems.push(`${s.id}: ${field}[${i}] is tier form, but the scenario has no passing source: live sample (no live base) and ${field === 'mustMatch' ? 'no evidence: request for it' : 'a mustNotMatch has no request evidence'} — it goes meaning until the live base (0003 п.8, ${isRegression(s) ? '#109' : '#103'})`);
@@ -486,6 +520,13 @@ function deckLiveBaseProblems(list, allFixtures) {
     ['form mustNotMatch, synthetic only', [{ ...base, tier: { mustMatch: ['form', 'meaning'], mustNotMatch: ['form'] } }], [good], 'mustNotMatch[0] is tier form'],
     ['form, the live sample is a failing one', [{ ...base, tier: { mustMatch: ['form', 'form'], mustNotMatch: ['form'] } }], [good, { ...live, expectedPass: false }], 'mustMatch[1] is tier form'],
     ['form with a passing live sample', [{ ...base, tier: { mustMatch: ['form', 'form'], mustNotMatch: ['form'] } }], [good, live], ''],
+    ['form word list with a passing live sample', [{ ...base, mustMatch: ['(?<!\\d)19(?!\\d)', '(Key message|Main point)'], tier: { mustMatch: ['form', 'form'], mustNotMatch: ['form'] } }], [good, live], 'pattern is a list of wordings'],
+    ['form word list in mustNotMatch with a passing live sample', [{ ...base, mustNotMatch: ['(exactly|ровно)'], tier: { mustMatch: ['form', 'meaning'], mustNotMatch: ['form'] } }], [good, live], 'mustNotMatch[0] is tier form, but the pattern is a list of wordings'],
+    ['form structure with alternation of anchors, live sample', [{ ...base, mustMatch: ['(?<!\\d)19(?!\\d)', '(?:^|\\n)Key message'], tier: { mustMatch: ['form', 'form'], mustNotMatch: ['form'] } }], [good, live], ''],
+    ['pipe inside a character class is not an alternation', [{ ...base, mustMatch: ['(?<!\\d)19(?!\\d)', 'Key[^|\\n]*message'], tier: { mustMatch: ['form', 'form'], mustNotMatch: ['form'] } }], [good, live], ''],
+    ['escapes and group names are not words', [{ ...base, mustMatch: ['(?<!\\d)19(?!\\d)', '(?<open>\\u00AB)|(?<close>\\u00BB)|\\p{Lu}'], tier: { mustMatch: ['form', 'form'], mustNotMatch: ['form'] } }], [good, live], ''],
+    ['an escaped backslash before a real alternation', [{ ...base, mustMatch: ['(?<!\\d)19(?!\\d)', '(Key message\\\\|Main point)'], tier: { mustMatch: ['form', 'form'], mustNotMatch: ['form'] } }], [good, live], 'pattern is a list of wordings'],
+    ['word list as meaning, live sample', [{ ...base, mustMatch: ['(?<!\\d)19(?!\\d)', '(Key message|Main point)'], tier: { mustMatch: ['form', 'meaning'], mustNotMatch: ['form'] } }], [good, live], ''],
     ['scenario without tier (all form), synthetic only', [{ ...base, tier: undefined }], [good], 'mustMatch[1] is tier form'],
     ['evidence that does not hold the assertion', [{ ...base, request: 'notes: rate 19 or 20', mustMatch: ['19|20', 'Key message'], evidence: [{ mustMatch: 0, request: '19' }] }], [{ ...good, output: 'Key message: rate 19 (was 20)' }], 'does not hold the assertion'],
     ['evidence the passing sample does not carry', [base], [{ ...good, output: 'Key message: rate 19%' }, { ...good, name: 'good2', output: 'Key message: rate' }], 'does not carry the literal'],
