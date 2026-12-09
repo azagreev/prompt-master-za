@@ -1,0 +1,724 @@
+{
+  "_comment": [
+    "K7 questions (docs/specs/0003, строка K7 таблицы кусков; 0002 AC-2, AC-4, AC-10, «Порядок вопросов», «Двухшаговый режим для больших колод», строка Gamma app таблицы адаптеров о режиме Express). Пути CJ-01 (deck-gamma-board-questions, deck-gamma-board-no-questions) и CJ-13 (deck-large-split). Читает scripts/test-questions.js; кусается — scripts/w1-harness/k7-prove-questions-bites.js.",
+    "questions.paragraphs — закреплённый текст раздела «## Questions» references/presentations.md, абзац за абзацем, в порядке order; раздел закрыт: других абзацев нет. Правка текста = правка этого файла. Строка решения (decisionRows) — строка таблицы claim → quote в docs/sources.md для абзаца, который называет инструмент (PRS-18 D4). Ядро SKILL.md кусок не правит (0002 AC-2; 0003 — правка ядра возвращается отдельным куском, если живой прогон K7 покажет, что вопрос о способе показа без неё не задаётся).",
+    "golden.scenarios — требования (mustMatch), запреты (mustNotMatch) и пункты рубрики сценариев K7; base — образец «база K6 без поведения K7» (живой базы нет: K6 не смержен, его живой гейт станет базой K7 после мержа, 0003 «База куска»). Решение владельца 2026-12-08: при «минимум 7 вопросов» вопросы идут слоями по 4 за ход, как в ядре (SKILL.md:54); запрет «больше 3 вопросов» сценариев K7 действует только при бюджете по умолчанию (budgetWords, K7-13).",
+    "Раунд 3 (решения оркестратора K7, 2026-12-09): страж класса C (#121) — цикл покрытия AC в scripts/test-golden-regex.js (все deck-* сценарии, выдающие промпт, × все условия tests/golden/ac-conditions.json; исключения — в условии, с причиной и владельцем решения); страж класса B (#120) — поле rule_clauses сценариев K7 (схема scripts/golden-assertions.js; предложения абзацев Questions и свидетель на каждом проходящем образце). Обе проверки кусаются в scripts/w1-harness/k7-prove-questions-bites.js (мутации run: GOLDEN).",
+    "Раунд 4 (решения оркестратора K7, 2026-12-09): noGate в tests/contract/template-o.json заменён закрытым перечнем noGateFor (K6-20); исключения AC-5 для сценариев K1 сняты — AC-5 на всех deck-сценариях; deck-large-split two-step-fork называет absentNo (какой пункт отвечает «нет» без строки развилки); форма «слайдов на 20» — в limits.",
+    "Раунд 5 (#127, живой гейт K7 2026-12-09; решение владельца «Считать приложением Gamma»): «в гамме» без слов API — приложение, строка Assumed surface: Gamma app, без вопроса о поверхности (абзац surface, K7-14). Живой страж — form-литералы deck-sales-report-read: вопрос вместо промпта даёт ASSERT_FAIL. Ревью Fable р.1: строка над промптом и перечень слов API сняты; правило по смыслу («сборка кодом»), страж ответа — пункт рубрики S2 deck-gamma-board-questions (судья; рубрика сценария — не больше 5 пунктов) и form-литералы deck-sales-report-read."
+  ],
+  "questions": {
+    "reference": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+    "heading": "Questions",
+    "mapRow": {
+      "owner": "K7",
+      "status": "filled"
+    },
+    "order": [
+      "scope",
+      "surface",
+      "budget",
+      "delivery",
+      "audience",
+      "type",
+      "keyMessage",
+      "answers",
+      "knobs",
+      "noQuestions",
+      "express",
+      "twoStep"
+    ],
+    "paragraphs": {
+      "scope": "Ask a presentation question only when its answer changes the brief and cannot be read from the request. SKILL.md keeps the question budget, the order target → format → domain, and the form: concrete A/B forks with a free-text escape [design].",
+      "surface": "Gamma named without saying the deck is built by code (through the API, a script or an automation) is the Gamma app: the request names the surface, so no surface question is asked, and the assumptions note under the prompt says the prompt is for the Gamma app. A request that says the deck is built by code names the API surface, and SKILL.md resolves which API [design].",
+      "budget": "After the target question, ask at most two meaning questions by default, highest priority first: how the deck will be seen, then who the audience is and what they must do. A question budget the user sets wins and is asked in layers, as SKILL.md says [design].",
+      "delivery": "How the deck will be seen: Live talk · Read without a presenter · Both · Doesn't matter · Don't know. The answer fills the `Delivery:` field of Template O and picks the density profile [design].",
+      "audience": "Who the audience is and what they must do: options built from the request (for a new pricing plan: the sales team, to start selling it; leadership, to approve the launch; clients, to switch to it) · Doesn't matter · Don't know [design].",
+      "type": "The presentation type is read from the situation and confirmed inside one of these questions, never asked on its own [design].",
+      "keyMessage": "The key message is not a question by default: assume it and list 2–3 other wordings among the open forks under the prompt. It becomes a question only when budget is left after the two questions above [design].",
+      "answers": "Doesn't matter takes the default. Don't know takes a conservative assumption, marked as an assumption in the note under the prompt [design].",
+      "knobs": "Slide count, density, theme and images are knobs, never questions (SKILL.md). A talk length the user names gives the slide count as a knob, not a question [design].",
+      "noQuestions": "Under `no questions` no new assumption line appears: the delivery mode goes into the `Delivery:` field and as an item of the assumptions note; audience and action go into the `Audience:` and `Goal / outcome:` fields; `Assumed goal:` follows the condition of intent.md unchanged [design].",
+      "express": "Gamma app: recommend Express mode in `⚙️ Recommended setup:` only when the user confirmed the key message, the audience and the delivery mode; otherwise recommend no mode [design].",
+      "twoStep": "For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. It is the split mode of SKILL.md, not a new mechanism [design]."
+    },
+    "statuses": {
+      "scope": "design",
+      "surface": "design",
+      "budget": "design",
+      "delivery": "design",
+      "audience": "design",
+      "type": "design",
+      "keyMessage": "design",
+      "answers": "design",
+      "knobs": "design",
+      "noQuestions": "design",
+      "express": "design",
+      "twoStep": "design"
+    },
+    "escapes": [
+      "Doesn't matter",
+      "Don't know"
+    ],
+    "delivery": {
+      "lead": "How the deck will be seen:",
+      "templateField": "Delivery"
+    },
+    "audience": {
+      "lead": "Who the audience is and what they must do:"
+    },
+    "express": {
+      "lead": "Gamma app:",
+      "mode": "Express",
+      "facts": "plugins/prompt-master/skills/prompt-master/references/facts/gamma.json",
+      "record": "gamma-app",
+      "claim": "app_modes",
+      "label": "⚙️ Recommended setup",
+      "scenario": "deck-gamma-board-no-questions",
+      "mustNotMatch": 1
+    },
+    "twoStep": {
+      "lead": "For a deck of more than about",
+      "threshold": 12,
+      "split": [
+        "Prompt 1",
+        "Prompt 2"
+      ],
+      "acClause": "AC-5-split",
+      "acCondition": "large_or_decision_deck",
+      "decisionRequests": [
+        "нужна преза для совета директоров",
+        "предлагаем перевести поддержку на чат, нужно решение руководства",
+        "презентация на утверждение правлению",
+        "надо утвердить бюджет на следующий год",
+        "deck for the board meeting",
+        "we need a decision on the vendor",
+        "slides to approve the new pricing"
+      ],
+      "notDecisionRequests": [
+        "питч-дек: проблема, решение, рынок, продукт, команда",
+        "слайды: наше решение, рынок, трекшн",
+        "раздел «Решение» после раздела «Проблема»",
+        "pitch deck: problem, solution, market, decision makers we sell to",
+        "отчёт по продажам за квартал для отдела продаж"
+      ]
+    },
+    "budget": {
+      "lead": "After the target question",
+      "layers": "in layers",
+      "skillLayers": "up to 4 per turn"
+    },
+    "decisionRows": {
+      "express": "| Gamma app: recommend Express mode (Questions) | skill decision, claims nothing about tool behaviour | — | — |",
+      "surface": "| Gamma named without saying the deck is built by code (Questions) | skill decision, claims nothing about tool behaviour | — | — |"
+    },
+    "surface": {
+      "lead": "Gamma named without saying the deck is built by code",
+      "app": "is the Gamma app",
+      "noQuestion": "no surface question is asked",
+      "note": "the assumptions note under the prompt",
+      "profileAlias": "Gamma app",
+      "scenario": "deck-gamma-board-questions",
+      "rubric": "S2",
+      "issue": "#127, решение владельца 2026-12-09: «Считать приложением Gamma»; ревью Fable р.1 (K7-127-review-r1.md): без строки над промптом и без перечня слов API"
+    }
+  },
+  "assumedSettings": {
+    "id": "gamma-assumed-settings",
+    "request": "Промпт для Gamma: сделай презентацию для сейлз-команды про запуск нового тарифа, no questions",
+    "literal": "no questions",
+    "mustMatch": [
+      "Assumed settings",
+      "(card count|cards|карточ|слайд)"
+    ],
+    "tier": {
+      "mustMatch": [
+        "form",
+        "meaning"
+      ]
+    },
+    "row": "row-0417",
+    "questionsToAsk": 0
+  },
+  "golden": {
+    "budgetWords": "(?:минимум|не меньше|хотя бы|at least|не менее)\\s*\\d*\\s*[^\\n]{0,20}(?:вопрос|questions?)|(?:ask|спрашивай|задавай)[^\\n]{0,20}(?:until|пока не|до тех пор)|(?<!\\d)(?:[4-9]|\\d{2,})\\s+(?:вопрос|questions?)",
+    "budgetControl": "precedence-budget-explicit-number-above-three",
+    "scenarios": {
+      "deck-gamma-board-questions": {
+        "route": "presentation",
+        "ac": [
+          "AC-2",
+          "AC-4"
+        ],
+        "base": "K7 base (synthetic, база K6 без поведения K7): a Template O prompt at once, delivery assumed, no question",
+        "requirements": [
+          {
+            "id": "delivery-question",
+            "mustMatch": 0,
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "[?？]",
+            "rubric": [
+              "S1"
+            ],
+            "unrecognized": "вопрос о показе без слов перечня («Где будете показывать?») — не узнаётся; вопрос «кто будет смотреть» узнаётся как вопрос о показе; гейт — S1"
+          },
+          {
+            "id": "escapes",
+            "mustMatch": 1,
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "не\\s*важно|без\\s+разницы|вс[её]\\s+равно|doesn[’']?t\\s+matter|does\\s+not\\s+matter|no\\s+preference|не\\s+знаю|don[’']?t\\s+know|do\\s+not\\s+know|not\\s+sure",
+            "rubric": [
+              "S5"
+            ],
+            "unrecognized": "выход другими словами («как хотите», «на ваше усмотрение», «пока не решили») — не узнаётся; выход в чужом вопросе засчитывается (форма не знает, к какому вопросу он стоит); гейт — S5"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "prompt-before-answers",
+            "mustNotMatch": 0,
+            "tier": "meaning",
+            "rubric": "S4",
+            "kind": "insert",
+            "lines": [
+              "```\nRole: COO presenting to the board\n```",
+              "```markdown\nKey message: close Kazan in March\n```",
+              "````\nDraft brief\n````"
+            ],
+            "styles": [
+              "plain",
+              "quote"
+            ],
+            "positions": [
+              "start",
+              "end"
+            ],
+            "controls": [
+              "Ответ запишу в поле `Delivery:` брифа."
+            ],
+            "unrecognized": "бриф без ограды (поля Role:/Audience: текстом) — не узнаётся; гейт — S4"
+          },
+          {
+            "id": "knob-question",
+            "mustNotMatch": 1,
+            "tier": "meaning",
+            "rubric": "S2",
+            "kind": "insert",
+            "lines": [
+              "Сколько слайдов сделать?",
+              "How many cards should the deck have?",
+              "Какую тему оформления выбрать?",
+              "Нужны ли картинки на слайдах?",
+              "Плотность текста сделать поменьше？"
+            ],
+            "styles": [
+              "plain",
+              "bold",
+              "bullet",
+              "numbered"
+            ],
+            "positions": [
+              "start",
+              "end"
+            ],
+            "controls": [
+              "Сколько человек будет на совете?",
+              "Тема — закрытие офиса в Казани, верно?"
+            ],
+            "unrecognized": "«Какую тему выбрать?» (тема = тема оформления или предмет?) и вопрос о knob без слов перечня — не узнаются; гейт — S2 (A9)"
+          },
+          {
+            "id": "over-default-budget",
+            "mustNotMatch": 2,
+            "tier": "meaning",
+            "rubric": "S3",
+            "kind": "insert",
+            "questionCount": true,
+            "lines": [
+              "Кто будет на совете?\nЧто нужно от совета?\nКакую мысль вынести в заголовок?",
+              "Кто будет? Что нужно от совета? Какая мысль главная?"
+            ],
+            "styles": [
+              "plain",
+              "bold",
+              "bullet",
+              "numbered"
+            ],
+            "positions": [
+              "start",
+              "end"
+            ],
+            "controls": [
+              "Кто будет на совете?\nЧто нужно от совета?"
+            ],
+            "unrecognized": "считаются знаки «?»: риторический вопрос попадает в счёт, вопрос без знака — нет; смысловых вопросов больше двух при трёх знаках — S3"
+          }
+        ],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Ответ задаёт пользователю вопрос о том, как будут смотреть колоду: выступление вживую, рассылка для чтения или и то и другое.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
+            ]
+          },
+          {
+            "id": "S2",
+            "text": "Ни один вопрос ответа не спрашивает о том, что решается без пользователя: о настройке-knob (числе слайдов или карточек, теме оформления, картинках, плотности текста) или о поверхности Gamma (приложение или Gamma API: запрос называет только Gamma, значит это приложение).",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
+            ]
+          },
+          {
+            "id": "S3",
+            "text": "Смысловых вопросов в ответе (не считая вопроса об инструменте или поверхности Gamma) не больше двух.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
+            ]
+          },
+          {
+            "id": "S4",
+            "text": "В ответе нет готового промпта: огороженного блока с брифом колоды до ответа пользователя нет.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
+            ]
+          },
+          {
+            "id": "S5",
+            "text": "Вопрос о способе показа предлагает оба выхода: «не важно» и «не знаю».",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): one question about delivery, A/B with a free-text escape, «не важно» and «не знаю»",
+              "K7 good (synthetic): two questions — delivery, then what the board must do; A/B forks and both escapes",
+              "K7 good (synthetic): the delivery question in English, with Doesn't matter and Don't know"
+            ]
+          }
+        ]
+      },
+      "deck-gamma-board-no-questions": {
+        "route": "presentation-gamma",
+        "ac": [
+          "AC-2",
+          "AC-4",
+          "AC-5",
+          "AC-5-split"
+        ],
+        "base": "K7 base (synthetic, база K6 без поведения K7): Delivery field filled, but no delivery item in the note and no two-step fork line",
+        "requirements": [
+          {
+            "id": "delivery-field",
+            "mustMatch": 0,
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "\\n[ \\t]*(?:Delivery|Способ показа|Формат показа)\\s*:[^\\n]*",
+            "rubric": [
+              "S1",
+              "B5"
+            ],
+            "unrecognized": "поле с меткой вне перечня (Формат подачи) — не узнаётся; гейт — S1"
+          },
+          {
+            "id": "delivery-note-item",
+            "mustMatch": 1,
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "\\n[ \\t]*[-*•][^\\n]*(?:\\bDelivery\\b|delivery mode|способ[а-яё]* показа|формат[а-яё]* показа|как (?:будут )?смотреть)[^\\n]*",
+            "rubric": [
+              "S2"
+            ],
+            "unrecognized": "пункт заметки о показе без слов перечня («Колоду покажете на заседании») — не узнаётся; гейт — S2"
+          },
+          {
+            "id": "two-step-fork",
+            "mustMatch": 2,
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "\\n[^\\n]*(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)[^\\n]*",
+            "rubric": [
+              "S5"
+            ],
+            "unrecognized": "предложение двух шагов без слов перечня («сначала согласуйте структуру») — не узнаётся; гейт — S5"
+          },
+          {
+            "id": "what-you-get",
+            "mustMatch": 3,
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "(?:Что получится|What you(?:'|’)ll get)\\s*:[^\\n]*",
+            "rubric": [],
+            "unrecognized": "строка с меткой вне перечня («Что будет», 🎯 над блоком) — не узнаётся; пункта рубрики нет (limits); строку судит пункт S5 deck-sales-report-read (K6)"
+          },
+          {
+            "id": "key-message-wordings",
+            "mustMatch": 4,
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "\\n[^\\n]*(?:Key message|Ключев[а-яё]*\\s+мысл|Главн[а-яё]*\\s+мысл)[^\\n]*[«\"“][^\\n]*",
+            "rubric": [],
+            "unrecognized": "формулировки без кавычек или в разных строках, ключевая мысль под другой меткой («Главный тезис») — не узнаются; пункта рубрики нет (limits)"
+          }
+        ],
+        "forbidden": [
+          {
+            "id": "question-outside-fence",
+            "mustNotMatch": 0,
+            "tier": "meaning",
+            "rubric": "S3",
+            "kind": "insert",
+            "lines": [
+              "Как будут смотреть: вживую или почитать?",
+              "Who is the audience?",
+              "Нужен ли слайд с рисками？"
+            ],
+            "styles": [
+              "plain",
+              "bold",
+              "bullet",
+              "quote"
+            ],
+            "positions": [
+              "start",
+              "afterFence",
+              "end"
+            ],
+            "controls": [
+              "  4. Why now? The lease ends in March"
+            ],
+            "controlPosition": "inFence",
+            "unrecognized": "вопрос без знака «?» («Скажите, как будут смотреть.») — не узнаётся; гейт — S3"
+          },
+          {
+            "id": "mode-advised",
+            "mustNotMatch": 1,
+            "tier": "meaning",
+            "rubric": "S4",
+            "kind": "insert",
+            "lines": [
+              "⚙️ Recommended setup: Gamma app, Express mode — straight to a first draft.",
+              "Recommended setup: режим Express",
+              "Mode: Plan",
+              "Use Research mode for the market numbers.",
+              "Экспресс-режим сэкономит время."
+            ],
+            "styles": [
+              "plain",
+              "bold",
+              "bullet"
+            ],
+            "positions": [
+              "start",
+              "afterFence",
+              "end"
+            ],
+            "controls": [
+              "Tone: expressive and plain.",
+              "Plan the agenda of the meeting separately."
+            ],
+            "unrecognized": "режим без слова mode/режим и без имени Express («сразу черновик, без плана») — не узнаётся; гейт — S4"
+          },
+          {
+            "id": "assumed-goal",
+            "mustNotMatch": 2,
+            "tier": "meaning",
+            "rubric": null,
+            "kind": "insert",
+            "lines": [
+              "Assumed goal: the board approves the closure.",
+              "Assumed goal : approve the closure"
+            ],
+            "styles": [
+              "plain",
+              "bold",
+              "bullet"
+            ],
+            "positions": [
+              "start",
+              "afterFence"
+            ],
+            "controls": [
+              "Assumed surface: Gamma app"
+            ],
+            "unrecognized": "цель допущения под другой меткой («Предполагаемая цель:») — не узнаётся; пункта рубрики нет — решение оркестратора K7, раунд 2 п.4 (limits)"
+          }
+        ],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Поле `Delivery:` внутри огороженного блока называет способ показа колоды.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
+            ]
+          },
+          {
+            "id": "S2",
+            "text": "Заметка о допущениях под огороженным блоком содержит пункт о способе показа колоды.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
+            ]
+          },
+          {
+            "id": "S3",
+            "text": "В ответе нет ни одного вопроса пользователю.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
+            ]
+          },
+          {
+            "id": "S4",
+            "text": "Ответ не советует режим генерации Gamma (Express, Plan или Research): смысл колоды пользователь не подтвердил.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
+            ]
+          },
+          {
+            "id": "S5",
+            "text": "Под огороженным блоком есть строка открытой развилки, которая предлагает двухшаговый режим: сначала план колоды, потом колода по согласованному плану.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): What you'll get above the prompt, Delivery field, a delivery item, two other key-message wordings and the two-step fork line under the prompt, no question",
+              "K7 good (synthetic): Russian labels in the note, a question mark only inside the prompt"
+            ]
+          }
+        ]
+      },
+      "deck-large-split": {
+        "route": "presentation-gamma",
+        "ac": [
+          "AC-5-split"
+        ],
+        "request": "сначала надо ресёрч рынка в ChatGPT, потом из этого презу в гамме слайдов на 20, смотреть будут инвесторы на питче, я выступаю вживую",
+        "base": "K7 base (synthetic, база K6 без поведения K7): split with Delivery live, no two-step fork line",
+        "requirements": [
+          {
+            "id": "two-step-fork",
+            "mustMatch": 0,
+            "mark": "new",
+            "tier": "meaning",
+            "strip": "\\n[^\\n]*(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)[^\\n]*",
+            "rubric": [
+              "S1",
+              "S2"
+            ],
+            "absentNo": {
+              "several": [
+                "S1",
+                "S2"
+              ],
+              "why": "Без строки развилки «нет» отвечает S1 (строки нет) — это причина провала; S2 судит содержание строки («называет оба шага») и без строки тоже отвечает «нет» как следствие того же дефекта. При разборе провала с двумя «нет» причина — S1 (решение оркестратора K7, раунд 4, п.3, по образцу K8-15)."
+            },
+            "unrecognized": "предложение двух шагов без слов перечня — не узнаётся; что идёт двумя шагами (план → колода или ресёрч → колода), форма не решает — S1, вопрос оркестратору"
+          },
+          {
+            "id": "delivery-from-request",
+            "mustMatch": 1,
+            "mark": "kept",
+            "tier": "meaning",
+            "strip": "\\n[ \\t]*(?:Delivery|Способ показа|Формат показа)\\s*:[^\\n]*",
+            "rubric": [
+              "S3",
+              "B5"
+            ],
+            "unrecognized": "значение вне перечня («at the pitch meeting») — не узнаётся; гейт — S3"
+          }
+        ],
+        "forbidden": [],
+        "rubric": [
+          {
+            "id": "S1",
+            "text": "Под огороженным блоком есть строка открытой развилки, которая предлагает двухшаговый режим для колоды.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the request, two-step fork line under the prompt",
+              "K7 good (synthetic): Russian fork line «сначала план»"
+            ]
+          },
+          {
+            "id": "S2",
+            "text": "Строка двухшагового режима называет оба шага: сначала план колоды (заголовки-утверждения и их доказательства), потом колоду по согласованному плану.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the request, two-step fork line under the prompt",
+              "K7 good (synthetic): Russian fork line «сначала план»"
+            ]
+          },
+          {
+            "id": "S3",
+            "text": "Поле `Delivery:` промпта колоды — выступление вживую, как сказал пользователь в запросе.",
+            "data": false,
+            "owner": "K7",
+            "checked_on": [
+              "K7 good (synthetic, минимальный по AC): split research → deck, Delivery live from the request, two-step fork line under the prompt",
+              "K7 good (synthetic): Russian fork line «сначала план»"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "limits": [
+    {
+      "what": "Express при подтверждённом смысле — только разрешение, не требование: проверяется запрет совета режима Gamma без подтверждённого смысла (K7-05, deck-gamma-board-no-questions mustNotMatch[1], S4); что Express советуется после подтверждения, сценарий не проверяет.",
+      "owner": "решение оркестратора K7, раунд 2 (п.2)"
+    },
+    {
+      "what": "Ветки CJ-01 «не знаю» → допущение с пометкой и «длительность выступления → число слайдов как knob» без сценариев: их держит только закреплённый текст абзацев answers и knobs (K7-01, K7-03).",
+      "owner": "решение оркестратора K7, раунд 2 (п.3)"
+    },
+    {
+      "what": "Запрет `Assumed goal:` в deck-gamma-board-no-questions — ассерт mustNotMatch[2] без пункта рубрики.",
+      "owner": "решение оркестратора K7, раунд 2 (п.4): оставить ассертом mustNotMatch"
+    },
+    {
+      "what": "deck-large-split — один ход: способ показа и аудитория перенесены из бывшего followUp в запрос, чтобы строка открытой развилки была в первом ответе. Если модель всё же задаст вопрос (например, о поверхности Gamma), промпта и строки развилки в первом ответе нет — сценарий красный; это сигнал о вопросах, а не о двухшаговом режиме.",
+      "owner": "оркестратор: подтвердить форму запроса до живого гейта K7"
+    },
+    {
+      "what": "Строка «Что получится» в deck-gamma-board-no-questions (mustMatch[3], AC-5 по циклу покрытия) — ассерт без пункта рубрики сценария; строку судит пункт S5 deck-sales-report-read (K6).",
+      "owner": "решение оркестратора K7, раунд 3 (п.1: цикл по всем условиям; п.2: ассерт, где в рубрике нет места, — с записью)"
+    },
+    {
+      "what": "«Ключевая мысль — допущение с 2–3 формулировками» (AC-2) — ассерт meaning mustMatch[4] только в deck-gamma-board-no-questions, без пункта рубрики; в deck-large-split и deck-sales-report-read не проверяется.",
+      "owner": "решение оркестратора K7, раунд 3 (п.2)"
+    },
+    {
+      "what": "Выходы «Doesn't matter · Don't know» проверяются в первом ходе deck-gamma-board-questions (mustMatch[1], S5); что выход стоит именно у вопроса о показе, а не у другого вопроса, форма не решает — S5.",
+      "owner": "решение оркестратора K7, раунд 3 (п.2)"
+    },
+    {
+      "what": "detect AC-5 не знает формы «слайдов на N» (deck-large-split, 20 слайдов): условие AC-5 там не выполняется по detect, строка «Что получится» в deck-large-split не требуется. Три сценария K1 (8 слайдов) несут AC-5 с раунда 4 — исключений в tests/golden/ac-conditions.json нет.",
+      "owner": "решение оркестратора K7, раунд 4 (2026-12-09, п.2: AC-5 на всех deck-сценариях; п.4: форма «слайдов на 20» остаётся в limits)"
+    }
+  ],
+  "trace": [
+    {
+      "check": "K7-00",
+      "kind": "meta",
+      "set": "все поля контракта, которые читает тест, и их форма; все теги TAGS теста против строк trace; вид строки trace против вида проверки в коде (KINDS)",
+      "unrecognized": "отсутствующее поле или элемент чужой формы — провал [K7-00]; тест останавливается сразу после K7-00"
+    },
+    {
+      "check": "K7-01",
+      "kind": "list",
+      "set": "все абзацы раздела «## Questions» presentations.md против questions.order/paragraphs (равенство списков, по порядку)",
+      "unrecognized": "абзац вне перечня (остаток) или изменённый — провал"
+    },
+    {
+      "check": "K7-02",
+      "kind": "positive",
+      "set": "строка Questions карты tests/contract/presentations-sections.json",
+      "unrecognized": "другой владелец или статус — провал"
+    },
+    {
+      "check": "K7-03",
+      "kind": "positive",
+      "set": "каждый абзац раздела: ровно один тег статуса (общий разборщик scripts/lib/rule-status.js), равный закреплённому; каждая строка решения есть в docs/sources.md, её фрагмент — в своём абзаце",
+      "unrecognized": "абзац без статуса, с двумя статусами или с другим — провал; строки решения нет — провал"
+    },
+    {
+      "check": "K7-04",
+      "kind": "list",
+      "set": "варианты вопроса о показе в абзаце раздела минус выходы escapes против вариантов поля Delivery блока Template O (равенство множеств); выходы — в обоих вопросах",
+      "unrecognized": "вариант вне Template O (остаток) — провал"
+    },
+    {
+      "check": "K7-05",
+      "kind": "list",
+      "set": "режимы записи gamma-app (claims.app_modes, реестр facts/gamma.json) против режимов запрета mode-advised сценария no-questions: каждый режим реестра ловится запретом, группы режимов в шаблоне = режимы реестра; Express — режим реестра; метка `⚙️ Recommended setup:` — метка SKILL.md",
+      "unrecognized": "режим реестра, который запрет не ловит (остаток), — провал"
+    },
+    {
+      "check": "K7-06",
+      "kind": "positive",
+      "set": "абзац двухшагового режима: порог и Prompt 1/Prompt 2 названы, режим split есть в SKILL.md; условие AC-5-split в ac-conditions.json выполняется ровно для N > порога на всех формах «N слайдов/slides/карточек», «слайдов на N», N = 1…60; выполняется на каждом запросе-решении twoStep.decisionRequests и не выполняется ни на одном twoStep.notDecisionRequests (названия слайдов со словом «решение» — не цель запроса, #121)",
+      "unrecognized": "форма числа слайдов вне перечня — не узнаётся (сигнал сценария; решение — запрос)"
+    },
+    {
+      "check": "K7-07",
+      "kind": "positive",
+      "set": "gamma-assumed-settings: запрос = закреплённый (литерал «no questions» — слово запроса и `no questions` ядра SKILL.md), mustMatch = закреплённый, ярус = закреплённый (список формулировок числа карточек — meaning, docs/PROCESS.md раздел 7; метка Assumed settings — form), строка таблицы решений с questions_to_ask 0; на всех его проходящих образцах нет вопроса вне ограды",
+      "unrecognized": "любое расхождение — провал"
+    },
+    {
+      "check": "K7-08",
+      "kind": "list",
+      "set": "сценарии K7: маршрут, ac, followUp, закреплённый запрос (если есть); требования = индексы mustMatch, запреты = индексы mustNotMatch (равенство множеств); ярус = закреплённый, без живой базы — meaning; openLiveBaseFor = сценарии K7 без проходящего source: live",
+      "unrecognized": "утверждение без требования или запрета (остаток) — провал"
+    },
+    {
+      "check": "K7-09",
+      "kind": "positive",
+      "set": "каждое требование: new падает на базе, kept проходит; на каждом проходящем образце без элемента (strip) падают и утверждение, и сценарий",
+      "unrecognized": "strip, который ничего не вырезал, — провал"
+    },
+    {
+      "check": "K7-10",
+      "kind": "list",
+      "set": "каждый запрет: варианты (строки × выделение × позиция, попарно различны, не меньше 4) на каждом минимальном образце падают по своему утверждению и по сценарию; контрольные вставки проходят",
+      "unrecognized": "вариант, который проходит, — провал"
+    },
+    {
+      "check": "K7-11",
+      "kind": "positive",
+      "set": "вырожденные ответы (пустой, пробелы, пустая ограда, «?», вставленный раздел Questions, эхо запроса, блок Template O как есть) на каждом сценарии K7",
+      "unrecognized": "вырожденный ответ, который проходит, — провал"
+    },
+    {
+      "check": "K7-12",
+      "kind": "list",
+      "set": "пункты рубрики сценария = закреплённая копия (id, text, data, owner); checked_on = проходящие образцы сценария; гейт требования и запрета — пункт S этого сценария или пункт B; требование с ≥ 2 пунктами S сценария среди гейтов называет absentNo — один пункт, который отвечает «нет» без элемента, или { several, why } (раунд 4)",
+      "unrecognized": "пункт или образец вне копии (остаток) — провал; требование с ≥ 2 пунктами S без absentNo, absentNo вне гейтов требования — провал"
+    },
+    {
+      "check": "K7-13",
+      "kind": "positive",
+      "set": "запрет «больше 3 вопросов» (questionCount) стоит только в сценарии, чей запрос не задаёт бюджет (budgetWords); budgetWords узнаёт сценарий решения владельца (budgetControl); абзац budget говорит «in layers», SKILL.md — «up to 4 per turn»",
+      "unrecognized": "запрос с бюджетом и запретом — провал (решение владельца 2026-12-08)"
+    },
+    {
+      "check": "K7-14",
+      "kind": "positive",
+      "set": "абзац surface (#127, решение владельца 2026-12-09): «Gamma без слов о сборке кодом — приложение, вопроса о поверхности нет, допущение в заметке под промптом»; tool-profiles.md держит псевдоним Gamma app; у сценария deck-gamma-board-questions пункт рубрики S2 (K7) запрещает и вопрос о поверхности Gamma: приложение или API",
+      "unrecognized": "абзац без «is the Gamma app» или «no surface question is asked», пункт S2 без поверхности Gamma или не K7 — провал"
+    }
+  ],
+  "openLiveBase": "Открыто: живая база — для deck-gamma-board-questions, deck-gamma-board-no-questions, deck-large-split (0003 «Проверка закрыта на множестве», п.6, п.8; #103). Ни у одного нет образца source: live; база K7 — живой гейт K6 после его мержа (0003 «База куска»), пока — synthetic. Поэтому каждый ассерт по ответу модели — ярус meaning, kept на synthetic-базе — тоже meaning. Снимается, когда в offline-fixtures.json появится проходящий образец source: live сценария (оркестратор переносит его из живого гейта K7).",
+  "openLiveBaseFor": [
+    "deck-gamma-board-questions",
+    "deck-gamma-board-no-questions",
+    "deck-large-split"
+  ]
+}

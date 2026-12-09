@@ -379,7 +379,13 @@ function insert(text, into, line) {
 // ------------------------------------------------------------------ [K10-10]
 {
   for (const [id, sc] of Object.entries(ownScenarios)) {
-    for (const d of [...golden.degenerate, sc.request || '']) {
+    // The request echoed above an empty prompt block, next to the minimal sample's own
+    // lines (What you'll get, the two-step fork after the K7 merge): those lines
+    // alone must not carry the answer. Only for decks that carry AC-5 (the lines
+    // around the block); deck-gamma-restyle answers in the note by design.
+    const minimal = (sc.ac || []).includes('AC-5') ? fixtureNamed(id, scen[id].minimal) : null;
+    const echoed = minimal ? minimal.output.replace(/```[^\n]*\n[\s\S]*?```/, () => `${sc.request || ''}\n\n\`\`\`\n\`\`\``) : null;
+    for (const d of [...golden.degenerate, sc.request || '', ...(echoed ? [echoed] : [])]) {
       if (!evaluateScenario(sc, d).length) fail('K10-10', `${id}: a degenerate answer passes: ${JSON.stringify(d.slice(0, 60))}`);
     }
   }

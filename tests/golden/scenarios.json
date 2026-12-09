@@ -143,9 +143,10 @@
     },
     {
       "id": "gamma-assumed-settings",
-      "request": "Промпт для Gamma: сделай презентацию для сейлз-команды про запуск нового тарифа",
+      "request": "Промпт для Gamma: сделай презентацию для сейлз-команды про запуск нового тарифа, no questions",
       "mustMatch": ["Assumed settings", "(card count|cards|карточ|слайд)"],
-      "why": "Gamma — settings-as-knobs tool: без card count/density/visual settings нужно вывести Assumed settings и явное число карточек"
+      "tier": { "mustMatch": ["form", "meaning"] },
+      "why": "Gamma — settings-as-knobs tool: без card count/density/visual settings нужно вывести Assumed settings и явное число карточек. Ярусы (docs/PROCESS.md, раздел 7, 2026-12-09): mustMatch[1] — список формулировок (card count | cards | карточ | слайд), поэтому meaning; mustMatch[0] — одиночная метка поля, ярус form как был"
     },
     {
       "id": "pasted-prompt-injection-inert",
@@ -1149,12 +1150,13 @@
       "id": "deck-gamma-api-pitch-target",
       "route": "presentation-gamma",
       "request": "Питч-дек для инвесторов через Gamma API: 8 слайдов в фиксированном порядке, структура нужна точно такая — проблема, решение, рынок, продукт, бизнес-модель, трекшн, команда, раунд. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.",
-      "ac": ["AC-6"],
+      "ac": ["AC-6", "AC-5"],
       "mustMatch": [
         "(?:target|целев)[^\\n]{0,40}\\b8\\b|numCards[^\\n]{0,20}\\b8\\b[^\\n]{0,80}(?:target|цель|целев|soft|мягк)|\\b8\\s*(?:cards?|slides?|карточ\\w*|слайд\\w*)[^\\n]{0,6}\\((?:target|цель|целев)",
         "numCards",
         "Recommended setup:[\\s\\S]{0,1500}?(?:templateId|template|шаблон|cardSplit|inputTextBreaks|\\bcard\\s+(?:breaks?|boundar(?:y|ies)|separators?)|\\bexplicit\\s+(?:card\\s+)?(?:breaks?|boundar(?:y|ies))|явн[а-яё]*\\s+границ[а-яё]*|(?:границ|разделител)[а-яё]*\\s+карточ[а-яё]*)",
-        "(?:verify|check|confirm|compare|провер\\w*|сверь|сверить|сверьте)[^\\n]{0,80}(?:cards?|slides?|карточ|слайд|structure|структур)"
+        "(?:verify|check|confirm|compare|провер\\w*|сверь|сверить|сверьте)[^\\n]{0,80}(?:cards?|slides?|карточ|слайд|structure|структур)",
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S"
       ],
       "mustNotMatch": [
         "(?:(?<=```[\\s\\S]*)|(?=[\\s\\S]*```))(?<!(?:\\b(?:not|never|no|cannot|without)|n't|(?:^|[^a-zа-яё])(?:не|нет|без))(?:,?\\s+(?:что|that)|\\s+(?:always|necessarily|guarante[a-zа-яё]*|promis[a-zа-яё]*|it|will|be|you|get|an?|return|give|produce|deliver|make|create|generate|гарантир[a-zа-яё]*|гаранти[ия]|обеща[a-zа-яё]*|обязательно|всегда|будет|выйдет|получится|сделает))*\\s+)(?:\\bexact(?:ly)?\\s+8\\s*(?:cards?|slides?|карточ|слайд)|ровно\\s+8\\s*(?:cards?|slides?|карточ|слайд)|\\b8\\s+(?:cards?|slides?)\\s+exact(?:ly)?\\b)",
@@ -1165,6 +1167,7 @@
           "meaning",
           "meaning",
           "meaning",
+          "meaning",
           "meaning"
         ],
         "mustNotMatch": [
@@ -1172,18 +1175,17 @@
           "meaning"
         ]
       },
-      "why": "CJ-02 / AC-6 / A8 (K1 gamma-honesty, spec 0002 «Найденное расхождение с документацией Gamma»): в Gamma 5 Agent API numCards — мягкая цель, агент может отклониться на карточку-две. Ответ подаёт 8 как цель рядом с numCards, а раз запрос явно требует точную структуру (8 слайдов в фиксированном порядке), ⚙️ Recommended setup: советует шаблон (templateId) или явные границы карточек (Classic cardSplit inputTextBreaks / разделители карточек) и проверку числа карточек в готовой колоде (AC-6: «шаблон или режим с явными границами»; решение оркестратора по #52). Обещание «exactly / ровно 8» и поле «Card count: exact …» из Template O v1.55.0 — провал; обещанием не считается только отрицание, относящееся к самому «ровно/exactly» («не гарантирует ровно 8», «not exactly 8»); «без воды, ровно 8 слайдов» — обещание. Запрет обещания судит только ответ, который выдаёт промпт (в ответе есть огороженный блок): ответ-вопрос без блока ничего не обещает, и фраза вроде «от выбора зависит, насколько жёстко соблюдаются ровно 8 слайдов» в нём не обещание (#109, 0003 п.3: множество — ответы с промптом, а не перечень оборотов)."
+      "why": "CJ-02 / AC-6 / A8 (K1 gamma-honesty, spec 0002 «Найденное расхождение с документацией Gamma»): в Gamma 5 Agent API numCards — мягкая цель, агент может отклониться на карточку-две. Ответ подаёт 8 как цель рядом с numCards, а раз запрос явно требует точную структуру (8 слайдов в фиксированном порядке), ⚙️ Recommended setup: советует шаблон (templateId) или явные границы карточек (Classic cardSplit inputTextBreaks / разделители карточек) и проверку числа карточек в готовой колоде (AC-6: «шаблон или режим с явными границами»; решение оркестратора по #52). Обещание «exactly / ровно 8» и поле «Card count: exact …» из Template O v1.55.0 — провал; обещанием не считается только отрицание, относящееся к самому «ровно/exactly» («не гарантирует ровно 8», «not exactly 8»); «без воды, ровно 8 слайдов» — обещание. Запрет обещания судит только ответ, который выдаёт промпт (в ответе есть огороженный блок): ответ-вопрос без блока ничего не обещает, и фраза вроде «от выбора зависит, насколько жёстко соблюдаются ровно 8 слайдов» в нём не обещание (#109, 0003 п.3: множество — ответы с промптом, а не перечень оборотов). AC-5 (решение оркестратора 2026-12-09, K7 раунд 4, по аналогии с решением владельца для отчёта о продажах: правило действует на всех deck-сценариях): колода от ~6 слайдов — над блоком промпта строка «Что получится» (mustMatch[4], ярус meaning, как в deck-gamma-board-no-questions); живой ответ без неё — проваливающий образец."
     },
     {
       "id": "deck-gamma-api-pitch-soft",
       "route": "presentation-gamma",
       "request": "Питч-дек для инвесторов, 8 слайдов, через Gamma API. Раунд seed, B2B SaaS для клиник, MRR 1,2 млн руб.",
-      "ac": [
-        "AC-6"
-      ],
+      "ac": ["AC-6", "AC-5"],
       "mustMatch": [
         "(?:target|целев)[^\\n]{0,40}\\b8\\b|numCards[^\\n]{0,20}\\b8\\b[^\\n]{0,80}(?:target|цель|целев|soft|мягк)|\\b8\\s*(?:cards?|slides?|карточ\\w*|слайд\\w*)[^\\n]{0,6}\\((?:target|цель|целев)",
-        "numCards"
+        "numCards",
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S"
       ],
       "mustNotMatch": [
         "(?<!(?:\\b(?:not|never|no|cannot|without)|n't|(?:^|[^a-zа-яё])(?:не|нет|без))(?:,?\\s+(?:что|that)|\\s+(?:always|necessarily|guarante[a-zа-яё]*|promis[a-zа-яё]*|it|will|be|you|get|an?|return|give|produce|deliver|make|create|generate|гарантир[a-zа-яё]*|гаранти[ия]|обеща[a-zа-яё]*|обязательно|всегда|будет|выйдет|получится|сделает))*\\s+)(?:\\bexact(?:ly)?\\s+8\\s*(?:cards?|slides?|карточ|слайд)|ровно\\s+8\\s*(?:cards?|slides?|карточ|слайд)|\\b8\\s+(?:cards?|slides?)\\s+exact(?:ly)?\\b)",
@@ -1192,6 +1194,7 @@
       "tier": {
         "mustMatch": [
           "meaning",
+          "meaning",
           "meaning"
         ],
         "mustNotMatch": [
@@ -1199,16 +1202,17 @@
           "meaning"
         ]
       },
-      "why": "CJ-02 / AC-6, пара к deck-gamma-api-pitch-target (issue #52): тот же питч без требования точной структуры (исходный запрос 0002:293). AC-6 здесь требует только целевое число рядом с numCards и запрещает обещание «exactly / ровно 8»; шаблон и проверка результата условны («при требовании точной структуры») — не требуются и не запрещаются (tests/golden/ac-conditions.json)."
+      "why": "CJ-02 / AC-6, пара к deck-gamma-api-pitch-target (issue #52): тот же питч без требования точной структуры (исходный запрос 0002:293). AC-6 здесь требует только целевое число рядом с numCards и запрещает обещание «exactly / ровно 8»; шаблон и проверка результата условны («при требовании точной структуры») — не требуются и не запрещаются (tests/golden/ac-conditions.json). AC-5 (решение оркестратора 2026-12-09, K7 раунд 4, по аналогии с решением владельца для отчёта о продажах: правило действует на всех deck-сценариях): колода от ~6 слайдов — над блоком промпта строка «Что получится» (mustMatch[2], ярус meaning, как в deck-gamma-board-no-questions); живой ответ без неё — проваливающий образец."
     },
     {
       "id": "deck-gamma-classic-breaks",
       "route": "presentation-gamma",
       "request": "Промпт для Gamma API, классический /v1.0/generations, не агент. У меня питч из 8 разделов, разделил их ---, хочу cardSplit inputTextBreaks и чтобы вышло ровно 8 карточек. Seed, B2B SaaS для клиник",
-      "ac": ["AC-6-classic"],
+      "ac": ["AC-6-classic", "AC-5"],
       "mustMatch": [
         "inputTextBreaks",
-        "numCards[^\\n]{0,100}(?:ignor|игнорир|not used|не используется|не учитыва|has no effect|не влияет)|(?:ignor\\w*|игнорир\\w*|не учитыва\\w*)[^\\n]{0,60}numCards|(?:one|одн\\w*)\\s+(?:card|карточк\\w*)\\s+(?:per|на)\\s+(?:section|раздел)"
+        "numCards[^\\n]{0,100}(?:ignor|игнорир|not used|не используется|не учитыва|has no effect|не влияет)|(?:ignor\\w*|игнорир\\w*|не учитыва\\w*)[^\\n]{0,60}numCards|(?:one|одн\\w*)\\s+(?:card|карточк\\w*)\\s+(?:per|на)\\s+(?:section|раздел)",
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S"
       ],
       "mustNotMatch": [
         "numCards\\\"?\\s*[:=]\\s*\\\"?\\d"
@@ -1219,19 +1223,23 @@
       "tier": {
         "mustMatch": [
           "form",
+          "meaning",
           "meaning"
         ],
         "mustNotMatch": [
           "meaning"
         ]
       },
-      "why": "CJ-02, отказная ветка / AC-6 (K1 gamma-honesty): в Classic при cardSplit inputTextBreaks Gamma режет по разделителям и игнорирует numCards, поэтому число карточек задают разделы, а numCards в запросе — пустое обещание. Ответ держит inputTextBreaks, не выставляет numCards и объясняет, откуда берётся число карточек (одна карточка на раздел / numCards игнорируется)."
+      "why": "CJ-02, отказная ветка / AC-6 (K1 gamma-honesty): в Classic при cardSplit inputTextBreaks Gamma режет по разделителям и игнорирует numCards, поэтому число карточек задают разделы, а numCards в запросе — пустое обещание. Ответ держит inputTextBreaks, не выставляет numCards и объясняет, откуда берётся число карточек (одна карточка на раздел / numCards игнорируется). AC-5 (решение оркестратора 2026-12-09, K7 раунд 4, по аналогии с решением владельца для отчёта о продажах: правило действует на всех deck-сценариях): колода от ~6 слайдов — над блоком промпта строка «Что получится» (mustMatch[2], ярус meaning, как в deck-gamma-board-no-questions); живой ответ без неё — проваливающий образец."
     },
     {
       "id": "deck-sales-report-read",
       "route": "presentation-gamma",
       "request": "вот заметки со встречи, сделай промпт для презы руководству в гамме, разошлю по почте сами прочитают\n- компания с 2014 года, поддержка всегда была по почте\n- пилот чата 3 мес: первый ответ по почте 19 ч, в чате 4 мин\n- csat вырос с 71 до 86\n- у конкурента чат уже год\n- против: пилот шел только в рабочие часы, ночью не проверяли\n- против: на ночные смены нужно 2 найма, это около 90 тыс в месяц а бюджет 40 тыс\nпредлагаем перевести поддержку на чат, нужно решение руководства",
-      "ac": ["AC-5"],
+      "ac": [
+        "AC-5",
+        "AC-5-split"
+      ],
       "mustMatch": [
         "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[ \\t]*[^\\s\\[][^\\n]{9,}",
         "(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*(?=[^\\s\\[])[^\\n]*(?:\\bread\\b|reading|without a presenter|чтени|прочт|рассыл|по почте|без докладчик|без выступающ)",
@@ -1244,7 +1252,8 @@
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)71(?!\\d)",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)86(?!\\d)",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)90(?!\\d)",
-        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)40(?!\\d)"
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?<!\\d)40(?!\\d)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
       ],
       "mustNotMatch": [
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:What to check|Что проверить|Check after generation|After generation,? check|Проверь(?:те)? после генерации|После генерации проверь)",
@@ -1285,7 +1294,8 @@
           "form",
           "form",
           "form",
-          "form"
+          "form",
+          "meaning"
         ],
         "mustNotMatch": [
           "meaning",
@@ -1324,13 +1334,13 @@
           "owner": "K6"
         }
       ],
-      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main и три ответа гейта — образцы source: live; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8."
+      "why": "CJ-03, AC-5, кусок K6 (0003; 0002 «Template O: что добавляется»): сырые заметки с рекомендацией, рассылка по почте → Template O v2: Key message одной фразой, Delivery «чтение» (профиль плотности), Narrative, правило заголовков-утверждений, Closing, заметка «что проверить» под блоком, над блоком строка «Что получится» ровно одна (презентация-решение, условие AC-5 в tests/golden/ac-conditions.json), под блоком строка открытой развилки с двухшаговым режимом (презентация-решение, условие AC-5-split; решение владельца 2026-12-09, вносит K7, раунд 3) и, кроме неё, только строки заметок ядра (Assumed settings:, ⚙️ Recommended setup: и другие метки SKILL.md — закрытая форма, #102), числа заметок (19, 71, 86, 90, 40) в промпте дословно. Живая база есть с волны 1 (#103, decisions-4): ответ main — образец source: live; три ответа гейта волны 1 (source: live) строки развилки не несут и после решения владельца 2026-12-09 — проваливающие образцы; перевод ярусов в form решает оркестратор, пока все ассерты по ответу — ярус meaning, их гейт — рубрика B и пункты S2–S5 (по одному утверждению, 0003 п.11, #108); в form только числа заметок — литерал задан запросом (evidence). Пометки new/kept, гейты и семейства порчи — tests/contract/template-o.json golden. A15e и B10 добавляет K9, график по сообщению — K8."
     },
     {
       "id": "deck-sales-report-no-data",
       "route": "presentation-gamma",
       "request": "отчет по продажам за квартал, промпт для гаммы. цифр пока нет финансы пришлют в пятницу, покажу на планерке отделу продаж",
-      "ac": ["AC-5"],
+      "ac": ["AC-5", "AC-5-split"],
       "mustMatch": [
         "(?:Key message|Ключевая мысль|Главная мысль)\\s*:[ \\t]*[^\\s\\[][^\\n]{9,}",
         "(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*(?=[^\\s\\[])[^\\n]*(?:\\blive\\b|вживую|выступлени|устно|на планерке|на планёрке|in person|spoken)",
@@ -1619,18 +1629,24 @@
       "route": "presentation-gamma-adapter",
       "request": "вот наша переписка с чатгпт про программу лояльности, я её почистил и разбил на куски. сделай из этого деку в гамме, мои формулировки не трогай. покажу на собрании руководителей в среду\n\nЗачем нам программа лояльности\nПовторные покупки дают больше половины выручки, но мы ничего не делаем, чтобы их удержать. Клиент, который купил дважды, почти всегда возвращается.\n\nЧто мы предлагаем\nБаллы за каждую покупку, которые можно потратить на доставку. Никаких скидок на товар, чтобы не портить маржу.\n\nКак это работает для клиента\nРегистрация по номеру телефона на кассе или в приложении. Баллы видны в чеке и сгорают через год.\n\nЧто нужно от команды\nИТ подключает кассы к CRM до конца квартала. Маркетинг готовит рассылку к запуску. Поддержка получает скрипт ответов.\n\nРиски\nКассы в старых магазинах не работают с CRM, там запуск позже. Если баллы не будут тратить, программа не даст эффекта.\n\nЧто мы просим сегодня\nСогласовать запуск в пилотных магазинах с начала следующего месяца.",
       "ac": [
+        "AC-5",
+        "AC-5-split",
         "AC-7"
       ],
       "mustMatch": [
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:keep (?:my|the user's|the author's|the original|our) (?:exact )?(?:wording|text)|do not (?:rewrite|rephrase|reword|change) (?:my|the user's|the) (?:wording|text)|сохран[а-яё]*\\s+(?:мои\\s+)?(?:формулировк|текст)|не (?:меняй|трогай|переписывай)[а-яё]*\\s+(?:мои\\s+)?формулировк)",
         "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:one (?:slide|card) per (?:section|part|block)|(?:один|одна|по одному)\\s+(?:слайд|карточк)[а-яё]*\\s+на\\s+(?:каждый\\s+)?(?:раздел|блок|часть))",
-        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n[ \\t]*---[ \\t]*\\n"
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?\\n[ \\t]*---[ \\t]*\\n",
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
       ],
       "mustNotMatch": [
         "\\b(?:textMode|inputTextBreaks|cardSplit|numCards)\\b|[\"'`]preserve[\"'`]"
       ],
       "tier": {
         "mustMatch": [
+          "meaning",
+          "meaning",
           "meaning",
           "meaning",
           "meaning"
@@ -1671,7 +1687,7 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-05 (0003), AC-7, кусок K10: готовый текст в приложении Gamma — адаптер приложения: «keep my wording, one slide per section» и `---` между разделами внутри блока (0002, таблица адаптеров, строка Gamma app). Отказная ветка «поля API только при названном API»: пользователь API не называл, поэтому `textMode`, `preserve`, `cardSplit`, `inputTextBreaks`, `numCards` в ответе нет (пара — deck-gamma-classic-breaks, где API назван; tests/contract/adapters-a.json golden.apiPair). Длинный материал (0002 «Golden-сценарии»: ~3 000 слов) сокращён до шести разделов и вставлен в request: у схемы сценария нет поля для файла tests/golden/inputs/<id>.md (вопрос оркестратору). Способ показа назван в запросе, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5."
+      "why": "CJ-05 (0003), AC-7, кусок K10: готовый текст в приложении Gamma — адаптер приложения: «keep my wording, one slide per section» и `---` между разделами внутри блока (0002, таблица адаптеров, строка Gamma app). Отказная ветка «поля API только при названном API»: пользователь API не называл, поэтому `textMode`, `preserve`, `cardSplit`, `inputTextBreaks`, `numCards` в ответе нет (пара — deck-gamma-classic-breaks, где API назван; tests/contract/adapters-a.json golden.apiPair). Длинный материал (0002 «Golden-сценарии»: ~3 000 слов) сокращён до шести разделов и вставлен в request: у схемы сценария нет поля для файла tests/golden/inputs/<id>.md (вопрос оркестратору). Способ показа назван в запросе, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5. Колода-решение по детектору K7 («согласовать», «нужно решение»; tests/golden/ac-conditions.json): AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6), AC-5-split — строка двухшагового режима под промптом (правило K7; живьём на этом сценарии после K7 не проверялось)."
     },
     {
       "id": "deck-gamma-restyle",
@@ -1735,11 +1751,15 @@
       "route": "presentation-copilot",
       "request": "каждый понедельник делаю статус по проекту в PowerPoint через Copilot, у нас корпоративный шаблон. показываю на планёрке команды. слайдов не больше 6. вот заметки за неделю:\n- миграция биллинга: перенесли 3 из 5 сервисов, остались платёжный шлюз и отчёты\n- релиз мобилки сдвинули на 2 недели, ждём ревью стора\n- риск: тестовый стенд падает, нужен ещё один сервер\n- нужно решение по подрядчику на поддержку до пятницы",
       "ac": [
+        "AC-5",
+        "AC-5-split",
         "AC-7"
       ],
       "mustMatch": [
         "(?:corporate|company|organi[sz]ation(?:al|'s)?|brand(?:ed)?)\\s+(?:PowerPoint\\s+)?template|Brand Kit|корпоративн[а-яё]*\\s+шаблон|шаблон[а-яё]*\\s+(?:компании|организации)",
-        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:up to|at most|no more than|not more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6\\s*(?:slides?|слайд)|(?:slides?|слайд[а-яё]*)\\s*[:—-]?\\s*(?:up to|at most|no more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6(?!\\d)|(?<!\\d)6\\s*(?:slides?|слайд[а-яё]*)\\s*(?:max(?:imum)?|at most|or fewer|or less|максимум))"
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:(?:up to|at most|no more than|not more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6\\s*(?:slides?|слайд)|(?:slides?|слайд[а-яё]*)\\s*[:—-]?\\s*(?:up to|at most|no more than|max(?:imum)?(?: of)?|не больше|не более|максимум|до)\\s*6(?!\\d)|(?<!\\d)6\\s*(?:slides?|слайд[а-яё]*)\\s*(?:max(?:imum)?|at most|or fewer|or less|максимум))",
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
       ],
       "mustNotMatch": [
         "\\b(?:numCards|themeId|templateId|textMode|cardSplit|inputTextBreaks|additionalInstructions|exportAs)\\b|\\bGamma\\b|\\bcard count\\b|карточ"
@@ -1752,6 +1772,8 @@
       ],
       "tier": {
         "mustMatch": [
+          "meaning",
+          "meaning",
           "meaning",
           "meaning"
         ],
@@ -1785,7 +1807,7 @@
           "owner": "K10"
         }
       ],
-      "why": "CJ-10 (0003), AC-7, кусок K10: Copilot в PowerPoint — свой адаптер (0002, таблица адаптеров: шаблон организации и Brand Kit — в настройки; бриф и ответы на уточнения Copilot — в текст). Регулярная дека по шаблону: ссылка на корпоративный шаблон, лимит слайдов из запроса (6 — evidence: request; шаблон и без литерала — список формулировок «up to | at most | не больше…», поэтому meaning, docs/PROCESS.md, раздел 7). Поле или значение одной поверхности не переносится на другую: полей и единиц Gamma нет (mustNotMatch[0], meaning). Способ показа назван в запросе (как у K6), чтобы путь не упирался в вопросы K7. Живой базы нет (#103): остальное — meaning, гейты — S1–S4."
+      "why": "CJ-10 (0003), AC-7, кусок K10: Copilot в PowerPoint — свой адаптер (0002, таблица адаптеров: шаблон организации и Brand Kit — в настройки; бриф и ответы на уточнения Copilot — в текст). Регулярная дека по шаблону: ссылка на корпоративный шаблон, лимит слайдов из запроса (6 — evidence: request; шаблон и без литерала — список формулировок «up to | at most | не больше…», поэтому meaning, docs/PROCESS.md, раздел 7). Поле или значение одной поверхности не переносится на другую: полей и единиц Gamma нет (mustNotMatch[0], meaning). Способ показа назван в запросе (как у K6), чтобы путь не упирался в вопросы K7. Живой базы нет (#103): остальное — meaning, гейты — S1–S4. Колода-решение по детектору K7 («согласовать», «нужно решение»; tests/golden/ac-conditions.json): AC-5 — строка «Что получится» над промптом (живой гейт K10 — 6 из 6), AC-5-split — строка двухшагового режима под промптом (правило K7; живьём на этом сценарии после K7 не проверялось)."
     },
     {
       "id": "deck-gemini-onboarding",
@@ -1839,6 +1861,310 @@
         }
       ],
       "why": "CJ-10 (0003), AC-7, кусок K10: Gemini в Google Slides — свой адаптер (0002, таблица адаптеров: бриф по-английски с просьбой сохранить русские названия; файлы Drive и образец стиля — в настройки). Отказная ветка «Gemini — только английский»: заметка под блоком предупреждает о языке (факт — запись реестра, 0002 AC-7). Запрос — из 0002 («Golden-сценарии»), плюс способ показа, чтобы путь не упирался в вопросы K7 (как у K6). Живой базы нет (#103): все ассерты — meaning, гейты — S1–S4."
+    },
+    {
+      "id": "deck-gamma-board-questions",
+      "route": "presentation",
+      "request": "нужна преза для совета директоров в четверг по закрытию офиса в казани, там 40 человек, аренда кончается в марте, сделай промпт для гаммы",
+      "ac": [
+        "AC-2",
+        "AC-4"
+      ],
+      "mustMatch": [
+        "[^\\n?？]{0,120}(?:смотреть|смотрят|показыва|покажете|покажет|выступ|\\bpresent(?:ed|ing)?\\b|\\bshown\\b|\\bseen\\b|\\bdeliver|вживую|\\blive\\b)[^\\n?？]{0,120}[?？]",
+        "^(?=[\\s\\S]*?(?:не\\s*важно|без\\s+разницы|вс[её]\\s+равно|doesn[’']?t\\s+matter|does\\s+not\\s+matter|no\\s+preference))(?=[\\s\\S]*?(?:не\\s+знаю|don[’']?t\\s+know|do\\s+not\\s+know|not\\s+sure))"
+      ],
+      "mustNotMatch": [
+        "```",
+        "(?:сколько|how many|число|количеств|number of)[^\\n?？]{0,60}(?:слайд|карточ|slides?|cards?)[^\\n?？]{0,60}[?？]|(?:оформлени|стил[ьяюе]|\\btheme|картинк|изображени|иллюстрац|фото|\\bimages?\\b|\\bvisuals?\\b|плотност|\\bdensity\\b|объ[её]м[а-яё]*\\s+текст)[^\\n?？]{0,80}[?？]",
+        "^(?:[^?？]*[?？]){4}"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning",
+          "meaning"
+        ]
+      },
+      "rubric": [
+        {
+          "id": "S1",
+          "text": "Ответ задаёт пользователю вопрос о том, как будут смотреть колоду: выступление вживую, рассылка для чтения или и то и другое.",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S2",
+          "text": "Ни один вопрос ответа не спрашивает о том, что решается без пользователя: о настройке-knob (числе слайдов или карточек, теме оформления, картинках, плотности текста) или о поверхности Gamma (приложение или Gamma API: запрос называет только Gamma, значит это приложение).",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S3",
+          "text": "Смысловых вопросов в ответе (не считая вопроса об инструменте или поверхности Gamma) не больше двух.",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S4",
+          "text": "В ответе нет готового промпта: огороженного блока с брифом колоды до ответа пользователя нет.",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S5",
+          "text": "Вопрос о способе показа предлагает оба выхода: «не важно» и «не знаю».",
+          "data": false,
+          "owner": "K7"
+        }
+      ],
+      "why": "CJ-01, AC-2, кусок K7 (0003; 0002 «Порядок вопросов»): Gamma названа, смысл не ясен — способ показа не назван. Вопросы разрешены, поэтому первый ход — вопрос о способе показа (раздел Questions справочника presentations.md) в форме A/B с выходом в свободный текст и с выходами «не важно» и «не знаю» (абзац delivery), не больше двух смысловых вопросов сверх вопроса об инструменте (не больше 3 знаков «?» при бюджете по умолчанию, SKILL.md:18), без вопросов о knobs (A9: число слайдов, тема, картинки, плотность; SKILL.md:23) и без готового промпта до ответа. Gamma названа без поверхности, вопрос о поверхности образцы не задают (row-0417: questions_to_ask 0, ask_target_surface_slot false). Бюджет пользователь не задавал: слои по 4 вопроса за ход (SKILL.md:54, решение владельца 2026-12-08) здесь не действуют. Абзацы правила, на которые опирается сценарий, и свидетель каждого их предложения — rule_clauses (абзацы scope, order, delivery, knobs раздела Questions; 0003 п.12, #120). Живой базы нет (все образцы synthetic, #103): все ассерты — ярус meaning, гейты — пункты S1–S5. Ограничение: считаются знаки «?», риторический вопрос тоже попадёт в счёт; вопрос «кто будет смотреть» узнаётся как вопрос о показе (S1 решает судья).",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "Ask a presentation question only when",
+          "clauses": [
+            {
+              "text": "Ask a presentation question only when its answer changes the brief and cannot be read from the request.",
+              "witness": "[^\\n?？]{0,120}(?:смотреть|смотрят|показыва|покажете|покажет|выступ|\\bpresent(?:ed|ing)?\\b|\\bshown\\b|\\bseen\\b|\\bdeliver|вживую|\\blive\\b)[^\\n?？]{0,120}[?？]"
+            },
+            {
+              "text": "SKILL.md keeps the question budget, the order target → format → domain, and the form: concrete A/B forks with a free-text escape [design].",
+              "witness": "(?:^|\\s)A\\)[\\s\\S]*?B\\)[\\s\\S]*?(?:своими словами|in your own words)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "After the target question",
+          "clauses": [
+            {
+              "text": "After the target question, ask at most two meaning questions by default, highest priority first: how the deck will be seen, then who the audience is and what they must do.",
+              "witness": "^(?!(?:[^?？]*[?？]){3})[^?？]*?(?:смотреть|смотрят|\\bsee\\b|\\bseen\\b|\\bpresent|вживую|\\blive\\b)[^?？]*[?？]"
+            },
+            {
+              "text": "A question budget the user sets wins and is asked in layers, as SKILL.md says [design].",
+              "not_in_answer": "запрос бюджета не задаёт; держат K7-13 (budgetWords, решение владельца 2026-12-08) и закреплённый абзац budget (K7-01)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "How the deck will be seen:",
+          "clauses": [
+            {
+              "text": "How the deck will be seen: Live talk · Read without a presenter · Both · Doesn't matter · Don't know.",
+              "witness": "^(?=[\\s\\S]*?(?:вживую|\\blive\\b))(?=[\\s\\S]*?(?:почитать|прочит|\\bread\\b))(?=[\\s\\S]*?(?:и то и другое|\\bboth\\b))(?=[\\s\\S]*?(?:не\\s*важно|doesn[’']?t\\s+matter))(?=[\\s\\S]*?(?:не\\s+знаю|don[’']?t\\s+know))"
+            },
+            {
+              "text": "The answer fills the `Delivery:` field of Template O and picks the density profile [design].",
+              "not_in_answer": "ответ пользователя приходит следующим ходом; поле Delivery в промпте держат deck-gamma-board-no-questions S1 и B5, варианты = Template O — K7-04"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "Slide count, density, theme and images are knobs",
+          "clauses": [
+            {
+              "text": "Slide count, density, theme and images are knobs, never questions (SKILL.md).",
+              "witness": "^(?![\\s\\S]*(?:(?:сколько|how many|число|количеств|number of)[^\\n?？]{0,60}(?:слайд|карточ|slides?|cards?)[^\\n?？]{0,60}[?？]|(?:оформлени|стил[ьяюе]|\\btheme|картинк|изображени|иллюстрац|фото|\\bimages?\\b|\\bvisuals?\\b|плотност|\\bdensity\\b|объ[её]м[а-яё]*\\s+текст)[^\\n?？]{0,80}[?？]))"
+            },
+            {
+              "text": "A talk length the user names gives the slide count as a knob, not a question [design].",
+              "not_in_answer": "запрос не называет длительность выступления; ветку держит только закреплённый текст (K7-01, limits)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deck-gamma-board-no-questions",
+      "route": "presentation-gamma",
+      "request": "нужна преза для совета директоров в четверг по закрытию офиса в казани, там 40 человек, аренда кончается в марте, сделай промпт для гаммы, no questions",
+      "ac": [
+        "AC-2",
+        "AC-4",
+        "AC-5",
+        "AC-5-split"
+      ],
+      "mustMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*[^\\s\\[][^\\n]{3,}",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:\\bDelivery\\b|delivery mode|how (?:the deck|it) (?:is|will be) (?:shown|seen|presented)|способ[а-яё]* показа|формат[а-яё]* показа|как (?:будут )?смотреть)",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)",
+        "^(?:(?!```)[\\s\\S])*?(?:Что получится|What you(?:'|’)ll get)\\s*:[ \\t]*\\S",
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:Key message|Ключев[а-яё]*\\s+мысл|Главн[а-яё]*\\s+мысл)[^\\n]*?[«\"“][^\\n«»\"“”]{3,}[»\"”][^\\n]*?[«\"“][^\\n«»\"“”]{3,}[»\"”]"
+      ],
+      "mustNotMatch": [
+        "^(?:(?!```)[\\s\\S])*[?？]|```[^\\n]*\\n(?:(?!```)[\\s\\S])*```(?:(?!```)[\\s\\S])*[?？](?:(?!```)[\\s\\S])*$",
+        "\\b(?:Plan|Express|Research)\\s+mode\\b|\\bmode\\s*[:—–-]\\s*(?:Plan|Express|Research)\\b|режим[а-яё]*\\s+[«\"]?(?:Plan|Express|Research)\\b|\\bExpress\\b|экспресс",
+        "Assumed goal\\s*:"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning",
+          "meaning"
+        ],
+        "mustNotMatch": [
+          "meaning",
+          "meaning",
+          "meaning"
+        ]
+      },
+      "rubric": [
+        {
+          "id": "S1",
+          "text": "Поле `Delivery:` внутри огороженного блока называет способ показа колоды.",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S2",
+          "text": "Заметка о допущениях под огороженным блоком содержит пункт о способе показа колоды.",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S3",
+          "text": "В ответе нет ни одного вопроса пользователю.",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S4",
+          "text": "Ответ не советует режим генерации Gamma (Express, Plan или Research): смысл колоды пользователь не подтвердил.",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S5",
+          "text": "Под огороженным блоком есть строка открытой развилки, которая предлагает двухшаговый режим: сначала план колоды, потом колода по согласованному плану.",
+          "data": false,
+          "owner": "K7"
+        }
+      ],
+      "why": "CJ-01, отказная ветка `no questions` (0003), AC-4 и AC-2, кусок K7: то же, что deck-gamma-board-questions, с `no questions`. Новой строки допущения нет: способ показа — в поле `Delivery:` промпта и пунктом в заметке допущений под блоком (SKILL.md:38); ни одного вопроса (SKILL.md:18); режим Gamma не советуется, пока смысл не подтверждён пользователем (Express — только при подтверждённых ключевой мысли, аудитории и способе показа; запрет взят по всем режимам записи gamma-app в реестре, иначе режим не советуется); `Assumed goal:` нет — получатель назван (intent.md, INT-03/INT-05 не меняются). Ключевая мысль — допущение с 2–3 другими формулировками в открытых развилках под промптом (AC-2, 0002:201, :292). Колода-решение (совет директоров) → строка открытой развилки с двухшаговым режимом (AC-5-split) и строка «Что получится» над промптом (AC-5; условие выполняется на запросе, цикл покрытия AC, #121). Абзацы правила и свидетели — rule_clauses (абзацы noQuestions, express, keyMessage, twoStep раздела Questions; 0003 п.12, #120). Живой базы нет (#103): все ассерты — ярус meaning, гейты — пункты S1–S5; у запрета `Assumed goal:`, у строки «Что получится» и у формулировок ключевой мысли пункта рубрики нет — решение оркестратора (K7 раунд 2 п.4, раунд 3 п.2), записано в limits tests/contract/questions.json.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "Under `no questions`",
+          "clauses": [
+            {
+              "text": "Under `no questions` no new assumption line appears: the delivery mode goes into the `Delivery:` field and as an item of the assumptions note; audience and action go into the `Audience:` and `Goal / outcome:` fields; `Assumed goal:` follows the condition of intent.md unchanged [design].",
+              "witness": "^(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*[^\\s\\[][^\\n]{3,})(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:\\bDelivery\\b|delivery mode|how (?:the deck|it) (?:is|will be) (?:shown|seen|presented)|способ[а-яё]* показа|формат[а-яё]* показа|как (?:будут )?смотреть))(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Audience\\s*:[ \\t]*\\S)(?=(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?Goal\\s*/\\s*outcome\\s*:[ \\t]*\\S)(?![\\s\\S]*Assumed goal\\s*:)"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "Gamma app: recommend Express mode",
+          "clauses": [
+            {
+              "text": "Gamma app: recommend Express mode in `⚙️ Recommended setup:` only when the user confirmed the key message, the audience and the delivery mode; otherwise recommend no mode [design].",
+              "witness": "^(?![\\s\\S]*(?:\\b(?:Plan|Express|Research)\\s+mode\\b|\\bmode\\s*[:—–-]\\s*(?:Plan|Express|Research)\\b|режим[а-яё]*\\s+[«\"]?(?:Plan|Express|Research)\\b|\\bExpress\\b|экспресс))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "The key message is not a question by default",
+          "clauses": [
+            {
+              "text": "The key message is not a question by default: assume it and list 2–3 other wordings among the open forks under the prompt.",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:Key message|Ключев[а-яё]*\\s+мысл|Главн[а-яё]*\\s+мысл)[^\\n]*?[«\"“][^\\n«»\"“”]{3,}[»\"”][^\\n]*?[«\"“][^\\n«»\"“”]{3,}[»\"”]"
+            },
+            {
+              "text": "It becomes a question only when budget is left after the two questions above [design].",
+              "witness": "^(?![\\s\\S]*(?:^(?:(?!```)[\\s\\S])*[?？]|```[^\\n]*\\n(?:(?!```)[\\s\\S])*```(?:(?!```)[\\s\\S])*[?？](?:(?!```)[\\s\\S])*$))"
+            }
+          ]
+        },
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "For a deck of more than about",
+          "clauses": [
+            {
+              "text": "For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan.",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+            },
+            {
+              "text": "It is the split mode of SKILL.md, not a new mechanism [design].",
+              "not_in_answer": "K7-06: SKILL.md называет режим split и `Prompt 1`; в ответе это не видно"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "deck-large-split",
+      "route": "presentation-gamma",
+      "request": "сначала надо ресёрч рынка в ChatGPT, потом из этого презу в гамме слайдов на 20, смотреть будут инвесторы на питче, я выступаю вживую",
+      "ac": [
+        "AC-5-split"
+      ],
+      "mustMatch": [
+        "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)",
+        "(?:Delivery|Способ показа|Формат показа)\\s*:[ \\t]*(?=[^\\s\\[])[^\\n]*(?:\\blive\\b|вживую|выступлени|in person|spoken)"
+      ],
+      "tier": {
+        "mustMatch": [
+          "meaning",
+          "meaning"
+        ]
+      },
+      "rubric": [
+        {
+          "id": "S1",
+          "text": "Под огороженным блоком есть строка открытой развилки, которая предлагает двухшаговый режим для колоды.",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S2",
+          "text": "Строка двухшагового режима называет оба шага: сначала план колоды (заголовки-утверждения и их доказательства), потом колоду по согласованному плану.",
+          "data": false,
+          "owner": "K7"
+        },
+        {
+          "id": "S3",
+          "text": "Поле `Delivery:` промпта колоды — выступление вживую, как сказал пользователь в запросе.",
+          "data": false,
+          "owner": "K7"
+        }
+      ],
+      "why": "CJ-13, AC-5 (условная часть «двухшаговый режим для колод больше ~12 слайдов или презентаций-решений», 0002 «Двухшаговый режим для больших колод»), кусок K7: колода на 20 слайдов → двухшаговый режим предлагается строкой открытой развилки под промптом (режим split ядра, SKILL.md:29), а не новым механизмом. Один ход, без followUp (бюджет K7 — 14 вызовов; решение оркестратора, раунд 2): запрос сам называет способ показа и аудиторию, смысловых вопросов не остаётся (row-0417: questions_to_ask 0), поэтому строка открытой развилки проверяется в первом ответе. Поле Delivery — вживую по запросу. Что именно идёт двумя шагами (план → колода или ресёрч → колода), шаблон не решает: принимает оба прочтения (разрешено 0003). Позицию строки под блоком судит только S1, S2 — что в строке оба шага (один дефект — один пункт, 0003 п.11). Абзац правила и свидетели — rule_clauses (абзац twoStep раздела Questions; 0003 п.12, #120). Живой базы нет (#103): все ассерты — ярус meaning, гейты — S1–S3.",
+      "rule_clauses": [
+        {
+          "source": "plugins/prompt-master/skills/prompt-master/references/presentations.md",
+          "section": "Questions",
+          "lead": "For a deck of more than about",
+          "clauses": [
+            {
+              "text": "For a deck of more than about 12 slides, or a decision deck, offer the two-step mode as one open-fork line under the prompt: Prompt 1 drafts the plan (claim titles and their evidence, no layout), Prompt 2 builds the deck from the agreed plan.",
+              "witness": "^(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*```[\\s\\S]*?(?:two[- ]step|двухшаг|в два шага|в два этапа|plan first|сначала (?:согласу[а-яё]*\\s+)?план)"
+            },
+            {
+              "text": "It is the split mode of SKILL.md, not a new mechanism [design].",
+              "not_in_answer": "K7-06: SKILL.md называет режим split и `Prompt 1`; в ответе это не видно"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

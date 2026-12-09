@@ -1606,6 +1606,7 @@ Sources behind the `[doc]`, `[research]`, `[practice]`, and `[heuristic]` tags i
 Collected for the presentation-prompts research (2026-12-07); maintainer documentation only.
 The reference is a frame in v1.58.0: Questions, Charts, and Data grounding are stubs, and Adapters
 covers only the Gamma 5 API; their rules and sources arrive with later releases.
+Questions has since been filled; all its rules are `[design]` and need no source here (K7).
 
 Check layers (spec 0002, AC-10): **A** — regex assertions over the prompt text (golden, form tier);
 **B** — binary judge rubric (meaning tier, live run); **Layout defaults** — values the prompt passes
@@ -1674,6 +1675,8 @@ is gone from the reference fails. Whether a quote supports the claim in meaning 
 | slide numbers for edits to existing slides (Adapters) | google.gemini-in-slides.app, https://support.google.com/docs/answer/16961475?hl=en | You can create a new slide or multiple slides simultaneously in an existing presentation. | 2026-12-09, Firecrawl scrape (maxAge 0) |
 | Gemini in Slides: the English brief asks to keep Russian names and terms as written (Adapters) | skill decision, claims nothing about tool behaviour | — | — |
 | Tools without their own adapter (Canva, Beautiful.ai, Pitch and others) get the generic brief (Adapters) | skill decision, claims nothing about tool behaviour | — | — |
+| Gamma app: recommend Express mode (Questions) | skill decision, claims nothing about tool behaviour | — | — |
+| Gamma named without saying the deck is built by code (Questions) | skill decision, claims nothing about tool behaviour | — | — |
 
 **Method rules**
 
