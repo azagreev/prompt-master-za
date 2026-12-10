@@ -147,7 +147,7 @@ Guides the user may override:
 - Words per slide, read decks: warn above 180 [heuristic: presenton].
 - At most 2 typefaces; one palette of at most 3 main colours plus 1 accent; pie only for 2–3 shares; avoid 3D bars [heuristic; 3D bars: small effect, Rho et al. 2024].
 
-The skill does not render the deck; its post-generation checks go in the note under the prompt: slide count against the target (Gamma 5 may differ by a card or two [doc: https://developers.gamma.app/agent-gamma-5/create-agent-generation]), numbers against their sources, and each number in its place (metric, period, currency, sign; percent against percentage points).
+The skill does not render the deck; its post-generation checks go in the note under the prompt: slide count against the target, numbers against their sources, and each number in its place (metric, period, currency, sign; percent against percentage points) [design].
 
 ## Visuals
 

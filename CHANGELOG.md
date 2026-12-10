@@ -36,7 +36,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The K10 prover gets its own step budget, 280s: 92.7s at most over 30 successful
   windows-2025 runs, times 3 (#88 rule). With the S5 cases it went over the 120s
   default on windows-2025.
+- K1 samples (#105): the 27 synthetic offline samples of `deck-gamma-api-pitch-target`,
+  `deck-gamma-api-pitch-soft` and `deck-gamma-classic-breaks` put `⚙️ Recommended setup:` below
+  the prompt fence and add the `🎯 Target: …, 💡 …` line between the fence and that note, in the
+  order SKILL.md's output format gives (fence → 🎯 Target → ⚙️ setup below the target line); they
+  had the setup note above the fence and no target line. The live support is the neighbouring
+  deck-* scenarios: these three scenarios have no recorded live answer with a prompt (the four
+  live `deck-gamma-api-pitch-target` answers ask a question instead). In those neighbouring live
+  deck-* answers the setup line is below the fence in 54 of 96 and absent in the other 42; none
+  put it above. The target wording follows the live Gamma API answers (`Gamma 5 Agent API`,
+  ``Gamma Classic API (`POST /v1.0/generations`)``). The scenario assertions are unchanged and every
+  sample fails or passes on the same assertions as before. Not in the skill package.
 
+## [1.77.1] - 2026-12-10
+
+- Presentations (#106, owner decision: options 3 + 4). `references/presentations.md`, Layout
+  defaults: the post-generation check list no longer carries the Gamma 5 card-count norm
+  («Gamma 5 may differ by a card or two», a `[doc]` claim); the line is now `[design]` and lists
+  only the checks common to every deck route. The norm stays where Gamma routes read it: the K1
+  paragraph «Card count is a target» of Template O and the Gamma 5 API row of Adapters. Its two
+  claim rows in `docs/sources.md` and its paraphrase in `tests/contract/claim-words.json` are gone;
+  the K3 prover's #54 fixture no longer rewrites Layout defaults, and the prover gains a mutation
+  that drifts the Adapters norm from its quote (PRS-18 D3 catches it).
+- Shared check list contract (#106): `tests/contract/template-o.json`
+  (`templateO.invariants.check.sharedList`) pins the common checks as fragment pairs, and
+  `scripts/test-template-o.js` `[K6-27]` (kind list) holds that the items of the Layout defaults
+  list equal the pinned set and that each stands in the Template O check note «What to check
+  after generation», its superset for Gamma (recomputed, not checkable, totals on top). The K6
+  prover gains two «drop one» mutations (one per paragraph) and a remainder probe (an extra item
+  in Layout defaults).
 ## [1.77.0] - 2026-12-09
 
 - Two-step mode for presentations (#137, owner decision 2026-12-09 «Сузить
@@ -2911,6 +2939,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.77.1]: https://github.com/azagreev/prompt-master-za/compare/v1.77.0...v1.77.1
 [1.77.0]: https://github.com/azagreev/prompt-master-za/compare/v1.76.3...v1.77.0
 [1.76.3]: https://github.com/azagreev/prompt-master-za/compare/v1.76.2...v1.76.3
 [1.76.2]: https://github.com/azagreev/prompt-master-za/compare/v1.76.1...v1.76.2

@@ -387,14 +387,13 @@ function firstAdapterRow(dir) {
 function applyClaimFixture(dir) {
   edit(dir, PRES, (t) => {
     t = replaceOnce(t, "An untagged rule is this skill's own design decision.", "**[design]** this skill's own decision. Every rule carries exactly one status.");
-    t = replaceOnce(t, /\(Gamma 5 may differ by a card or two (\[doc: [^\]]+\])\)/, '(for Gamma 5 the requested count is `numCards`, capped at the plan maximum $1)', 'Layout defaults [doc] claim');
+    // The Gamma 5 card-count norm left Layout defaults (#106): its only [doc] home in this
+    // reference is the Gamma 5 API row of Adapters, rewritten just below; Layout defaults
+    // holds the shared check list with no [doc] claim, so the fixture leaves it alone.
     t = replaceOnce(t, /^\| Gamma 5 API \|[^\n]*$/m, `| Gamma 5 API | \`numCards\` (capped at the plan maximum: 10 on Free, 100 on paid plans), \`themeId\` or \`templateId\`, \`exportAs\` | the brief in \`prompt\`; tone, audience, language, and style in \`additionalInstructions\` | [doc: ${G5_URL}] |`, 'Adapters Gamma 5 API row');
     return t;
   });
-  const LD = 'for Gamma 5 the requested count is `numCards`';
   addClaimRows(dir, [
-    claimRow(LD, 'Layout defaults', Q.start),
-    claimRow(LD, 'Layout defaults', Q.numCards),
     claimRow('`numCards` (capped at the plan maximum: 10 on Free, 100 on paid plans)', 'Adapters', Q.numCards),
     claimRow('`numCards` (capped at the plan maximum: 10 on Free, 100 on paid plans)', 'Adapters', Q.capped),
     claimRow('`themeId` or `templateId`', 'Adapters', Q.themeId),
@@ -450,6 +449,17 @@ const D_MUTATIONS = [
     apply(dir) { insertAfterHeading(dir, 'Layout defaults', 'DeepSeek chat exports native .pptx files [doc: https://api-docs.deepseek.com/guides/thinking_mode].'); return 'fragment of this line): DeepSeek chat exports native'; } },
   { name: '#54 M2 (case 5) Gamma 5 page URL, contradicting claim, no claim row', run: CONTRACTS,
     apply(dir) { insertAfterHeading(dir, 'Adapters', `Gamma 5 returns exactly numCards cards [doc: ${G5_URL}].`); return 'fragment of this line): Gamma 5 returns exactly'; } },
+  // #106: the Gamma 5 card-count norm lives in this reference only in the Adapters row now
+  // (Layout defaults lost its copy); a changed norm there, its claim row moved with it, is
+  // still caught by the words of the bound quote (PRS-18 D3).
+  { name: '#106 the Adapters card-count norm drifts from its quote (text + claim row)', run: CONTRACTS,
+    apply(dir) {
+      const from = 'the agent may deviate by a card or two';
+      const to = 'the agent may deviate by a card or a dozen';
+      edit(dir, PRES, (t) => replaceOnce(t, `(${from};`, `(${to};`, 'Adapters card-count norm'));
+      edit(dir, SOURCES, (t) => replaceOnce(t, `| \`numCards\` as a soft target (${from} (Adapters) |`, `| \`numCards\` as a soft target (${to} (Adapters) |`, 'its claim row'));
+      return 'word "dozen" is in none of its bound quotes';
+    } },
   { name: '#54 M3 a claim row whose quote is not stored in evidence', run: CONTRACTS,
     apply(dir) { const r = firstClaimRow(dir); edit(dir, SOURCES, (t) => t.replace(r.line, r.line.replace(`| ${r.quote} |`, `| NOT ${r.quote} |`))); return `(after normalize): NOT ${r.quote}`; } },
   { name: '#54 M4 the quote is deleted from evidence, the claim row stays', run: CONTRACTS,
