@@ -225,6 +225,13 @@ const MUTATIONS = [
     apply: (d) => editParagraph(d, 'check', ' (see **Card count is a target** above)', '') },
   { name: 'the check note points to K1 twice (text + copy)', run: TEST, expect: '[K6-05] the check note must point once to the K1 paragraph with "(see **Card count is a target** above)", found 2',
     apply: (d) => editParagraph(d, 'check', ' [design].', ' (see **Card count is a target** above) [design].') },
+  // [K6-27] the shared check list (#106): Layout defaults (every deck route) against the Template O check note.
+  { name: 'Layout defaults drops a shared check (presentations.md only)', run: TEST, expect: '[K6-27] the shared check "numbers against their sources" is missing from the Layout defaults check list',
+    apply: (d) => edit(d, PRES, (t) => replaceOnce(t, 'slide count against the target, numbers against their sources, and', 'slide count against the target, and')) },
+  { name: 'the check note drops a shared check (text + copy)', run: TEST, expect: '[K6-27] the Template O check note lacks the shared check "each number in its place (metric, period, currency, sign; percent against percentage points"',
+    apply: (d) => editParagraph(d, 'check', 'metric, period, currency, sign;', 'metric, period, sign;') },
+  { name: 'probe: Layout defaults gains a check the shared list does not hold', run: TEST, expect: '[K6-27] Layout defaults lists the check "speaker notes against the script" outside the shared list', probe: 'remainder',
+    apply: (d) => edit(d, PRES, (t) => replaceOnce(t, 'slide count against the target, numbers against their sources, and', 'slide count against the target, numbers against their sources, speaker notes against the script, and')) },
   { name: 'the check note restates the K1 deviation norm (text + copy)', run: TEST, expect: '[K6-05] the check note restates the K1 rule ("a card or two off")',
     apply: (d) => editParagraph(d, 'check', '(see **Card count is a target** above)', '(see **Card count is a target** above; a card or two off is normal)') },
   { name: 'the K1 paragraph the check note points to is gone (text + keepK1 copy)', run: TEST, expect: '[K6-05] the K1 paragraph "Card count is a target"',

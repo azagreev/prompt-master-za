@@ -62,12 +62,6 @@
   ],
   "paraphrases": [
     {
-      "section": "Layout defaults",
-      "fragment": "Gamma 5 may differ by a card or two",
-      "word": "differ",
-      "quote": "the agent may deviate"
-    },
-    {
       "section": "Adapters",
       "fragment": "above the plan maximum the request fails with 400",
       "word": "above",

@@ -51,6 +51,9 @@
 //           the rejects; it passes every passing sample of the scenarios on the same route and of the owners
 //   [K6-26] the rewritten assertions of the regression (#109, #110): every family of a «fails» case, built
 //           over the formatting axes, fails its assertion and the scenario; every «passes» control passes
+//   [K6-27] the shared check list (#106): the items of the Layout defaults check list of
+//           references/presentations.md = the pinned shared items (set equality), and each of them
+//           stands in the Template O check note, which is its superset for Gamma
 //
 // Scenario schema, regex semantics and route shape are not restated here: they
 // come from scripts/golden-assertions.js and scripts/live/lib.js. Rules by the
@@ -83,7 +86,7 @@ const KINDS = {
   'K6-06': 'positive', 'K6-07': 'list', 'K6-08': 'pinned', 'K6-09': 'positive', 'K6-10': 'list', 'K6-11': 'list',
   'K6-12': 'positive', 'K6-13': 'list', 'K6-14': 'pinned', 'K6-15': 'list', 'K6-16': 'meaning', 'K6-17': 'list',
   'K6-18': 'positive', 'K6-20': 'list', 'K6-21': 'positive', 'K6-22': 'list', 'K6-23': 'positive', 'K6-24': 'list',
-  'K6-26': 'positive',
+  'K6-26': 'positive', 'K6-27': 'list',
 };
 const TAGS = Object.keys(KINDS);
 const TRACE_KINDS = ['list', 'pinned', 'positive', 'form', 'meaning', 'meta'];
@@ -171,6 +174,8 @@ try {
   for (const k of ['check', 'whatYouGet']) need(obj(inv[k]) && str(inv[k].paragraph) && strs(inv[k].must), `templateO.invariants.${k} needs paragraph and must`);
   const k1 = obj(inv.check) && obj(inv.check.k1Ref) ? inv.check.k1Ref : {};
   need(str(k1.label) && str(k1.text) && strs(k1.owns), 'templateO.invariants.check.k1Ref needs label, text and owns');
+  const sl = obj(inv.check) && obj(inv.check.sharedList) ? inv.check.sharedList : {};
+  need(str(sl.section) && str(sl.lead) && objs(sl.items) && sl.items.every((x) => str(x.layoutDefaults) && str(x.templateO)), 'templateO.invariants.check.sharedList needs section, lead and items [{ layoutDefaults, templateO }] (#106)');
   need(objs(inv.sectionRefs) && inv.sectionRefs.every((r) => str(r.paragraph) && str(r.heading)), 'templateO.invariants.sectionRefs must list { paragraph, heading }');
   const ptr = inv.pointers || {};
   need(ptr.templateM && str(ptr.templateM.heading) && str(ptr.templateM.must) && str(ptr.pattern), 'templateO.invariants.pointers needs templateM.heading, templateM.must and pattern');
@@ -305,6 +310,33 @@ try {
       if (!tm || !tm.includes(inv.pointers.templateM.must)) fail('K6-05', `pointer target gone: Template M must hold "${inv.pointers.templateM.must}"`);
       const idx = readJson(PATTERN_INDEX).patterns.find((r) => r.id === inv.pointers.pattern);
       if (!idx || idx.status !== 'active') fail('K6-05', `pointer target gone: ${inv.pointers.pattern} is not an active pattern`);
+    }
+    // [K6-27] the shared check list (#106): Layout defaults (every deck route) lists the common
+    // checks; the Template O check note (Gamma routes) holds each of them and more.
+    {
+      const sl = inv.check.sharedList;
+      const ld = section(pres, sl.section);
+      const para = ld ? paragraphsOf(ld).find((q) => q.includes(sl.lead)) : null;
+      if (!ld) fail('K6-27', `presentations.md has no "## ${sl.section}" section`);
+      else if (!para) fail('K6-27', `"## ${sl.section}" has no paragraph with the check list lead ${JSON.stringify(sl.lead)}`);
+      else {
+        const body = para.slice(para.indexOf(sl.lead) + sl.lead.length).replace(/\s*(?:\[[a-z]+(?::[^\]]*)?\]\s*)*\.\s*$/, '');
+        const items = [];
+        let depth = 0;
+        let cur = '';
+        for (const ch of body) {
+          if (ch === '(' || ch === '[') depth++;
+          if (ch === ')' || ch === ']') depth--;
+          if (ch === ',' && depth === 0) { items.push(cur); cur = ''; } else cur += ch;
+        }
+        items.push(cur);
+        const got = items.map((x) => x.trim().replace(/^and\s+/, '')).filter(Boolean);
+        const pinned = sl.items.map((x) => x.layoutDefaults);
+        for (const g of got) if (!pinned.includes(g)) fail('K6-27', `Layout defaults lists the check ${JSON.stringify(g)} outside the shared list of ${CONTRACT}: a common check needs its place in the Template O check note too`);
+        for (const w of pinned) if (!got.includes(w)) fail('K6-27', `the shared check ${JSON.stringify(w)} is missing from the Layout defaults check list`);
+      }
+      const note = paraIn(inv.check.paragraph) || '';
+      for (const x of sl.items) if (!note.includes(x.templateO)) fail('K6-27', `the Template O check note lacks the shared check ${JSON.stringify(x.templateO)} (Layout defaults: ${JSON.stringify(x.layoutDefaults)})`);
     }
     if (/below the fence/i.test(paraIn(inv.whatYouGet.paragraph) || '')) fail('K6-06', 'the What you\'ll get line is sent below the fence');
 
