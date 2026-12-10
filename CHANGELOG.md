@@ -47,6 +47,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   put it above. The target wording follows the live Gamma API answers (`Gamma 5 Agent API`,
   ``Gamma Classic API (`POST /v1.0/generations`)``). The scenario assertions are unchanged and every
   sample fails or passes on the same assertions as before. Not in the skill package.
+- K1 samples (#160): the 10 synthetic offline samples of `deck-gamma-api-pitch-target` that had
+  `Assumed settings:` above the prompt fence put it last, below `🎯 Target` and
+  `⚙️ Recommended setup:` — SKILL.md output format item 4 (the assumptions note), and the form of
+  the live answers: of the 123 recorded live answers in `research/presentations/live-*/`, 53 carry
+  `Assumed …:` lines, all of them below the closing fence (25 with `Assumed settings:`), none above
+  or inside. Every sample of the scenario fails or passes on the same assertions as before
+  (`evaluateScenario` and `evaluateScenarioByTier`). The K6 neighbour guard [K6-24] keeps a
+  passing sample with a core label above the fence: a synthetic probe «K6-24 probe» of
+  `deck-gamma-api-pitch-target`, so the prover's «round-3 form» mutation is still caught on that
+  scenario for the same reason. New check [K6-28] (tier form, a structure; contract
+  `golden.aboveFence.setupPlace`): on every passing sample with a fence of the `deck-gamma-*`
+  scenarios, `⚙️ Recommended setup:` stands below the last fence and under the `🎯 Target` line; an
+  answer without a fence (a question) is not judged. The K6 prover gains six mutations and a
+  green control for it. Not in the skill package.
 
 ## [1.77.1] - 2026-12-10
 

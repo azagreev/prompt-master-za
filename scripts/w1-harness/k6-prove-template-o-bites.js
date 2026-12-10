@@ -98,6 +98,8 @@ function replaceOnce(text, from, to) {
   return text.replace(from, to);
 }
 const contract = (dir) => rdJson(dir, CONTRACT);
+// The first passing sample of a scenario whose name starts with prefix (#160).
+const gammaSample = (o, id, prefix) => { const f = o.fixtures.find((x) => x.id === id && x.expectedPass === true && x.name.startsWith(prefix)); if (!f) throw new Error(`no passing sample of ${id} named ${prefix}…`); return f; };
 const scenario = (o, id) => { const s = o.scenarios.find((x) => x.id === id); if (!s) throw new Error(`no scenario ${id}`); return s; };
 function dropAssertion(s, field, index) {
   if (!s[field] || !s[field][index]) throw new Error(`${s.id}: no ${field}[${index}]`);
@@ -542,6 +544,8 @@ const MUTATIONS = [
   { name: 'the slide-list family is four copies of one variant', run: TEST, expect: '[K6-22] deck-sales-report-read: forbidden slide-list-twice has 4 variants but only 1 distinct',
     apply: (d) => editJson(d, CONTRACT, (o) => { forbiddenOf(o, READ, 'slide-list-twice').axes = { style: ['numbered', 'numbered', 'numbered', 'numbered'], place: ['underLine'] }; }) },
   // [K6-24] / страж 2 (#102): the closed form above the fence
+  // Since #160 the K1 samples carry Assumed settings below the fence, as the core and the live answers do; the
+  // passing sample with a core label above the fence is the synthetic probe «K6-24 probe» of deck-gamma-api-pitch-target.
   { name: 'read: the round-3 form «exactly one line above the block» comes back (0 of 8 neighbours)', run: TEST, expect: '[K6-24] deck-sales-report-read: the closed form what-you-get (mustMatch[6]) refuses the passing sample of deck-gamma-api-pitch-target',
     apply: (d) => setAssertion(d, READ, 'mustMatch', 6, "^\\s*(?![^\\n]*```)[^\\n]*?(?:Что получится|What you(?:'|’)ll get)[*_]*\\s*:[^\\n]*\\n\\s*```") },
   { name: 'no-data: Assumed settings is dropped from the composition of the form', run: TEST, expect: '[K6-24] deck-sales-report-no-data: the closed form above-fence-closed (mustMatch[6]) refuses the core note line `Assumed settings:`',
@@ -558,6 +562,21 @@ const MUTATIONS = [
     apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.labels.push('Assumed mood'); }) },
   { name: 'the owner of the Assumed settings line is gone from the neighbours', run: TEST, expect: '[K6-24] golden.aboveFence.owners names gamma-assumed-setting, not a scenario',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.owners = ['gamma-assumed-setting']; }) },
+  // [K6-28] the place of ⚙️ Recommended setup in the deck-gamma-* samples (#160)
+  { name: 'gamma target: ⚙️ Recommended setup goes back above the fence (the form before #105)', run: TEST, expect: '[K6-28] deck-gamma-api-pitch-target: the passing sample "K1 good (synthetic, минимальный по AC): target 8 +" puts `⚙️ Recommended setup:` above or inside the fence',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = gammaSample(o, 'deck-gamma-api-pitch-target', 'K1 good (synthetic, минимальный по AC): target 8 + numCards, template'); const L = f.output.split('\n'); const i = L.findIndex((l) => l.startsWith('⚙️ Recommended setup:')); if (i < 0) throw new Error('no setup line'); const [line] = L.splice(i, 1); f.output = [line, '', ...L].join('\n').trimEnd(); }) },
+  { name: 'gamma soft: a bold «Recommended setup» without the emoji right above the fence', run: TEST, expect: '[K6-28] deck-gamma-api-pitch-soft: the passing sample',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = gammaSample(o, 'deck-gamma-api-pitch-soft', 'K1 good'); const L = f.output.split('\n'); const i = L.findIndex((l) => l.startsWith('⚙️ Recommended setup:')); if (i < 0) throw new Error('no setup line'); const [line] = L.splice(i, 1); const open = L.findIndex((l) => l.startsWith('```')); L.splice(open, 0, line.replace('⚙️ Recommended setup:', '**Recommended setup:**')); f.output = L.join('\n'); }) },
+  { name: 'gamma classic: ⚙️ Recommended setup below the fence but above the 🎯 Target line', run: TEST, expect: '[K6-28] deck-gamma-classic-breaks: the passing sample "K1 good (synthetic, минимальный по AC): inputTextB" puts `⚙️ Recommended setup:` below the fence but not under the `🎯 Target` line',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = gammaSample(o, 'deck-gamma-classic-breaks', 'K1 good (synthetic, минимальный по AC)'); const L = f.output.split('\n'); const t = L.findIndex((l) => l.startsWith('🎯 Target:')); const s = L.findIndex((l) => l.startsWith('⚙️ Recommended setup:')); if (t < 0 || s < t) throw new Error('no target above setup'); [L[t], L[s]] = [L[s], L[t]]; f.output = L.join('\n'); }) },
+  { name: 'control: a question answer without a fence carries a ⚙️ line on top (not judged: no fence)', run: TEST, green: true, expect: 'OK: K6 template-o contracts hold',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = gammaSample(o, 'deck-gamma-board-questions', ''); if (/```/.test(f.output)) throw new Error('the sample has a fence'); f.output = `⚙️ Recommended setup: Gamma app, Generate mode.\n\n${f.output}`; }) },
+  { name: 'setupPlace names a label the core composition does not have', run: TEST, expect: '[K6-28] golden.aboveFence.setupPlace.line "⚙️ Recommended configuration" is not a core note label',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.setupPlace.line = '⚙️ Recommended configuration'; }) },
+  { name: 'setupPlace names scenarios whose samples carry no ⚙️ line with a fence (the check is empty)', run: TEST, expect: '[K6-28] no passing sample of the scenarios "deck-gamma-board-questions*"',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.setupPlace.scenarios = 'deck-gamma-board-questions'; }) },
+  { name: 'setupPlace is gone from the contract', run: TEST, expect: '[K6-00] golden.aboveFence.setupPlace needs scenarios',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete o.golden.aboveFence.setupPlace; }) },
   // ---------------------------------------------------------------- round 5 (decisions-4, #107–#111)
   // [K6-25] moved to the shared check of the scenario rubric items (S4): scripts/test-golden-regex.js, mutations in scripts/w1-harness/k3-prove-presentations-bite.js
   // [K6-20] the live base of read (0003 п.6; decisions-4 п.4)
