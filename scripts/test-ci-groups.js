@@ -687,15 +687,15 @@ const CASES = [
   }],
 
   // Plan step 2 (owner decision 2026-12-08): K4 and v151 leave the per-PR run on
-  // windows-2025 and run nightly there; every other platform and every local run
+  // windows-2025 and run nightly there; K5 joins them (owner decision 2026-12-10); every other platform and every local run
   // keep them. One nightly job, windows only, schedule or manual dispatch only.
   ['nightly-windows', () => {
     const nightly = safe.DEFAULT_CHECKS.filter((c) => c.nightlyOn).map(scriptOf).sort();
-    assert(JSON.stringify(nightly) === JSON.stringify(['scripts/w1-harness/k4-prove-live-harness-bites.js', 'scripts/w1-harness/v151-prove-review-tests-bite.js']),
-      `nightly-only checks must be exactly K4 and v151, got ${nightly}`);
+    assert(JSON.stringify(nightly) === JSON.stringify(['scripts/w1-harness/k4-prove-live-harness-bites.js', 'scripts/w1-harness/k5-prove-rubric-judge-bites.js', 'scripts/w1-harness/v151-prove-review-tests-bite.js']),
+      `nightly-only checks must be exactly K4, K5 and v151, got ${nightly}`);
     assert(safe.DEFAULT_CHECKS.filter((c) => c.nightlyOn).every((c) => c.nightlyOn === 'win32'), 'nightly-only is a windows decision');
     const run = (opts) => safe.checksToRun(opts).map(scriptOf);
-    assert(sameSet(run({ nightly: true, platform: 'win32' }), nightly), 'windows --nightly must run exactly K4 and v151');
+    assert(sameSet(run({ nightly: true, platform: 'win32' }), nightly), 'windows --nightly must run exactly K4, K5 and v151');
     assert(run({ nightly: true, platform: 'linux' }).length === 0, 'linux --nightly runs nothing');
     for (const c of safe.DEFAULT_CHECKS.filter((x) => x.nightlyOn)) {
       const script = scriptOf(c);

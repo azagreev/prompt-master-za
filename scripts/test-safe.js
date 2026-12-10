@@ -223,7 +223,10 @@ const DEFAULT_CHECKS = [
   // disables every fail('JUDGE_…') site in turn; on a red tree it proves the
   // tests on the sample (scripts/w1-harness/k5-sample). ~5s on Linux, 4 workers.
   // Budget (#88): one windows-2025 measurement, 148.1s (f3ceab5), x3 -> 445s.
-  { command: process.execPath, args: ['scripts/w1-harness/k5-prove-rubric-judge-bites.js'], timeoutMs: 445000, group: 'provers' },
+  // On windows-2025 nightly only (owner decision 2026-12-10, like K4 and v151): it
+  // set the provers job there (90-145s under the --jobs 2 pool, 4 workers of its own);
+  // ubuntu-24.04 keeps it on every PR (~35s).
+  { command: process.execPath, args: ['scripts/w1-harness/k5-prove-rubric-judge-bites.js'], timeoutMs: 445000, group: 'provers', nightlyOn: 'win32' },
   { command: process.execPath, args: ['scripts/test-patterns.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'], group: 'fast' },
