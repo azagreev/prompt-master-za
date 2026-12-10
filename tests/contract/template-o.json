@@ -1524,16 +1524,6 @@
             "id": "deck-gamma-api-pitch-target",
             "name": "K6-24 probe (synthetic, #160): the minimal-by-AC sample with a core note line (Assumed settings) above the fence — not the live form (live answers put Assumed* below the fence), kept so the neighbour guard [K6-24] has a passing sample with a core label above the fence",
             "why": "проба стража соседей K6-24: проходящий образец с меткой ядра над оградой, на нём кусает мутация «round-3 form» (#160)"
-          },
-          {
-            "id": "deck-chatgpt-no-questions",
-            "name": "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
-            "why": "свидетель rule_clauses сценария (presentations.md, Adapters, «ChatGPT: when the request») требует `Assumed surface:` над оградой; перенос ломает свидетеля — расхождение с ядром, вопрос оркестратору (#160)"
-          },
-          {
-            "id": "deck-chatgpt-no-questions",
-            "name": "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок",
-            "why": "тот же свидетель rule_clauses, что у минимального образца сценария (#160)"
           }
         ]
       }

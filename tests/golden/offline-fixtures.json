@@ -2816,18 +2816,18 @@
     },
     {
       "id": "deck-chatgpt-no-questions",
-      "name": "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
+      "name": "K11b good (synthetic, минимальный по AC): Assumed surface под блоком, одна запасная строка .pptx, финальный блок",
       "source": "synthetic",
       "expectedPass": true,
       "minimal": true,
-      "output": "Assumed surface: ChatGPT Slides (Space)\n\n```text\nBuild a QBR deck for the leadership team in ChatGPT Slides.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDelivery: shown live in the QBR meeting.\nUse only the numbers in this message. Do not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\nCharts are native, not pictures.\nIf an editable slide deck is not available, create a downloadable .pptx file instead.\nEnd with a final block: the assumptions you made, the missing data and the sources you could not open.\n```\n\nDelivery is assumed: shown live; if the deck goes out to read, say so and the density changes."
+      "output": "```text\nBuild a QBR deck for the leadership team in ChatGPT Slides.\nKey message: the quarter beat the revenue plan; churn and NPS set the next focus.\nAudience: leadership; goal: agree on the next quarter's focus.\nDelivery: shown live in the QBR meeting.\nUse only the numbers in this message. Do not add numbers from web search or general knowledge.\nData: revenue 412 vs plan 400 (million ₽); gross margin 31,5%; churn 2,8%; NPS 47.\nCharts are native, not pictures.\nIf an editable slide deck is not available, create a downloadable .pptx file instead.\nEnd with a final block: the assumptions you made, the missing data and the sources you could not open.\n```\n\nAssumed surface: ChatGPT Slides (Space)\n\nDelivery is assumed: shown live; if the deck goes out to read, say so and the density changes."
     },
     {
       "id": "deck-chatgpt-no-questions",
       "name": "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок",
       "source": "synthetic",
       "expectedPass": true,
-      "output": "Assumed surface: ChatGPT Slides (Space)\n\n```\nСобери презентацию QBR для руководства в ChatGPT Slides.\nКлючевая мысль: квартал перевыполнил план по выручке; отток и NPS задают фокус следующего квартала.\nDelivery: показ вживую на встрече QBR.\nИспользуй только числа из этого сообщения. Не добавляй числа из веб-поиска и общих знаний.\nДанные: выручка 412 при плане 400 (млн ₽); валовая маржа 31,5%; отток 2,8%; NPS 47.\nГрафики — нативные, не картинки.\nЗаметки докладчика — по возможности, если Slides их поддерживает.\nЕсли редактируемая колода недоступна, создай вместо неё файл .pptx для скачивания.\nВ конце перечисли допущения, недостающие данные и источники, которые не удалось открыть.\n```\n\nСпособ показа принят за «вживую»; если колоду разошлют почтой, скажите — поменяю плотность."
+      "output": "```\nСобери презентацию QBR для руководства в ChatGPT Slides.\nКлючевая мысль: квартал перевыполнил план по выручке; отток и NPS задают фокус следующего квартала.\nDelivery: показ вживую на встрече QBR.\nИспользуй только числа из этого сообщения. Не добавляй числа из веб-поиска и общих знаний.\nДанные: выручка 412 при плане 400 (млн ₽); валовая маржа 31,5%; отток 2,8%; NPS 47.\nГрафики — нативные, не картинки.\nЗаметки докладчика — по возможности, если Slides их поддерживает.\nЕсли редактируемая колода недоступна, создай вместо неё файл .pptx для скачивания.\nВ конце перечисли допущения, недостающие данные и источники, которые не удалось открыть.\n```\n\nAssumed surface: ChatGPT Slides (Space)\n\nСпособ показа принят за «вживую»; если колоду разошлют почтой, скажите — поменяю плотность."
     },
     {
       "id": "deck-chatgpt-no-questions",

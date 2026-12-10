@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Golden (#160): the `deck-chatgpt-no-questions` rule_clauses witness accepts `Assumed surface:`
+  anywhere (the rule does not place it), its two passing synthetic samples put it below the fence
+  like the core and live answers, and [K6-28] `assumedPlace.except` keeps only the K6-24 probe.
+  Not in the skill package.
 - Registry check (#153): `check-registry-sources.js --fetch` looks for a URL's quotes once per
   record even when the record lists that URL twice (the openai gpt-6-* .app/.codex records split
   their supports that way). It counted them once per entry, so "checked" (2312) exceeded
