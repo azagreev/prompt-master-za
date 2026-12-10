@@ -267,6 +267,10 @@ Registry re-read for issue #153 (13 records whose stored quotes the daily check 
 
 ## [1.74.0] - 2026-12-09
 
+- Not published: there is no `v1.74.0` tag or GitHub Release. The CI run on
+  the merge commit 5484c81 failed because the macOS job got no runner and was
+  cancelled, so the release workflow published nothing. Everything below ships from
+  v1.75.0 on. The macOS job moved to an Intel runner on 2026-12-10 (PR 165).
 - Claude Advisor Tool (spec 0008): the `advisor` and `advisor tool` routes now
   select the executor model (Claude Sonnet 5.5 by default, candidates are the
   Claude API records) and attach the beta tool record
@@ -3020,8 +3024,8 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 [1.76.2]: https://github.com/azagreev/prompt-master-za/compare/v1.76.1...v1.76.2
 [1.76.1]: https://github.com/azagreev/prompt-master-za/compare/v1.76.0...v1.76.1
 [1.76.0]: https://github.com/azagreev/prompt-master-za/compare/v1.75.0...v1.76.0
-[1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.74.0...v1.75.0
-[1.74.0]: https://github.com/azagreev/prompt-master-za/compare/v1.73.0...v1.74.0
+[1.75.0]: https://github.com/azagreev/prompt-master-za/compare/v1.73.0...v1.75.0
+[1.74.0]: https://github.com/azagreev/prompt-master-za/commit/5484c81b6f2b1793137887d6eec3015e57e560c5
 [1.73.0]: https://github.com/azagreev/prompt-master-za/compare/v1.72.0...v1.73.0
 [1.72.0]: https://github.com/azagreev/prompt-master-za/compare/v1.71.0...v1.72.0
 [1.71.0]: https://github.com/azagreev/prompt-master-za/compare/v1.70.0...v1.71.0
