@@ -61,6 +61,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scenarios, `⚙️ Recommended setup:` stands below the last fence and under the `🎯 Target` line; an
   answer without a fence (a question) is not judged. The K6 prover gains six mutations and a
   green control for it. Not in the skill package.
+- deck-* samples (#160, the neighbours): the 14 passing synthetic samples of `deck-sales-report-read`,
+  `-no-data`, `-sources`, `deck-gamma-keep-wording`, `deck-gamma-restyle`, `deck-copilot-powerpoint`,
+  `deck-gemini-onboarding`, `deck-gamma-board-no-questions`, `deck-large-split` and
+  `deck-chatgpt-images` put their `Assumed …:` lines below the fence, after `🎯 Target` /
+  `⚙️ Recommended setup:` (right under the fence when the sample has neither). Every sample of these
+  scenarios (65) fails or passes on the same assertions as before (`evaluateScenario` and
+  `evaluateScenarioByTier`). Not moved: `deck-chatgpt-no-questions` (2 samples) — the rule-clause
+  witness of its scenario (presentations.md, Adapters, «ChatGPT: when the request») wants
+  `Assumed surface:` above the fence; an open question to the orchestrator. The pinned copy of the
+  moved `deck-chatgpt-images` sample in `tests/contract/visuals.json` follows it; the K6-22
+  slide-list family keeps «under the line» and «after a blank» distinct when nothing stands above the
+  fence. [K6-28] also judges the place of the Assumed* lines (contract
+  `golden.aboveFence.assumedPlace`): on every passing sample with a fence of the `deck-*` scenarios
+  each line with a core label starting `Assumed ` stands below the last fence, but for the closed
+  list `except` (the «K6-24 probe» and the two `deck-chatgpt-no-questions` samples; a stale entry
+  fails); an answer without a fence is not judged. The K6 prover gains seven mutations and a green
+  control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
+  of `gamma-assumed-settings`. Not in the skill package.
 
 ## [1.77.1] - 2026-12-10
 

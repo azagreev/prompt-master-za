@@ -577,6 +577,23 @@ const MUTATIONS = [
     apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.setupPlace.scenarios = 'deck-gamma-board-questions'; }) },
   { name: 'setupPlace is gone from the contract', run: TEST, expect: '[K6-00] golden.aboveFence.setupPlace needs scenarios',
     apply: (d) => editJson(d, CONTRACT, (o) => { delete o.golden.aboveFence.setupPlace; }) },
+  // [K6-28] the place of the Assumed* lines in the deck-* samples (#160)
+  { name: 'read: Assumed settings goes back on top of the answer (the form before #160)', run: TEST, expect: '[K6-28] deck-sales-report-read: the passing sample "K6 good (synthetic, минимальный по AC): Key messag" puts the line `Assumed settings:',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = gammaSample(o, 'deck-sales-report-read', 'K6 good (synthetic, минимальный по AC)'); const L = f.output.split('\n'); const i = L.findIndex((l) => l.startsWith('Assumed settings:')); if (i < 0) throw new Error('no Assumed line'); const [line] = L.splice(i, 1); f.output = [line, ...L].join('\n'); }) },
+  { name: 'board: a bold «Assumed settings» right above the fence', run: TEST, expect: '[K6-28] deck-gamma-board-no-questions: the passing sample "K7 good (synthetic, минимальный по AC): What you\'l" puts the line `**Assumed settings:**',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = gammaSample(o, 'deck-gamma-board-no-questions', 'K7 good (synthetic, минимальный по AC)'); const L = f.output.split('\n'); const i = L.findIndex((l) => l.startsWith('Assumed settings:')); if (i < 0) throw new Error('no Assumed line'); const [line] = L.splice(i, 1); const open = L.findIndex((l) => l.startsWith('```')); L.splice(open, 0, line.replace('Assumed settings:', '**Assumed settings:**')); f.output = L.join('\n'); }) },
+  { name: 'no-data: Assumed settings moves inside the fence', run: TEST, expect: '[K6-28] deck-sales-report-no-data: the passing sample "K6 good (synthetic, минимальный по AC): Key messag" puts the line `Assumed settings:',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = gammaSample(o, 'deck-sales-report-no-data', 'K6 good (synthetic, минимальный по AC)'); const L = f.output.split('\n'); const i = L.findIndex((l) => l.startsWith('Assumed settings:')); if (i < 0) throw new Error('no Assumed line'); const [line] = L.splice(i, 1); const open = L.findIndex((l) => l.startsWith('```')); L.splice(open + 1, 0, line); f.output = L.join('\n'); }) },
+  { name: 'the K6-24 probe loses its except entry (the list is closed)', run: TEST, expect: '[K6-28] deck-gamma-api-pitch-target: the passing sample "K6-24 probe (synthetic, #160): the minimal-by-AC s" puts the line `Assumed settings:',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.assumedPlace.except = o.golden.aboveFence.assumedPlace.except.filter((e) => !e.name.startsWith('K6-24 probe')); }) },
+  { name: 'an except entry names a sample whose Assumed line is already below the fence (stale)', run: TEST, expect: '[K6-28] golden.aboveFence.assumedPlace.except names deck-sales-report-read',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.assumedPlace.except.push({ id: 'deck-sales-report-read', name: gammaSample(rdJson(d, FIXTURES), 'deck-sales-report-read', 'K6 good (synthetic, минимальный по AC)').name, why: 'stale' }); }) },
+  { name: 'control: a question answer without a fence carries an Assumed line on top (not judged: no fence)', run: TEST, green: true, expect: 'OK: K6 template-o contracts hold',
+    apply: (d) => editJson(d, FIXTURES, (o) => { const f = gammaSample(o, 'deck-gamma-board-questions', ''); if (/```/.test(f.output)) throw new Error('the sample has a fence'); f.output = `Assumed settings: theme — workspace default.\n\n${f.output}`; }) },
+  { name: 'assumedPlace.prefix names no core label', run: TEST, expect: '[K6-28] golden.aboveFence.assumedPlace.prefix "Presumed " names no core note label',
+    apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.assumedPlace.prefix = 'Presumed '; }) },
+  { name: 'assumedPlace is gone from the contract', run: TEST, expect: '[K6-00] golden.aboveFence.assumedPlace needs scenarios',
+    apply: (d) => editJson(d, CONTRACT, (o) => { delete o.golden.aboveFence.assumedPlace; }) },
   // ---------------------------------------------------------------- round 5 (decisions-4, #107–#111)
   // [K6-25] moved to the shared check of the scenario rubric items (S4): scripts/test-golden-regex.js, mutations in scripts/w1-harness/k3-prove-presentations-bite.js
   // [K6-20] the live base of read (0003 п.6; decisions-4 п.4)
