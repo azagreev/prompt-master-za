@@ -10,7 +10,7 @@ on:
     # trigger the registry can only go stale between releases, which is exactly
     # how it stayed red for a week.
     - cron: '17 6 * * *'
-  # Manual run of the scheduled jobs (registry-freshness, registry-sources).
+  # Manual run of the scheduled jobs (registry-freshness, registry-sources, nightly-windows-provers).
   workflow_dispatch:
 
 permissions:
@@ -79,8 +79,8 @@ jobs:
 
   # provers: the whole group took 299s and 362s on windows-2025 (PR 90 runs);
   # the K4 prover alone up to 264.3s -> 20 min, --deadline 19. K4 has run on
-  # windows-2025 only at night since; on the --jobs 2 pool the step took 113s
-  # there (PR 171), ubuntu-24.04 91s.
+  # windows-2025 only at night since, K5 since 2026-12-10; on the --jobs 2 pool
+  # without K5 the step took 86s there (PR 173), ubuntu-24.04 76-119s.
   strict-safe-provers:
     if: github.event_name != 'schedule'
     strategy:
@@ -144,7 +144,9 @@ jobs:
   # K4 and v151 mutation provers took 77% of the step time on windows-2025 (dev-process
   # report, 2026-12-08). On windows they run here, nightly and on manual dispatch; on
   # ubuntu-24.04 they stay in strict-safe-provers / strict-safe-release on every PR.
-  # Budget: K4 up to 264.3s, v151 up to 242.6s on windows-2025 -> 20 min, --deadline 19.
+  # K5 joined them on 2026-12-10 (owner decision; 90-145s of the provers job there).
+  # Budget: K4 up to 264.3s, v151 up to 242.6s, K5 up to 148.1s on windows-2025
+  # -> about 11 min in a row, 20 min, --deadline 19.
   nightly-windows-provers:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: windows-2025
@@ -165,7 +167,7 @@ jobs:
       - name: Temporary files on the workspace drive (faster than the system drive on windows)
         run: node scripts/ci-temp-dir.js
 
-      - name: Nightly windows provers, K4 and v151 (strict, offline)
+      - name: Nightly windows provers, K4, K5 and v151 (strict, offline)
         env:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/test-safe.js --strict --nightly --deadline 19

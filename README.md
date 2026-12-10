@@ -430,6 +430,6 @@ guarantee. Other tools get the same brief as text. Rules and their sources:
 ### For contributors
 
 - The skill is [`SKILL.md`](plugins/prompt-master/skills/prompt-master/SKILL.md) plus [`references/`](plugins/prompt-master/skills/prompt-master/references/) (profiles, templates, failure patterns, the fact registry); every host entry point resolves to these files. Checks live in `scripts/`, their fixtures in `tests/`.
-- Offline checks: `node scripts/test-safe.js --strict` runs all of them; CI splits them into the groups `fast`, `provers` and `release` on Ubuntu and Windows; the two slowest Windows provers run nightly ([ci.yml](.github/workflows/ci.yml)). No check calls a live model.
+- Offline checks: `node scripts/test-safe.js --strict` runs all of them; CI splits them into the groups `fast`, `provers` and `release` on Ubuntu and Windows; the three slowest Windows provers (K4, K5, v151) run nightly ([ci.yml](.github/workflows/ci.yml)). No check calls a live model.
 - A feature PR bumps the version itself. After CI is green on `main`, [release.yml](.github/workflows/release.yml) tags and publishes the release if that version has no tag yet.
 - Risk levels, reviews and the rest of the process: [docs/PROCESS.md](docs/PROCESS.md) (in Russian).
