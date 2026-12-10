@@ -48,8 +48,20 @@ const PAGE_B = '<html><body><p>Alpha 1 costs $3&nbsp;/ MTok input.</p></body></h
 
 let failures = 0;
 let passed = 0;
+let skipped = 0;
+
+// --only <regex> (repeatable): run only the cases whose name matches one of them.
+// The mutation provers (s5, K10) run one case per mutation instead of all of them;
+// each case still builds its own fixture, so a case does not depend on another.
+// A filter that matches no case is a failure, so a stale filter cannot pass empty.
+const ONLY = [];
+for (let i = 2; i < process.argv.length; i++) {
+  if (process.argv[i] === '--only' && i + 1 < process.argv.length) ONLY.push(new RegExp(process.argv[++i]));
+  else { console.log(`FAIL arguments: unknown ${process.argv[i]} (only --only <regex>)`); process.exit(2); }
+}
 
 function check(name, fn) {
+  if (ONLY.length && !ONLY.some((rx) => rx.test(name))) { skipped += 1; return; }
   try {
     fn();
     passed += 1;
@@ -584,5 +596,20 @@ check('--bump without --fetch is refused', () => {
   assert(r.code === 2 && /--bump needs --fetch/.test(r.out), r.out);
 });
 
-console.log(failures ? `FAILED: ${failures}/${failures + passed} registry-sources tests failed` : `OK: ${passed}/${passed} registry-sources tests passed`);
+check('--only runs just the matching cases, and a filter that matches none fails', () => {
+  const self = (args) => spawnSync(process.execPath, [__filename, ...args], { encoding: 'utf8', env: { ...process.env, REGISTRY_BROWSER: '' } });
+  const one = self(['--only', '^--bump without --fetch']);
+  assert(one.status === 0 && /^PASS --bump without --fetch is refused$/m.test(one.stdout) && (one.stdout.match(/^PASS /gm) || []).length === 1 && /OK: 1\/1 .*skipped by --only/.test(one.stdout), one.stdout);
+  const none = self(['--only', 'no case has this name']);
+  assert(none.status === 1 && /FAIL --only: no case matches/.test(none.stdout), none.stdout);
+  const bad = self(['--bogus']);
+  assert(bad.status === 2, bad.stdout);
+});
+
+if (ONLY.length && !failures && !passed) {
+  failures += 1;
+  console.log(`FAIL --only: no case matches ${ONLY.map((rx) => rx.source).join(' | ')}`);
+}
+const tail = skipped ? ` (${skipped} skipped by --only)` : '';
+console.log(failures ? `FAILED: ${failures}/${failures + passed} registry-sources tests failed${tail}` : `OK: ${passed}/${passed} registry-sources tests passed${tail}`);
 process.exitCode = failures ? 1 : 0;
