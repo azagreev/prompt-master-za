@@ -25866,6 +25866,22 @@
         "refuse_or_note": null
       }
     },
+    "caller-relay-person-asks-first": {
+      "row": "row-0179",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed surface: [surface]"
+        ],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
     "caller-target-unattended": {
       "row": "row-0043",
       "expected_output": {

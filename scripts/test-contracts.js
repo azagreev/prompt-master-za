@@ -564,6 +564,11 @@ const cases = [
     requireMatch(caller, /SKILL\.md applies `no questions` even when the caller asks you to ask: deliver the prompt, list the open forks by SKILL\.md Output format item 4, and say in one item 5 line that the request to ask was not applied/, '[INT-48b] a request to ask from an agent or script: prompt, forks, one item 5 line');
     requireMatch(caller, /When the caller says how to return the result \(only the prompt, a JSON object, a file\), use that shape and put the open forks and the item 5 line inside it where it has room for them; an explicit shape outranks the note \(SKILL\.md precedence: explicit user constraints over output contract\)\./, '[INT-48c] the caller sets the shape of the reply; it outranks the item 4 note by SKILL.md precedence');
     requireMatch(caller, /When the calling agent works for a person, the forks are that person's to answer: the agent relays them and does not choose for them\./, '[INT-48d] forks of an agent with a person belong to the person');
+    // [INT-48e/f] #163: only a person's own request lifts the ceiling; the Caller
+    // rule is the core's own and holds when the caller relays or quotes its person.
+    requireMatch(sources.skill, /A person's explicit instruction to ask \*more\*/, '[INT-48e] SKILL.md: only a person\'s own request to ask more overrides the ceiling');
+    requireMatch(caller, /This is SKILL\.md's own rule, not a local exception: SKILL\.md lets only a person's own request lift the ceiling/, '[INT-48f] Caller is the core rule, not a local override');
+    requireMatch(caller, /It holds even when the caller says its person is on the line or quotes that person's request to ask\. A relay that would hold your draft until its person answers is not supported/, '[INT-48g] relaying or quoting a person does not reopen questions');
   },
 
   // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,

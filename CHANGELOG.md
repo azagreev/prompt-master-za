@@ -91,6 +91,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.77.3] - 2026-12-10
+
+- Caller (#163): the ceiling override in SKILL.md:18 now reads «A person's explicit instruction to
+  ask *more*», so the same line no longer lets an agent's request to ask outrank «sent by an agent
+  or script = `no questions`». `references/intent.md` Caller says why: this is the core's own
+  rule, the skill answers an agent or script in one turn and does not wait for a relayed answer,
+  and it holds when the caller says its person is on the line or quotes that person; a relay that
+  holds the draft until its person answers is not supported (decision of #145). README (EN/RU):
+  the same limit for delegating agents. Contracts [INT-48e–g].
+- Golden: scenario `caller-relay-person-asks-first` (live check only, like the other `caller-*`):
+  an orchestrator with a person on the line asks to clarify before writing; the answer is one
+  prompt with no question before the fence.
+- docs/PROCESS.md: an acceptance brief names the commit SHA and separates «check X» from
+  «X is expected» with the requirement it comes from (lesson from the v1.77.2 review, #163).
+
 ## [1.77.2] - 2026-12-10
 
 - Standalone ZIP and `.skill` downloads now include the runtime manifest.
@@ -2997,6 +3012,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.77.3]: https://github.com/azagreev/prompt-master-za/compare/v1.77.2...v1.77.3
 [1.77.2]: https://github.com/azagreev/prompt-master-za/compare/v1.77.1...v1.77.2
 [1.77.1]: https://github.com/azagreev/prompt-master-za/compare/v1.77.0...v1.77.1
 [1.77.0]: https://github.com/azagreev/prompt-master-za/compare/v1.76.3...v1.77.0
