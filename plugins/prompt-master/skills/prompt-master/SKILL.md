@@ -1,6 +1,6 @@
 ---
 name: prompt-master
-description: v1.77.1. Writes and rewrites paste-ready AI prompts. Use when the user invokes $prompt-master or asks to write, fix, improve, adapt, break down, analyze, simplify, or split a prompt, or to create or improve an agent memory or context file (CLAUDE.md, AGENTS.md, CURSOR.md, .cursor/rules, .claude/rules/*); a pasted prompt needs no target to break down, simplify, or split. Not for coding, general writing, conversation, or other non-prompt work.
+description: v1.77.2. Writes and rewrites paste-ready AI prompts. Use when the user invokes $prompt-master or asks to write, fix, improve, adapt, break down, analyze, simplify, or split a prompt, or to create or improve an agent memory or context file (CLAUDE.md, AGENTS.md, CURSOR.md, .cursor/rules, .claude/rules/*); a pasted prompt needs no target to break down, simplify, or split. Not for coding, general writing, conversation, or other non-prompt work.
 ---
 
 ## PRIMACY ZONE — Identity, Hard Rules, Output Lock

@@ -7,6 +7,8 @@
 //   * `--tag vX.Y.Z --asset <zip>`: every entry `prompt-master/<file>` of the
 //     archive must be the blob the tag's own tree carries at
 //     <runtime manifest root>/<file> (#149: skill folder as the ZIP root).
+//     From v1.77.1 the archive also includes the tagged plugin manifest at
+//     prompt-master/references/runtime-manifest.json.
 //     With `--twin <prompt-master-X.Y.Z.skill>` the .skill asset must be the
 //     ZIP's exact bytes (#149 follow-up).
 //     This is the generalisation of the hardcoded record: the same comparison,
@@ -29,7 +31,8 @@ const MAX_ZIP_ENTRIES = 256;
 const MAX_ENTRY_BYTES = 16 * 1024 * 1024;
 const MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
 const SAFE_GIT_ENV = releaseState.SAFE_GIT_ENV;
-const DEFAULT_RUNTIME_MANIFEST = path.join(REPO_ROOT, 'plugins/prompt-master/runtime-manifest.json');
+const RUNTIME_MANIFEST_PATH = 'plugins/prompt-master/runtime-manifest.json';
+const EMBEDDED_MANIFEST_PATH = 'references/runtime-manifest.json';
 const RELEASE_TAG_RX = /^v\d+\.\d+\.\d+$/;
 const CANONICAL_REPOSITORY = 'azagreev/prompt-master-za';
 const CANONICAL_RELEASE = 'v1.29.0';
@@ -395,12 +398,8 @@ function assertSkillTwin(assetPath, twinPath) {
 }
 
 /**
- * The generalised content check: every entry `<folder>/<file>` of `assetPath`
- * must be byte for byte the blob that `tag` carries at `<manifest.root>/<file>`,
- * and the inventory under the folder must be exactly the tracked runtime
- * manifest. `<folder>` is the last segment of `manifest.root` (prompt-master).
- *
- * Offline: one `git rev-parse` and one `git ls-tree`, no network, no `gh`.
+ * The requested tag supplies both the inventory and the expected blob IDs.
+ * From v1.77.1 the plugin-level manifest is also shipped under references/.
  */
 function verifyAssetAgainstTag(options = {}) {
   const repoRoot = options.repoRoot || REPO_ROOT;
@@ -411,8 +410,11 @@ function verifyAssetAgainstTag(options = {}) {
   const commit = releaseState.resolveTag(repoRoot, tag);
   assert(commit, `${tag} does not exist; there is nothing to compare the archive against`);
 
-  const manifestPath = options.manifestPath || DEFAULT_RUNTIME_MANIFEST;
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const manifestBytes = git(['cat-file', 'blob', `${commit}:${RUNTIME_MANIFEST_PATH}`], { repoRoot, buffer: true });
+  if (options.manifestPath) {
+    assert(fs.readFileSync(options.manifestPath).equals(manifestBytes), `supplied manifest differs from ${tag}:${RUNTIME_MANIFEST_PATH}`);
+  }
+  const manifest = JSON.parse(manifestBytes.toString('utf8'));
   assert(typeof manifest.root === 'string' && manifest.root, 'runtime manifest has no root');
   assert(Array.isArray(manifest.files) && manifest.files.length > 0, 'runtime manifest lists no files');
 
@@ -420,12 +422,20 @@ function verifyAssetAgainstTag(options = {}) {
   assert(stat.isFile(), 'asset path must point to a file');
   const entries = parseZipEntries(fs.readFileSync(options.assetPath));
 
-  // The archive holds the skill folder (manifest root's last segment) as its
-  // root; each entry is `<folder>/<manifest file>`.
+  // Map each archive entry to its own path in the resolved commit.
   const folder = path.posix.basename(manifest.root);
   assertSkillFolderLayout(entries, folder);
   const actual = [...entries.keys()].map((name) => name.slice(folder.length + 1)).sort();
-  const expected = [...manifest.files].sort();
+  const sources = new Map(manifest.files.map((name) => [name, `${manifest.root}/${name}`]));
+  assert(sources.size === manifest.files.length, 'runtime manifest contains duplicate file paths');
+  const [major, minor, patch] = tag.slice(1).split('.').map(Number);
+  const includesManifest = major > 1 || (major === 1 && (minor > 77 || (minor === 77 && patch >= 1)));
+  if (includesManifest) {
+    assert(folder === 'prompt-master', 'runtime manifest must name the prompt-master skill folder');
+    assert(!sources.has(EMBEDDED_MANIFEST_PATH), `runtime manifest lists the reserved archive path ${EMBEDDED_MANIFEST_PATH}`);
+    sources.set(EMBEDDED_MANIFEST_PATH, RUNTIME_MANIFEST_PATH);
+  }
+  const expected = [...sources.keys()].sort();
   const extra = actual.filter((name) => !expected.includes(name));
   const missing = expected.filter((name) => !actual.includes(name));
   assert(
@@ -435,10 +445,9 @@ function verifyAssetAgainstTag(options = {}) {
     ].join(', ')}`,
   );
 
-  const tree = releaseState.tagTree(repoRoot, tag);
+  const tree = releaseState.tagTree(repoRoot, commit);
   const mismatched = [];
-  for (const name of expected) {
-    const tagPath = `${manifest.root}/${name}`;
+  for (const [name, tagPath] of sources) {
     const oid = tree.get(tagPath);
     if (!oid) { mismatched.push(`${name} (${tag} carries no ${tagPath})`); continue; }
     if (blobOid(entries.get(`${folder}/${name}`)) !== oid) mismatched.push(`${name} (bytes differ from ${tag})`);

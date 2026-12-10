@@ -226,7 +226,7 @@ dist/prompt-master-<version>.skill
 dist/prompt-master-<version>.skill.sha256
 ```
 
-The `.skill` is a copy of the ZIP (same bytes, same digest); the script refuses to finish if they differ. `dist/` is gitignored and never committed. Only the literal paths listed in the tracked `plugins/prompt-master/runtime-manifest.json` go into the archive; wildcards are rejected.
+The `.skill` is a byte-for-byte copy of the ZIP. The build checks both digests. Git ignores `dist/`. The archive contains the files listed in `plugins/prompt-master/runtime-manifest.json` and a copy of that manifest at `prompt-master/references/runtime-manifest.json`. The standalone loader uses this copy after extraction. Wildcards are rejected.
 
 | Flag | Effect |
 |---|---|

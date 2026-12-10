@@ -10,11 +10,15 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { assertSkillFolderLayout, parseZipEntries, sha256 } = require('./validate-provenance');
+const { stalenessWindow } = require('./validate-registry');
 
 const repoRoot = path.resolve(__dirname, '..');
 const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-package-smoke-'));
 const checkout = path.join(temporaryRoot, 'checkout');
-const env = { ...process.env, NO_LIVE_MODEL_CALLS: '1' };
+const manifestPath = path.join(checkout, 'plugins/prompt-master/runtime-manifest.json');
+const bundledManifest = 'references/runtime-manifest.json';
+const today = '2026-12-10';
+const env = { ...process.env, NO_LIVE_MODEL_CALLS: '1', PM_LOAD_TODAY: today };
 // A caller's Git repository selection must not redirect writes out of the copy.
 for (const key of Object.keys(env)) {
   if (/^GIT_(DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|CONFIG.*)$/i.test(key)) delete env[key];
@@ -43,7 +47,9 @@ function verifyArtifact(zipPath, manifest) {
   assert([...entries.keys()].every((name) => name.startsWith(`${folder}/`)), `every ZIP entry must start with ${folder}/, got: ${[...entries.keys()].join(', ')}`);
   assert(entries.has(`${folder}/SKILL.md`), `ZIP must hold ${folder}/SKILL.md`);
   assertSkillFolderLayout(entries, folder);
-  assert.deepEqual([...entries.keys()].sort(), manifest.files.map((name) => `${folder}/${name}`).sort(), 'ZIP inventory must exactly match the runtime manifest under the skill folder');
+  const expected = [...manifest.files, bundledManifest].map((name) => `${folder}/${name}`).sort();
+  assert.deepEqual([...entries.keys()].sort(), expected, 'ZIP must contain only the runtime files and the bundled allowlist');
+  assert(entries.get(`${folder}/${bundledManifest}`).equals(fs.readFileSync(manifestPath)), 'bundled allowlist must be the plugin manifest bytes');
   for (const relative of manifest.files) {
     assert(entries.get(`${folder}/${relative}`).equals(fs.readFileSync(path.join(checkout, manifest.root, relative))), `${relative}: ZIP/source bytes differ`);
   }
@@ -55,6 +61,77 @@ function verifyArtifact(zipPath, manifest) {
   assert(fs.readFileSync(skillPath).equals(bytes), `${path.basename(skillPath)} must be byte for byte the ZIP`);
   assert.equal(fs.readFileSync(`${skillPath}.sha256`, 'utf8'), `${digest}  ${path.basename(skillPath)}\n`, 'SHA-256 sidecar must describe the actual .skill');
   return digest;
+}
+
+function load(skill, args) {
+  return JSON.parse(run(process.execPath, [path.join(skill, 'references/scripts/pm-load.js'), ...args], skill));
+}
+
+function compareStandaloneLoaders(zipPath, manifest) {
+  const full = path.join(checkout, manifest.root);
+  const standalone = [zipPath, zipPath.replace(/\.zip$/, '.skill')].map((artifact) => {
+    const destination = path.join(temporaryRoot, path.extname(artifact).slice(1));
+    for (const [name, bytes] of parseZipEntries(fs.readFileSync(artifact))) {
+      const file = path.join(destination, name);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, bytes, { flag: 'wx' });
+    }
+    const skill = path.join(destination, path.basename(full));
+    assert(!fs.existsSync(path.resolve(skill, '../../runtime-manifest.json')), 'standalone fixture must have no parent plugin manifest');
+    return skill;
+  });
+  function compare(args) {
+    const baseline = load(full, args);
+    assert.notEqual(baseline.status, 'error', JSON.stringify(baseline));
+    for (const skill of standalone) {
+      assert.deepEqual(load(skill, args), baseline, `${skill}: ${args.join(' ')} must match the full plugin`);
+    }
+    return baseline;
+  }
+
+  const facts = JSON.parse(fs.readFileSync(path.join(full, 'references/facts/openai.json'), 'utf8'));
+  const index = JSON.parse(fs.readFileSync(path.join(full, 'references/facts/index.json'), 'utf8'));
+  const policy = JSON.parse(fs.readFileSync(path.join(full, 'references/policy.json'), 'utf8'));
+  const row = index.routing.find(({ alias }) => alias === 'codex');
+  for (const id of [null, ...row.candidate_record_ids, ...row.capability_record_ids]) {
+    const result = compare(id ? ['route', 'codex', '--record', id] : ['route', 'codex']);
+    const record = facts.records.find((entry) => entry.id === (id || row.default_record_id));
+    assert(record, `expected Codex fact missing: ${id || row.default_record_id}`);
+    assert.equal(result.alias, 'codex');
+    assert.equal(result.default, row.default_record_id);
+    assert.deepEqual(result.candidates, row.candidate_record_ids);
+    assert.deepEqual(result.capabilities, row.capability_record_ids);
+    assert.equal(result.selected.id, record.id);
+    assert.equal(result.selected.model_id, record.model_id);
+    assert.equal(result.selected.surface, 'codex');
+    const age = (Date.parse(today) - Date.parse(record.last_verified)) / 86400000;
+    const window = stalenessWindow(policy.staleness, record);
+    assert.deepEqual(result.staleness, {
+      last_verified: record.last_verified, age_days: age, window_days: window,
+      verdict: window === null ? 'unbounded' : age > window ? 'stale' : 'fresh',
+    });
+  }
+
+  const file = 'references/templates.md';
+  const heading = 'Agentic Prompt Fragments';
+  const section = compare(['section', file, heading]);
+  assert.equal(section.file, file);
+  assert.equal(section.heading, heading);
+  assert.match(section.text, /^## Agentic Prompt Fragments\r?\n\s*\S/);
+  assert.equal(section.bytes, Buffer.byteLength(section.text));
+  const source = fs.readFileSync(path.join(full, file), 'utf8');
+  const start = source.search(/^## Agentic Prompt Fragments\r?$/m);
+  const end = source.indexOf('\n## Template P — Multi-Agent Developer Message', start);
+  assert(start >= 0 && end > start, 'expected the fragments section before Template P');
+  assert.equal(section.text, source.slice(start, end), 'section text must match exactly through the line before Template P');
+
+  for (const skill of standalone) {
+    const unlisted = 'references/package-smoke-unlisted.md';
+    fs.writeFileSync(path.join(skill, unlisted), `## ${heading}\nUnlisted content\n`, { flag: 'wx' });
+    const denied = load(skill, ['section', unlisted, heading]);
+    assert.equal(denied.status, 'error');
+    assert.match(denied.reason, /not listed in the runtime manifest/);
+  }
 }
 
 try {
@@ -75,7 +152,7 @@ try {
   git(checkout, ['add', '--force', '.']);
   git(checkout, ['-c', 'user.name=Package Smoke', '-c', 'user.email=package-smoke@prompt-master.invalid', 'commit', '--quiet', '--no-gpg-sign', '-m', 'Temporary package smoke input']);
 
-  const manifest = JSON.parse(fs.readFileSync(path.join(checkout, 'plugins/prompt-master/runtime-manifest.json'), 'utf8'));
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const plugin = JSON.parse(fs.readFileSync(path.join(checkout, 'plugins/prompt-master/.claude-plugin/plugin.json'), 'utf8'));
   const zipPath = path.join(checkout, 'dist', `prompt-master-${plugin.version}.zip`);
   const build = () => run('pwsh', ['-NoProfile', '-NonInteractive', '-File', path.join(checkout, 'scripts/package-skill.ps1')], checkout);
@@ -84,10 +161,12 @@ try {
   // Source mtimes change between builds so deterministic output cannot rely on
   // a conveniently unchanged filesystem timestamp.
   for (const relative of manifest.files) fs.utimesSync(path.join(checkout, manifest.root, relative), new Date('2020-01-02T03:04:05Z'), new Date('2020-01-02T03:04:05Z'));
+  fs.utimesSync(manifestPath, new Date('2020-01-02T03:04:05Z'), new Date('2020-01-02T03:04:05Z'));
   build();
   assert.equal(verifyArtifact(zipPath, manifest), firstDigest, 'repeated ZIP builds must have the same digest');
+  compareStandaloneLoaders(zipPath, manifest);
   assert.equal(git(checkout, ['status', '--porcelain=v1', '--untracked-files=all']).trim(), '', 'packaging must not alter source files');
-  console.log(`OK: package smoke entries=${manifest.files.length}; exact inventory, bytes, sidecars, the .skill twin and reproducible ZIP verified`);
+  console.log(`OK: package smoke entries=${manifest.files.length + 1}; inventory, bytes, sidecars, reproducible builds and isolated ZIP/.skill loader parity verified`);
 } catch (error) {
   console.error(`FAIL package smoke: ${error.message}`);
   process.exitCode = 1;

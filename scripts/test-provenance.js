@@ -223,8 +223,14 @@ const SKILL_FOLDER_FILES = [
   ['SKILL.md', '---\nname: prompt-master\ndescription: synthetic\n---\n\nBody.\n'],
   ['references/test.md', 'reference\n'],
 ];
+const FOLDER_ENTRIES = SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, body, 8]);
+const MANIFEST_BYTES = `${JSON.stringify({
+  schema_version: '1.0.0', root: SKILL_FOLDER_ROOT, files: SKILL_FOLDER_FILES.map(([name]) => name),
+}, null, 2)}\n`;
+const MANIFEST_ENTRY = 'prompt-master/references/runtime-manifest.json';
+const PACKAGED_ENTRIES = [...FOLDER_ENTRIES, [MANIFEST_ENTRY, MANIFEST_BYTES, 8]];
 
-function tagFixture(label) {
+function tagFixture(label, tag) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `prompt-master-folder-${label}-`));
   const gitRun = (args) => {
     const result = spawnSync(resolveGitCommand(), ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { encoding: 'utf8' });
@@ -236,42 +242,65 @@ function tagFixture(label) {
     fs.writeFileSync(file, body);
   }
   const manifestPath = path.join(dir, 'plugins/prompt-master/runtime-manifest.json');
-  fs.writeFileSync(manifestPath, `${JSON.stringify({
-    schema_version: '1.0.0', root: SKILL_FOLDER_ROOT, files: SKILL_FOLDER_FILES.map(([name]) => name),
-  }, null, 2)}\n`);
+  fs.writeFileSync(manifestPath, MANIFEST_BYTES);
   gitRun(['init', '--quiet']);
   gitRun(['add', '.']);
   gitRun(['commit', '--quiet', '-m', 'fixture']);
-  gitRun(['tag', 'v9.9.9']);
+  gitRun(['tag', tag]);
   return { dir, manifestPath };
 }
 
-function verifyFixtureZip(label, entries) {
-  const fixture = tagFixture(label);
+function verifyFixtureZip(label, entries, { tag = 'v1.77.1', workingManifest, explicitManifest = true } = {}) {
+  const fixture = tagFixture(label, tag);
   try {
+    if (workingManifest !== undefined) fs.writeFileSync(fixture.manifestPath, workingManifest);
     const assetPath = path.join(fixture.dir, 'asset.zip');
     fs.writeFileSync(assetPath, buildZip(entries));
     return provenance.verifyAssetAgainstTag({
-      tag: 'v9.9.9', assetPath, repoRoot: fixture.dir, manifestPath: fixture.manifestPath,
+      tag, assetPath, repoRoot: fixture.dir, manifestPath: explicitManifest ? fixture.manifestPath : undefined,
     });
   } finally {
     fs.rmSync(fixture.dir, { recursive: true, force: true });
   }
 }
 
-function rejectsFixtureZip(name, entries, expected) {
+function rejectsFixtureZip(name, entries, expected, options) {
   run(name, () => {
     let message = '';
-    try { verifyFixtureZip(name, entries); } catch (error) { message = error.message; }
+    try { verifyFixtureZip(name, entries, options); } catch (error) { message = error.message; }
     assert(message, `${name}: the archive must be refused`);
     assert(expected.test(message), `${name}: wrong refusal: ${message}`);
   });
 }
 
 run('skillFolderArchiveMatchesTag', () => {
-  const result = verifyFixtureZip('control', SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, body, 8]));
-  assert(result.entryCount === SKILL_FOLDER_FILES.length, `control: entry count ${result.entryCount}`);
+  const result = verifyFixtureZip('control', PACKAGED_ENTRIES);
+  assert(result.entryCount === PACKAGED_ENTRIES.length, `control: entry count ${result.entryCount}`);
 });
+
+run('earlierTagUsesTheLegacyInventory', () => {
+  const result = verifyFixtureZip('legacy', FOLDER_ENTRIES, { tag: 'v1.77.0' });
+  assert(result.entryCount === FOLDER_ENTRIES.length, `legacy: entry count ${result.entryCount}`);
+});
+rejectsFixtureZip('rejectsEmbeddedManifestOnLegacyTag', PACKAGED_ENTRIES,
+  /\+references\/runtime-manifest\.json/, { tag: 'v1.77.0' });
+rejectsFixtureZip('rejectsMissingEmbeddedManifest', FOLDER_ENTRIES, /-references\/runtime-manifest\.json/);
+rejectsFixtureZip('rejectsModifiedEmbeddedManifest',
+  [...FOLDER_ENTRIES, [MANIFEST_ENTRY, MANIFEST_BYTES.trimEnd(), 8]],
+  /references\/runtime-manifest\.json \(bytes differ from v1\.77\.1\)/);
+rejectsFixtureZip('rejectsUnlistedArchiveEntry',
+  [...PACKAGED_ENTRIES, ['prompt-master/references/unlisted.md', 'extra\n', 8]], /\+references\/unlisted\.md/);
+
+const REDUCED_MANIFEST = JSON.stringify({ ...JSON.parse(MANIFEST_BYTES), files: ['SKILL.md'] });
+run('defaultInventoryComesFromTheTagInTheRequestedRepo', () => {
+  const result = verifyFixtureZip('tagged-inventory', PACKAGED_ENTRIES, {
+    workingManifest: REDUCED_MANIFEST, explicitManifest: false,
+  });
+  assert(result.entryCount === PACKAGED_ENTRIES.length, 'working-tree changes must not alter the tagged inventory');
+});
+rejectsFixtureZip('rejectsExplicitManifestSubstitution',
+  [FOLDER_ENTRIES[0], [MANIFEST_ENTRY, REDUCED_MANIFEST, 8]], /supplied manifest differs from v1\.77\.1/,
+  { workingManifest: REDUCED_MANIFEST });
 
 run('skillFolderLayoutOfARealArchive', () => {
   const entries = new Map(SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, Buffer.from(body)]));
@@ -314,13 +343,12 @@ run('rejectsFolderWithoutSkillMd', () => {
 // and -Upload passes it to the tag check as --twin.
 const TWIN_ZIP = 'prompt-master-9.9.9.zip';
 const TWIN_SKILL = 'prompt-master-9.9.9.skill';
-const TWIN_ENTRIES = SKILL_FOLDER_FILES.map(([name, body]) => [`prompt-master/${name}`, body, 8]);
 
 function verifyWithTwin(label, twin) {
-  const fixture = tagFixture(label);
+  const fixture = tagFixture(label, 'v9.9.9');
   try {
     const assetPath = path.join(fixture.dir, TWIN_ZIP);
-    const zipBytes = buildZip(TWIN_ENTRIES);
+    const zipBytes = buildZip(PACKAGED_ENTRIES);
     fs.writeFileSync(assetPath, zipBytes);
     let twinPath = null;
     if (twin) {

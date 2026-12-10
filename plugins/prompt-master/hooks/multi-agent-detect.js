@@ -61,7 +61,7 @@ const A = [
 const B = [
   /multi-?agent|мультиагент/,
   /orchestrat|оркестрат|оркестрир/,
-  /sub-?agent|субагент|подагент/,
+  /sub-?agent|с[ау]багент|подагент/,
   /fan-?out/,
   /\b(?:claude\s+)?managed\s+agents?\b/,
   /\bcoordinator[-\s]+workers?\b/,
@@ -94,9 +94,52 @@ async function main() {
   }
 }
 
+// A negative clause supplies neither an authoring request nor a team target.
+// Keep an earlier team request across unrelated constraints ("don't publish"),
+// but withdraw the hint on an explicit team ban. A later request can start anew.
+const clauseBreak = /[,–—\r\n]+|\b(?:but|instead(?!\s+of\b)|however|then|and(?=\s+(?:write|create|draft)\b))\b|(?<!\p{L})(?:а|но|затем|вместо этого|и(?=\s+(?:напиши|создай|составь)(?!\p{L})))(?!\p{L})/u;
+const negation = /(?<![\p{L}\d_])(?:not(?!\s+only\b)|no|never|without|instead of|avoid|don['’]t|doesn['’]t|не(?!\s+только(?!\p{L}))|вместо|без|никаких|нельзя|запрещено)(?![\p{L}\d_])/u;
+// Class B can match a stem (e.g. "subagent" in "subagents"). Skip the
+// remaining letters before inspecting a prohibition that follows its subject.
+const bannedAfterTarget = /^[\p{L}-]*\s+(?:(?:is|are)\s+(?:not\s+(?:allowed|permitted|needed)|forbidden|prohibited|banned|disabled)|(?:must|should|may|shall)\s+not\s+be\s+(?:used|called|spawned|involved)|(?:запрещ[её]н[а-яё]*|нельзя|не\s+(?:использ[а-яё]*|нуж[а-яё]*|привлек[а-яё]*|вызыва[а-яё]*|запуска[а-яё]*))(?!\p{L}))/u;
+const targetContinuation = /^\s*(?:use\b|it should use\b|for\b|используй(?!\p{L})|для(?!\p{L}))/u;
+
 function shouldFire(prompt) {
-  const p = String(prompt || '').toLowerCase();
-  return A.some((r) => r.test(p)) && B.some((r) => r.test(p));
+  const text = String(prompt || '').toLowerCase();
+  let advisory = false;
+  let previousAuthoring = false;
+  for (const sentence of text.split(/[.!?;]+/)) {
+    // "Write a prompt. Use subagents in it." can specify the target later.
+    // An independent task for a team must supply its own authoring request.
+    let authoring = previousAuthoring && targetContinuation.test(sentence);
+    let team = false;
+    let pendingNegation = false;
+    for (const clause of sentence.split(clauseBreak)) {
+      const denied = negation.exec(clause);
+      const denialStart = pendingNegation ? 0 : (denied?.index ?? clause.length);
+      const affirmed = clause.slice(0, denialStart);
+      if (A.some((r) => r.test(affirmed))) authoring = true;
+      if (B.some((r) => r.test(affirmed))) team = true;
+      if (authoring && team) advisory = true;
+
+      const teamBan = B.some((r) => {
+        const target = r.exec(clause);
+        return target && bannedAfterTarget.test(clause.slice(target.index + target[0].length));
+      });
+      const excluded = clause.slice(denialStart);
+      if (teamBan || B.some((r) => r.test(excluded))) {
+        advisory = false;
+        authoring = false;
+        team = false;
+      }
+      // A bare "do not," or "не" on its own line still governs the action
+      // after an intervening aside. A complete negative request ends here.
+      if (denied) pendingNegation = !clause.slice(denied.index + denied[0].length).trim();
+      else if (A.some((r) => r.test(clause)) || B.some((r) => r.test(clause))) pendingNegation = false;
+    }
+    previousAuthoring = authoring;
+  }
+  return advisory;
 }
 
 function buildOutput() {

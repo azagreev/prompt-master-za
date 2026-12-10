@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Fixture tests for plugins/prompt-master/hooks/multi-agent-detect.js.
-// Tests the detector directly and runs a small child-process smoke check.
+// Tests the detector directly and checks the hook's JSON stdin/stdout contract.
 // Integration checks fail closed when the child cannot be executed.
 // Usage: node scripts/test-hook.js   → exit 0 all green / exit 1 on failure.
 
+const assert = require('node:assert/strict');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -122,10 +123,39 @@ for (const [prompt, expected, why] of FIXTURES) {
   }
 }
 
-for (const [prompt, expected, why] of [
+const STDIN_FIXTURES = [
   ['prompt for a team of agents doing research', true, 'child positive smoke'],
   ['help me write a prompt for Midjourney', false, 'child negative smoke'],
-]) {
+  ['Do not write a prompt for subagents.', false, 'entire authoring request negated'],
+  ['Do not, under any circumstances, write a prompt for subagents.', false, 'parenthetical does not cancel the negation'],
+  ['Do not\nwrite a prompt for subagents.', false, 'line wrapping inside the negated request'],
+  ['Не пиши промпт для субагентов.', false, 'negated authoring request in Russian'],
+  ['Напиши промпт для одного редактора, без субагентов.', false, 'only mention of subagents is an exclusion'],
+  ['Write a prompt for one editor. Do not use subagents.', false, 'later instruction excludes subagents'],
+  ['Write a prompt for one editor. Subagents must not be used.', false, 'passive prohibition'],
+  ["Don't write a prompt for a team of agents. Write a prompt for one editor.", false, 'requested prompt is for one editor'],
+  ["Don't write a prompt for one editor. Write a prompt for a team of agents.", true, 'later sentence requests the team'],
+  ['Do not write a prompt for a team of agents; write a prompt for one editor.', false, 'team belongs to the rejected prompt'],
+  ['Do not write a prompt for one editor; write a prompt for a team of agents.', true, 'team belongs to the requested prompt'],
+  ['Не нужен промпт для команды агентов, а нужен промпт для одного редактора.', false, 'two Russian clauses reject the team'],
+  ['Не нужен промпт для одного редактора, а нужен промпт для команды агентов.', true, 'two Russian clauses request the team'],
+  ['Write a prompt for a team of agents. Do not use subagents; use one editor.', false, 'later restriction overrides the requested team'],
+  ['Напиши промпт для команды агентов. Субагентов не используй.', false, 'later Russian prohibition with object first'],
+  ['Write a prompt for a team of agents, but do not publish it.', true, 'later restriction concerns publishing'],
+  ["Don't use subagents, write a prompt for a team of agents.", true, 'separate prompt request after a prohibition'],
+  ['Do not use subagents and then write a prompt for a team of agents.', true, 'sequential prompt request after a prohibition'],
+  ['Do not use subagents and write a prompt for a team of agents.', true, 'conjunction introduces an explicit team prompt'],
+  ['Не запускай сабагентов и напиши промпт для команды агентов.', true, 'conjunction introduces a Russian team prompt'],
+  ['Напиши промпт для одного редактора. Сабагенты запрещены.', false, 'Russian spelling with a postposed ban'],
+  ['Write a prompt for one editor instead of a team of agents.', false, 'team is the excluded alternative'],
+  ['Write a prompt for a team of agents instead of one editor.', true, 'team is the selected alternative'],
+  ['Ask the subagents to review the code directly.', false, 'direct execution without prompt authoring'],
+  ['Ask the subagents to review the code. Write a prompt for one editor.', false, 'team is requested only for direct execution'],
+  ['Write a prompt for one editor. Ask the subagents to review the code directly.', false, 'direct execution follows the single-editor prompt'],
+  ['Write a prompt. Use subagents in that prompt.', true, 'later instruction specifies the prompt target'],
+];
+
+for (const [prompt, expected, why] of STDIN_FIXTURES) {
   const res = spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ prompt }),
     encoding: 'utf8',
@@ -151,15 +181,26 @@ for (const [prompt, expected, why] of [
     failed++;
     continue;
   }
-  const fired = res.stdout.trim().length > 0;
-  if (fired !== expected) {
-    console.error(`FAIL: "${prompt}" — expected child fire=${expected} (${why}), got fire=${fired}`);
+  try {
+    assert.equal(res.stderr, '', 'hook wrote to stderr');
+    if (expected) {
+      assert.deepEqual(JSON.parse(res.stdout), {
+        hookSpecificOutput: {
+          hookEventName: 'UserPromptSubmit',
+          additionalContext: buildOutput().hookSpecificOutput.additionalContext,
+        },
+      });
+    } else {
+      assert.equal(res.stdout, '', 'hook must produce zero bytes of stdout');
+    }
+  } catch (error) {
+    console.error(`FAIL: "${prompt}" (${why}) — ${error.message}`);
     failed++;
   }
 }
 
 if (failed) {
-  console.error(`\n${failed}/${FIXTURES.length} fixtures failed`);
+  console.error(`\n${failed} failures across ${FIXTURES.length} detector and ${STDIN_FIXTURES.length} stdin fixtures`);
   process.exit(1);
 }
-console.log(`OK: ${FIXTURES.length}/${FIXTURES.length} hook fixtures passed`);
+console.log(`OK: ${FIXTURES.length} detector and ${STDIN_FIXTURES.length} stdin fixtures passed`);
