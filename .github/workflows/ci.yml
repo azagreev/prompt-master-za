@@ -17,7 +17,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  # A push gets a group of its own ref and commit, everything else one per ref.
+  # With one group per ref a push to main waited for the run before it, and a
+  # third push replaced the waiting run: 48313049988 (K8, v1.67.0) was cancelled
+  # before any job started, and its tag went to the next commit. The ref stays in
+  # the key so a tag push and the main push of the same commit do not queue.
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'push' && format('{0}-{1}', github.ref, github.sha) || github.ref }}
   # A newer commit of a pull request makes the older run useless. On main every
   # merged commit keeps its own result: a cancelled run there reads as a red
   # main and leaves that commit unchecked.
@@ -35,7 +40,12 @@ jobs:
   # that, and that each job's command line lists exactly its group. Budgets:
   # test-safe.js DEFAULT_CHECKS. No job-level name: release.yml requires
   # '<job id> (<os>)'. No continue-on-error, || or step if:.
-  # fast: took 42-44s on windows-2025 (a136802, 39a2bc6) -> 10 min.
+  # fast: took 42-44s on windows-2025 (a136802, 39a2bc6) -> 10 min. By 2026-12-10
+  # the piece provers had grown it to about 4-6.5 min on windows-2025 (job
+  # 148906236174: 382s by its TIME lines, 317s of it k*-prove-*), so fast runs on
+  # the --jobs 4 pool (4 vCPU on both runners; PR 165: 138s on windows-2025).
+  # provers and release stay sequential: K4 and K5 start their own workers, and
+  # release has two steps. scripts/test-ci-groups.js holds both.
   strict-safe:
     if: github.event_name != 'schedule'
     strategy:
@@ -63,7 +73,7 @@ jobs:
       - name: Safe verification, group fast (strict, offline)
         env:
           NO_LIVE_MODEL_CALLS: '1'
-        run: node scripts/test-safe.js --strict --group fast --deadline 9
+        run: node scripts/test-safe.js --strict --group fast --jobs 4 --deadline 9
 
   # provers: the whole group took 299s and 362s on windows-2025 (PR 90 runs);
   # the K4 prover alone up to 264.3s -> 20 min, --deadline 19.
@@ -156,9 +166,16 @@ jobs:
           NO_LIVE_MODEL_CALLS: '1'
         run: node scripts/test-safe.js --strict --nightly --deadline 19
 
+  # macos-15 is arm64. In the push and pull_request runs of 2026-12-08..10 (last
+  # attempts) it was not acquired 13 times, 12 of them on 2026-12-09 ("Due to
+  # capacity constraints, jobs targeting macOS arm64 runners may experience longer
+  # queue times", check-run 148708531528), which turned main red and left v1.74.0
+  # without a release. The Intel image is the same macOS 15 (docs.github.com,
+  # standard runners for public repositories). It is GitHub's last Intel macOS
+  # image: check actions/runner-images for its retirement date before relying on it.
   codex-layout-portable:
     if: github.event_name != 'schedule'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 10
     steps:
       - name: Check out repository

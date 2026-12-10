@@ -160,6 +160,13 @@ const MUTATIONS = [
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(test-safe\.js[^\n]*--group[ =])(\S+)/, '$1$2-renamed')) },
   { tag: 'ci-job-without-group', expect: 'groups-match-ci-jobs',
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(test-safe\.js[^\n]*?) --group[ =]\S+/, '$1')) },
+  // --- the --jobs pool: fast only, exactly 4 workers (PR 165) ------------
+  { tag: 'ci-pool-in-provers', expect: 'groups-match-ci-jobs', // K4/K5 start their own workers
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(--group provers) (--deadline)/, '$1 --jobs 4 $2')) },
+  { tag: 'ci-pool-dropped-from-fast', expect: 'groups-match-ci-jobs',
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(--group fast) --jobs 4 (--deadline)/, '$1 $2')) },
+  { tag: 'ci-pool-oversized', expect: 'groups-match-ci-jobs', // 9 workers on 4 vCPU
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(--group fast) --jobs 4 (--deadline)/, '$1 --jobs 9 $2')) },
   // --- main(): each CI job runs exactly its group (PR 90 review) ----------
   { tag: 'main-runs-first-group-everywhere', expect: 'main-group-mapping',
     apply: (d) => prepend(d, `const a = process.argv; for (let i = 0; i < a.length; i++) { if (a[i] === '--group') a[i + 1] = ${FIRST_GROUP}; else if (a[i].startsWith('--group=')) a[i] = '--group=' + ${FIRST_GROUP}; }`) },
