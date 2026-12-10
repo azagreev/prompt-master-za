@@ -33,6 +33,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { remainderMeta } = require('./lib/remainder-meta');
+const { createSandbox } = require('./lib/sandbox');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
@@ -318,15 +319,21 @@ try {
 
   // MUTATE
   const all = [...elementMutations(after), ...MUTATIONS];
-  for (const m of all) {
-    const dir = path.join(tmp, `m-${passed + failed}`);
-    copyTree(after, dir);
-    try { m.apply(dir); } catch (e) { report(false, `${m.name}: not applied (${e.message})`); fs.rmSync(dir, { recursive: true, force: true }); continue; }
-    const r = run(dir);
-    const tags = tagsOf(r.out);
-    report(r.code !== 0 && tags.includes(m.expect), `${m.name} -> ${m.expect}${tags.includes(m.expect) ? '' : ` (got ${tags.join(', ') || 'green'})`}`);
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  // One copy of AFTER for every mutation, restored after each (lib/sandbox.js).
+  const sb = createSandbox(after, { prefix: 'k11b-prove-sb-' });
+  try {
+    for (const m of all) {
+      const dir = sb.dir;
+      let applied = true;
+      try { m.apply(dir); } catch (e) { report(false, `${m.name}: not applied (${e.message})`); applied = false; }
+      if (applied) {
+        const r = run(dir);
+        const tags = tagsOf(r.out);
+        report(r.code !== 0 && tags.includes(m.expect), `${m.name} -> ${m.expect}${tags.includes(m.expect) ? '' : ` (got ${tags.join(', ') || 'green'})`}`);
+      }
+      sb.restore();
+    }
+  } finally { sb.dispose(); }
 
   // META
   const trace = contractOf(after).trace;

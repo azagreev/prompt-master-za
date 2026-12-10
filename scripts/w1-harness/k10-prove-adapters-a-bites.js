@@ -44,6 +44,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { remainderMeta } = require('./lib/remainder-meta');
+const { createSandbox } = require('./lib/sandbox');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
@@ -503,17 +504,23 @@ try {
   }
   // 3. MUTATE (only on a green tree)
   if (!failures.length) {
-    let n = 0;
-    for (const m of MUTATIONS) {
-      const dir = path.join(tmp, `m${++n}`);
-      copyTree(ROOT, dir);
-      try { m.apply(dir); } catch (e) { bad(`${m.expect} «${m.name}»: mutation not applied (${e.message})`); fs.rmSync(dir, { recursive: true, force: true }); continue; }
-      const r = run(dir, m.script || TEST);
-      const caught = m.check ? m.check(r.out) : tagsOf(r.out).includes(m.expect);
-      if (r.code !== 0 && caught) ok(`${m.expect} «${m.name}» caught`);
-      else bad(`${m.expect} «${m.name}» NOT caught (exit ${r.code}):\n${r.out.slice(0, 800)}`);
-      fs.rmSync(dir, { recursive: true, force: true });
-    }
+    // One copy of the tree for every mutation, restored after each (lib/sandbox.js):
+    // a copy per mutation was most of this prover's file work.
+    const sb = createSandbox(ROOT, { prefix: 'k10-prove-sb-' });
+    try {
+      for (const m of MUTATIONS) {
+        const dir = sb.dir;
+        let applied = true;
+        try { m.apply(dir); } catch (e) { bad(`${m.expect} «${m.name}»: mutation not applied (${e.message})`); applied = false; }
+        if (applied) {
+          const r = run(dir, m.script || TEST);
+          const caught = m.check ? m.check(r.out) : tagsOf(r.out).includes(m.expect);
+          if (r.code !== 0 && caught) ok(`${m.expect} «${m.name}» caught`);
+          else bad(`${m.expect} «${m.name}» NOT caught (exit ${r.code}):\n${r.out.slice(0, 800)}`);
+        }
+        sb.restore();
+      }
+    } finally { sb.dispose(); }
   }
   // 4. META (shared: scripts/w1-harness/lib/remainder-meta.js, #139)
   const meta = remainderMeta(rdJson(ROOT, CONTRACT).trace, MUTATIONS);
