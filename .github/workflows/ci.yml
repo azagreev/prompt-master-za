@@ -44,8 +44,10 @@ jobs:
   # the piece provers had grown it to about 4-6.5 min on windows-2025 (job
   # 148906236174: 382s by its TIME lines, 317s of it k*-prove-*), so fast runs on
   # the --jobs 4 pool (4 vCPU on both runners; PR 165: 138s on windows-2025).
-  # provers and release stay sequential: K4 and K5 start their own workers, and
-  # release has two steps. scripts/test-ci-groups.js holds both.
+  # provers runs on --jobs 2 (2026-12-10, after PR 170 it was the longest job:
+  # ~240s sequential on windows-2025, K5 125s of it): two lanes, not four, since
+  # K4, K5 and ci-prove start their own workers. release stays sequential (two steps).
+  # scripts/test-ci-groups.js holds all three.
   strict-safe:
     if: github.event_name != 'schedule'
     strategy:
@@ -76,7 +78,9 @@ jobs:
         run: node scripts/test-safe.js --strict --group fast --jobs 4 --deadline 9
 
   # provers: the whole group took 299s and 362s on windows-2025 (PR 90 runs);
-  # the K4 prover alone up to 264.3s -> 20 min, --deadline 19.
+  # the K4 prover alone up to 264.3s -> 20 min, --deadline 19. K4 has run on
+  # windows-2025 only at night since; on the --jobs 2 pool the step took 113s
+  # there (PR 171), ubuntu-24.04 91s.
   strict-safe-provers:
     if: github.event_name != 'schedule'
     strategy:
@@ -104,7 +108,7 @@ jobs:
       - name: Safe verification, group provers (strict, offline)
         env:
           NO_LIVE_MODEL_CALLS: '1'
-        run: node scripts/test-safe.js --strict --group provers --deadline 19
+        run: node scripts/test-safe.js --strict --group provers --jobs 2 --deadline 19
 
   # release: the whole group took 244s and 316s on windows-2025 (PR 90 runs);
   # v151 alone up to 242.6s -> 15 min, --deadline 14.

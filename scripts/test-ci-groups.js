@@ -59,9 +59,10 @@
 //
 //   .github/workflows/ci.yml has one job per group; each job's only test-safe step
 //   runs exactly
-//     node scripts/test-safe.js --strict --group <name> [--jobs 4]
+//     node scripts/test-safe.js --strict --group <name> [--jobs N]
 //       --deadline <timeout-minutes - 1>
-//   (--jobs 4 in group fast and only there, PR 165) on [ubuntu-24.04, windows-2025], with no job-level `name:` (so the check-run
+//   (--jobs 4 in group fast, PR 165; --jobs 2 in provers, 2026-12-10; none in
+//   release) on [ubuntu-24.04, windows-2025], with no job-level `name:` (so the check-run
 //   name is `<job id> (<os>)`), no continue-on-error, no `||` and no step-level
 //   `if:`; its timeout-minutes is the measured job limit of its group (JOB_LIMITS),
 //   and the one minute short of it is for checkout and setup (20-24s on
@@ -496,14 +497,16 @@ const CASES = [
     const jobGroups = [];
     for (const job of jobs) {
       assert(job.safeRuns.length === 1, `${job.id}: runs test-safe.js ${job.safeRuns.length} times`);
-      assert(/^node scripts\/test-safe\.js --strict --group [a-z][a-z0-9-]*( --jobs 4)? --deadline \d+$/.test(job.safeRuns[0]),
-        `${job.id}: the step must run exactly "node scripts/test-safe.js --strict --group <name> [--jobs 4] --deadline <minutes>", got "${job.safeRuns[0]}"`);
-      // The --jobs pool only where it pays (PR 165), with 4 workers for the 4 vCPU of
-      // ubuntu-24.04 and windows-2025 (public repositories): fast is many independent
-      // steps. provers holds K4/K5, which start their own workers (up to 16
-      // processes on 4 vCPU under a pool), and release has two steps.
-      const pooled = / --jobs \d/.test(job.safeRuns[0]);
-      assert(pooled === (job.groups[0] === 'fast'), `${job.id}: --jobs is for group fast only, got "${job.safeRuns[0]}"`);
+      assert(/^node scripts\/test-safe\.js --strict --group [a-z][a-z0-9-]*( --jobs [24])? --deadline \d+$/.test(job.safeRuns[0]),
+        `${job.id}: the step must run exactly "node scripts/test-safe.js --strict --group <name> [--jobs 4|2] --deadline <minutes>", got "${job.safeRuns[0]}"`);
+      // The --jobs pool where it pays: fast on 4 workers for the 4 vCPU of ubuntu-24.04
+      // and windows-2025 (public repositories; PR 165), many independent steps; provers
+      // on 2 (2026-12-10), since K4/K5 start their own workers and 4 lanes would put up
+      // to 16 processes on 4 vCPU; release sequential, it has two steps.
+      const POOL = { fast: ' --jobs 4 ', provers: ' --jobs 2 ' };
+      const want = POOL[job.groups[0]] || null;
+      const got = (job.safeRuns[0].match(/ --jobs \d+ /) || [null])[0];
+      assert(got === want, `${job.id}: group ${job.groups[0]} runs ${want ? `with${want.trimEnd()}` : 'without --jobs'}, got "${job.safeRuns[0]}"`);
       assert(!job.hasName, `${job.id}: a job-level name: changes the check-run name release.yml looks for`);
       assert(sameSet(job.oses, REQUIRED_OSES), `${job.id}: matrix os must be [${REQUIRED_OSES.join(', ')}], got [${job.oses.join(', ')}]`);
       assert(/^\s+fetch-depth:\s*0\s*$/m.test(job.body) && /^\s+fetch-tags:\s*true\s*$/m.test(job.body), `${job.id}: checkout must fetch full history and tags`);
