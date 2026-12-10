@@ -106,8 +106,9 @@ function remainderMetaBites(trace, mutations, opts = {}) {
 // and a ceiling only goes down: a count below it, or a ceiling at `limit` or less,
 // is an error that names the number to write. A mutation attributed to an id that is
 // not a check of the trace is an error (a free tag would open a count of its own).
-// That no ceiling grows is held by scripts/test-remainder-meta.js (FROZEN_TOTAL and
-// the frozen keys). Returns the errors (empty — in budget).
+// That the sum of the ceilings does not grow unseen is held by scripts/test-remainder-meta.js
+// (FROZEN_TOTAL; every key is a contract check). A move between two ceilings keeps the
+// sum and is left to review. Returns the errors (empty — in budget).
 const BUDGET_FILE = path.join(__dirname, '..', '..', '..', 'tests', 'contract', 'mutation-budget.json');
 
 function readBudget(file = BUDGET_FILE) {

@@ -100,9 +100,10 @@ const throws = (fn, re) => { try { fn(); return false; } catch (e) { return re.t
   if (!throws(() => mutationBudget(T, [null], B({})), /a mutation is not an object/)) fail('RM-BUDGET', 'a null mutation is not reported by the library');
 }
 
-// The ceilings file. A ceiling only goes down: FROZEN_TOTAL is the sum of the ceilings
-// and must equal it, so a PR that lowers a ceiling lowers this number too, and a PR
-// that raises one has to raise it here, in plain sight of the review (docs/PROCESS.md §3).
+// The ceilings file. FROZEN_TOTAL is the sum of the ceilings and must equal it, so a PR
+// that lowers a ceiling lowers this number too, and a PR that raises the sum has to raise
+// it here, in plain sight of the review. A move between two ceilings keeps the sum and
+// is left to review (docs/PROCESS.md §3).
 // Every key is a check of a contract trace, or <piece>:(no check) of a piece that has one.
 const FROZEN_TOTAL = 545;
 {

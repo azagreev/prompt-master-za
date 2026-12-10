@@ -340,12 +340,15 @@ try {
 
 // 4. META (shared: scripts/w1-harness/lib/remainder-meta.js, #139): every list check has a
 // remainder probe; the meta check bites on a list without them.
-{
+try {
   const meta = remainderMeta(contract(base).trace, M);
   if (meta.missing.length) bad('META: every list check has a remainder probe', `no probe for ${meta.missing.map((x) => x.check).join(', ')}`);
   else ok('META: every list check has a remainder probe');
   if (!meta.bites.length) ok('META: the meta check bites on a mutation list without probes');
   else bad('META: the meta check bites on a mutation list without probes', meta.bites.join('; '));
+} catch (e) {
+  // The mutation counter (docs/PROCESS.md §3) throws: report it and still clean up below.
+  bad('META: the mutation list is in budget and the META runs', e.message);
 }
 
 fs.rmSync(work, { recursive: true, force: true });
