@@ -109,8 +109,8 @@ function copyTree(src, dst) {
     else if (e.isFile()) fs.copyFileSync(s, d);
   }
 }
-function run(dir, script) {
-  const r = spawnSync(process.execPath, [script], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_LIVE_MODEL_CALLS: '1' }, timeout: 180000 });
+function run(dir, script, args = []) {
+  const r = spawnSync(process.execPath, [script, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, NO_LIVE_MODEL_CALLS: '1' }, timeout: 180000 });
   return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
 }
 const tagsOf = (out) => [...new Set([...out.matchAll(/FAIL \[(K10-\d\d)\]/g)].map((m) => m[1]))].sort();
@@ -244,7 +244,10 @@ function bothLine(get, set, fn) {
   };
 }
 const decision = (c, id) => { const d = c.reference.decisions.find((x) => x.id === id); if (!d) throw new Error(`no decision ${id}`); return d; };
-const outHas = (rx) => (out) => rx.test(out);
+// A check on the output of scripts/test-registry-sources.js also names the one case it
+// needs (`only`, the FAIL line without its prefix, or given): the mutation runs that
+// case alone (--only) instead of all of them.
+const outHas = (rx, only = rx.source.replace(/^FAIL /, '^')) => Object.assign((out) => rx.test(out), { only });
 
 // Code mutations that do not depend on how the executor arranged the code (the
 // contract of scripts/check-registry-sources.js is its messages and names; see
@@ -350,7 +353,7 @@ function rsMutations() {
   // --fetch over reference: the traversal gone -> the count guard names the gap
   const fetchSites = rsCallSites('checkReferenceQuotes');
   if (!fetchSites.length) out.push({ name: 'registry-sources: checkReferenceQuotes( is called nowhere', script: RS_TEST, expect: 'registry-sources', check: () => true, apply: () => { throw new Error('no call of checkReferenceQuotes( in scripts/check-registry-sources.js'); } });
-  fetchSites.forEach((_, i) => out.push({ name: `registry-sources: call ${i + 1} of checkReferenceQuotes( dropped (the count guard fires)`, script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL fetch reference must pass[^\n]*quotes in files: 5, checked: 3/), apply: rsDropCall('checkReferenceQuotes', i, '(() => [])(') }));
+  fetchSites.forEach((_, i) => out.push({ name: `registry-sources: call ${i + 1} of checkReferenceQuotes( dropped (the count guard fires)`, script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL fetch reference must pass[^\n]*quotes in files: 5, checked: 3/, '^fetch reference must pass'), apply: rsDropCall('checkReferenceQuotes', i, '(() => [])(') }));
   return out;
 }
 
@@ -513,7 +516,7 @@ try {
         let applied = true;
         try { m.apply(dir); } catch (e) { bad(`${m.expect} «${m.name}»: mutation not applied (${e.message})`); applied = false; }
         if (applied) {
-          const r = run(dir, m.script || TEST);
+          const r = run(dir, m.script || TEST, m.script === RS_TEST && m.check && m.check.only ? ['--only', m.check.only] : []);
           const caught = m.check ? m.check(r.out) : tagsOf(r.out).includes(m.expect);
           if (r.code !== 0 && caught) ok(`${m.expect} «${m.name}» caught`);
           else bad(`${m.expect} «${m.name}» NOT caught (exit ${r.code}):\n${r.out.slice(0, 800)}`);

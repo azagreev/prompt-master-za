@@ -55,11 +55,15 @@ function copy(dir) {
   }
 }
 
-function runTest(dir) {
+// The baseline runs every case; a mutation runs only the case its expected FAIL line
+// names (--only, the case name is the line without its FAIL prefix), so a mutation
+// costs one fixture instead of all of them.
+function runTest(dir, expect) {
   const env = { ...process.env, NO_LIVE_MODEL_CALLS: '1' };
   delete env.REGISTRY_BROWSER;
   delete env.PM_POLICY_PATH;
-  const r = spawnSync(process.execPath, [path.join(dir, TEST)], { cwd: dir, encoding: 'utf8', env, timeout: 120000 });
+  const only = expect ? ['--only', expect.source.replace(/^FAIL /, '^')] : [];
+  const r = spawnSync(process.execPath, [path.join(dir, TEST), ...only], { cwd: dir, encoding: 'utf8', env, timeout: 120000 });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
@@ -84,7 +88,7 @@ try {
     const hits = text.split(find).length - 1;
     if (hits !== 1) { problems += 1; console.log(`FAIL [${guard}] ${name}: anchor found ${hits} times, expected once: ${find}`); return; }
     fs.writeFileSync(file, text.replace(find, replace));
-    const r = runTest(dir);
+    const r = runTest(dir, expect);
     if (r.code !== 0 && expect.test(r.out)) console.log(`PASS [${guard}] ${name}`);
     else { problems += 1; console.log(`FAIL [${guard}] ${name}: the test did not fail with ${expect}\n${r.out.split('\n').filter((l) => l.startsWith('FAIL') || l.startsWith('OK')).join('\n')}`); }
   });
