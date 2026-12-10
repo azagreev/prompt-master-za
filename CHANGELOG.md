@@ -55,6 +55,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sections as the full plugin.
 - The prompt-authoring hook stays silent when the user rules out subagents.
   A separate request to write a team prompt after that exclusion emits one hint.
+  A negation withdraws the hint only when it governs the team itself (a prompt request,
+  «do not use subagents», «без субагентов», a ban that ends the clause); a quantity («no more
+  than 3 subagents»), a ban of one action («subagents must not push», «I don't want subagents
+  to edit files») or another negated verb keeps it. A full stop inside «v2.1» or «e.g.» no
+  longer ends a sentence, and «It should…» / «В нём…» go on about the prompt just requested.
+- `validate-provenance.js --tag`: the embedded `references/runtime-manifest.json` is expected
+  from v1.77.2, the first release that ships it; the published v1.77.1 archive (53 entries)
+  verifies again. `--manifest` now only checks the supplied file against the tag's blob; the
+  inventory always comes from the tag.
 
 ## [1.77.1] - 2026-12-10
 

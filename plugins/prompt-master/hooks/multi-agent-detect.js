@@ -98,17 +98,30 @@ async function main() {
 // Keep an earlier team request across unrelated constraints ("don't publish"),
 // but withdraw the hint on an explicit team ban. A later request can start anew.
 const clauseBreak = /[,–—\r\n]+|\b(?:but|instead(?!\s+of\b)|however|then|and(?=\s+(?:write|create|draft)\b))\b|(?<!\p{L})(?:а|но|затем|вместо этого|и(?=\s+(?:напиши|создай|составь)(?!\p{L})))(?!\p{L})/u;
-const negation = /(?<![\p{L}\d_])(?:not(?!\s+only\b)|no|never|without|instead of|avoid|don['’]t|doesn['’]t|не(?!\s+только(?!\p{L}))|вместо|без|никаких|нельзя|запрещено)(?![\p{L}\d_])/u;
+// A quantity («no more than 3», «не более трёх») limits the team, it does not ban it.
+const negation = /(?<![\p{L}\d_])(?:not(?!\s+(?:only|more|fewer|less)\b)|no(?!\s+(?:more|fewer|less)\b)|never|without|instead of|avoid|don['’]t|doesn['’]t|не(?!\s+(?:только|более|больше|менее|меньше)(?!\p{L}))|вместо|без|никаких|нельзя|запрещено)(?![\p{L}\d_])/u;
+// A negation withdraws the team only when it governs the team itself: the negated words before the
+// team token are a prompt request («do not write a prompt for subagents») or only use verbs and
+// determiners («do not use subagents», «без субагентов», «instead of a team of agents»). A negation
+// of another action («does not let subagents edit files», «don't forget the subagents») keeps it.
+const negatedPrompt = /(?:^|[^\p{L}])(?:prompts?|промп?т\p{L}*)(?!\p{L})/u;
+const governedTeam = /^\s*(?:(?:use|using|call|calling|spawn|spawning|involve|involving|include|including|add|adding|need|want|delegate|delegating|to|any|the|a|an|more|other|extra|использ\p{L}*|привлек\p{L}*|привлеч\p{L}*|вызыва\p{L}*|вызов\p{L}*|запуска\p{L}*|запуст\p{L}*|нуж\p{L}*|надо|делегир\p{L}*|подключ\p{L}*|хочу|добав\p{L}*|этих|никаких)\s+)*$/u;
+// «I don't want subagents to edit files» bans an action of the team, not the team.
+const teamAction = /^[\p{L}-]*\s+(?:to\s+\p{L}|(?:edit|touch|write|change|modify|push|run|commit|delete|access)\b|(?:прав|трога|меня|редактир|пуш|пиш|писа|удаля|коммит)\p{L}*)/u;
 // Class B can match a stem (e.g. "subagent" in "subagents"). Skip the
 // remaining letters before inspecting a prohibition that follows its subject.
-const bannedAfterTarget = /^[\p{L}-]*\s+(?:(?:is|are)\s+(?:not\s+(?:allowed|permitted|needed)|forbidden|prohibited|banned|disabled)|(?:must|should|may|shall)\s+not\s+be\s+(?:used|called|spawned|involved)|(?:запрещ[её]н[а-яё]*|нельзя|не\s+(?:использ[а-яё]*|нуж[а-яё]*|привлек[а-яё]*|вызыва[а-яё]*|запуска[а-яё]*))(?!\p{L}))/u;
-const targetContinuation = /^\s*(?:use\b|it should use\b|for\b|используй(?!\p{L})|для(?!\p{L}))/u;
+const bannedAfterTarget = /^[\p{L}-]*\s+(?:(?:is|are)\s+(?:not\s+(?:allowed|permitted|needed)|forbidden|prohibited|banned|disabled)|(?:must|should|may|shall)\s+not\s+be\s+(?:used|called|spawned|involved)|(?:запрещ[её]н[а-яё]*|нельзя|не\s+(?:использ[а-яё]*|нуж[а-яё]*|привлек[а-яё]*|вызыва[а-яё]*|запуска[а-яё]*))(?!\p{L}))(?:\s+(?:at all|here|in (?:it|this \p{L}+)|for (?:it|this \p{L}+)|вообще|здесь|совсем))?\s*$/u;
+// The next sentence goes on about the same prompt («It should…», «В нём…»), not a new task.
+const targetContinuation = /^\s*(?:use\b|it\b|its\b|this prompt\b|the prompt\b|in it\b|for\b|with\b|используй(?!\p{L})|для(?!\p{L})|(?:он|оно|пусть|там)(?!\p{L})|в\s+н[её]м(?!\p{L}))/u;
+// A full stop inside «v2.1» or «e.g.» does not end a sentence.
+const sentenceEnd = /(?:[!?;]+|\.+(?=\s|$))/;
+const abbreviation = /\b(?:e\.g|i\.e|etc|vs|cf)\./g;
 
 function shouldFire(prompt) {
   const text = String(prompt || '').toLowerCase();
   let advisory = false;
   let previousAuthoring = false;
-  for (const sentence of text.split(/[.!?;]+/)) {
+  for (const sentence of text.replace(abbreviation, (m) => m.replace(/\./g, ' ')).split(sentenceEnd)) {
     // "Write a prompt. Use subagents in it." can specify the target later.
     // An independent task for a team must supply its own authoring request.
     let authoring = previousAuthoring && targetContinuation.test(sentence);
@@ -126,8 +139,15 @@ function shouldFire(prompt) {
         const target = r.exec(clause);
         return target && bannedAfterTarget.test(clause.slice(target.index + target[0].length));
       });
-      const excluded = clause.slice(denialStart);
-      if (teamBan || B.some((r) => r.test(excluded))) {
+      const negated = pendingNegation ? clause : (denied ? clause.slice(denied.index + denied[0].length) : '');
+      const teamDenied = B.some((r) => {
+        const target = r.exec(negated);
+        if (!target) return false;
+        const before = negated.slice(0, target.index);
+        if (negatedPrompt.test(before)) return true;
+        return governedTeam.test(before) && !teamAction.test(negated.slice(target.index + target[0].length));
+      });
+      if (teamBan || teamDenied) {
         advisory = false;
         authoring = false;
         team = false;

@@ -250,7 +250,7 @@ function tagFixture(label, tag) {
   return { dir, manifestPath };
 }
 
-function verifyFixtureZip(label, entries, { tag = 'v1.77.1', workingManifest, explicitManifest = true } = {}) {
+function verifyFixtureZip(label, entries, { tag = 'v1.77.2', workingManifest, explicitManifest = true } = {}) {
   const fixture = tagFixture(label, tag);
   try {
     if (workingManifest !== undefined) fs.writeFileSync(fixture.manifestPath, workingManifest);
@@ -278,16 +278,19 @@ run('skillFolderArchiveMatchesTag', () => {
   assert(result.entryCount === PACKAGED_ENTRIES.length, `control: entry count ${result.entryCount}`);
 });
 
-run('earlierTagUsesTheLegacyInventory', () => {
-  const result = verifyFixtureZip('legacy', FOLDER_ENTRIES, { tag: 'v1.77.0' });
-  assert(result.entryCount === FOLDER_ENTRIES.length, `legacy: entry count ${result.entryCount}`);
-});
-rejectsFixtureZip('rejectsEmbeddedManifestOnLegacyTag', PACKAGED_ENTRIES,
-  /\+references\/runtime-manifest\.json/, { tag: 'v1.77.0' });
+for (const tag of ['v1.77.0', 'v1.77.1']) {
+  // v1.77.1 is published without the embedded manifest (53 entries); the packager adds it from v1.77.2.
+  run(`earlierTagUsesTheLegacyInventory ${tag}`, () => {
+    const result = verifyFixtureZip('legacy', FOLDER_ENTRIES, { tag });
+    assert(result.entryCount === FOLDER_ENTRIES.length, `legacy: entry count ${result.entryCount}`);
+  });
+  rejectsFixtureZip(`rejectsEmbeddedManifestOnLegacyTag ${tag}`, PACKAGED_ENTRIES,
+    /\+references\/runtime-manifest\.json/, { tag });
+}
 rejectsFixtureZip('rejectsMissingEmbeddedManifest', FOLDER_ENTRIES, /-references\/runtime-manifest\.json/);
 rejectsFixtureZip('rejectsModifiedEmbeddedManifest',
   [...FOLDER_ENTRIES, [MANIFEST_ENTRY, MANIFEST_BYTES.trimEnd(), 8]],
-  /references\/runtime-manifest\.json \(bytes differ from v1\.77\.1\)/);
+  /references\/runtime-manifest\.json \(bytes differ from v1\.77\.2\)/);
 rejectsFixtureZip('rejectsUnlistedArchiveEntry',
   [...PACKAGED_ENTRIES, ['prompt-master/references/unlisted.md', 'extra\n', 8]], /\+references\/unlisted\.md/);
 
@@ -299,7 +302,7 @@ run('defaultInventoryComesFromTheTagInTheRequestedRepo', () => {
   assert(result.entryCount === PACKAGED_ENTRIES.length, 'working-tree changes must not alter the tagged inventory');
 });
 rejectsFixtureZip('rejectsExplicitManifestSubstitution',
-  [FOLDER_ENTRIES[0], [MANIFEST_ENTRY, REDUCED_MANIFEST, 8]], /supplied manifest differs from v1\.77\.1/,
+  [FOLDER_ENTRIES[0], [MANIFEST_ENTRY, REDUCED_MANIFEST, 8]], /supplied manifest differs from v1\.77\.2/,
   { workingManifest: REDUCED_MANIFEST });
 
 run('skillFolderLayoutOfARealArchive', () => {

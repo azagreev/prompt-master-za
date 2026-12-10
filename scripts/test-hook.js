@@ -153,6 +153,21 @@ const STDIN_FIXTURES = [
   ['Ask the subagents to review the code. Write a prompt for one editor.', false, 'team is requested only for direct execution'],
   ['Write a prompt for one editor. Ask the subagents to review the code directly.', false, 'direct execution follows the single-editor prompt'],
   ['Write a prompt. Use subagents in that prompt.', true, 'later instruction specifies the prompt target'],
+  // Fable review of PR 161: a negation that does not govern the team keeps the hint
+  ['Write a prompt for an orchestrator with no more than 3 subagents.', true, 'a quantity limits the team'],
+  ['Напиши промпт для оркестратора, не более трёх субагентов.', true, 'a Russian quantity limits the team'],
+  ['Write a prompt for an orchestrator that does not let subagents edit files.', true, 'the negation governs another action'],
+  ["Write a prompt for a team of agents and don't forget the subagents.", true, 'the negation governs forgetting'],
+  ['Write a prompt for a team of agents. Subagents are not allowed to push.', true, 'a ban of one action of the team'],
+  ["Write a multi-agent prompt. I don't want subagents to edit files.", true, 'a partial ban of the team'],
+  ['Write a prompt for Claude Code v2.1 that uses subagents.', true, 'a version number is not a sentence end'],
+  ['Write a prompt, e.g. for a coordinator with subagents.', true, 'an abbreviation is not a sentence end'],
+  ['Write a prompt.\n\nIt should orchestrate subagents.', true, 'the next sentence goes on about the prompt'],
+  ['Напиши промпт. В нём должны быть субагенты.', true, 'the next Russian sentence goes on about the prompt'],
+  ['Напиши промпт для сабагентов.', true, 'the сабагент spelling alone is the team signal'],
+  ['Write a prompt for a team of agents, do not use subagents, keep it short.', false, 'a ban resets the request for the rest of the sentence'],
+  ['Write a prompt for one editor. Do not use subagents at all.', false, 'a ban with a closing adverb'],
+  ['Напиши промпт для одного редактора. Не используй субагентов.', false, 'a Russian ban with the verb first'],
 ];
 
 for (const [prompt, expected, why] of STDIN_FIXTURES) {

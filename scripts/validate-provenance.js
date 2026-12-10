@@ -7,7 +7,7 @@
 //   * `--tag vX.Y.Z --asset <zip>`: every entry `prompt-master/<file>` of the
 //     archive must be the blob the tag's own tree carries at
 //     <runtime manifest root>/<file> (#149: skill folder as the ZIP root).
-//     From v1.77.1 the archive also includes the tagged plugin manifest at
+//     From v1.77.2 the archive also includes the tagged plugin manifest at
 //     prompt-master/references/runtime-manifest.json.
 //     With `--twin <prompt-master-X.Y.Z.skill>` the .skill asset must be the
 //     ZIP's exact bytes (#149 follow-up).
@@ -399,7 +399,7 @@ function assertSkillTwin(assetPath, twinPath) {
 
 /**
  * The requested tag supplies both the inventory and the expected blob IDs.
- * From v1.77.1 the plugin-level manifest is also shipped under references/.
+ * From v1.77.2 the plugin-level manifest is also shipped under references/.
  */
 function verifyAssetAgainstTag(options = {}) {
   const repoRoot = options.repoRoot || REPO_ROOT;
@@ -429,7 +429,7 @@ function verifyAssetAgainstTag(options = {}) {
   const sources = new Map(manifest.files.map((name) => [name, `${manifest.root}/${name}`]));
   assert(sources.size === manifest.files.length, 'runtime manifest contains duplicate file paths');
   const [major, minor, patch] = tag.slice(1).split('.').map(Number);
-  const includesManifest = major > 1 || (major === 1 && (minor > 77 || (minor === 77 && patch >= 1)));
+  const includesManifest = major > 1 || (major === 1 && (minor > 77 || (minor === 77 && patch >= 2)));
   if (includesManifest) {
     assert(folder === 'prompt-master', 'runtime manifest must name the prompt-master skill folder');
     assert(!sources.has(EMBEDDED_MANIFEST_PATH), `runtime manifest lists the reserved archive path ${EMBEDDED_MANIFEST_PATH}`);
