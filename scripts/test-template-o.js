@@ -55,7 +55,7 @@
 //           references/presentations.md = the pinned shared items (set equality), and each of them
 //           stands in the Template O check note, which is its superset for Gamma
 //   [K6-28] the place of ⚙️ Recommended setup (#160): on every passing sample with a fence of the
-//           deck-gamma-* scenarios (setupPlace) the line stands below the last fence and under the 🎯 Target line;
+//           deck-* scenarios (setupPlace) the line stands below the last fence and under the 🎯 Target line;
 //           on every passing sample with a fence of the deck-* scenarios (assumedPlace) each Assumed* line
 //           stands below the last fence, but for the closed list assumedPlace.except (no stale entry)
 //

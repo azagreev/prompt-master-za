@@ -562,7 +562,7 @@ const MUTATIONS = [
     apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.labels.push('Assumed mood'); }) },
   { name: 'the owner of the Assumed settings line is gone from the neighbours', run: TEST, expect: '[K6-24] golden.aboveFence.owners names gamma-assumed-setting, not a scenario',
     apply: (d) => editJson(d, CONTRACT, (o) => { o.golden.aboveFence.owners = ['gamma-assumed-setting']; }) },
-  // [K6-28] the place of ⚙️ Recommended setup in the deck-gamma-* samples (#160)
+  // [K6-28] the place of ⚙️ Recommended setup in the deck-* samples (#160)
   { name: 'gamma target: ⚙️ Recommended setup goes back above the fence (the form before #105)', run: TEST, expect: '[K6-28] deck-gamma-api-pitch-target: the passing sample "K1 good (synthetic, минимальный по AC): target 8 +" puts `⚙️ Recommended setup:` above or inside the fence',
     apply: (d) => editJson(d, FIXTURES, (o) => { const f = gammaSample(o, 'deck-gamma-api-pitch-target', 'K1 good (synthetic, минимальный по AC): target 8 + numCards, template'); const L = f.output.split('\n'); const i = L.findIndex((l) => l.startsWith('⚙️ Recommended setup:')); if (i < 0) throw new Error('no setup line'); const [line] = L.splice(i, 1); f.output = [line, '', ...L].join('\n').trimEnd(); }) },
   { name: 'gamma soft: a bold «Recommended setup» without the emoji right above the fence', run: TEST, expect: '[K6-28] deck-gamma-api-pitch-soft: the passing sample',
