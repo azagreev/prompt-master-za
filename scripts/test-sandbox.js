@@ -10,12 +10,14 @@
 //   [SB-EDIT]     an edited file, also with the same size right after the copy;
 //   [SB-ADD]      an added file and an added directory with files in it;
 //   [SB-DEL]      a deleted file and a deleted directory;
-//   [SB-TYPE]     a file replaced by a directory or by a symlink of the same name;
+//   [SB-TYPE]     a file replaced by a directory or by a symlink of the same name,
+//                 and a broken symlink added by a mutation;
 //   [SB-RENAME]   a file renamed over another of the same size, and a swap of two;
 //   [SB-MODE]     a file made read-only;
 //   [SB-VERIFY]   verify() reports a change that was not restored, and restore()
 //                 fails when it cannot bring the tree back;
-//   [SB-SRC]      src is not touched and dispose() removes the sandbox.
+//   [SB-SRC]      src is not touched, dispose() removes the sandbox, a failed copy
+//                 leaves nothing behind.
 
 const fs = require('fs');
 const os = require('os');
@@ -77,6 +79,7 @@ round('SB-DEL', 'a deleted empty directory comes back', () => fs.rmdirSync(path.
 let canLink = true;
 try { fs.symlinkSync(path.join(src, 'top.md'), path.join(os.tmpdir(), `pm-sandbox-link-${process.pid}`)); fs.rmSync(path.join(os.tmpdir(), `pm-sandbox-link-${process.pid}`)); } catch { canLink = false; }
 if (canLink) round('SB-TYPE', 'a file replaced by a symlink to a same-size file comes back', () => { fs.rmSync(path.join(d, 'a/b/two.txt')); fs.symlinkSync(path.join(d, 'a/b/six.txt'), path.join(d, 'a/b/two.txt')); });
+if (canLink) round('SB-TYPE', 'a broken symlink added by a mutation is removed', () => fs.symlinkSync(path.join(d, 'nowhere'), path.join(d, 'a/dangling')));
 else console.log('SKIP [SB-TYPE] symlinks are not allowed here');
 round('SB-RENAME', 'a file renamed over another of the same size comes back', () => fs.renameSync(path.join(d, 'a/b/six.txt'), path.join(d, 'a/b/two.txt')));
 round('SB-RENAME', 'a swap of two files of the same size is undone', () => { fs.renameSync(path.join(d, 'a/b/six.txt'), path.join(d, 'tmp')); fs.renameSync(path.join(d, 'a/b/two.txt'), path.join(d, 'a/b/six.txt')); fs.renameSync(path.join(d, 'tmp'), path.join(d, 'a/b/two.txt')); });
@@ -102,6 +105,12 @@ check('SB-VERIFY', failedLoud, 'restore() throws when the tree differs after it'
   check('SB-SRC', !fs.existsSync(sb.dir), 'dispose() removes the sandbox');
   fs.rmSync(src, { recursive: true, force: true });
 }
+
+// A copy that fails leaves no work directory behind.
+const failPrefix = `pm-sandbox-fail-${process.pid}-`;
+let copyThrew = false;
+try { createSandbox(path.join(os.tmpdir(), `pm-sandbox-no-such-${process.pid}`), { prefix: failPrefix }); } catch { copyThrew = true; }
+check('SB-SRC', copyThrew && !fs.readdirSync(os.tmpdir()).some((n) => n.startsWith(failPrefix)), 'a failed copy throws and removes its work directory');
 
 if (failed) { console.log(`FAIL: ${failed} sandbox check(s) failed`); process.exit(1); }
 console.log('OK: sandbox restores every kind of change');

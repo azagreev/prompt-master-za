@@ -330,12 +330,12 @@ function mutate(m) {
   if (r.code !== 0 && tags.includes(m.tag)) ok(`MUTATE [${m.tag}] ${m.name}`);
   else bad(`MUTATE [${m.tag}] ${m.name}`, r.code === 0 ? 'the test stayed green' : `failed on ${tags.join(', ')} instead`);
 }
-// A restore that fails is reported like any FAIL, so the results so far still print
+// A mutation run or a restore that throws is reported like any FAIL, so the results so far still print
 // and the work directory is removed below.
 try {
   for (const m of M) { mutate(m); sb.restore(); }
 } catch (e) {
-  bad('SANDBOX: the tree is restored after every mutation', e.message);
+  bad('MUTATE loop: every mutation runs and the tree is restored after it', e.message);
 } finally { sb.dispose(); }
 
 // 4. META (shared: scripts/w1-harness/lib/remainder-meta.js, #139): every list check has a
