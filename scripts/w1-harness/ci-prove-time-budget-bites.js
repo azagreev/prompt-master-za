@@ -139,6 +139,11 @@ for (const k of ['runChecks', 'runChecksParallel']) {
 const FIRST_GROUP = JSON.stringify(require(path.join(ROOT, 'scripts/test-safe.js')).CHECK_GROUPS[0]);
 
 const MUTATIONS = [
+  // --- nightly-only on windows: K4, K5, v151 (2026-12-08, 2026-12-10) -----
+  { tag: 'nightly-k5-back-on-windows-pr', expect: 'nightly-windows',
+    apply: (d) => edit(d, 'scripts/test-safe.js', replaceOnce(/(k5-prove-rubric-judge-bites\.js'\], timeoutMs: 445000, group: 'provers'), nightlyOn: 'win32'/, '$1')) },
+  { tag: 'nightly-flag-not-wired', expect: 'nightly-windows',
+    apply: (d) => edit(d, 'scripts/test-safe.js', replaceOnce(/checksToRun\(\{ group: options\.group, nightly: options\.nightly \}\)/, 'checksToRun({ group: options.group })')) },
   // --- every check is in exactly one group --------------------------------
   { tag: 'new-step-without-group', expect: 'groups-cover-all', // the K5 merge, done wrong
     apply: (d) => append(d, `__m.DEFAULT_CHECKS.push({ command: process.execPath, args: ['scripts/new-unassigned-step.js'], timeoutMs: 1000 });`) },

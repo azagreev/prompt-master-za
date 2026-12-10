@@ -705,6 +705,9 @@ const CASES = [
     }
     const refuses = (argv) => { try { safe.parseArgs(argv); } catch { return true; } return false; };
     assert(refuses(['--nightly', '--group', 'provers']), '--nightly with --group must be refused');
+    // The command line passes --nightly on (PR 173 review): on this platform it lists
+    // exactly this platform's nightly checks (none on linux, K4/K5/v151 on win32).
+    sameChecks(listed(['--strict', '--nightly']), safe.checksToRun({ nightly: true }), `node scripts/test-safe.js --strict --nightly on ${process.platform}`);
     const jobs = nightlyJobs();
     assert(jobs.length === 1, `ci.yml must have exactly one --nightly job, found ${jobs.length}`);
     const [job] = jobs;

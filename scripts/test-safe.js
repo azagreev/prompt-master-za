@@ -221,7 +221,7 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/w1-harness/s5-prove-quote-dates-bites.js'], group: 'provers' },
   // The proof copies the tree, runs one named mutation per contract case and
   // disables every fail('JUDGE_…') site in turn; on a red tree it proves the
-  // tests on the sample (scripts/w1-harness/k5-sample). ~5s on Linux, 4 workers.
+  // tests on the sample (scripts/w1-harness/k5-sample). ~35s on ubuntu-24.04, 4 workers.
   // Budget (#88): one windows-2025 measurement, 148.1s (f3ceab5), x3 -> 445s.
   // On windows-2025 nightly only (owner decision 2026-12-10, like K4 and v151): it
   // set the provers job there (90-145s under the --jobs 2 pool, 4 workers of its own);
@@ -523,7 +523,8 @@ function checksForGroup(name) {
 // a check marked `nightlyOn: '<process.platform>'` keeps its group, but on that
 // platform it leaves the per-PR run and runs only under --nightly (the scheduled
 // nightly-windows-provers job in ci.yml). K4 and v151 took 77% of the Windows step
-// time; on every other platform they still run on every PR. Only in CI
+// time; K5 joined them on 2026-12-10 (owner decision). On every other platform they
+// still run on every PR. Only in CI
 // (GITHUB_ACTIONS=true): a local run on Windows keeps every check.
 // What a command line runs: checksForGroup(group) minus that platform's nightly
 // checks in CI, or with --nightly exactly that platform's nightly checks.

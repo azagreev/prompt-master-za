@@ -10,7 +10,7 @@ on:
     # trigger the registry can only go stale between releases, which is exactly
     # how it stayed red for a week.
     - cron: '17 6 * * *'
-  # Manual run of the scheduled jobs (registry-freshness, registry-sources).
+  # Manual run of the scheduled jobs (registry-freshness, registry-sources, nightly-windows-provers).
   workflow_dispatch:
 
 permissions:
@@ -79,8 +79,8 @@ jobs:
 
   # provers: the whole group took 299s and 362s on windows-2025 (PR 90 runs);
   # the K4 prover alone up to 264.3s -> 20 min, --deadline 19. K4 has run on
-  # windows-2025 only at night since; on the --jobs 2 pool the step took 113s
-  # there (PR 171), ubuntu-24.04 91s.
+  # windows-2025 only at night since, K5 since 2026-12-10; on the --jobs 2 pool
+  # without K5 the step took 86s there (PR 173), ubuntu-24.04 76-119s.
   strict-safe-provers:
     if: github.event_name != 'schedule'
     strategy:

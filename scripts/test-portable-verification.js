@@ -26,7 +26,7 @@ const cases = [
       .filter((match) => /^    runs-on:|^    strategy:/m.test(match[2]));
     // #88: strict-safe is split into one job per test-safe.js group; the other four
     // jobs stay as they were. scripts/test-ci-groups.js owns the group <-> job contract,
-    // and the nightly Windows job (K4 and v151 off the push/PR path) with it.
+    // and the nightly Windows job (K4, K5 and v151 off the push/PR path) with it.
     const fixed = ['codex-layout-portable', 'package-dry', 'registry-freshness', 'registry-sources', 'nightly-windows-provers'];
     const groupJobs = jobs.filter(([, name]) => !fixed.includes(name));
     assert(fixed.every((name) => jobs.some(([, jobName]) => jobName === name)), 'CI must retain codex-layout-portable, package-dry, registry-freshness, registry-sources and nightly-windows-provers');
