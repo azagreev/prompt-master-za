@@ -160,9 +160,11 @@ const MUTATIONS = [
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(test-safe\.js[^\n]*--group[ =])(\S+)/, '$1$2-renamed')) },
   { tag: 'ci-job-without-group', expect: 'groups-match-ci-jobs',
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(test-safe\.js[^\n]*?) --group[ =]\S+/, '$1')) },
-  // --- the --jobs pool: fast only, exactly 4 workers (PR 165) ------------
-  { tag: 'ci-pool-in-provers', expect: 'groups-match-ci-jobs', // K4/K5 start their own workers
-    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(--group provers) (--deadline)/, '$1 --jobs 4 $2')) },
+  // --- the --jobs pool: fast 4, provers 2, release none (PR 165, 2026-12-10)
+  { tag: 'ci-pool-oversized-in-provers', expect: 'groups-match-ci-jobs', // K4/K5 start their own workers
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(--group provers) --jobs 2 (--deadline)/, '$1 --jobs 4 $2')) },
+  { tag: 'ci-pool-in-release', expect: 'groups-match-ci-jobs',
+    apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(--group release) (--deadline)/, '$1 --jobs 2 $2')) },
   { tag: 'ci-pool-dropped-from-fast', expect: 'groups-match-ci-jobs',
     apply: (d) => edit(d, '.github/workflows/ci.yml', replaceOnce(/(--group fast) --jobs 4 (--deadline)/, '$1 $2')) },
   { tag: 'ci-pool-oversized', expect: 'groups-match-ci-jobs', // 9 workers on 4 vCPU
