@@ -226,7 +226,7 @@ dist/prompt-master-<version>.skill
 dist/prompt-master-<version>.skill.sha256
 ```
 
-`.skill` — копия ZIP (те же байты, та же сумма); если они разойдутся, скрипт завершится ошибкой. `dist/` в gitignore и не коммитится. В архив попадают только буквальные пути, перечисленные в отслеживаемом `plugins/prompt-master/runtime-manifest.json`; wildcards запрещены.
+`.skill` побайтово совпадает с ZIP. При сборке скрипт сверяет их контрольные суммы. Git игнорирует `dist/`. В архив входят файлы из списка `plugins/prompt-master/runtime-manifest.json` и копия самого манифеста по пути `prompt-master/references/runtime-manifest.json`. После распаковки загрузчик читает эту копию. Подстановочные символы в путях запрещены.
 
 | Флаг | Что делает |
 |---|---|

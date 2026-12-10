@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Fixture tests for plugins/prompt-master/hooks/multi-agent-detect.js.
-// Tests the detector directly and runs a small child-process smoke check.
+// Tests the detector directly and checks the hook's JSON stdin/stdout contract.
 // Integration checks fail closed when the child cannot be executed.
 // Usage: node scripts/test-hook.js   → exit 0 all green / exit 1 on failure.
 
+const assert = require('node:assert/strict');
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -108,6 +109,7 @@ for (const [prompt, expected, why] of FIXTURES) {
       ['loader invocation', /node references\/scripts\/pm-load\.js/],
       ['loader target file', new RegExp(NOTE_TARGET_REL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))],
       ['no-op opt-out', /ignore if (?:prompt-master is not in use|unused)/i],
+      ['user ban wins', /a user ban on subagents wins/],
     ]) {
       if (!pattern.test(context)) {
         console.error(`FAIL: "${prompt}" — hook context missing ${contract}`);
@@ -122,10 +124,30 @@ for (const [prompt, expected, why] of FIXTURES) {
   }
 }
 
-for (const [prompt, expected, why] of [
+// C02 (PR 161, owner decision 2026-12-10, option 1): the hook does not parse negation. A request
+// that names a prompt and a team gets the hint even when it rules subagents out; the hint itself
+// says that the user's ban wins, and the model applies it. Silence stays where no prompt is
+// requested or no team is named.
+const STDIN_FIXTURES = [
   ['prompt for a team of agents doing research', true, 'child positive smoke'],
   ['help me write a prompt for Midjourney', false, 'child negative smoke'],
-]) {
+  ['Ask the subagents to review the code directly.', false, 'direct execution without prompt authoring'],
+  ['Write a prompt for one editor.', false, 'no team is named'],
+  ['Напиши промпт для сабагентов.', true, 'the сабагент spelling alone is the team signal'],
+  ['Write a prompt for an orchestrator with no more than 3 subagents.', true, 'a quantity limits the team'],
+  ['Напиши промпт для оркестратора, не более трёх субагентов.', true, 'a Russian quantity limits the team'],
+  ['Write a prompt that does not let subagents edit files.', true, 'the negation governs another action'],
+  ['Write a prompt for an orchestrator. Do not use subagents for trivial tasks.', true, 'a partial ban'],
+  ['Write a prompt for Claude Code v2.1 that uses subagents.', true, 'a version number inside the request'],
+  ['Write a prompt.\n\nIt should orchestrate subagents.', true, 'the next sentence goes on about the prompt'],
+  ['Напиши промпт. В нём должны быть субагенты.', true, 'the next Russian sentence goes on about the prompt'],
+  // A ban gets the hint; the hint carries «a user ban on subagents wins» (pinned above).
+  ['Write a prompt for one editor. Do not use subagents.', true, 'a ban: the hint defers to it'],
+  ['Напиши промпт для одного редактора, без субагентов.', true, 'a Russian ban: the hint defers to it'],
+  ["Write a prompt for one editor. It shouldn't use subagents.", true, 'a ban in a later sentence: the hint defers to it'],
+];
+
+for (const [prompt, expected, why] of STDIN_FIXTURES) {
   const res = spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ prompt }),
     encoding: 'utf8',
@@ -151,15 +173,26 @@ for (const [prompt, expected, why] of [
     failed++;
     continue;
   }
-  const fired = res.stdout.trim().length > 0;
-  if (fired !== expected) {
-    console.error(`FAIL: "${prompt}" — expected child fire=${expected} (${why}), got fire=${fired}`);
+  try {
+    assert.equal(res.stderr, '', 'hook wrote to stderr');
+    if (expected) {
+      assert.deepEqual(JSON.parse(res.stdout), {
+        hookSpecificOutput: {
+          hookEventName: 'UserPromptSubmit',
+          additionalContext: buildOutput().hookSpecificOutput.additionalContext,
+        },
+      });
+    } else {
+      assert.equal(res.stdout, '', 'hook must produce zero bytes of stdout');
+    }
+  } catch (error) {
+    console.error(`FAIL: "${prompt}" (${why}) — ${error.message}`);
     failed++;
   }
 }
 
 if (failed) {
-  console.error(`\n${failed}/${FIXTURES.length} fixtures failed`);
+  console.error(`\n${failed} failures across ${FIXTURES.length} detector and ${STDIN_FIXTURES.length} stdin fixtures`);
   process.exit(1);
 }
-console.log(`OK: ${FIXTURES.length}/${FIXTURES.length} hook fixtures passed`);
+console.log(`OK: ${FIXTURES.length} detector and ${STDIN_FIXTURES.length} stdin fixtures passed`);

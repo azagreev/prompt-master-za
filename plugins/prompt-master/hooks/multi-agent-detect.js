@@ -61,7 +61,7 @@ const A = [
 const B = [
   /multi-?agent|мультиагент/,
   /orchestrat|оркестрат|оркестрир/,
-  /sub-?agent|субагент|подагент/,
+  /sub-?agent|с[ау]багент|подагент/,
   /fan-?out/,
   /\b(?:claude\s+)?managed\s+agents?\b/,
   /\bcoordinator[-\s]+workers?\b/,
@@ -105,10 +105,13 @@ function buildOutput() {
   // trust-boundary rules, vendor-managed-swarm carve-out) lives once, in
   // templates.md's "Agentic Prompt Fragments" section — this note's job is
   // only to route the skill there via the pm-load.js loader, not restate it.
+  // The hook does not parse negation (C02, PR 161): a regex scope of «not» in
+  // free text traded misses for false hints on every fix. The note says that
+  // the user's ban wins, and the model, which reads the request, applies it.
   const note =
     'prompt-master: multi-agent prompt - load "Agentic Prompt Fragments" ' +
     '(node references/scripts/pm-load.js section references/templates.md ' +
-    '"Agentic Prompt Fragments"); ignore if unused.';
+    '"Agentic Prompt Fragments"); a user ban on subagents wins; ignore if unused.';
   return {
     hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit',

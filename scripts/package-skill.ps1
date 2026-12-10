@@ -87,9 +87,8 @@ $skillShaName = "$skillName.sha256"
 $skillShaPath = Join-Path $distDir $skillShaName
 $tag     = "v$version"
 
-# Release artifacts contain only the literal, reviewed paths in the tracked
-# manifest. The manifest itself stays outside the ZIP and wildcard entries are
-# forbidden.
+# The tracked manifest lists the skill's source files. The archive also ships
+# that manifest at the path pm-load.js reads in a standalone installation.
 try {
     $manifest = Get-Content -Raw -LiteralPath $runtimeManifest -Encoding UTF8 | ConvertFrom-Json
 } catch {
@@ -139,6 +138,13 @@ if ($layoutDiff.Count -gt 0) {
     Fail "Runtime-файлы не совпадают с tracked manifest: $details"
 }
 
+# Keep the entry order and the byte source identical for writing and checking.
+$archiveSources = [ordered]@{}
+foreach ($relativePath in $runtimeFiles) {
+    $archiveSources.Add($relativePath, (Join-Path $skillDir $relativePath))
+}
+$archiveSources.Add('references/runtime-manifest.json', $runtimeManifest)
+
 # Release inputs = упакованные байты И все копии версии. Раньше проверялось
 # только дерево навыка, и незакоммиченный bump уезжал в релиз незамеченным.
 $versionFilesRaw = & node $releaseStateJs --list --root $repoRoot 2>&1
@@ -179,7 +185,7 @@ if ($Upload -and -not $DryRun) {
 Write-Host "Package: prompt-master $version -> dist/$zipName" -ForegroundColor Cyan
 
 if ($DryRun) {
-    Write-Host "`n[DryRun] Будет собрано по tracked manifest ($($runtimeFiles.Count) files): $zipPath"
+    Write-Host "`n[DryRun] Файлов в архиве с манифестом: $($archiveSources.Count) ($zipPath)"
     Write-Host "[DryRun] Будет записана сумма: $shaPath"
     Write-Host "[DryRun] Копия ZIP как .skill: $skillPath (+ $skillShaName)"
     if ($dirtyLines.Count -gt 0) { Write-Host "[DryRun] Runtime-дерево dirty; разрешено явным -AllowDirty" -ForegroundColor DarkYellow }
@@ -203,8 +209,8 @@ $archive = [System.IO.Compression.ZipArchive]::new(
     $false
 )
 try {
-    foreach ($relativePath in $runtimeFiles) {
-        $sourcePath = Join-Path $skillDir ($relativePath -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+    foreach ($relativePath in $archiveSources.Keys) {
+        $sourcePath = $archiveSources[$relativePath]
         $entry = $archive.CreateEntry("$skillFolder/$relativePath", [System.IO.Compression.CompressionLevel]::Optimal)
         $entry.LastWriteTime = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
         $source = [System.IO.File]::OpenRead($sourcePath)
@@ -231,15 +237,15 @@ try {
     $entries = @($zip.Entries.FullName | Sort-Object)
     $outside = @($entries | Where-Object { -not $_.StartsWith("$skillFolder/", [System.StringComparison]::Ordinal) })
     if ($outside.Count -gt 0) { Fail "Записи ZIP вне папки $skillFolder/: $($outside -join ', ')" }
-    $expectedEntries = @($expectedFiles | ForEach-Object { "$skillFolder/$_" })
+    $expectedEntries = @($archiveSources.Keys | ForEach-Object { "$skillFolder/$_" })
     if (@(Compare-Object -ReferenceObject $expectedEntries -DifferenceObject $entries).Count -gt 0) {
         Fail "Содержимое ZIP не совпадает с runtime manifest"
     }
-    foreach ($relativePath in $runtimeFiles) {
+    foreach ($relativePath in $archiveSources.Keys) {
         $entry = $zip.GetEntry("$skillFolder/$relativePath")
         if ($null -eq $entry) { Fail "ZIP entry не найден для parity check: $relativePath" }
         $entryStream = $entry.Open()
-        $sourceStream = [System.IO.File]::OpenRead((Join-Path $skillDir ($relativePath -replace '/', [System.IO.Path]::DirectorySeparatorChar)))
+        $sourceStream = [System.IO.File]::OpenRead($archiveSources[$relativePath])
         $entryHasher = [System.Security.Cryptography.SHA256]::Create()
         $sourceHasher = [System.Security.Cryptography.SHA256]::Create()
         try {

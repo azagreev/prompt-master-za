@@ -91,6 +91,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.77.2] - 2026-12-10
+
+- Standalone ZIP and `.skill` downloads now include the runtime manifest.
+  After extraction, `pm-load.js` can load the same Codex records and template
+  sections as the full plugin.
+- The prompt-authoring hook (C02, owner decision 2026-12-10): the hint now says «a user ban on
+  subagents wins», so a request that rules subagents out keeps the hint and the model applies the
+  ban. The hook does not parse negation: two review rounds showed that a regex scope of «not» in
+  free text trades missed team requests for false hints on every fix. «сабагент» now counts as a
+  team signal like «субагент».
+- `validate-provenance.js --tag`: the embedded `references/runtime-manifest.json` is expected
+  from v1.77.2, the first release that ships it; the published v1.77.1 archive (53 entries)
+  verifies again. `--manifest` now only checks the supplied file against the tag's blob; the
+  inventory always comes from the tag.
+
 ## [1.77.1] - 2026-12-10
 
 - Presentations (#106, owner decision: options 3 + 4). `references/presentations.md`, Layout
@@ -2982,6 +2997,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.77.2]: https://github.com/azagreev/prompt-master-za/compare/v1.77.1...v1.77.2
 [1.77.1]: https://github.com/azagreev/prompt-master-za/compare/v1.77.0...v1.77.1
 [1.77.0]: https://github.com/azagreev/prompt-master-za/compare/v1.76.3...v1.77.0
 [1.76.3]: https://github.com/azagreev/prompt-master-za/compare/v1.76.2...v1.76.3
