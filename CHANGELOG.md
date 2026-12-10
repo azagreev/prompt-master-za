@@ -36,6 +36,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The K10 prover gets its own step budget, 280s: 92.7s at most over 30 successful
   windows-2025 runs, times 3 (#88 rule). With the S5 cases it went over the 120s
   default on windows-2025.
+- K1 samples (#105): the 27 synthetic offline samples of `deck-gamma-api-pitch-target`,
+  `deck-gamma-api-pitch-soft` and `deck-gamma-classic-breaks` put `⚙️ Recommended setup:` below
+  the prompt fence and add the `🎯 Target: …, 💡 …` line between the fence and that note, in the
+  order SKILL.md's output format gives (fence → 🎯 Target → ⚙️ setup below the target line); they
+  had the setup note above the fence and no target line. The live support is the neighbouring
+  deck-* scenarios: these three scenarios have no recorded live answer with a prompt (the four
+  live `deck-gamma-api-pitch-target` answers ask a question instead). In those neighbouring live
+  deck-* answers the setup line is below the fence in 54 of 96 and absent in the other 42; none
+  put it above. The target wording follows the live Gamma API answers (`Gamma 5 Agent API`,
+  ``Gamma Classic API (`POST /v1.0/generations`)``). The scenario assertions are unchanged and every
+  sample fails or passes on the same assertions as before. Not in the skill package.
 
 ## [1.77.1] - 2026-12-10
 
@@ -54,18 +65,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   after generation», its superset for Gamma (recomputed, not checkable, totals on top). The K6
   prover gains two «drop one» mutations (one per paragraph) and a remainder probe (an extra item
   in Layout defaults).
-- K1 samples (#105): the 27 synthetic offline samples of `deck-gamma-api-pitch-target`,
-  `deck-gamma-api-pitch-soft` and `deck-gamma-classic-breaks` put `⚙️ Recommended setup:` below
-  the prompt fence and add the `🎯 Target: …, 💡 …` line between the fence and that note, in the
-  order SKILL.md's output format gives (fence → 🎯 Target → ⚙️ setup below the target line); they
-  had the setup note above the fence and no target line. The live support is the neighbouring
-  deck-* scenarios: these three scenarios have no recorded live answer with a prompt (the four
-  live `deck-gamma-api-pitch-target` answers ask a question instead). In those neighbouring live
-  deck-* answers the setup line is below the fence in 54 of 96 and absent in the other 42; none
-  put it above. The target wording follows the live Gamma API answers (`Gamma 5 Agent API`,
-  ``Gamma Classic API (`POST /v1.0/generations`)``). The scenario assertions are unchanged and every
-  sample fails or passes on the same assertions as before. Not in the skill package.
-
 ## [1.77.0] - 2026-12-09
 
 - Two-step mode for presentations (#137, owner decision 2026-12-09 «Сузить
