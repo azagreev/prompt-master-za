@@ -42,7 +42,13 @@ permissions:
   checks: read
 
 concurrency:
-  group: release
+  # One group per commit (PR 165): CI runs on main no longer queue behind each
+  # other, so several can finish close together; with one shared group a third
+  # workflow_run would replace the waiting one and its version would not publish.
+  # Two versions may then publish at once and in either order: each tags its own
+  # commit and the preflight refuses a version that already has a tag, but which
+  # Release GitHub shows as Latest is not guaranteed in that case.
+  group: release-${{ github.event.workflow_run.head_sha || 'manual' }}
   cancel-in-progress: false
 
 jobs:

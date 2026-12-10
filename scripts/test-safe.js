@@ -28,7 +28,8 @@ const LIVE_ENV_KEYS = [
 ];
 
 // Every check below is side-effect isolated: each one builds its fixtures under its own
-// fs.mkdtempSync directory inside os.tmpdir() and only reads from the repository tree.
+// directory inside os.tmpdir() (fs.mkdtempSync, or a name with its own pid, as the K3
+// prover's pm-k3-snap-<pid>) and only reads from the repository tree.
 // That is the precondition for the --jobs pool; no check is exempted from it, so none
 // needs a post-pool sequential slot.
 //
@@ -36,7 +37,8 @@ const LIVE_ENV_KEYS = [
 // budgets of its checks added up to twice that limit, so a step budget could never fire
 // before the job was cancelled and the cancellation named no step. Every check now
 // carries `group`, and each group is its own CI job (.github/workflows/ci.yml runs
-// `node scripts/test-safe.js --strict --group <name> --deadline <timeout-minutes - 1>`)
+// `node scripts/test-safe.js --strict --group <name> [--jobs 4] --deadline <timeout-minutes - 1>`,
+// --jobs 4 in group fast only, PR 165)
 // whose timeout-minutes is measured (fast 10, provers 20, release 15). The sum of the
 // budgets is not the job limit any more (36 fast steps at 120s gave 74 minutes for a
 // 42-44s job): --deadline makes test-safe keep its job's deadline itself, so the step
