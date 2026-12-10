@@ -109,6 +109,7 @@ for (const [prompt, expected, why] of FIXTURES) {
       ['loader invocation', /node references\/scripts\/pm-load\.js/],
       ['loader target file', new RegExp(NOTE_TARGET_REL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))],
       ['no-op opt-out', /ignore if (?:prompt-master is not in use|unused)/i],
+      ['user ban wins', /a user ban on subagents wins/],
     ]) {
       if (!pattern.test(context)) {
         console.error(`FAIL: "${prompt}" — hook context missing ${contract}`);
@@ -123,51 +124,27 @@ for (const [prompt, expected, why] of FIXTURES) {
   }
 }
 
+// C02 (PR 161, owner decision 2026-12-10, option 1): the hook does not parse negation. A request
+// that names a prompt and a team gets the hint even when it rules subagents out; the hint itself
+// says that the user's ban wins, and the model applies it. Silence stays where no prompt is
+// requested or no team is named.
 const STDIN_FIXTURES = [
   ['prompt for a team of agents doing research', true, 'child positive smoke'],
   ['help me write a prompt for Midjourney', false, 'child negative smoke'],
-  ['Do not write a prompt for subagents.', false, 'entire authoring request negated'],
-  ['Do not, under any circumstances, write a prompt for subagents.', false, 'parenthetical does not cancel the negation'],
-  ['Do not\nwrite a prompt for subagents.', false, 'line wrapping inside the negated request'],
-  ['Не пиши промпт для субагентов.', false, 'negated authoring request in Russian'],
-  ['Напиши промпт для одного редактора, без субагентов.', false, 'only mention of subagents is an exclusion'],
-  ['Write a prompt for one editor. Do not use subagents.', false, 'later instruction excludes subagents'],
-  ['Write a prompt for one editor. Subagents must not be used.', false, 'passive prohibition'],
-  ["Don't write a prompt for a team of agents. Write a prompt for one editor.", false, 'requested prompt is for one editor'],
-  ["Don't write a prompt for one editor. Write a prompt for a team of agents.", true, 'later sentence requests the team'],
-  ['Do not write a prompt for a team of agents; write a prompt for one editor.', false, 'team belongs to the rejected prompt'],
-  ['Do not write a prompt for one editor; write a prompt for a team of agents.', true, 'team belongs to the requested prompt'],
-  ['Не нужен промпт для команды агентов, а нужен промпт для одного редактора.', false, 'two Russian clauses reject the team'],
-  ['Не нужен промпт для одного редактора, а нужен промпт для команды агентов.', true, 'two Russian clauses request the team'],
-  ['Write a prompt for a team of agents. Do not use subagents; use one editor.', false, 'later restriction overrides the requested team'],
-  ['Напиши промпт для команды агентов. Субагентов не используй.', false, 'later Russian prohibition with object first'],
-  ['Write a prompt for a team of agents, but do not publish it.', true, 'later restriction concerns publishing'],
-  ["Don't use subagents, write a prompt for a team of agents.", true, 'separate prompt request after a prohibition'],
-  ['Do not use subagents and then write a prompt for a team of agents.', true, 'sequential prompt request after a prohibition'],
-  ['Do not use subagents and write a prompt for a team of agents.', true, 'conjunction introduces an explicit team prompt'],
-  ['Не запускай сабагентов и напиши промпт для команды агентов.', true, 'conjunction introduces a Russian team prompt'],
-  ['Напиши промпт для одного редактора. Сабагенты запрещены.', false, 'Russian spelling with a postposed ban'],
-  ['Write a prompt for one editor instead of a team of agents.', false, 'team is the excluded alternative'],
-  ['Write a prompt for a team of agents instead of one editor.', true, 'team is the selected alternative'],
   ['Ask the subagents to review the code directly.', false, 'direct execution without prompt authoring'],
-  ['Ask the subagents to review the code. Write a prompt for one editor.', false, 'team is requested only for direct execution'],
-  ['Write a prompt for one editor. Ask the subagents to review the code directly.', false, 'direct execution follows the single-editor prompt'],
-  ['Write a prompt. Use subagents in that prompt.', true, 'later instruction specifies the prompt target'],
-  // Fable review of PR 161: a negation that does not govern the team keeps the hint
+  ['Write a prompt for one editor.', false, 'no team is named'],
+  ['Напиши промпт для сабагентов.', true, 'the сабагент spelling alone is the team signal'],
   ['Write a prompt for an orchestrator with no more than 3 subagents.', true, 'a quantity limits the team'],
   ['Напиши промпт для оркестратора, не более трёх субагентов.', true, 'a Russian quantity limits the team'],
-  ['Write a prompt for an orchestrator that does not let subagents edit files.', true, 'the negation governs another action'],
-  ["Write a prompt for a team of agents and don't forget the subagents.", true, 'the negation governs forgetting'],
-  ['Write a prompt for a team of agents. Subagents are not allowed to push.', true, 'a ban of one action of the team'],
-  ["Write a multi-agent prompt. I don't want subagents to edit files.", true, 'a partial ban of the team'],
-  ['Write a prompt for Claude Code v2.1 that uses subagents.', true, 'a version number is not a sentence end'],
-  ['Write a prompt, e.g. for a coordinator with subagents.', true, 'an abbreviation is not a sentence end'],
+  ['Write a prompt that does not let subagents edit files.', true, 'the negation governs another action'],
+  ['Write a prompt for an orchestrator. Do not use subagents for trivial tasks.', true, 'a partial ban'],
+  ['Write a prompt for Claude Code v2.1 that uses subagents.', true, 'a version number inside the request'],
   ['Write a prompt.\n\nIt should orchestrate subagents.', true, 'the next sentence goes on about the prompt'],
   ['Напиши промпт. В нём должны быть субагенты.', true, 'the next Russian sentence goes on about the prompt'],
-  ['Напиши промпт для сабагентов.', true, 'the сабагент spelling alone is the team signal'],
-  ['Write a prompt for a team of agents, do not use subagents, keep it short.', false, 'a ban resets the request for the rest of the sentence'],
-  ['Write a prompt for one editor. Do not use subagents at all.', false, 'a ban with a closing adverb'],
-  ['Напиши промпт для одного редактора. Не используй субагентов.', false, 'a Russian ban with the verb first'],
+  // A ban gets the hint; the hint carries «a user ban on subagents wins» (pinned above).
+  ['Write a prompt for one editor. Do not use subagents.', true, 'a ban: the hint defers to it'],
+  ['Напиши промпт для одного редактора, без субагентов.', true, 'a Russian ban: the hint defers to it'],
+  ["Write a prompt for one editor. It shouldn't use subagents.", true, 'a ban in a later sentence: the hint defers to it'],
 ];
 
 for (const [prompt, expected, why] of STDIN_FIXTURES) {
