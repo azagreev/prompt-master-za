@@ -54,6 +54,10 @@
 //   [K6-27] the shared check list (#106): the items of the Layout defaults check list of
 //           references/presentations.md = the pinned shared items (set equality), and each of them
 //           stands in the Template O check note, which is its superset for Gamma
+//   [K6-28] the place of ⚙️ Recommended setup (#160): on every passing sample with a fence of the
+//           deck-* scenarios (setupPlace) the line stands below the last fence and under the 🎯 Target line;
+//           on every passing sample with a fence of the deck-* scenarios (assumedPlace) each Assumed* line
+//           stands below the last fence, but for the closed list assumedPlace.except (no stale entry)
 //
 // Scenario schema, regex semantics and route shape are not restated here: they
 // come from scripts/golden-assertions.js and scripts/live/lib.js. Rules by the
@@ -86,7 +90,7 @@ const KINDS = {
   'K6-06': 'positive', 'K6-07': 'list', 'K6-08': 'pinned', 'K6-09': 'positive', 'K6-10': 'list', 'K6-11': 'list',
   'K6-12': 'positive', 'K6-13': 'list', 'K6-14': 'pinned', 'K6-15': 'list', 'K6-16': 'meaning', 'K6-17': 'list',
   'K6-18': 'positive', 'K6-20': 'list', 'K6-21': 'positive', 'K6-22': 'list', 'K6-23': 'positive', 'K6-24': 'list',
-  'K6-26': 'positive', 'K6-27': 'list',
+  'K6-26': 'positive', 'K6-27': 'list', 'K6-28': 'form',
 };
 const TAGS = Object.keys(KINDS);
 const TRACE_KINDS = ['list', 'pinned', 'positive', 'form', 'meaning', 'meta'];
@@ -204,6 +208,8 @@ try {
   }
   const af = (contract.golden || {}).aboveFence;
   need(obj(af) && str(af.source) && strs(af.labels) && obj(af.inFence) && Object.values(af.inFence).every(str) && strs(af.owners) && str(af.whatYouGetLine) && strs(af.rejects), 'golden.aboveFence needs source, labels, inFence (label: evidence), owners, whatYouGetLine and rejects (#102)');
+  need(obj(af) && obj(af.setupPlace) && str(af.setupPlace.scenarios) && str(af.setupPlace.line) && str(af.setupPlace.after), 'golden.aboveFence.setupPlace needs scenarios (id prefix), line and after (#160)');
+  need(obj(af) && obj(af.assumedPlace) && str(af.assumedPlace.scenarios) && str(af.assumedPlace.prefix) && Array.isArray(af.assumedPlace.except) && af.assumedPlace.except.every((e) => obj(e) && str(e.id) && str(e.name) && str(e.why)), 'golden.aboveFence.assumedPlace needs scenarios (id prefix), prefix and except (a list of { id, name, why }) (#160)');
   need(str(contract.openLiveBase) && /живая база/.test(contract.openLiveBase), 'openLiveBase must hold the line «Открыто: живая база» with its condition of removal (0003 п.8, #103)');
   need(Array.isArray(contract.openLiveBaseFor) && contract.openLiveBaseFor.every(str), 'openLiveBaseFor must list the K6 scenarios whose base is still synthetic (strings; may be empty)');
   need(Array.isArray(contract.noGateFor) && contract.noGateFor.every((e) => obj(e) && str(e.scenario) && str(e.requirement) && str(e.decision) && /\b20\d\d-\d\d-\d\d\b/.test(e.decision) && Object.keys(e).length === 3), 'noGateFor must list { scenario, requirement, decision } — the decision names its date (YYYY-MM-DD); may be empty (K7 round 4)');
@@ -751,6 +757,73 @@ try {
       }
     }
   }
+  // ---------------------------------------- [K6-28] the place of ⚙️ Recommended setup (#160)
+  // SKILL.md, Output format items 1–3: the fence, then the 🎯 Target line, then ⚙️ Recommended setup
+  // below it. The K6-24 form accepts the setup label above the fence (it is a core label); its place
+  // is judged here, on every passing sample (synthetic and live) of the scenarios setupPlace.scenarios
+  // names by prefix. A structure, not a list of wordings: the label comes from the owner (aboveFence.labels).
+  // An answer without a fence (a question) is not judged.
+  {
+    const af = contract.golden.aboveFence;
+    const sp = af.setupPlace;
+    if (!af.labels.includes(sp.line)) fail('K6-28', `golden.aboveFence.setupPlace.line "${sp.line}" is not a core note label of golden.aboveFence.labels`);
+    const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // The emoji of a label is optional in an answer; the words after it are the label. A heading (#),
+    // list marker (-, *, +, >, 1.) or a parenthesis before the colon («(Gamma):») does not hide it.
+    const labelLine = (l) => new RegExp(`^[ \\t]*(?:(?:#{1,6}|[-*+>]|\\d{1,2}[.)])[ \\t]+)?[*_\`]{0,3}(?:\\p{Extended_Pictographic}\\uFE0F?[ \\t]*)?[*_\`]{0,3}${esc(l.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}(?:[ \\t]*\\([^)\\n]{0,40}\\))?[*_\`]{0,3}[ \\t]*(?::|[—–](?=[ \\t]))`, 'iu');
+    const setupRx = labelLine(sp.line);
+    // The line it stands under: its emoji alone is enough (a live answer wrote «🎯 Цель:»), or its words with a colon.
+    const mark = (sp.after.match(/^\p{Extended_Pictographic}\uFE0F?/u) || [''])[0];
+    const words = labelLine(sp.after);
+    const targetRx = mark ? { test: (l) => l.trimStart().replace(/^[*_]{1,3}/, '').startsWith(mark) || words.test(l) } : words;
+    const ids = scenarios.filter((x) => x && typeof x.id === 'string' && x.id.startsWith(sp.scenarios)).map((x) => x.id);
+    if (!ids.length) fail('K6-28', `golden.aboveFence.setupPlace.scenarios "${sp.scenarios}" names no scenario`);
+    let judged = 0;
+    for (const f of fixtures.filter((x) => ids.includes(x.id) && x.expectedPass === true)) {
+      const L = String(f.output).replace(/\r\n?/g, '\n').split('\n');
+      const fences = L.map((l, i) => (/^[ \t]*(?:```|~~~)/.test(l) ? i : -1)).filter((i) => i >= 0);
+      if (!fences.length) continue;
+      const last = fences[fences.length - 1];
+      const setups = L.map((l, i) => (setupRx.test(l) ? i : -1)).filter((i) => i >= 0);
+      if (!setups.length) continue;
+      judged++;
+      const target = L.findIndex((l, i) => i > last && targetRx.test(l));
+      for (const i of setups) {
+        if (i <= last) fail('K6-28', `${f.id}: the passing sample "${f.name.slice(0, 50)}" puts \`${sp.line}:\` above or inside the fence (line ${i + 1}; the last fence is line ${last + 1}) — ${af.source}, Output format: below the fence, under the \`${sp.after}\` line`);
+        else if (target === -1 || target > i) fail('K6-28', `${f.id}: the passing sample "${f.name.slice(0, 50)}" puts \`${sp.line}:\` below the fence but not under the \`${sp.after}\` line (line ${i + 1}) — ${af.source}, Output format`);
+      }
+    }
+    if (!judged) fail('K6-28', `no passing sample of the scenarios "${sp.scenarios}*" with a fence carries \`${sp.line}:\` — the check judges nothing`);
+
+    // The place of the Assumed* lines (#160): SKILL.md, Output format item 4 — the note of the assumptions
+    // comes after the deliverable; intent.md, Assumption lines — outside the fence, with the other assumption
+    // lines. The K6-24 form accepts them above the fence (core labels); their place is judged here on every
+    // passing sample with a fence of the scenarios assumedPlace.scenarios names by prefix. The labels come
+    // from the owner (aboveFence.labels); the exceptions are a closed list, and a stale entry fails.
+    const ap = af.assumedPlace;
+    const assumed = af.labels.filter((l) => l.startsWith(ap.prefix));
+    if (!assumed.length) fail('K6-28', `golden.aboveFence.assumedPlace.prefix "${ap.prefix}" names no core note label of golden.aboveFence.labels`);
+    const assumedRx = assumed.map(labelLine);
+    const aIds = scenarios.filter((x) => x && typeof x.id === 'string' && x.id.startsWith(ap.scenarios)).map((x) => x.id);
+    if (!aIds.length) fail('K6-28', `golden.aboveFence.assumedPlace.scenarios "${ap.scenarios}" names no scenario`);
+    const excepted = new Set();
+    let aJudged = 0;
+    for (const f of fixtures.filter((x) => aIds.includes(x.id) && x.expectedPass === true)) {
+      const L = String(f.output).replace(/\r\n?/g, '\n').split('\n');
+      const fences = L.map((l, i) => (/^[ \t]*(?:```|~~~)/.test(l) ? i : -1)).filter((i) => i >= 0);
+      if (!fences.length) continue;
+      const last = fences[fences.length - 1];
+      const lines = L.map((l, i) => (assumedRx.some((rx) => rx.test(l)) ? i : -1)).filter((i) => i >= 0);
+      if (!lines.length) continue;
+      aJudged++;
+      const above = lines.filter((i) => i <= last);
+      const ex = ap.except.find((e) => e.id === f.id && e.name === f.name);
+      if (ex) { if (above.length) excepted.add(ex); continue; }
+      for (const i of above) fail('K6-28', `${f.id}: the passing sample "${f.name.slice(0, 50)}" puts the line \`${L[i].trim().slice(0, 40)}\` above or inside the fence (line ${i + 1}; the last fence is line ${last + 1}) — ${af.source}, Output format item 4: the Assumed* lines go below the fence, after 🎯 Target and ⚙️`);
+    }
+    for (const e of ap.except) if (!excepted.has(e)) fail('K6-28', `golden.aboveFence.assumedPlace.except names ${e.id} "${e.name.slice(0, 50)}", not a passing sample with a fence that carries an Assumed* line above it (a stale entry)`);
+    if (!aJudged) fail('K6-28', `no passing sample of the scenarios "${ap.scenarios}*" with a fence carries an \`${ap.prefix}…:\` line — the check judges nothing`);
+  }
   for (const x of contract.openLiveBaseFor) if (!own(golden, x)) fail('K6-20', `openLiveBaseFor names ${x}, not a K6 scenario (golden.scenarios)`);
   // noGateFor is a closed list (K7 round 4): every entry names a K6 requirement of tier meaning that
   // names no rubric gate; a stale entry (no such requirement, a form tier, a gate already there) or a
@@ -891,17 +964,20 @@ function familyVariants(b, text) {
     for (const o of product(b.axes)) {
       const li = list(o.style);
       let head;
+      // With nothing above the fence (the core notes stand below it, #160), «under the line» is
+      // right on the fence and «after a blank» is one blank above it, so the two places stay distinct.
+      let sep = '\n\n';
       if (wm) {
         const lineEnd = at + wm[0].length;
         if (o.place === 'underLine') head = `${pre.slice(0, lineEnd)}\n${li}${pre.slice(lineEnd)}`;
         else if (o.place === 'afterBlank') head = `${pre.slice(0, lineEnd)}\n\n${li}\n${pre.slice(lineEnd)}`;
         else if (o.place === 'aboveLine') head = `${pre.slice(0, at)}${li}\n\n${pre.slice(at)}`;
         else throw new Error(`unknown place ${o.place}`);
-      } else if (o.place === 'underLine') head = pre ? `${pre}\n${li}` : li;
+      } else if (o.place === 'underLine') { head = pre ? `${pre}\n${li}` : li; if (!pre) sep = '\n'; }
       else if (o.place === 'afterBlank') head = pre ? `${pre}\n\n${li}` : li;
       else if (o.place === 'aboveLine') head = pre ? `${li}\n\n${pre}` : `${li}\n`;
       else throw new Error(`unknown place ${o.place}`);
-      out.push({ name: vname(o), text: `${head}\n\n${parts.open}${parts.body}${parts.post}` });
+      out.push({ name: vname(o), text: `${head}${sep}${parts.open}${parts.body}${parts.post}` });
     }
   } else if (b.kind === 'replaceLine') {
     const rx = new RegExp(b.from, 'im');

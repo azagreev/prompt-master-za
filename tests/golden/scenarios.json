@@ -2884,7 +2884,7 @@
           "clauses": [
             {
               "text": "ChatGPT: when the request does not name the surface, the skill asks one surface chooser (ChatGPT Slides or a .pptx file); with `no questions` it writes `Assumed surface: ChatGPT Slides (Space)` and puts one neutral fallback line in the prompt: \"If an editable slide deck is not available, create a downloadable .pptx file instead.\" [design]",
-              "witness": "^(?:(?!```)[\\s\\S])*?Assumed surface: ChatGPT Slides \\(Space\\)(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:If an editable slide deck is not available, create a downloadable \\.pptx file instead|Если редактируемая колода недоступна, создай вместо неё файл \\.pptx)"
+              "witness": "^(?=[\\s\\S]*Assumed surface: ChatGPT Slides \\(Space\\))(?:(?!```)[\\s\\S])*```[^\\n]*\\n(?:(?!```)[\\s\\S])*?(?:If an editable slide deck is not available, create a downloadable \\.pptx file instead|Если редактируемая колода недоступна, создай вместо неё файл \\.pptx)"
             }
           ]
         },

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Golden (#160): the `deck-chatgpt-no-questions` rule_clauses witness accepts `Assumed surface:`
+  anywhere (the rule does not place it), its two passing synthetic samples put it below the fence
+  like the core and live answers, and [K6-28] `assumedPlace.except` keeps only the K6-24 probe.
+  Not in the skill package.
+- [K6-28] (#160, Fable review): a label line is recognised behind a heading (`###`), a numbered
+  list marker (`1.`), with a parenthesis before the colon («(Gamma):») or with a dash instead of the
+  colon; the place of `⚙️ Recommended setup:` is judged on every `deck-*` scenario, not only
+  `deck-gamma-*`. The K6 prover gains three mutations (they survive the old guard). Not in the skill
+  package.
+- Scenario rubrics (#108, owner decision 2026-12-10, option A): one defect that gets «no» from two
+  scenario items counts as a fail (the double count stays). The five badSamples entries that waited
+  for this decision (`template-o.json` ×4, `questions.json` ×1) carry it with a revisit after the
+  judge calibration. Not in the skill package.
 - Registry check (#153): `check-registry-sources.js --fetch` looks for a URL's quotes once per
   record even when the record lists that URL twice (the openai gpt-6-* .app/.codex records split
   their supports that way). It counted them once per entry, so "checked" (2312) exceeded
@@ -47,6 +60,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   put it above. The target wording follows the live Gamma API answers (`Gamma 5 Agent API`,
   ``Gamma Classic API (`POST /v1.0/generations`)``). The scenario assertions are unchanged and every
   sample fails or passes on the same assertions as before. Not in the skill package.
+- K1 samples (#160): the 10 synthetic offline samples of `deck-gamma-api-pitch-target` that had
+  `Assumed settings:` above the prompt fence put it last, below `🎯 Target` and
+  `⚙️ Recommended setup:` — SKILL.md output format item 4 (the assumptions note), and the form of
+  the live answers: of the 123 recorded live answers in `research/presentations/live-*/`, 53 carry
+  `Assumed …:` lines, all of them below the closing fence (25 with `Assumed settings:`), none above
+  or inside. Every sample of the scenario fails or passes on the same assertions as before
+  (`evaluateScenario` and `evaluateScenarioByTier`). The K6 neighbour guard [K6-24] keeps a
+  passing sample with a core label above the fence: a synthetic probe «K6-24 probe» of
+  `deck-gamma-api-pitch-target`, so the prover's «round-3 form» mutation is still caught on that
+  scenario for the same reason. New check [K6-28] (tier form, a structure; contract
+  `golden.aboveFence.setupPlace`): on every passing sample with a fence of the `deck-gamma-*`
+  scenarios, `⚙️ Recommended setup:` stands below the last fence and under the `🎯 Target` line; an
+  answer without a fence (a question) is not judged. The K6 prover gains six mutations and a
+  green control for it. Not in the skill package.
+- deck-* samples (#160, the neighbours): the 14 passing synthetic samples of `deck-sales-report-read`,
+  `-no-data`, `-sources`, `deck-gamma-keep-wording`, `deck-gamma-restyle`, `deck-copilot-powerpoint`,
+  `deck-gemini-onboarding`, `deck-gamma-board-no-questions`, `deck-large-split` and
+  `deck-chatgpt-images` put their `Assumed …:` lines below the fence, after `🎯 Target` /
+  `⚙️ Recommended setup:` (right under the fence when the sample has neither). Every sample of these
+  scenarios (65) fails or passes on the same assertions as before (`evaluateScenario` and
+  `evaluateScenarioByTier`); the two `deck-chatgpt-no-questions` samples moved too, with their
+  witness (entry above). The pinned copy of the
+  moved `deck-chatgpt-images` sample in `tests/contract/visuals.json` follows it; the K6-22
+  slide-list family keeps «under the line» and «after a blank» distinct when nothing stands above the
+  fence. [K6-28] also judges the place of the Assumed* lines (contract
+  `golden.aboveFence.assumedPlace`): on every passing sample with a fence of the `deck-*` scenarios
+  each line with a core label starting `Assumed ` stands below the last fence, but for the closed
+  list `except` (only the «K6-24 probe»; a stale entry fails); an answer without a fence is not judged. The K6 prover gains seven mutations and a green
+  control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
+  of `gamma-assumed-settings`. Not in the skill package.
 
 ## [1.77.1] - 2026-12-10
 

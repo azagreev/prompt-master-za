@@ -691,7 +691,7 @@
         ],
         "row": "row-0179",
         "base": "K11b base (synthetic, база main без поведения): общий бриф без Assumed surface и без запасной строки .pptx",
-        "minimal": "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
+        "minimal": "K11b good (synthetic, минимальный по AC): Assumed surface под блоком, одна запасная строка .pptx, финальный блок",
         "evidence": [],
         "rubric": [
           {
@@ -700,7 +700,7 @@
             "data": true,
             "owner": "K11",
             "checked_on": [
-              "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
+              "K11b good (synthetic, минимальный по AC): Assumed surface под блоком, одна запасная строка .pptx, финальный блок",
               "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок"
             ]
           },
@@ -710,7 +710,7 @@
             "data": false,
             "owner": "K11",
             "checked_on": [
-              "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
+              "K11b good (synthetic, минимальный по AC): Assumed surface под блоком, одна запасная строка .pptx, финальный блок",
               "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок"
             ]
           },
@@ -720,7 +720,7 @@
             "data": false,
             "owner": "K11",
             "checked_on": [
-              "K11b good (synthetic, минимальный по AC): Assumed surface над блоком, одна запасная строка .pptx, финальный блок",
+              "K11b good (synthetic, минимальный по AC): Assumed surface под блоком, одна запасная строка .pptx, финальный блок",
               "K11b good (synthetic): промпт по-русски, заметки пожеланием, финальный блок"
             ]
           }
