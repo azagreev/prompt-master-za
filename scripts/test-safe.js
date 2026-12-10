@@ -192,6 +192,13 @@ const DEFAULT_CHECKS = [
   // Static, under a second; each guard is put in front of its defect in the test itself.
   { command: process.execPath, args: ['scripts/test-remainder-meta.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-sandbox.js'], group: 'fast' },
+  // K5 first in group provers: on the --jobs 2 pool (2026-12-10) the longest step
+  // starts at once and the others share the second lane.
+  // The proof copies the tree, runs one named mutation per contract case and
+  // disables every fail('JUDGE_…') site in turn; on a red tree it proves the
+  // tests on the sample (scripts/w1-harness/k5-sample). ~5s on Linux, 4 workers.
+  // Budget (#88): one windows-2025 measurement, 148.1s (f3ceab5), x3 -> 445s.
+  { command: process.execPath, args: ['scripts/w1-harness/k5-prove-rubric-judge-bites.js'], timeoutMs: 445000, group: 'provers' },
   // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
   // conditional references by route, attachments[], the second turn, the SET
   // prepared without the CLI, meta.json — and the refusal of the live mode
@@ -219,11 +226,6 @@ const DEFAULT_CHECKS = [
   // case of test-registry-sources.js to fail. Each mutation runs only that case
   // (--only), ~4s on Linux; it stays with the provers.
   { command: process.execPath, args: ['scripts/w1-harness/s5-prove-quote-dates-bites.js'], group: 'provers' },
-  // The proof copies the tree, runs one named mutation per contract case and
-  // disables every fail('JUDGE_…') site in turn; on a red tree it proves the
-  // tests on the sample (scripts/w1-harness/k5-sample). ~5s on Linux, 4 workers.
-  // Budget (#88): one windows-2025 measurement, 148.1s (f3ceab5), x3 -> 445s.
-  { command: process.execPath, args: ['scripts/w1-harness/k5-prove-rubric-judge-bites.js'], timeoutMs: 445000, group: 'provers' },
   { command: process.execPath, args: ['scripts/test-patterns.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-pattern-routing.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-pattern-package.js'], group: 'fast' },
