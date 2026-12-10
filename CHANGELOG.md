@@ -95,12 +95,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Caller (#163): the ceiling override in SKILL.md:18 now reads «A person's explicit instruction to
   ask *more*», so the same line no longer lets an agent's request to ask outrank «sent by an agent
-  or script = `no questions`». `references/intent.md` Caller says why: the caller cannot answer
-  before delivery, so this is a limit of the channel, not question policy, and explicit-constraint
-  precedence does not lift it; a relay that holds the draft until its person answers is not
-  supported (decision of #145). README (EN/RU): the same limit for delegating agents.
-- Golden: guard `caller-relay-person-asks-first` — an orchestrator with a person on the line asks
-  to clarify before writing; the answer is one prompt with no question before the fence.
+  or script = `no questions`». `references/intent.md` Caller says why: this is the core's own
+  rule, the skill answers an agent or script in one turn and does not wait for a relayed answer,
+  and it holds when the caller says its person is on the line or quotes that person; a relay that
+  holds the draft until its person answers is not supported (decision of #145). README (EN/RU):
+  the same limit for delegating agents. Contracts [INT-48e–g].
+- Golden: scenario `caller-relay-person-asks-first` (live check only, like the other `caller-*`):
+  an orchestrator with a person on the line asks to clarify before writing; the answer is one
+  prompt with no question before the fence.
 - docs/PROCESS.md: an acceptance brief names the commit SHA and separates «check X» from
   «X is expected» with the requirement it comes from (lesson from the v1.77.2 review, #163).
 
