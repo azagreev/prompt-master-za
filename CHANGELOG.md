@@ -9,9 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - K1 samples (#105): the 27 synthetic offline samples of `deck-gamma-api-pitch-target`,
   `deck-gamma-api-pitch-soft` and `deck-gamma-classic-breaks` put `⚙️ Recommended setup:` below
-  the prompt fence, as SKILL.md's output format does (they had it above). In the recorded live
-  deck-* answers the line is below the fence in 54 of 96 and absent in the other 42; none put it
-  above. The scenario assertions are unchanged. Not in the skill package.
+  the prompt fence and add the `🎯 Target: …, 💡 …` line between the fence and that note, in the
+  order SKILL.md's output format gives (fence → 🎯 Target → ⚙️ setup below the target line); they
+  had the setup note above the fence and no target line. The live support is the neighbouring
+  deck-* scenarios: these three scenarios have no recorded live answer with a prompt (the four
+  live `deck-gamma-api-pitch-target` answers ask a question instead). In those neighbouring live
+  deck-* answers the setup line is below the fence in 54 of 96 and absent in the other 42; none
+  put it above. The target wording follows the live Gamma API answers (`Gamma 5 Agent API`,
+  ``Gamma Classic API (`POST /v1.0/generations`)``). The scenario assertions are unchanged and every
+  sample fails or passes on the same assertions as before. Not in the skill package.
 - Registry check (#153): `check-registry-sources.js --fetch` looks for a URL's quotes once per
   record even when the record lists that URL twice (the openai gpt-6-* .app/.codex records split
   their supports that way). It counted them once per entry, so "checked" (2312) exceeded
