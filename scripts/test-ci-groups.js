@@ -59,7 +59,8 @@
 //
 //   .github/workflows/ci.yml has one job per group; each job's only test-safe step
 //   runs exactly
-//     node scripts/test-safe.js --strict --group <name> [--jobs 4] --deadline <timeout-minutes - 1>
+//     node scripts/test-safe.js --strict --group <name> [--jobs 4]
+//       --deadline <timeout-minutes - 1>
 //   (--jobs 4 in group fast and only there, PR 165) on [ubuntu-24.04, windows-2025], with no job-level `name:` (so the check-run
 //   name is `<job id> (<os>)`), no continue-on-error, no `||` and no step-level
 //   `if:`; its timeout-minutes is the measured job limit of its group (JOB_LIMITS),
