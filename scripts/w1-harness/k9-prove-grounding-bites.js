@@ -19,6 +19,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { remainderMeta } = require('./lib/remainder-meta');
+const { createSandbox } = require('./lib/sandbox');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const PRES = 'plugins/prompt-master/skills/prompt-master/references/presentations.md';
@@ -227,15 +228,23 @@ try {
     if (r.code === 0) ok(`BASE: ${t} green on the implementation`);
     else bad(`BASE: ${t} red on the implementation:\n${r.out.split('\n').filter((l) => /FAIL/.test(l)).slice(0, 8).join('\n') || r.out.slice(-800)}`);
   }
-  for (const m of MUTATIONS) {
-    const d = fresh();
-    try { m.fn(d); } catch (e) { bad(`MUTATE [${m.tag}] ${m.name}: not applied: ${e.message}`); fs.rmSync(d, { recursive: true, force: true }); continue; }
-    const r = run(d, TEST);
-    const tags = tagsOf(r.out);
-    if (r.code !== 0 && tags.includes(m.tag)) ok(`MUTATE [${m.tag}] ${m.name}`);
-    else bad(`MUTATE [${m.tag}] ${m.name}: ${r.code === 0 ? 'stayed green' : `failed otherwise: ${tags.join(', ')}`}`);
-    fs.rmSync(d, { recursive: true, force: true });
-  }
+  // One copy of the implemented tree for every mutation, restored after each
+  // (lib/sandbox.js) instead of a fresh copy per mutation.
+  const sb = createSandbox(base, { prefix: 'k9-prove-sb-' });
+  try {
+    for (const m of MUTATIONS) {
+      const d = sb.dir;
+      let applied = true;
+      try { m.fn(d); } catch (e) { bad(`MUTATE [${m.tag}] ${m.name}: not applied: ${e.message}`); applied = false; }
+      if (applied) {
+        const r = run(d, TEST);
+        const tags = tagsOf(r.out);
+        if (r.code !== 0 && tags.includes(m.tag)) ok(`MUTATE [${m.tag}] ${m.name}`);
+        else bad(`MUTATE [${m.tag}] ${m.name}: ${r.code === 0 ? 'stayed green' : `failed otherwise: ${tags.join(', ')}`}`);
+      }
+      sb.restore();
+    }
+  } finally { sb.dispose(); }
   const trace = rdJson(ROOT, CONTRACT).trace;
   const counts = countProblems(MUTATIONS);
   for (const p of counts) bad(`META: ${p}`);

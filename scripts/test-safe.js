@@ -191,6 +191,7 @@ const DEFAULT_CHECKS = [
   // tests/contract/*.json with a list check has a prover above that calls remainderMeta.
   // Static, under a second; each guard is put in front of its defect in the test itself.
   { command: process.execPath, args: ['scripts/test-remainder-meta.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/test-sandbox.js'], group: 'fast' },
   // Added for K4 live-harness (spec 0003): the offline half of scripts/live/ —
   // conditional references by route, attachments[], the second turn, the SET
   // prepared without the CLI, meta.json — and the refusal of the live mode

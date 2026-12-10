@@ -30,6 +30,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { remainderMeta } = require('./lib/remainder-meta');
+const { createSandbox } = require('./lib/sandbox');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL = 'plugins/prompt-master/skills/prompt-master';
@@ -313,21 +314,25 @@ const M = [
   { name: 'contract: paragraphs not an object', tag: 'K7-00', fn: (d) => editJson(d, CONTRACT, (c) => { c.questions.paragraphs = null; }) },
 ];
 
-for (const m of M) {
-  const dir = path.join(work, `m${results.length}`);
-  copyTree(base, dir);
-  try { m.fn(dir); } catch (e) { bad(`MUTATE [${m.tag}] ${m.name}`, `not applied: ${e.message}`); continue; }
+// One copy of the sample tree for every mutation, restored after each (lib/sandbox.js).
+const sb = createSandbox(base, { prefix: 'k7-prove-sb-' });
+function mutate(m) {
+  const dir = sb.dir;
+  try { m.fn(dir); } catch (e) { bad(`MUTATE [${m.tag}] ${m.name}`, `not applied: ${e.message}`); return; }
   if (m.run) {
     const r = run(dir, m.run);
     if (r.code !== 0 && r.out.includes(m.expect)) ok(`MUTATE [${path.basename(m.run)}] ${m.name}`);
     else bad(`MUTATE [${path.basename(m.run)}] ${m.name}`, r.code === 0 ? 'the test stayed green' : `failed otherwise: ${r.out.split('\n').filter((l) => /FAIL/.test(l)).slice(0, 2).join(' | ')}`);
-    continue;
+    return;
   }
   const r = run(dir, TEST);
   const tags = tagsOf(r.out);
   if (r.code !== 0 && tags.includes(m.tag)) ok(`MUTATE [${m.tag}] ${m.name}`);
   else bad(`MUTATE [${m.tag}] ${m.name}`, r.code === 0 ? 'the test stayed green' : `failed on ${tags.join(', ')} instead`);
 }
+try {
+  for (const m of M) { mutate(m); sb.restore(); }
+} finally { sb.dispose(); }
 
 // 4. META (shared: scripts/w1-harness/lib/remainder-meta.js, #139): every list check has a
 // remainder probe; the meta check bites on a list without them.
