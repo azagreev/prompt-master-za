@@ -768,8 +768,9 @@ try {
     const sp = af.setupPlace;
     if (!af.labels.includes(sp.line)) fail('K6-28', `golden.aboveFence.setupPlace.line "${sp.line}" is not a core note label of golden.aboveFence.labels`);
     const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    // The emoji of a label is optional in an answer; the words after it are the label.
-    const labelLine = (l) => new RegExp(`^[ \\t]*(?:[-*>][ \\t]+)?[*_\`]{0,3}(?:\\p{Extended_Pictographic}\\uFE0F?[ \\t]*)?[*_\`]{0,3}${esc(l.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}[*_\`]{0,3}[ \\t]*:`, 'iu');
+    // The emoji of a label is optional in an answer; the words after it are the label. A heading (#),
+    // list marker (-, *, +, >, 1.) or a parenthesis before the colon («(Gamma):») does not hide it.
+    const labelLine = (l) => new RegExp(`^[ \\t]*(?:(?:#{1,6}|[-*+>]|\\d{1,2}[.)])[ \\t]+)?[*_\`]{0,3}(?:\\p{Extended_Pictographic}\\uFE0F?[ \\t]*)?[*_\`]{0,3}${esc(l.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}(?:[ \\t]*\\([^)\\n]{0,40}\\))?[*_\`]{0,3}[ \\t]*(?::|[—–](?=[ \\t]))`, 'iu');
     const setupRx = labelLine(sp.line);
     // The line it stands under: its emoji alone is enough (a live answer wrote «🎯 Цель:»), or its words with a colon.
     const mark = (sp.after.match(/^\p{Extended_Pictographic}\uFE0F?/u) || [''])[0];
