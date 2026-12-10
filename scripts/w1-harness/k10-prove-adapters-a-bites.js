@@ -247,7 +247,7 @@ const decision = (c, id) => { const d = c.reference.decisions.find((x) => x.id =
 // A check on the output of scripts/test-registry-sources.js also names the one case it
 // needs (`only`, the FAIL line without its prefix, or given): the mutation runs that
 // case alone (--only) instead of all of them.
-const outHas = (rx, only = rx.source.replace(/^FAIL /, '')) => Object.assign((out) => rx.test(out), { only });
+const outHas = (rx, only = rx.source.replace(/^FAIL /, '^')) => Object.assign((out) => rx.test(out), { only });
 
 // Code mutations that do not depend on how the executor arranged the code (the
 // contract of scripts/check-registry-sources.js is its messages and names; see
@@ -353,7 +353,7 @@ function rsMutations() {
   // --fetch over reference: the traversal gone -> the count guard names the gap
   const fetchSites = rsCallSites('checkReferenceQuotes');
   if (!fetchSites.length) out.push({ name: 'registry-sources: checkReferenceQuotes( is called nowhere', script: RS_TEST, expect: 'registry-sources', check: () => true, apply: () => { throw new Error('no call of checkReferenceQuotes( in scripts/check-registry-sources.js'); } });
-  fetchSites.forEach((_, i) => out.push({ name: `registry-sources: call ${i + 1} of checkReferenceQuotes( dropped (the count guard fires)`, script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL fetch reference must pass[^\n]*quotes in files: 5, checked: 3/, 'fetch reference must pass'), apply: rsDropCall('checkReferenceQuotes', i, '(() => [])(') }));
+  fetchSites.forEach((_, i) => out.push({ name: `registry-sources: call ${i + 1} of checkReferenceQuotes( dropped (the count guard fires)`, script: RS_TEST, expect: 'registry-sources', check: outHas(/FAIL fetch reference must pass[^\n]*quotes in files: 5, checked: 3/, '^fetch reference must pass'), apply: rsDropCall('checkReferenceQuotes', i, '(() => [])(') }));
   return out;
 }
 

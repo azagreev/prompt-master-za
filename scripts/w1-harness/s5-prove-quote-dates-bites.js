@@ -62,7 +62,7 @@ function runTest(dir, expect) {
   const env = { ...process.env, NO_LIVE_MODEL_CALLS: '1' };
   delete env.REGISTRY_BROWSER;
   delete env.PM_POLICY_PATH;
-  const only = expect ? ['--only', expect.source.replace(/^FAIL /, '')] : [];
+  const only = expect ? ['--only', expect.source.replace(/^FAIL /, '^')] : [];
   const r = spawnSync(process.execPath, [path.join(dir, TEST), ...only], { cwd: dir, encoding: 'utf8', env, timeout: 120000 });
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }

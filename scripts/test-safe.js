@@ -216,8 +216,8 @@ const DEFAULT_CHECKS = [
   // Added for S5 (issue #122): quote dates. The harness copies check-registry-
   // sources.js and its test, damages the date/window/--bump code one way at a
   // time (at most 3 per guard, docs/PROCESS.md section 3) and requires the named
-  // case of test-registry-sources.js to fail. ~24s on Linux (each mutation runs
-  // the whole suite), so it sits with the provers, not in fast.
+  // case of test-registry-sources.js to fail. Each mutation runs only that case
+  // (--only), ~4s on Linux; it stays with the provers.
   { command: process.execPath, args: ['scripts/w1-harness/s5-prove-quote-dates-bites.js'], group: 'provers' },
   // The proof copies the tree, runs one named mutation per contract case and
   // disables every fail('JUDGE_…') site in turn; on a red tree it proves the

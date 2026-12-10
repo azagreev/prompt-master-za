@@ -54,14 +54,21 @@ let skipped = 0;
 // The mutation provers (s5, K10) run one case per mutation instead of all of them;
 // each case still builds its own fixture, so a case does not depend on another.
 // A filter that matches no case is a failure, so a stale filter cannot pass empty.
+// Each filter must match at least one case on its own; the report names a filter by its
+// number, not its text, so a FAIL line never echoes a mutation's expected pattern.
 const ONLY = [];
 for (let i = 2; i < process.argv.length; i++) {
-  if (process.argv[i] === '--only' && i + 1 < process.argv.length) ONLY.push(new RegExp(process.argv[++i]));
-  else { console.log(`FAIL arguments: unknown ${process.argv[i]} (only --only <regex>)`); process.exit(2); }
+  if (process.argv[i] === '--only' && i + 1 < process.argv.length) {
+    try { ONLY.push({ rx: new RegExp(process.argv[++i]), hits: 0 }); } catch (e) { console.log(`FAIL arguments: --only ${ONLY.length + 1} is not a regular expression (${e.message})`); process.exitCode = 2; return; }
+  } else { console.log(`FAIL arguments: unknown ${process.argv[i]} (only --only <regex>)`); process.exitCode = 2; return; }
 }
 
 function check(name, fn) {
-  if (ONLY.length && !ONLY.some((rx) => rx.test(name))) { skipped += 1; return; }
+  if (ONLY.length) {
+    const hit = ONLY.filter((f) => f.rx.test(name));
+    if (!hit.length) { skipped += 1; return; }
+    for (const f of hit) f.hits += 1;
+  }
   try {
     fn();
     passed += 1;
@@ -596,20 +603,25 @@ check('--bump without --fetch is refused', () => {
   assert(r.code === 2 && /--bump needs --fetch/.test(r.out), r.out);
 });
 
-check('--only runs just the matching cases, and a filter that matches none fails', () => {
-  const self = (args) => spawnSync(process.execPath, [__filename, ...args], { encoding: 'utf8', env: { ...process.env, REGISTRY_BROWSER: '' } });
+check('--only runs just the matching cases, and each filter that matches none fails', () => {
+  const self = (args) => spawnSync(process.execPath, [__filename, ...args], { encoding: 'utf8', env: { ...process.env, REGISTRY_BROWSER: '' }, timeout: 120000 });
   const one = self(['--only', '^--bump without --fetch']);
   assert(one.status === 0 && /^PASS --bump without --fetch is refused$/m.test(one.stdout) && (one.stdout.match(/^PASS /gm) || []).length === 1 && /OK: 1\/1 .*skipped by --only/.test(one.stdout), one.stdout);
   const none = self(['--only', 'no case has this name']);
-  assert(none.status === 1 && /FAIL --only: no case matches/.test(none.stdout), none.stdout);
+  assert(none.status === 1 && /FAIL --only: filter 1 of 1 matches no case/.test(none.stdout) && !/no case has this name/.test(none.stdout), none.stdout);
+  const stale = self(['--only', '^--bump without --fetch', '--only', 'no case has this name']);
+  assert(stale.status === 1 && /FAIL --only: filter 2 of 2 matches no case/.test(stale.stdout), stale.stdout);
+  const badRx = self(['--only', '(']);
+  assert(badRx.status === 2 && /is not a regular expression/.test(badRx.stdout), badRx.stdout);
   const bad = self(['--bogus']);
   assert(bad.status === 2, bad.stdout);
 });
 
-if (ONLY.length && !failures && !passed) {
+ONLY.forEach((f, i) => {
+  if (f.hits) return;
   failures += 1;
-  console.log(`FAIL --only: no case matches ${ONLY.map((rx) => rx.source).join(' | ')}`);
-}
+  console.log(`FAIL --only: filter ${i + 1} of ${ONLY.length} matches no case`);
+});
 const tail = skipped ? ` (${skipped} skipped by --only)` : '';
 console.log(failures ? `FAILED: ${failures}/${failures + passed} registry-sources tests failed${tail}` : `OK: ${passed}/${passed} registry-sources tests passed${tail}`);
 process.exitCode = failures ? 1 : 0;
