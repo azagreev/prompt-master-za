@@ -1,5 +1,5 @@
 {
-  "_doc": "Ceilings of the mutation counter (docs/PROCESS.md section 3): the number of mutations a piece prover aims at one check, frozen on 2026-12-10 for the checks that already had more than 3. A check not listed here may have at most 3. A ceiling only goes down: when a prover drops mutations, lower the number (or remove the entry at 3 or less) in the same PR. Key: the check id, or <piece>:(no check) for the mutations of a prover that name no check. Held by scripts/w1-harness/lib/remainder-meta.js (mutationBudget).",
+  "_doc": "Ceilings of the mutation counter (docs/PROCESS.md section 3): the number of mutations a piece prover aims at one check, frozen on 2026-12-10 for the checks that already had more than 3. A check not listed here may have at most 3. A ceiling only goes down: when a prover drops mutations, lower the number (or remove the entry at 3 or less) and FROZEN_TOTAL in scripts/test-remainder-meta.js in the same PR. A key must be a check of the contract trace. Key: the check id, or <piece>:(no check) for the mutations of a prover that name no check. Held by scripts/w1-harness/lib/remainder-meta.js (mutationBudget).",
   "limit": 3,
   "ceilings": {
     "K6-00": 19,

@@ -269,7 +269,7 @@ Registry re-read for issue #153 (13 records whose stored quotes the daily check 
 
 - Not published: there is no `v1.74.0` tag or GitHub Release. The CI run on
   the merge commit 5484c81 failed because the macOS job got no runner and was
-  cancelled, so the automatic release did not run. Everything below ships from
+  cancelled, so the release workflow published nothing. Everything below ships from
   v1.75.0 on. The macOS job moved to an Intel runner on 2026-12-10 (PR 165).
 - Claude Advisor Tool (spec 0008): the `advisor` and `advisor tool` routes now
   select the executor model (Claude Sonnet 5.5 by default, candidates are the

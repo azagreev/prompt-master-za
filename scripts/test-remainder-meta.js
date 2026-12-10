@@ -13,7 +13,9 @@
 //   [RM-BUDGET] the mutation counter (docs/PROCESS.md §3): a 4th mutation on a check
 //               without a ceiling, a count above or below its frozen ceiling in
 //               tests/contract/mutation-budget.json and a ceiling with no mutation left
-//               are errors; another piece's ceilings are not; remainderMeta throws.
+//               are errors, and so is a free tag outside the trace; another piece's
+//               ceilings are not; remainderMeta throws, always on the file's budget;
+//               the file's keys are trace checks and its sum equals FROZEN_TOTAL.
 //   [RM-WIRING] every contract tests/contract/*.json whose trace has a list row has a prover
 //               among the checks of scripts/test-safe.js (DEFAULT_CHECKS) that names the
 //               contract, requires lib/remainder-meta and calls remainderMeta (outside a
@@ -87,10 +89,45 @@ const throws = (fn, re) => { try { fn(); return false; } catch (e) { return re.t
   if (mutationBudget(T, aim('X1-01', 1), B({ 'Y2-02': 6, 'Y2:(no check)': 9 })).length) fail('RM-BUDGET', "another piece's ceilings are reported for this one");
   if (!throws(() => remainderMeta(T, [...aim('X1-01', 4).map((m, i) => (i ? m : { ...m, probe: 'remainder' }))], B({})), /mutation budget/)) fail('RM-BUDGET', 'remainderMeta does not throw on a count outside the budget');
   if (!throws(() => mutationBudget([{ check: 'X1-01', kind: 'list' }, { check: 'Y2-01', kind: 'list' }], [], B({})), /one piece prefix/)) fail('RM-BUDGET', 'a trace mixing two pieces is not an error');
-  // The file itself: every ceiling is above the limit (a ceiling at the limit is noise).
+  if (!mutationBudget(T, aim('X1-01/2', 1), B({})).some((e) => /X1-01\/2 \(«m0»\): the mutation aims at a check that is not in the contract trace/.test(e))) fail('RM-BUDGET', 'a free tag outside the trace opens a count of its own');
+  if (!mutationBudget(T, aim('__proto__', 1), B({})).some((e) => /__proto__ \(«m0»\): the mutation aims at a check/.test(e))) fail('RM-BUDGET', 'the tag __proto__ escapes the counter');
+  if (!mutationBudget(T, aim('X1-01', 3), B({ 'X1-01': 3 })).some((e) => /ceiling 3 is not above the limit 3/.test(e))) fail('RM-BUDGET', 'a ceiling at the limit is not reported');
+  if (!mutationBudget(T, none(4), { ...B({}), checksOf: () => ['X1-01', 'X1-02'] }).some((e) => /^X1-01: 4 mutations/.test(e))) fail('RM-BUDGET', 'a mutation aimed at two checks is not counted under the first');
+  // The path a prover takes: remainderMeta reads the file whatever opts.budget says, and
+  // counts with the prover's own checksOf.
+  if (!throws(() => remainderMeta(T, aim('X1-01', 4), { budget: { limit: 1e9, ceilings: {} } }), /X1-01: 4 mutations, at most 3/)) fail('RM-BUDGET', 'opts.budget passed to remainderMeta switches the counter off');
+  if (!throws(() => remainderMeta(T, none(4), { checksOf: (m) => (m.probe ? ['X1-01'] : ['X1-02']) }), /X1-02: 4 mutations/)) fail('RM-BUDGET', 'remainderMeta does not count with the checksOf it is given');
+  if (!throws(() => mutationBudget(T, [null], B({})), /a mutation is not an object/)) fail('RM-BUDGET', 'a null mutation is not reported by the library');
+}
+
+// The ceilings file. A ceiling only goes down: FROZEN_TOTAL is the sum of the ceilings
+// and must equal it, so a PR that lowers a ceiling lowers this number too, and a PR
+// that raises one has to raise it here, in plain sight of the review (docs/PROCESS.md §3).
+// Every key is a check of a contract trace, or <piece>:(no check) of a piece that has one.
+const FROZEN_TOTAL = 545;
+{
   const real = readBudget();
   if (real.limit !== 3) fail('RM-BUDGET', `tests/contract/mutation-budget.json limit is ${real.limit}, docs/PROCESS.md §3 says 3`);
-  for (const [k, v] of Object.entries(real.ceilings)) if (!Number.isInteger(v) || v <= real.limit) fail('RM-BUDGET', `tests/contract/mutation-budget.json: ${k} has ceiling ${v}, not an integer above ${real.limit}`);
+  const ids = new Set();
+  const pieces = new Set();
+  for (const rel of fs.readdirSync(path.join(ROOT, CONTRACTS_DIR)).filter((n) => n.endsWith('.json'))) {
+    let o;
+    try { o = JSON.parse(fs.readFileSync(path.join(ROOT, CONTRACTS_DIR, rel), 'utf8')); } catch { continue; }
+    for (const r of (o && Array.isArray(o.trace) ? o.trace : [])) {
+      if (!r || typeof r.check !== 'string') continue;
+      ids.add(r.check);
+      const pc = r.check.match(/^([A-Z]+\d+[a-z]?)-\d+$/);
+      if (pc) pieces.add(pc[1]);
+    }
+  }
+  let total = 0;
+  for (const [k, v] of Object.entries(real.ceilings)) {
+    if (!Number.isInteger(v) || v <= real.limit) fail('RM-BUDGET', `tests/contract/mutation-budget.json: ${k} has ceiling ${v}, not an integer above ${real.limit}`);
+    const none = k.match(/^([A-Z]+\d+[a-z]?):\(no check\)$/);
+    if (none ? !pieces.has(none[1]) : !ids.has(k)) fail('RM-BUDGET', `tests/contract/mutation-budget.json: ${k} is not a check of a contract trace nor <piece>:(no check) of a known piece`);
+    total += Number(v) || 0;
+  }
+  if (total !== FROZEN_TOTAL) fail('RM-BUDGET', `tests/contract/mutation-budget.json: the ceilings sum to ${total}, FROZEN_TOTAL is ${FROZEN_TOTAL}; a ceiling only goes down — after lowering one, lower FROZEN_TOTAL to ${total}`);
 }
 
 // ------------------------------------------------------------------ [RM-WIRING]
