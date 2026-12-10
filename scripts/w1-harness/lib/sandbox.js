@@ -5,7 +5,7 @@
 // once per mutation, about 380 copies per fast run; K1, K3, K6 and K8 already copy
 // once and restore. This is the shared form of the second scheme, so that a prover
 // does not keep its own list of files to restore (SNAP_FILES in K3/K6): restore()
-// brings back every file whose size or mtime moved, deletes every file or directory
+// brings back every file whose size, mtime or mode moved or whose type changed, deletes every file or directory
 // the mutation added, and re-creates every file it removed, all from `src`. Then
 // verify() walks the tree again and throws if anything still differs from the
 // manifest, so a mutation that escaped the restore stops the prover instead of
@@ -19,66 +19,88 @@ const os = require('os');
 const path = require('path');
 
 const DEFAULT_SKIP = new Set(['.git', 'node_modules', 'dist', '.idea', '.vs']);
-// Every file in the sandbox gets this mtime (whole seconds, so utimes sets it
-// exactly). A write by a mutation stamps the current time, so it shows up as a
-// changed mtime even when the size stays the same and the write lands within the
-// file system's timestamp tick after the copy.
-const STAMP = new Date('2000-01-01T00:00:00Z');
+// Every file in the sandbox gets its own mtime: whole seconds from this base, one
+// second per file (utimes sets whole seconds exactly). A write by a mutation
+// stamps the current time, so it shows up even when the size stays the same and
+// the write lands within the file system's timestamp tick after the copy; a
+// rename or a swap of two files of the same size shows up as a foreign mtime.
+// A mutation that writes and then sets the old mtime back is not seen: the
+// provers' mutations only write files.
+const STAMP_BASE = Date.UTC(2000, 0, 1) / 1000;
 
-function copyTree(src, dst, skip) {
-  fs.mkdirSync(dst, { recursive: true });
-  for (const e of fs.readdirSync(src, { withFileTypes: true })) {
-    if (skip.has(e.name)) continue;
-    const a = path.join(src, e.name);
-    const b = path.join(dst, e.name);
-    if (e.isDirectory()) copyTree(a, b, skip);
-    else if (e.isFile()) { fs.copyFileSync(a, b); fs.utimesSync(b, STAMP, STAMP); }
-  }
+function kindOf(st) {
+  if (st.isSymbolicLink()) return 'link';
+  if (st.isDirectory()) return 'dir';
+  if (st.isFile()) return 'file';
+  return 'other';
 }
 
-// rel path -> { dir: true } | { size, mtimeMs }
+// rel path -> { kind: 'dir' } | { kind: 'file', size, mtimeMs, mode } | { kind: 'link' | 'other' }
 function scan(root) {
   const out = new Map();
   (function walk(rel) {
-    for (const e of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
-      const r = rel ? `${rel}/${e.name}` : e.name;
-      if (e.isDirectory()) { out.set(r, { dir: true }); walk(r); }
-      else {
-        const st = fs.statSync(path.join(root, r));
-        out.set(r, { size: st.size, mtimeMs: st.mtimeMs });
-      }
+    for (const name of fs.readdirSync(path.join(root, rel))) {
+      const r = rel ? `${rel}/${name}` : name;
+      const st = fs.lstatSync(path.join(root, r));
+      const kind = kindOf(st);
+      if (kind === 'file') out.set(r, { kind, size: st.size, mtimeMs: st.mtimeMs, mode: st.mode });
+      else out.set(r, { kind });
+      if (kind === 'dir') walk(r);
     }
   })('');
   return out;
 }
 
 function same(a, b) {
-  if (!a || !b) return false;
-  if (a.dir || b.dir) return Boolean(a.dir && b.dir);
-  return a.size === b.size && a.mtimeMs === b.mtimeMs;
+  if (!a || !b || a.kind !== b.kind) return false;
+  if (a.kind !== 'file') return true;
+  return a.size === b.size && a.mtimeMs === b.mtimeMs && a.mode === b.mode;
 }
 
 function createSandbox(src, { prefix = 'pm-sandbox-', skip = DEFAULT_SKIP } = {}) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const dir = path.join(work, 'tree');
-  copyTree(src, dir, skip);
-  const manifest = scan(dir);
+  const stamps = new Map(); // rel -> seconds
+  function place(rel) {
+    const from = path.join(src, rel);
+    const to = path.join(dir, rel);
+    fs.copyFileSync(from, to);
+    if (!stamps.has(rel)) stamps.set(rel, STAMP_BASE + stamps.size);
+    fs.utimesSync(to, stamps.get(rel), stamps.get(rel));
+  }
+  function copyTree(rel) {
+    fs.mkdirSync(path.join(dir, rel), { recursive: true });
+    for (const e of fs.readdirSync(path.join(src, rel), { withFileTypes: true })) {
+      if (skip.has(e.name)) continue;
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) copyTree(r);
+      else if (e.isFile()) place(r);
+    }
+  }
+  let manifest;
+  try {
+    copyTree('');
+    manifest = scan(dir);
+  } catch (e) {
+    fs.rmSync(work, { recursive: true, force: true });
+    throw e;
+  }
 
   function putBack(rel) {
     const to = path.join(dir, rel);
     fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.copyFileSync(path.join(src, rel), to);
-    fs.utimesSync(to, STAMP, STAMP);
+    fs.rmSync(to, { force: true }); // a read-only file (chmod by a mutation) refuses an overwrite on Windows
+    place(rel);
   }
 
   function restore() {
     const now = scan(dir);
     // Extra entries, deepest first so a directory is empty when it goes.
-    const extra = [...now.keys()].filter((r) => !manifest.has(r) || (manifest.get(r).dir !== now.get(r).dir));
+    const extra = [...now.keys()].filter((r) => !manifest.has(r) || manifest.get(r).kind !== now.get(r).kind);
     extra.sort((a, b) => b.length - a.length);
     for (const r of extra) fs.rmSync(path.join(dir, r), { recursive: true, force: true });
     for (const [r, m] of manifest) {
-      if (m.dir) { fs.mkdirSync(path.join(dir, r), { recursive: true }); continue; }
+      if (m.kind === 'dir') { fs.mkdirSync(path.join(dir, r), { recursive: true }); continue; }
       const cur = now.get(r);
       if (!same(cur, m) || extra.includes(r)) putBack(r);
     }
