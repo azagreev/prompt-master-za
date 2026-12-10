@@ -10,6 +10,10 @@
 //               starts with, a tag or a bare id — and a cross-reference in the message does
 //               not close another check; a checksOf that attributes a probe to every check
 //               is an error; the probes of check A are not counted for check B.
+//   [RM-BUDGET] the mutation counter (docs/PROCESS.md §3): a 4th mutation on a check
+//               without a ceiling, a count above or below its frozen ceiling in
+//               tests/contract/mutation-budget.json and a ceiling with no mutation left
+//               are errors; another piece's ceilings are not; remainderMeta throws.
 //   [RM-WIRING] every contract tests/contract/*.json whose trace has a list row has a prover
 //               among the checks of scripts/test-safe.js (DEFAULT_CHECKS) that names the
 //               contract, requires lib/remainder-meta and calls remainderMeta (outside a
@@ -22,7 +26,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { remainderMeta, missingRemainderProbes, remainderMetaBites, defaultChecksOf } = require('./w1-harness/lib/remainder-meta');
+const { remainderMeta, missingRemainderProbes, remainderMetaBites, defaultChecksOf, mutationBudget, readBudget } = require('./w1-harness/lib/remainder-meta');
 
 const ROOT = path.resolve(__dirname, '..');
 const CONTRACTS_DIR = 'tests/contract';
@@ -61,6 +65,32 @@ const throws = (fn, re) => { try { fn(); return false; } catch (e) { return re.t
   if (!throws(() => remainderMeta(T, [probeA], { checksOf: everyCheck }), /attributed to 3 checks/)) fail('RM-LIB', 'a checksOf that attributes a probe to every check passes');
   // The probes of A alone: B stays reported (a probe of A is not counted for B).
   if (!missingRemainderProbes(T, [probeA, { ...probeA, name: 'probe A2' }]).some((r) => r.check === 'X1-02')) fail('RM-LIB', 'the probes of X1-01 alone are counted for X1-02');
+}
+
+// ------------------------------------------------------------------ [RM-BUDGET]
+// The mutation counter (docs/PROCESS.md §3): at most `limit` mutations per check, a
+// frozen ceiling above it only for the checks listed in tests/contract/mutation-budget.json,
+// and the ceiling only goes down. remainderMeta throws on a count outside the budget.
+{
+  const T = [{ check: 'X1-01', kind: 'list' }, { check: 'X1-02', kind: 'positive' }];
+  const aim = (id, n) => Array.from({ length: n }, (_, i) => ({ name: `m${i}`, tag: id }));
+  const none = (n) => Array.from({ length: n }, (_, i) => ({ name: `n${i}` }));
+  const B = (ceilings) => ({ budget: { limit: 3, ceilings } });
+  if (mutationBudget(T, aim('X1-01', 3), B({})).length) fail('RM-BUDGET', '3 mutations on a check without a ceiling are reported');
+  if (!mutationBudget(T, aim('X1-01', 4), B({})).some((e) => /X1-01: 4 mutations, at most 3/.test(e))) fail('RM-BUDGET', 'a 4th mutation on a check without a ceiling is not reported');
+  if (!mutationBudget(T, none(4), B({})).some((e) => /X1:\(no check\): 4 mutations/.test(e))) fail('RM-BUDGET', '4 mutations that name no check are not counted under X1:(no check)');
+  if (mutationBudget(T, aim('X1-01', 6), B({ 'X1-01': 6 })).length) fail('RM-BUDGET', 'a count equal to its ceiling is reported');
+  if (!mutationBudget(T, aim('X1-01', 7), B({ 'X1-01': 6 })).some((e) => /above its ceiling 6/.test(e))) fail('RM-BUDGET', 'a count above its ceiling is not reported');
+  if (!mutationBudget(T, aim('X1-01', 5), B({ 'X1-01': 6 })).some((e) => /lower the ceiling .* to 5/.test(e))) fail('RM-BUDGET', 'a count below its ceiling does not ask to lower it');
+  if (!mutationBudget(T, aim('X1-01', 2), B({ 'X1-01': 6 })).some((e) => /remove the entry/.test(e))) fail('RM-BUDGET', 'a count at the limit under a ceiling does not ask to remove the entry');
+  if (!mutationBudget(T, aim('X1-01', 1), B({ 'X1-02': 6 })).some((e) => /X1-02: no mutation aims at it/.test(e))) fail('RM-BUDGET', 'a ceiling of the piece with no mutation left is not reported');
+  if (mutationBudget(T, aim('X1-01', 1), B({ 'Y2-02': 6, 'Y2:(no check)': 9 })).length) fail('RM-BUDGET', "another piece's ceilings are reported for this one");
+  if (!throws(() => remainderMeta(T, [...aim('X1-01', 4).map((m, i) => (i ? m : { ...m, probe: 'remainder' }))], B({})), /mutation budget/)) fail('RM-BUDGET', 'remainderMeta does not throw on a count outside the budget');
+  if (!throws(() => mutationBudget([{ check: 'X1-01', kind: 'list' }, { check: 'Y2-01', kind: 'list' }], [], B({})), /one piece prefix/)) fail('RM-BUDGET', 'a trace mixing two pieces is not an error');
+  // The file itself: every ceiling is above the limit (a ceiling at the limit is noise).
+  const real = readBudget();
+  if (real.limit !== 3) fail('RM-BUDGET', `tests/contract/mutation-budget.json limit is ${real.limit}, docs/PROCESS.md §3 says 3`);
+  for (const [k, v] of Object.entries(real.ceilings)) if (!Number.isInteger(v) || v <= real.limit) fail('RM-BUDGET', `tests/contract/mutation-budget.json: ${k} has ceiling ${v}, not an integer above ${real.limit}`);
 }
 
 // ------------------------------------------------------------------ [RM-WIRING]
