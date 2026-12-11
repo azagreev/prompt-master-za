@@ -102,6 +102,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.79.0] - 2026-12-11
+
+- Registry: GPT-6.3 Astra (released 2026-12-11) — records for the API, ChatGPT Work and Codex,
+  aliases `gpt-6.3` and `gpt-6.3-astra`; `openai-api` and `openai-reasoning` now default to
+  GPT-6.3 Astra (the OpenAI model catalog's «not sure where to start» pick). Work and Codex keep
+  GPT-6.2 Sol. The API record carries `early_stop_guard` (the 6.3 guide's block for unattended
+  runs) and notes persistent reasoning (beta) and its limits.
+- Registry: quotes and claims of 18 older OpenAI records re-read after the release (GPT-6.2
+  guide moved, GPT-6.2 Sol in Chat, Work starting model, Persistent mode commands, subagent roles).
+
 ## [1.78.0] - 2026-12-11
 
 - Unattended runs (spec 0009): quality-gate.md, Agentic, routes an unattended run with no place to
@@ -3062,6 +3072,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.79.0]: https://github.com/azagreev/prompt-master-za/compare/v1.78.0...v1.79.0
 [1.78.0]: https://github.com/azagreev/prompt-master-za/compare/v1.77.5...v1.78.0
 [1.77.5]: https://github.com/azagreev/prompt-master-za/compare/v1.77.4...v1.77.5
 [1.77.4]: https://github.com/azagreev/prompt-master-za/compare/v1.77.3...v1.77.4
