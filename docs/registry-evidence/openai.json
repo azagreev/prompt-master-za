@@ -300,7 +300,8 @@
         "you should frame your developer instructions as additive to these automatically injected instructions.",
         "All agents in the team, including the agents that you can assign tasks to, are equally intelligent and capable, and have access to the same set of tools.",
         "Multi-agent imposes no fixed limit on the total number of subagents or tree depth.",
-        "Multi-agent is available in beta with [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra), [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra), [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol), and all GPT-5.6 models."
+        "Multi-agent is available in beta with [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra), [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra), [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol), and all GPT-5.6 models.",
+        "Check the model page before enabling Multi-agent in your application."
       ]
     },
     "openai.codex-runtime.codex": {

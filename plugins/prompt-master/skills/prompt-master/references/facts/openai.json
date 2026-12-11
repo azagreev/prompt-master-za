@@ -758,7 +758,7 @@
       ],
       "last_verified": "2026-12-11",
       "source": [
-        {"url":"https://developers.openai.com/api/docs/models/gpt-6.3-astra","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.context_window_tokens","claims.max_output_tokens","claims.modalities","claims.knowledge_cutoff","claims.endpoint","claims.reasoning_effort_values","claims.structured_output","claims.builtin_tools","claims.pricing_snapshot","claims.unsupported_parameters","claims.knobs"]},
+        {"url":"https://developers.openai.com/api/docs/models/gpt-6.3-astra","kind":"official_model_card","supports":["model_id","surface","channel","availability","recommended_for","claims.context_window_tokens","claims.max_output_tokens","claims.modalities","claims.knowledge_cutoff","claims.endpoint","claims.reasoning_effort_values","claims.structured_output","claims.builtin_tools","claims.pricing_snapshot","claims.preferred_api","claims.unsupported_parameters","claims.knobs"]},
         {"url":"https://developers.openai.com/api/docs/guides/latest-model","kind":"official_docs","supports":["prompting_constraints","claims.preferred_api","claims.unsupported_parameters","claims.knobs"]},
         {"url":"https://developers.openai.com/api/docs/guides/persistent-reasoning","kind":"official_docs","supports":["claims.preferred_api","claims.unsupported_parameters","claims.knobs"]},
         {"url":"https://developers.openai.com/api/docs/guides/reasoning","kind":"official_docs","supports":["recommended_for","claims.reasoning_effort_values","claims.unsupported_parameters"]},
