@@ -472,6 +472,42 @@ run('cliRefusesPluginAssetOrTwinWithoutTag', () => {
 });
 
 rejectsPlugin('rejectsMissingPluginZip', null, /missing/);
+
+// Tags before v1.79.3 published the v1.79.2 layout (-openai-plugin.zip, no Claude
+// manifest); that asset must still verify against its own tag, and only it.
+function verifyLegacyPlugin(label, entries, name) {
+  const fixture = tagFixture(label, 'v1.79.2');
+  try {
+    const assetPath = path.join(fixture.dir, 'prompt-master-1.79.2.zip');
+    fs.writeFileSync(assetPath, buildZip(PACKAGED_ENTRIES));
+    const pluginPath = path.join(fixture.dir, name);
+    fs.writeFileSync(pluginPath, buildZip(entries));
+    return provenance.verifyAssetAgainstTag({
+      tag: 'v1.79.2', assetPath, pluginPath, repoRoot: fixture.dir, manifestPath: fixture.manifestPath,
+    });
+  } finally {
+    fs.rmSync(fixture.dir, { recursive: true, force: true });
+  }
+}
+const LEGACY_PLUGIN_ENTRIES = [
+  ['plugin.json', pluginManifestText('v1.79.2'), 8],
+  ...PACKAGED_ENTRIES.map(([name, body, method]) => [`skills/${name}`, body, method]),
+];
+run('v1792PluginLayoutStillVerifiesAgainstItsTag', () => {
+  const result = verifyLegacyPlugin('legacy-plugin', LEGACY_PLUGIN_ENTRIES, 'prompt-master-1.79.2-openai-plugin.zip');
+  assert(result.plugin && result.plugin.name === 'prompt-master-1.79.2-openai-plugin.zip', `legacy: got ${JSON.stringify(result.plugin)}`);
+});
+for (const [name, entries, zipName, expected] of [
+  ['rejectsNewNameOnV1792Tag', LEGACY_PLUGIN_ENTRIES, 'prompt-master-1.79.2-plugin.zip', /must be named prompt-master-1\.79\.2-openai-plugin\.zip/],
+  ['rejectsClaudeManifestOnV1792Tag', [...LEGACY_PLUGIN_ENTRIES, ['.claude-plugin/plugin.json', claudeManifestText('v1.79.2'), 8]],
+    'prompt-master-1.79.2-openai-plugin.zip', /\+\.claude-plugin\/plugin\.json/],
+]) {
+  run(name, () => {
+    let message = '';
+    try { verifyLegacyPlugin(name, entries, zipName); } catch (error) { message = error.message; }
+    assert(expected.test(message), `${name}: wrong refusal: ${message || 'accepted'}`);
+  });
+}
 rejectsPlugin('rejectsPluginZipWithAnotherName', PLUGIN_ENTRIES, /prompt-master-9\.9\.9-plugin\.zip/, 'prompt-master-9.9.9-openai-plugin.zip');
 rejectsPlugin('rejectsPluginZipWithoutManifest', PLUGIN_ENTRIES.filter(([name]) => name !== 'plugin.json'), /-plugin\.json/);
 rejectsPlugin('rejectsPluginZipWithoutClaudeManifest',

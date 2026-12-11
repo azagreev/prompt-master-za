@@ -154,7 +154,8 @@ check('workflow: the release also carries the plugin ZIP for claude.ai, ChatGPT 
   assert(gate && /assertPluginAsset\(/.test(gate[0]), 'the tag check behind -Upload must verify the plugin ZIP');
   assert(/--plugin-asset \$pluginZipPath/.test(packager), '-Upload must hand the plugin ZIP to the tag check');
   assert(/gh release upload \$tag [^\n]*\$pluginZipPath \$pluginShaPath/.test(packager), '-Upload must attach the plugin ZIP and its sidecar');
-  assert(/-plugin\.zip/.test(workflow.split('\non:')[0]), 'release.yml must name the plugin ZIP asset');
+  const header = workflow.split('\non:')[0];
+  assert(/X\.Y\.Z-plugin\.zip/.test(header) && !/openai-plugin\.zip/.test(header), 'release.yml must name the plugin ZIP asset prompt-master-X.Y.Z-plugin.zip (v1.79.3), not the old -openai-plugin.zip');
   const pluginCheck = /function assertPluginAsset[\s\S]*?\n}\n/.exec(provenance);
   assert(pluginCheck && /CLAUDE_PLUGIN_MANIFEST_ENTRY/.test(pluginCheck[0]) && /tree\.get\(CLAUDE_PLUGIN_MANIFEST_PATH\)/.test(pluginCheck[0]),
     'the plugin ZIP check must require .claude-plugin/plugin.json and compare it with the tag blob (claude.ai Upload plugin)');

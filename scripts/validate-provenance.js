@@ -422,21 +422,26 @@ function assertSkillTwin(assetPath, twinPath) {
  * Plugin structure), .claude-plugin/plugin.json for claude.ai, and the skill
  * under skills/<folder>/. It is not a second build of the skill: every skills/
  * entry must be the skill ZIP's entry, byte for byte, and both manifests must
- * be the tag's blobs.
+ * be the tag's blobs. Tags before v1.79.3 published the v1.79.2 layout:
+ * prompt-master-X.Y.Z-openai-plugin.zip without .claude-plugin/plugin.json, so
+ * that published asset still verifies against its own tag.
  */
 function assertPluginAsset({ pluginPath, skillEntries, folder, tag, tree }) {
-  const expectedName = `prompt-master-${tag.slice(1)}-plugin.zip`;
+  const [major, minor, patch] = tag.slice(1).split('.').map(Number);
+  const carriesClaudeManifest = major > 1 || (major === 1 && (minor > 79 || (minor === 79 && patch >= 3)));
+  const expectedName = `prompt-master-${tag.slice(1)}-${carriesClaudeManifest ? '' : 'openai-'}plugin.zip`;
   assert(path.basename(pluginPath) === expectedName, `the plugin ZIP must be named ${expectedName}, got ${path.basename(pluginPath)}`);
   assert(fs.existsSync(pluginPath) && fs.statSync(pluginPath).isFile(), `the plugin ZIP ${expectedName} is missing`);
   const entries = parseZipEntries(fs.readFileSync(pluginPath));
 
-  const expected = ['plugin.json', CLAUDE_PLUGIN_MANIFEST_ENTRY, ...[...skillEntries.keys()].map((name) => `skills/${name}`)].sort();
+  const manifestEntries = carriesClaudeManifest ? ['plugin.json', CLAUDE_PLUGIN_MANIFEST_ENTRY] : ['plugin.json'];
+  const expected = [...manifestEntries, ...[...skillEntries.keys()].map((name) => `skills/${name}`)].sort();
   const actual = [...entries.keys()].sort();
   const extra = actual.filter((name) => !expected.includes(name));
   const missing = expected.filter((name) => !actual.includes(name));
   assert(
     extra.length === 0 && missing.length === 0,
-    `plugin ZIP inventory differs from the skill ZIP plus plugin.json and ${CLAUDE_PLUGIN_MANIFEST_ENTRY}: ${[
+    `plugin ZIP inventory differs from the skill ZIP plus ${manifestEntries.join(' and ')}: ${[
       ...extra.map((name) => `+${name}`), ...missing.map((name) => `-${name}`),
     ].join(', ')}`,
   );
@@ -460,6 +465,7 @@ function assertPluginAsset({ pluginPath, skillEntries, folder, tag, tree }) {
     );
   }
 
+  if (!carriesClaudeManifest) return { name: expectedName, entryCount: expected.length };
   const claudeBytes = entries.get(CLAUDE_PLUGIN_MANIFEST_ENTRY);
   const claudeOid = tree.get(CLAUDE_PLUGIN_MANIFEST_PATH);
   assert(claudeOid, `${tag} carries no ${CLAUDE_PLUGIN_MANIFEST_PATH}`);

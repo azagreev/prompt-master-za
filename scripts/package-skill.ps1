@@ -96,7 +96,7 @@ $tag     = "v$version"
 # (claude.com/docs/plugins/overview, Find and add a plugin). Codex reads the root
 # plugin.json first when it declares the Agent Plugins $schema (openai/codex,
 # plugin_namespace.rs), so the Claude manifest does not shadow it. Both hosts
-# took this layout in the owner's test of 2026-12-11 (v1.79.3). The skill ZIP
+# took this layout, built from 1.79.2, in the owner's test of 2026-12-11. The skill ZIP
 # above has no plugin manifest, so it is not a plugin.
 $openaiManifest = Join-Path $repoRoot 'packaging/openai-plugin/plugin.json'
 $pluginZipName  = "prompt-master-$version-plugin.zip"

@@ -20,6 +20,8 @@ const PLUGIN_SKILL = 'plugins/prompt-master/skills/prompt-master';
 const CODEX_MANIFEST = 'plugins/prompt-master/.codex-plugin/plugin.json';
 // Root manifest of the ChatGPT/Codex plugin ZIP (Plugin Creator upload, v1.79.2).
 const OPENAI_PLUGIN_MANIFEST = 'packaging/openai-plugin/plugin.json';
+// v1.79.3: shipped as .claude-plugin/plugin.json in the plugin ZIP (claude.ai Upload plugin).
+const CLAUDE_PLUGIN_MANIFEST = 'plugins/prompt-master/.claude-plugin/plugin.json';
 const AGENT_PLUGINS_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
 // developers.openai.com/plugins/deploy/submission, Listing metadata: displayName
 // and shortDescription at most 30 characters.
@@ -225,6 +227,16 @@ function validateOpenAiPluginManifest(repoRoot, errors) {
   }
 }
 
+// The plugin ZIP carries the Claude manifest too, so it is checked here like
+// the other two rather than only when package-skill.ps1 runs.
+function validateClaudePluginManifest(repoRoot, errors) {
+  const claude = readJson(path.join(repoRoot, CLAUDE_PLUGIN_MANIFEST), 'Claude plugin manifest', errors);
+  if (!claude) return;
+  const label = `Claude plugin manifest (${CLAUDE_PLUGIN_MANIFEST})`;
+  if (claude.name !== 'prompt-master') errors.push(`${label}: name must be prompt-master`);
+  if (typeof claude.description !== 'string' || !claude.description.trim()) errors.push(`${label}: description must be a non-empty string`);
+}
+
 function runtimeFiles(repoRoot, errors) {
   const manifest = readJson(path.join(repoRoot, RUNTIME_MANIFEST), 'Runtime manifest', errors);
   if (!manifest || !Array.isArray(manifest.files) || manifest.root !== PLUGIN_SKILL) {
@@ -263,6 +275,7 @@ function validatePackageSource(repoRoot, errors) {
     ['versioned artifact name', /\$zipName\s*=\s*"prompt-master-\$version\.zip"/],
     ['versioned .skill twin name', /\$skillName\s*=\s*"prompt-master-\$version\.skill"/],
     // v1.79.3: one plugin ZIP for claude.ai, ChatGPT and Codex (was -openai-plugin.zip).
+    ['Claude manifest source', /\$pluginJson\s*=\s*Join-Path \$repoRoot 'plugins\/prompt-master\/\.claude-plugin\/plugin\.json'/],
     ['versioned plugin ZIP name', /\$pluginZipName\s*=\s*"prompt-master-\$version-plugin\.zip"/],
   ]) {
     if (!pattern.test(text)) errors.push(`Claude ZIP package source: missing ${label} contract`);
@@ -278,6 +291,7 @@ function validateLayout(options = {}) {
 
   validateCodexManifest(repoRoot, errors);
   validateOpenAiPluginManifest(repoRoot, errors);
+  validateClaudePluginManifest(repoRoot, errors);
   validateCodexSkill(canonical, errors);
   validateDescriptionParity(repoRoot, errors);
   const files = runtimeFiles(repoRoot, errors);
@@ -335,12 +349,17 @@ function makeFixture() {
     $schema: AGENT_PLUGINS_SCHEMA, name: 'prompt-master', version: '1.34.0', description: 'Prompt skill.',
     extensions: { 'com.openai': { interface: fixtureInterface } },
   }, null, 2)}\n`);
+  fs.mkdirSync(path.join(repoRoot, path.dirname(CLAUDE_PLUGIN_MANIFEST)), { recursive: true });
+  fs.writeFileSync(path.join(repoRoot, CLAUDE_PLUGIN_MANIFEST), `${JSON.stringify({
+    name: 'prompt-master', version: '1.34.0', description: 'Prompt skill.',
+  }, null, 2)}\n`);
   fs.writeFileSync(path.join(repoRoot, PACKAGE_SCRIPT), [
     "$runtimeManifest = Join-Path $repoRoot 'plugins/prompt-master/runtime-manifest.json'",
     "$skillDir = Join-Path $repoRoot 'plugins/prompt-master/skills/prompt-master'",
     '$zipName = "prompt-master-$version.zip"',
     '$skillName = "prompt-master-$version.skill"',
     '$pluginZipName = "prompt-master-$version-plugin.zip"',
+    "$pluginJson = Join-Path $repoRoot 'plugins/prompt-master/.claude-plugin/plugin.json'",
     "$archiveSources.Add('references/runtime-manifest.json', $runtimeManifest)",
     'foreach ($relativePath in $archiveSources.Keys) { $skillEntries.Add("$skillFolder/$relativePath", $archiveSources[$relativePath]) }',
     "$pluginSources = [ordered]@{ 'plugin.json' = $openaiManifest; '.claude-plugin/plugin.json' = $pluginJson }",
@@ -433,6 +452,15 @@ function runAdversarialTests() {
       const file = path.join(root, PACKAGE_SCRIPT);
       fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace("; '.claude-plugin/plugin.json' = $pluginJson", ''));
     }, /plugin ZIP manifests/],
+    ['claude-manifest-wrong-name', (root) => {
+      const file = path.join(root, CLAUDE_PLUGIN_MANIFEST);
+      fs.writeFileSync(file, `${JSON.stringify({ name: 'other', version: '1.34.0', description: 'Prompt skill.' })}\n`);
+    }, /Claude plugin manifest .*name must be prompt-master/],
+    ['claude-manifest-missing', (root) => fs.rmSync(path.join(root, CLAUDE_PLUGIN_MANIFEST)), /Claude plugin manifest/],
+    ['claude-manifest-source-moved', (root) => {
+      const file = path.join(root, PACKAGE_SCRIPT);
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace("'plugins/prompt-master/.claude-plugin/plugin.json'", "'plugin.json'"));
+    }, /Claude manifest source/],
     ['plugin-zip-openai-only-name', (root) => {
       const file = path.join(root, PACKAGE_SCRIPT);
       fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('-plugin.zip"', '-openai-plugin.zip"'));

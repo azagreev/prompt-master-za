@@ -174,7 +174,7 @@ jobs:
           gh release create "v$env:RELEASE_VERSION" --title "v$env:RELEASE_VERSION" --notes-file "$env:RUNNER_TEMP/notes.md" --verify-tag
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Build and attach the ZIP and the .skill (verified against the tag tree)
+      - name: Build and attach the ZIP, the .skill and the plugin ZIP (verified against the tag tree)
         run: |
           ./scripts/package-skill.ps1 -Upload
           if ($LASTEXITCODE -ne 0) { exit 1 }
