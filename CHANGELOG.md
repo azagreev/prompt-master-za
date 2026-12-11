@@ -107,8 +107,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unattended runs (spec 0009): quality-gate.md, Agentic, routes an unattended run with no place to
   report problems the agent cannot fix to a final-report section «Problems with the task or
   environment» (missing or unreadable file, credential or access that does not work, a tool that
-  fails or returns nothing without an error, contradicting instructions), each with what was tried
-  and the evidence. Source: «Unhobbling agent harnesses» (claude.dev, 2026-12-08). Step 0 on main
+  fails or returns nothing without an error, contradicting instructions) still broken after working through it
+  within the attempt limit, each with what was tried and the evidence; the unattended blocked
+  report goes there. Source: «Unhobbling agent harnesses» (claude.dev, 2026-12-08). Step 0 on main
   a4e33f4: no such section in 3 of 3. Golden `unattended-env-problems-report` (meaning).
 
 ## [1.77.5] - 2026-12-11
@@ -3061,6 +3062,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.78.0]: https://github.com/azagreev/prompt-master-za/compare/v1.77.5...v1.78.0
 [1.77.5]: https://github.com/azagreev/prompt-master-za/compare/v1.77.4...v1.77.5
 [1.77.4]: https://github.com/azagreev/prompt-master-za/compare/v1.77.3...v1.77.4
 [1.77.3]: https://github.com/azagreev/prompt-master-za/compare/v1.77.2...v1.77.3
