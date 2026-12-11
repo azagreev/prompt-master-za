@@ -1619,7 +1619,9 @@ MCP and Firecrawl (maxAge 0); quotes in `docs/registry-evidence/openai.json`.
 - API: https://developers.openai.com/api/docs/models/gpt-6.3-astra (1,050,000 context, 128,000
   output, effort `low`…`max`, no Pro mode, no Ultrafast), guides/latest-model, guides/persistent-reasoning
   (beta: no fixed effort together with persistent reasoning; not with Conversations, `truncation` or
-  multi-agent), guides/reasoning.
+  multi-agent), guides/reasoning. `preferred_api: responses` rests on the 6.3-only features
+  (persistent reasoning, audio and video input) being documented for the Responses API; the guide
+  itself does not say "prefer Responses".
 - Work and Codex: learn.chatgpt.com/docs/models, /docs/model-selection, /docs/pricing,
   /docs/whats-new/gpt-63-astra; help.openai.com 20001354 ("To select GPT-6.3 Astra, use Work or
   Codex.") and 20001275 (Work on web, mobile and desktop). Chat does not offer GPT-6.3 Astra.

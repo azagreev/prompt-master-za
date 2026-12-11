@@ -3043,6 +3043,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.78.0]: https://github.com/azagreev/prompt-master-za/compare/v1.77.4...v1.78.0
 [1.77.4]: https://github.com/azagreev/prompt-master-za/compare/v1.77.3...v1.77.4
 [1.77.3]: https://github.com/azagreev/prompt-master-za/compare/v1.77.2...v1.77.3
 [1.77.2]: https://github.com/azagreev/prompt-master-za/compare/v1.77.1...v1.77.2
