@@ -1611,6 +1611,29 @@ read 2026-12-09 by Firecrawl scrape (maxAge 0); quotes in `docs/registry-evidenc
   ("Dreamina-Seedance-2.0 series", "Seedance-2.5-flash"); values unchanged. Gemini 3 Pro Image:
   "Nano Banana image models generate 1K images by default and support 2K and 4K output."
 
+## GPT-6.3 Astra — 2026-12-11 (v1.79.0)
+
+Records `openai.gpt-6-3-astra.api`, `.app`, `.codex`. Pages read 2026-12-11 through the OpenAI docs
+MCP and Firecrawl (maxAge 0); quotes in `docs/registry-evidence/openai.json`.
+
+- API: https://developers.openai.com/api/docs/models/gpt-6.3-astra (1,050,000 context, 128,000
+  output, effort `low`…`max`, no Pro mode, no Ultrafast), guides/latest-model, guides/persistent-reasoning
+  (beta: no fixed effort together with persistent reasoning; not with Conversations, `truncation` or
+  multi-agent), guides/reasoning. `preferred_api: responses` rests on the 6.3-only features
+  (persistent reasoning, audio and video input) being documented for the Responses API; the guide
+  itself does not say "prefer Responses".
+- Work and Codex: learn.chatgpt.com/docs/models, /docs/model-selection, /docs/pricing,
+  /docs/whats-new/gpt-63-astra; help.openai.com 20001354 ("To select GPT-6.3 Astra, use Work or
+  Codex.") and 20001275 (Work on web, mobile and desktop). Chat does not offer GPT-6.3 Astra.
+- Routing: `openai-api`, `openai-reasoning` → GPT-6.3 Astra ("If you're not sure where to start, use
+  GPT-6.3 Astra", api/docs/models; "Start with `gpt-6.3-astra` for most reasoning workloads",
+  guides/reasoning). `chatgpt work` and `codex` stay on GPT-6.2 Sol (learn model-selection). New
+  aliases `gpt-6.3`, `gpt-6.3-astra` (api, app, codex). `chatgpt`/`chatgpt chat` unchanged.
+- The release moved quotes of 18 older OpenAI records: the GPT-6.2 Astra guide now lives at
+  guides/latest-model/gpt-6.2-astra; GPT-6.2 Sol gained a Chat version; Work's starting model on
+  Plus/Pro can be GPT-6.3 Astra; `/persistent` and `/goal` start Persistent mode; subagent roles
+  list GPT-6.3 Astra.
+
 ## registry-sources CI job — root-cause fix (2026-12-04)
 
 The refresh PR step gated on the full `validate-registry.js`, which fails whenever any record is

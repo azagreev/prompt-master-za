@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Live harness and judge record the effort (unhobbling recheck 2026-12-11): the gate norm in
+  `scripts/live/routes.json` gains `effort: medium` (the default of Sonnet 5.5), `meta.json`
+  records `effort` (`--effort` for a reconnaissance, else null), `gateCheck` names a different
+  effort, the gate lines print it; `judge-run.js --prepare` takes `--model`/`--effort` of the judge
+  into `judge-meta.json`. `agent-task.md` gets the section «Ответ оркестратору»: besides `done`
+  the subagent may return `env-problem:` lines (not in the answer files). Contracts LH-104, R15,
+  RJ-86, R10; docs/PROCESS.md: effort and roles of review, budget and mode in briefs. No skill change.
 - Host question tool (#176): [INT-49a–d] in scripts/test-contracts.js hold the SKILL.md NEEDS
   REVISION rule by key phrases: one NEEDS REVISION line under «if questions are allowed», forks
   «via the host's question tool if any», «else as text», and no other line naming a question tool
@@ -102,7 +109,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
-## [1.77.6] - 2026-12-11
+## [1.79.1] - 2026-12-11
 
 - Second question round (owner, 2026-12-11): SKILL.md:18 keeps the default ceiling of 3
   questions across all turns, «plus one round only for the forks the answers newly opened
@@ -136,6 +143,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RegExp()`, in every .js of scripts/host-question/ [HQC-2]; needs a live and a FAIL fixture per
   case [HQC-3]; and makes every MEANING list match everything to show no fixture turns into FAIL
   [HQC-4].
+
+## [1.79.0] - 2026-12-11
+
+- Registry: GPT-6.3 Astra (released 2026-12-11) — records for the API, ChatGPT Work and Codex,
+  aliases `gpt-6.3` and `gpt-6.3-astra`; `openai-api` and `openai-reasoning` now default to
+  GPT-6.3 Astra (the OpenAI model catalog's «not sure where to start» pick). Work and Codex keep
+  GPT-6.2 Sol. The API record carries `early_stop_guard` (the 6.3 guide's block for unattended
+  runs) and notes persistent reasoning (beta) and its limits.
+- Registry: quotes and claims of 18 older OpenAI records re-read after the release (GPT-6.2
+  guide moved, GPT-6.2 Sol in Chat, Work starting model, Persistent mode commands, subagent roles).
+
+## [1.78.0] - 2026-12-11
+
+- Unattended runs (spec 0009): quality-gate.md, Agentic, routes an unattended run with no place to
+  report problems the agent cannot fix to a final-report section «Problems with the task or
+  environment» (missing or unreadable file, credential or access that does not work, a tool that
+  fails or returns nothing without an error, contradicting instructions) still broken after working through it
+  within the attempt limit, each with what was tried and the evidence; the unattended blocked
+  report goes there. Source: «Unhobbling agent harnesses» (claude.dev, 2026-12-08). Step 0 on main
+  a4e33f4: no such section in 3 of 3. Golden `unattended-env-problems-report` (meaning).
 
 ## [1.77.5] - 2026-12-11
 
@@ -3087,7 +3114,9 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
-[1.77.6]: https://github.com/azagreev/prompt-master-za/compare/v1.77.5...v1.77.6
+[1.79.1]: https://github.com/azagreev/prompt-master-za/compare/v1.79.0...v1.79.1
+[1.79.0]: https://github.com/azagreev/prompt-master-za/compare/v1.78.0...v1.79.0
+[1.78.0]: https://github.com/azagreev/prompt-master-za/compare/v1.77.5...v1.78.0
 [1.77.5]: https://github.com/azagreev/prompt-master-za/compare/v1.77.4...v1.77.5
 [1.77.4]: https://github.com/azagreev/prompt-master-za/compare/v1.77.3...v1.77.4
 [1.77.3]: https://github.com/azagreev/prompt-master-za/compare/v1.77.2...v1.77.3

@@ -347,18 +347,18 @@ try {
     assert(actualRecords.get(id).availability.status === 'public', `${id} must read public; no cited page gates GPT-6 Astra on this surface`);
     assert(actualRecords.get(id).model_id === 'gpt-6-astra', `${id} must carry model_id gpt-6-astra`);
   }
-  // 2026-12-04: GPT-6.2 Astra took the API defaults ("If you're not sure where
-  // to start, use GPT-6.2 Astra", api/docs/models); GPT-6 Astra stays a candidate.
+  // 2026-12-11: GPT-6.3 Astra took the API defaults ("If you're not sure where
+  // to start, use GPT-6.3 Astra", api/docs/models); GPT-6 Astra stays a candidate.
   for (const alias of ['openai-api', 'openai-reasoning']) {
-    assert(routes.get(alias)?.default_record_id === 'openai.gpt-6-2-astra.api', `${alias} must default to GPT-6.2 Astra API`);
+    assert(routes.get(alias)?.default_record_id === 'openai.gpt-6-3-astra.api', `${alias} must default to GPT-6.3 Astra API`);
     assert(routes.get(alias).candidate_record_ids.includes(astraIds.api), `${alias} must keep GPT-6 Astra reachable`);
   }
   for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra',
-    'gpt-6.2', 'gpt-6.2-astra', 'gpt-6.2-sol', 'sol 6.2', 'gpt-6.1-terra', 'terra']) {
+    'gpt-6.2', 'gpt-6.2-astra', 'gpt-6.2-sol', 'sol 6.2', 'gpt-6.1-terra', 'terra', 'gpt-6.3', 'gpt-6.3-astra']) {
     assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must require surface resolution`);
   }
   // v1.54.0 model aliases: each names exactly its model, one record per surface.
-  for (const [alias, model] of [['gpt-6.2-astra', 'gpt-6.2-astra'], ['gpt-6.2-sol', 'gpt-6.2-sol'], ['sol 6.2', 'gpt-6.2-sol'], ['gpt-6.1-terra', 'gpt-6.1-terra'], ['terra', 'gpt-6.1-terra']]) {
+  for (const [alias, model] of [['gpt-6.3-astra', 'gpt-6.3-astra'], ['gpt-6.3', 'gpt-6.3-astra'], ['gpt-6.2-astra', 'gpt-6.2-astra'], ['gpt-6.2-sol', 'gpt-6.2-sol'], ['sol 6.2', 'gpt-6.2-sol'], ['gpt-6.1-terra', 'gpt-6.1-terra'], ['terra', 'gpt-6.1-terra']]) {
     const ids = routes.get(alias).candidate_record_ids;
     assert(ids.length === 3 && ids.every((id) => actualRecords.get(id)?.model_id === model), `${alias} must offer only ${model}`);
     assert(new Set(ids.map((id) => actualRecords.get(id).surface)).size === 3, `${alias} must offer api, app and codex once each`);
@@ -437,8 +437,8 @@ try {
   for (const alias of ['openai-multi-agent', 'responses-multi-agent']) {
     const multiRoute = routes.get(alias);
     assert(multiRoute?.default_record_id === 'openai.gpt-6-1-sol.api', `${alias} must select the explicitly documented GPT-6.1 Sol`);
-    // The beta guide lists GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol and GPT-5.6 (2026-12-04).
-    assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-6-2-(astra|sol)\.api$/.test(id) || id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
+    // The beta guide lists GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol and GPT-5.6 (2026-12-11).
+    assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-6-2-(astra|sol)\.api$/.test(id) || id === 'openai.gpt-6-3-astra.api' || id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
     assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([multiAgent.id]), `${alias} must load its beta capability record`);
   }
   assert(![...actualRecords.values()].some((record) => record.model_id === 'gpt-5.6-pro'), 'gpt-5.6-pro is not a valid model slug');
@@ -520,6 +520,7 @@ try {
       'anthropic.claude-opus-5-5.api',
       'openai.gpt-6-2-astra.api',
       'openai.gpt-6-2-sol.api',
+      'openai.gpt-6-3-astra.api',
     ],
   };
   for (const [tag, owners] of Object.entries(TAG_OWNERS)) {
@@ -615,9 +616,9 @@ try {
     'managed-agents': 'anthropic.claude-opus-5-5.api',
     'moonshot': 'moonshot-ai.kimi-k3-1-pro.api',
     'nano banana': 'google.gemini-nano-banana-3.images-api',
-    'openai-api': 'openai.gpt-6-2-astra.api',
+    'openai-api': 'openai.gpt-6-3-astra.api',
     'openai-multi-agent': 'openai.gpt-6-1-sol.api',
-    'openai-reasoning': 'openai.gpt-6-2-astra.api',
+    'openai-reasoning': 'openai.gpt-6-3-astra.api',
     'opus': 'anthropic.claude-opus-5-5.api',
     'perplexity': 'perplexity.agent-api.agent-api',
     'responses-multi-agent': 'openai.gpt-6-1-sol.api',

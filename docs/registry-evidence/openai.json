@@ -1,6 +1,8 @@
 {
   "vendor": "openai",
   "retrieved_via": {
+    "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "firecrawl",
+    "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt": "firecrawl",
     "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt": "firecrawl",
     "https://help.openai.com/en/articles/6825453-chatgpt-release-notes": "firecrawl",
     "https://help.openai.com/en/articles/8555545-file-uploads-faq": "firecrawl"
@@ -170,10 +172,11 @@
       ],
       "https://developers.openai.com/api/docs/guides/reasoning": [
         "Reasoning models work better with the Responses API",
-        "GPT-5.6 and GPT-6 models support `standard` and `pro` reasoning modes in the Responses API. `standard` is the default.",
         "| `auto` | Uses the selected model's default. Omitting `reasoning.context` has the same effect as `auto`.",
         "| `current_turn` | Makes reasoning from the active turn available, but does not render reasoning from earlier turns into the next sample.",
-        "| `all_turns` | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value."
+        "| `all_turns` | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value.",
+        "On supported GPT-5.6 and GPT-6 models, set `reasoning.mode` to `pro` for difficult tasks that need more model work and can tolerate higher latency and token usage.",
+        "In the Responses API, `standard` is the default reasoning mode."
       ],
       "https://developers.openai.com/api/docs/guides/deployment-checklist": [
         "`text.verbosity` is the main lever for balancing brevity against completeness.",
@@ -204,10 +207,11 @@
       ],
       "https://developers.openai.com/api/docs/guides/reasoning": [
         "Reasoning models work better with the Responses API",
-        "GPT-5.6 and GPT-6 models support `standard` and `pro` reasoning modes in the Responses API. `standard` is the default.",
         "| `auto` | Uses the selected model's default. Omitting `reasoning.context` has the same effect as `auto`.",
         "| `current_turn` | Makes reasoning from the active turn available, but does not render reasoning from earlier turns into the next sample.",
-        "| `all_turns` | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value."
+        "| `all_turns` | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value.",
+        "On supported GPT-5.6 and GPT-6 models, set `reasoning.mode` to `pro` for difficult tasks that need more model work and can tolerate higher latency and token usage.",
+        "In the Responses API, `standard` is the default reasoning mode."
       ],
       "https://developers.openai.com/api/docs/guides/deployment-checklist": [
         "`text.verbosity` is the main lever for balancing brevity against completeness.",
@@ -238,10 +242,11 @@
       ],
       "https://developers.openai.com/api/docs/guides/reasoning": [
         "Reasoning models work better with the Responses API",
-        "GPT-5.6 and GPT-6 models support `standard` and `pro` reasoning modes in the Responses API. `standard` is the default.",
         "| `auto` | Uses the selected model's default. Omitting `reasoning.context` has the same effect as `auto`.",
         "| `current_turn` | Makes reasoning from the active turn available, but does not render reasoning from earlier turns into the next sample.",
-        "| `all_turns` | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value."
+        "| `all_turns` | Renders available, compatible reasoning items from earlier turns into the next sample. GPT-5.6 models and GPT-6.1 Sol support this value.",
+        "On supported GPT-5.6 and GPT-6 models, set `reasoning.mode` to `pro` for difficult tasks that need more model work and can tolerate higher latency and token usage.",
+        "In the Responses API, `standard` is the default reasoning mode."
       ],
       "https://developers.openai.com/api/docs/guides/deployment-checklist": [
         "`text.verbosity` is the main lever for balancing brevity against completeness.",
@@ -276,7 +281,6 @@
     "openai.responses-multi-agent-v1.api": {
       "https://developers.openai.com/api/docs/guides/responses-multi-agent": [
         "Multi-agent lets a model spin up and coordinate subagents in parallel, synthesizing their work to provide a final response.",
-        "Multi-agent is available in beta with GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol, and all GPT-5.6 models. Check the model page before enabling Multi-agent in your application.",
         "For raw HTTP requests and WebSocket connections, pass `OpenAI-Beta: responses_multi_agent=v1` in the request or connection headers. Item schemas may change while Multi-agent is in beta.",
         "For HTTP requests, use `client.beta.responses` and pass `responses_multi_agent=v1` in the `betas` argument.",
         "The Python beta SDK exposes WebSocket mode through `client.beta.responses.connect`.",
@@ -295,7 +299,9 @@
         "This developer message is additive to the instructions injected for the root agent and subagents.",
         "you should frame your developer instructions as additive to these automatically injected instructions.",
         "All agents in the team, including the agents that you can assign tasks to, are equally intelligent and capable, and have access to the same set of tools.",
-        "Multi-agent imposes no fixed limit on the total number of subagents or tree depth."
+        "Multi-agent imposes no fixed limit on the total number of subagents or tree depth.",
+        "Multi-agent is available in beta with [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra), [GPT-6.2 Astra](https://developers.openai.com/api/docs/models/gpt-6.2-astra), [GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [GPT-6.1 Sol](https://developers.openai.com/api/docs/models/gpt-6.1-sol), and all GPT-5.6 models.",
+        "Check the model page before enabling Multi-agent in your application."
       ]
     },
     "openai.codex-runtime.codex": {
@@ -307,14 +313,15 @@
         "configure `[agents]` defaults in `config.toml`, or set `model` and `model_reasoning_effort` directly in the custom agent file.",
         "Use Sol for everyday agents that plan, use tools, and check their work.",
         "Use for fast, narrowly scoped agents handling clear, repeatable, or high-volume work.",
-        "When the parent agent uses GPT-6.2 Astra or GPT-6.2 Sol, start with the same model and reasoning effort for its subagents.",
         "Raise the effort for a subtask that needs deeper investigation, or lower it for a quick scan.",
         "If you select GPT-6 Luna explicitly, start with `high`.",
         "Use when an agent needs to trace complex logic, check assumptions, or work through edge cases (for example, reviewer or security-focused agents).",
         "As a starting point, use parallel agents for read-heavy tasks such as exploration, tests, triage, and summarization.",
         "Be more careful with parallel write-heavy workflows, because agents editing code at once can create conflicts and increase coordination overhead.",
         "Cap concurrently open spawned-agent threads, excluding the primary.",
-        "When you leave `agents.max_concurrent_threads_per_session` unset, Codex chooses the default. Existing configurations can keep using `agents.max_threads` as a legacy alias."
+        "When you leave `agents.max_concurrent_threads_per_session` unset, Codex chooses the default. Existing configurations can keep using `agents.max_threads` as a legacy alias.",
+        "When the parent agent uses GPT-6.3 Astra or GPT-6.2 Sol, start with the same model and reasoning effort for its subagents.",
+        "**`gpt-6.3-astra`**: Use Astra for complex investigations that span several services."
       ],
       "https://learn.chatgpt.com/docs/agent-configuration/agents-md": [
         "Codex builds an instruction chain when it starts (once per run; in the TUI this usually means once per launched session).",
@@ -328,7 +335,9 @@
         "Type `/goal` in the ChatGPT desktop app, Codex CLI, or the IDE extension.",
         "If the outcome is still unclear, start with `/plan`.",
         "Each chat keeps its own context, messages, results, and goal.",
-        "Starting a goal doesn't grant ChatGPT broader access."
+        "Starting a goal doesn't grant ChatGPT broader access.",
+        "On supported models, `/persistent` and `/goal` both turn on Persistent mode.",
+        "In the ChatGPT desktop app, open the model picker below the prompt and select **GPT-6.3 Astra**."
       ]
     },
     "openai.work-runtime.app": {
@@ -340,8 +349,11 @@
       ],
       "https://learn.chatgpt.com/docs/long-running-work": [
         "For hosted long-running work in ChatGPT web, use ChatGPT Work and put the outcome, constraints, and review criteria directly in your prompt.",
-        "In the ChatGPT desktop app, enter `/goal` to start Goal mode.",
-        "Starting a goal doesn't grant ChatGPT broader access. It keeps the same sandbox and approval policy and pauses when it needs a decision."
+        "Starting a goal doesn't grant ChatGPT broader access. It keeps the same sandbox and approval policy and pauses when it needs a decision.",
+        "On supported models, `/persistent` and `/goal` both turn on Persistent mode.",
+        "If Persistent mode isn't available, enter `/goal` to start Goal mode.",
+        "In the ChatGPT desktop app, open the model picker below the prompt and select **GPT-6.3 Astra**.",
+        "Type `/goal` in the ChatGPT desktop app, Codex CLI, or the IDE extension."
       ]
     },
     "openai.gpt-6-luna.codex": {
@@ -357,7 +369,7 @@
         "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
         "**Max** gives the selected model more time to reason about a single task.",
         "Open **Advanced** to choose a specific model or reasoning effort from the options available to your account.",
-        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients."
+        "The starting model and effort can vary by plan and workspace."
       ],
       "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
         "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
@@ -381,7 +393,7 @@
         "**Max** gives the selected model more time to reason about a single task.",
         "**Ultra** uses subagents to handle separate parts of a complex task in parallel.",
         "Open **Advanced** to choose a specific model or reasoning effort from the options available to your account.",
-        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients."
+        "The starting model and effort can vary by plan and workspace."
       ],
       "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
         "**Ultra** is available only to eligible accounts and supported models. It uses maximum reasoning and lets ChatGPT proactively delegate suitable work to subagents.",
@@ -402,11 +414,10 @@
         "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
         "**Max** gives the selected model more time to reason about a single task.",
         "Open **Advanced** to choose a specific model or reasoning effort from the options available to your account.",
-        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients."
+        "The starting model and effort can vary by plan and workspace."
       ],
       "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
         "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
-        "For GPT-6 Astra, start with `low`.",
         "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels."
       ],
       "https://learn.chatgpt.com/guides/best-practices": [
@@ -522,8 +533,6 @@
     "openai.gpt-6-2-astra.api": {
       "https://developers.openai.com/api/docs/models/gpt-6.2-astra": [
         "Model ID: `gpt-6.2-astra`",
-        "**Latest** · State-of-the-art intelligence",
-        "> Our most capable model for your hardest projects, from start to finish.",
         "GPT-6.2 Astra can build and revise software, use a computer, and work with documents.",
         "May 18, 2026 knowledge cutoff",
         "| Input | $8 | 1M tokens |",
@@ -544,9 +553,13 @@
         "For requests with more than 272K input tokens, input and cache rates double and output costs 1.5 times the short-context rate for the full request.",
         "Batch costs 50% of Standard rates. Fast mode costs twice the Standard rate for the same context length.",
         "Ultrafast costs 3 times the Standard rate through February 28, 2027, and 6 times the Standard rate starting March 1, 2027 (Pacific time).",
-        "The Responses API supports discounted background completion windows in public beta."
+        "The Responses API supports discounted background completion windows in public beta.",
+        "> A reasoning model for coding, computer use, and document editing."
       ],
-      "https://developers.openai.com/api/docs/guides/latest-model": [
+      "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": [
+        "In standard, single-agent mode, you can change reasoning effort or switch from plain text to structured output between replies. Append a `configuration_update` item before the next user message and keep the request-level settings unchanged."
+      ],
+      "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": [
         "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input.",
         "**Reasoning effort:** Start with `medium` for a new integration. If you currently use `none` or `minimal`, use `low` instead. Use `reasoning.effort` in Responses or `reasoning_effort` in Chat Completions.",
         "**Tool calling:** Use the **Responses API**. GPT-6.2 Astra and GPT-6.2 Sol support Chat Completions, but tool calling requires Responses.",
@@ -557,14 +570,6 @@
         "Background mode requests support a two-hour or eight-hour completion window with Standard processing.",
         "Avoid stopping to end the turn while the task is incomplete or if there is an authorized next step you can take",
         "Only stop to clarify with the user if there is significant change in task scope, you are concretely blocked, have a decision that the user needs to resolve, or before irreversible or destructive actions."
-      ],
-      "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": [
-        "In standard, single-agent mode, you can change reasoning effort or switch from plain text to structured output between replies. Append a `configuration_update` item before the next user message and keep the request-level settings unchanged."
-      ],
-      "https://developers.openai.com/api/docs/guides/model-selection": [
-        "Choose **GPT-6.2 Astra** for demanding engineering or analysis.",
-        "Planning and carrying out complex projects, adjusting the approach as new information comes in.",
-        "Solving open-ended problems that require weighing trade-offs and testing assumptions."
       ]
     },
     "openai.gpt-6-2-sol.api": {
@@ -594,7 +599,14 @@
         "Ultrafast costs 3 times the Standard rate through February 28, 2027, and 6 times the Standard rate starting March 1, 2027 (Pacific time).",
         "The Responses API supports discounted background completion windows in public beta."
       ],
-      "https://developers.openai.com/api/docs/guides/latest-model": [
+      "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": [
+        "In standard, single-agent mode, you can change reasoning effort or switch from plain text to structured output between replies. Append a `configuration_update` item before the next user message and keep the request-level settings unchanged."
+      ],
+      "https://developers.openai.com/api/docs/guides/model-selection": [
+        "For most API workflows, start with **GPT-6.2 Sol** at medium reasoning effort.",
+        "Fixing bugs and adding features in an existing codebase, or drafting documents for review."
+      ],
+      "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": [
         "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input.",
         "**Reasoning effort:** Start with `medium` for a new integration. If you currently use `none` or `minimal`, use `low` instead. Use `reasoning.effort` in Responses or `reasoning_effort` in Chat Completions.",
         "**Tool calling:** Use the **Responses API**. GPT-6.2 Astra and GPT-6.2 Sol support Chat Completions, but tool calling requires Responses.",
@@ -605,13 +617,6 @@
         "Background mode requests support a two-hour or eight-hour completion window with Standard processing.",
         "Avoid stopping to end the turn while the task is incomplete or if there is an authorized next step you can take",
         "Only stop to clarify with the user if there is significant change in task scope, you are concretely blocked, have a decision that the user needs to resolve, or before irreversible or destructive actions."
-      ],
-      "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": [
-        "In standard, single-agent mode, you can change reasoning effort or switch from plain text to structured output between replies. Append a `configuration_update` item before the next user message and keep the request-level settings unchanged."
-      ],
-      "https://developers.openai.com/api/docs/guides/model-selection": [
-        "For most API workflows, start with **GPT-6.2 Sol** at medium reasoning effort.",
-        "Fixing bugs and adding features in an existing codebase, or drafting documents for review."
       ]
     },
     "openai.gpt-6-1-terra.api": {
@@ -658,17 +663,15 @@
     "openai.gpt-6-2-astra.app": {
       "https://learn.chatgpt.com/docs/models": [
         "slug=\"gpt-6.2-astra\"",
-        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients.",
         "{ title: \"ChatGPT Work\", value: \"Web, mobile, and desktop\" },",
         "These recommendations apply to ChatGPT Work and Codex.",
-        "For demanding work across code, apps, or research, choose GPT-6.2 Astra.",
-        "description=\"Choose GPT-6.2 Astra for demanding projects, such as diagnosing a bug across services or turning research into a presentation that follows your template.\"",
         "**Light** in the ChatGPT desktop app, ChatGPT Work on the web, and IDE extension, or **Low** in the CLI, suits quick, well-scoped tasks.",
         "**Medium** balances speed and depth for tasks that need more planning.",
         "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
         "**Max** gives the selected model more time to reason about a single task.",
         "**Ultra** uses subagents to handle separate parts of a complex task in parallel.",
-        "For GPT-6.2 Astra or GPT-6.2 Sol, start with the effort your client selects and adjust it based on the task."
+        "description=\"An earlier Astra model for complex coding and research tasks.\"",
+        "Start with the default effort and increase it when the task needs deeper planning or analysis."
       ],
       "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": [
         "To use GPT-6.2 Astra or Sol in ChatGPT, open Work.",
@@ -678,25 +681,21 @@
         "**Ultra** is available only to eligible accounts and supported models. It uses maximum reasoning and lets ChatGPT proactively delegate suitable work to subagents.",
         "At other intelligence levels, ask for subagents explicitly when you want work delegated in parallel."
       ],
-      "https://developers.openai.com/api/docs/guides/latest-model": [
+      "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": [
+        "A starting default does not grant access to a model or feature that is unavailable to the member’s role.",
+        "Look for GPT-6.3 Astra, GPT-6.2 Astra or GPT-6.2 Sol in the Work model picker or the Codex model selector.",
+        "The models you see depend on your plan, seat, and workspace settings."
+      ],
+      "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": [
         "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
       ],
-      "https://learn.chatgpt.com/docs/pricing": [
-        "GPT-6.2 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on web, mobile, and desktop, and in the Codex app and CLI.",
-        "Both models are off by default in Enterprise and Edu workspaces. An administrator must enable them in the workspace model settings."
-      ],
-      "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": [
-        "The models you see depend on your plan, seat, and workspace settings. Regular Chat keeps its existing model choices.",
-        "A starting default does not grant access to a model or feature that is unavailable to the member’s role."
-      ],
-      "https://learn.chatgpt.com/docs/model-selection": [
-        "Choose **GPT-6.2 Astra** for complex projects."
+      "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": [
+        "GPT-6.2 Astra and GPT-6.2 Sol in Enterprise and Edu Both models are off by default at launch. To give members access, enable the models in your workspace model settings."
       ]
     },
     "openai.gpt-6-2-sol.app": {
       "https://learn.chatgpt.com/docs/models": [
         "slug=\"gpt-6.2-sol\"",
-        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients.",
         "{ title: \"ChatGPT Work\", value: \"Web, mobile, and desktop\" },",
         "These recommendations apply to ChatGPT Work and Codex.",
         "Choose GPT-6.2 Sol for everyday coding, writing, and work across several sources.",
@@ -705,8 +704,7 @@
         "**Medium** balances speed and depth for tasks that need more planning.",
         "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
         "**Max** gives the selected model more time to reason about a single task.",
-        "**Ultra** uses subagents to handle separate parts of a complex task in parallel.",
-        "New Work chats start with GPT-6.2 Sol at **Light** on supported consumer plans or **Medium** in Enterprise workspaces with the model enabled."
+        "**Ultra** uses subagents to handle separate parts of a complex task in parallel."
       ],
       "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": [
         "To use GPT-6.2 Astra or Sol in ChatGPT, open Work.",
@@ -716,42 +714,39 @@
         "**Ultra** is available only to eligible accounts and supported models. It uses maximum reasoning and lets ChatGPT proactively delegate suitable work to subagents.",
         "At other intelligence levels, ask for subagents explicitly when you want work delegated in parallel."
       ],
-      "https://developers.openai.com/api/docs/guides/latest-model": [
-        "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
-      ],
       "https://learn.chatgpt.com/docs/pricing": [
-        "GPT-6.2 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on web, mobile, and desktop, and in the Codex app and CLI.",
-        "Both models are off by default in Enterprise and Edu workspaces. An administrator must enable them in the workspace model settings."
+        "GPT-6.3 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on the web, mobile, and desktop, and in the Codex app and CLI."
       ],
       "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": [
-        "The models you see depend on your plan, seat, and workspace settings. Regular Chat keeps its existing model choices.",
-        "A starting default does not grant access to a model or feature that is unavailable to the member’s role."
+        "A starting default does not grant access to a model or feature that is unavailable to the member’s role.",
+        "On Business and Enterprise, new chats in the separate Work view and the Codex app start with GPT-6.2 Sol and **Medium** reasoning unless you’ve saved a model or your admin has set a default."
       ],
       "https://learn.chatgpt.com/docs/model-selection": [
         "For most tasks in ChatGPT Work or Codex, start with **GPT-6.2 Sol**."
+      ],
+      "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": [
+        "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
+      ],
+      "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": [
+        "GPT-6.2 Astra and GPT-6.2 Sol in Enterprise and Edu Both models are off by default at launch. To give members access, enable the models in your workspace model settings."
+      ],
+      "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt": [
+        "On Plus and Pro, new chats in the separate Work view can start with GPT-6.3 Astra if you haven’t saved a model.",
+        "| **GPT-6.2** | GPT-6.2 Sol | Plus, Pro, Business, and eligible Enterprise accounts | This version of GPT-6.2 Sol is designed for conversation."
       ]
     },
     "openai.gpt-6-2-astra.codex": {
       "https://learn.chatgpt.com/docs/models": [
         "slug=\"gpt-6.2-astra\"",
-        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients.",
         "{ title: \"Codex\", value: \"App and CLI\" },",
-        "For GPT-6.2 Astra or GPT-6.2 Sol, start with the effort your client selects and adjust it based on the task.",
         "In the CLI, use `/model`, choose a model, then select **More reasoning…** to see its supported Max or Ultra options.",
-        "For demanding work across code, apps, or research, choose GPT-6.2 Astra.",
-        "description=\"Choose GPT-6.2 Astra for demanding projects, such as diagnosing a bug across services or turning research into a presentation that follows your template.\"",
         "In Codex, try Astra to trace a bug across services, fix it, and test the change.",
         "**Light** in the ChatGPT desktop app, ChatGPT Work on the web, and IDE extension, or **Low** in the CLI, suits quick, well-scoped tasks.",
         "**Medium** balances speed and depth for tasks that need more planning.",
         "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
-        "**Max** gives the selected model more time to reason about a single task."
-      ],
-      "https://learn.chatgpt.com/docs/model-selection": [
-        "**GPT-6.2 Astra · Low**",
-        "**GPT-6.2 Astra · Medium**",
-        "**GPT-6.2 Astra · Extra high**",
-        "- Choose **GPT-6.2 Astra** for complex projects.",
-        "Choose **GPT-6.2 Astra** for complex projects."
+        "**Max** gives the selected model more time to reason about a single task.",
+        "description=\"An earlier Astra model for complex coding and research tasks.\"",
+        "Start with the default effort and increase it when the task needs deeper planning or analysis."
       ],
       "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
         "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
@@ -759,28 +754,26 @@
         "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels.",
         "Current local Codex releases spawn agents after a direct request or applicable project or skill instruction."
       ],
-      "https://developers.openai.com/api/docs/guides/latest-model": [
-        "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
-      ],
       "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": [
-        "requires version 0.166.0 or later to use GPT-6.2 Astra or GPT-6.2 Sol."
-      ],
-      "https://learn.chatgpt.com/docs/pricing": [
-        "GPT-6.2 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on web, mobile, and desktop, and in the Codex app and CLI.",
-        "Both models are off by default in Enterprise and Edu workspaces. An administrator must enable them in the workspace model settings."
+        "requires version 0.166.0 or later to use GPT-6.2 Astra or GPT-6.2 Sol.",
+        "Look for GPT-6.3 Astra, GPT-6.2 Astra or GPT-6.2 Sol in the Work model picker or the Codex model selector."
       ],
       "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": [
         "With Ultra, Codex decides on its own when to bring in subagents.",
         "When a task has several parts that can move ahead independently, tell Codex to use subagents as needed.",
         "That gives Codex permission to decide when parallel work will help and how to divide the task."
+      ],
+      "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": [
+        "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
+      ],
+      "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": [
+        "GPT-6.2 Astra and GPT-6.2 Sol in Enterprise and Edu Both models are off by default at launch. To give members access, enable the models in your workspace model settings."
       ]
     },
     "openai.gpt-6-2-sol.codex": {
       "https://learn.chatgpt.com/docs/models": [
         "slug=\"gpt-6.2-sol\"",
-        "GPT-6.2 Astra and GPT-6.2 Sol are now available in ChatGPT Work and Codex on supported plans and clients.",
         "{ title: \"Codex\", value: \"App and CLI\" },",
-        "For GPT-6.2 Astra or GPT-6.2 Sol, start with the effort your client selects and adjust it based on the task.",
         "In the CLI, use `/model`, choose a model, then select **More reasoning…** to see its supported Max or Ultra options.",
         "Choose GPT-6.2 Sol for everyday coding, writing, and work across several sources.",
         "description=\"Use GPT-6.2 Sol for everyday tasks like editing code, drafting a report, or turning project notes into a plan.\"",
@@ -788,7 +781,8 @@
         "**Light** in the ChatGPT desktop app, ChatGPT Work on the web, and IDE extension, or **Low** in the CLI, suits quick, well-scoped tasks.",
         "**Medium** balances speed and depth for tasks that need more planning.",
         "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
-        "**Max** gives the selected model more time to reason about a single task."
+        "**Max** gives the selected model more time to reason about a single task.",
+        "For GPT-6.2 Sol, start with the effort your client selects and adjust it based on the task."
       ],
       "https://learn.chatgpt.com/docs/model-selection": [
         "**GPT-6.2 Sol · Medium**",
@@ -803,20 +797,22 @@
         "Use Sol for everyday agents that plan, use tools, and check their work.",
         "Current local Codex releases spawn agents after a direct request or applicable project or skill instruction."
       ],
-      "https://developers.openai.com/api/docs/guides/latest-model": [
-        "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
-      ],
       "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": [
         "requires version 0.166.0 or later to use GPT-6.2 Astra or GPT-6.2 Sol."
       ],
       "https://learn.chatgpt.com/docs/pricing": [
-        "GPT-6.2 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on web, mobile, and desktop, and in the Codex app and CLI.",
-        "Both models are off by default in Enterprise and Edu workspaces. An administrator must enable them in the workspace model settings."
+        "GPT-6.3 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on the web, mobile, and desktop, and in the Codex app and CLI."
       ],
       "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": [
         "With Ultra, Codex decides on its own when to bring in subagents.",
         "When a task has several parts that can move ahead independently, tell Codex to use subagents as needed.",
         "That gives Codex permission to decide when parallel work will help and how to divide the task."
+      ],
+      "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": [
+        "For work that can proceed without supervision, specify the outcome the model should complete and which decisions need the user’s input."
+      ],
+      "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": [
+        "GPT-6.2 Astra and GPT-6.2 Sol in Enterprise and Edu Both models are off by default at launch. To give members access, enable the models in your workspace model settings."
       ]
     },
     "openai.gpt-6-1-terra.app": {
@@ -833,9 +829,6 @@
         "**Max** gives the selected model more time to reason about a single task.",
         "Choose Terra for clear communication, interpreting images and screens, and completing tasks across supported apps."
       ],
-      "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt": [
-        "GPT-6.1 Terra is a model option for ChatGPT Work and Codex. It is not available in Chat."
-      ],
       "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
         "**Ultra** is available only to eligible accounts and supported models. It uses maximum reasoning and lets ChatGPT proactively delegate suitable work to subagents.",
         "At other intelligence levels, ask for subagents explicitly when you want work delegated in parallel."
@@ -846,6 +839,9 @@
       ],
       "https://learn.chatgpt.com/docs/model-selection": [
         "Choose **GPT-6.1 Terra** when the task requires visual reasoning, such as navigating browser or desktop apps."
+      ],
+      "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": [
+        "GPT-6.1 Sol, GPT-6.1 Terra and GPT-6 Luna do not appear in the regular Chat picker."
       ]
     },
     "openai.gpt-6-1-terra.codex": {
@@ -951,15 +947,10 @@
         "You may also see GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol or GPT-6 Luna in Work and Codex, depending on your plan and workspace settings.",
         "GPT-6.1 Sol, GPT-6.1 Terra and GPT-6 Luna do not appear in the regular Chat picker."
       ],
-      "https://learn.chatgpt.com/docs/pricing": [
-        "In ChatGPT, GPT-6.1 Sol is available in Work and Codex, not Chat. For Enterprise and Edu, the model is off by default until an administrator enables it.",
-        "- GPT-6.1 Sol and GPT-6 Luna"
-      ],
       "https://learn.chatgpt.com/docs/models": [
         "name=\"gpt-6.1-sol\"",
         "{ title: \"Work and Codex in the desktop app\", value: true },",
         "{ title: \"ChatGPT Work on the web\", value: true },",
-        "New Work chats start with GPT-6.2 Sol at **Light** on supported consumer plans or **Medium** in Enterprise workspaces with the model enabled.",
         "**Light** in the ChatGPT desktop app, ChatGPT Work on the web, and IDE extension, or **Low** in the CLI, suits quick, well-scoped tasks.",
         "**Medium** balances speed and depth for tasks that need more planning.",
         "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
@@ -968,6 +959,9 @@
       "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
         "**Ultra** is available only to eligible accounts and supported models. It uses maximum reasoning and lets ChatGPT proactively delegate suitable work to subagents.",
         "At other intelligence levels, ask for subagents explicitly when you want work delegated in parallel."
+      ],
+      "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": [
+        "GPT-6.1 Sol is off by default in Enterprise and Edu until an administrator enables it."
       ]
     },
     "openai.gpt-6-1-sol.codex": {
@@ -978,24 +972,23 @@
         "You may also see GPT-6.1 Sol, GPT-6.1 Terra, GPT-6 Sol or GPT-6 Luna in Work and Codex, depending on your plan and workspace settings.",
         "GPT-6.1 Sol, GPT-6.1 Terra and GPT-6 Luna do not appear in the regular Chat picker."
       ],
-      "https://learn.chatgpt.com/docs/pricing": [
-        "In ChatGPT, GPT-6.1 Sol is available in Work and Codex, not Chat. For Enterprise and Edu, the model is off by default until an administrator enables it.",
-        "- GPT-6.1 Sol and GPT-6 Luna"
-      ],
       "https://learn.chatgpt.com/docs/models": [
         "name=\"gpt-6.1-sol\"",
         "{ title: \"Codex CLI\", value: true },",
         "{ title: \"Codex IDE extension\", value: true },",
-        "When sharing a configuration with the IDE extension, pick a model available in every client you use, such as `gpt-6.1-sol`.",
         "**Light** in the ChatGPT desktop app, ChatGPT Work on the web, and IDE extension, or **Low** in the CLI, suits quick, well-scoped tasks.",
         "**Medium** balances speed and depth for tasks that need more planning.",
         "**High** and **Extra High** suit difficult work with multiple steps, sources, or tradeoffs.",
-        "**Max** gives the selected model more time to reason about a single task."
+        "**Max** gives the selected model more time to reason about a single task.",
+        "If you share the file with the IDE extension, choose a model available in every client you use."
       ],
       "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
         "Ask for subagents or parallel agent work directly. Codex can also delegate when applicable project or skill instructions request it.",
         "- **`ultra`**: Use for the deepest reasoning when the selected model supports it.",
         "- **`max`** and **`xhigh`**: Use for especially demanding reasoning when the selected model supports these levels."
+      ],
+      "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": [
+        "GPT-6.1 Sol is off by default in Enterprise and Edu until an administrator enables it."
       ]
     },
     "openai.chatgpt-slides.app": {
@@ -1006,6 +999,142 @@
       ],
       "https://help.openai.com/en/articles/6825453-chatgpt-release-notes": [
         "Starting today, ChatGPT Space is rolling out globally to Plus users ages 18 and older."
+      ]
+    },
+    "openai.gpt-6-3-astra.api": {
+      "https://developers.openai.com/api/docs/models/gpt-6.3-astra": [
+        "Model ID: `gpt-6.3-astra`",
+        "**Latest** · State-of-the-art intelligence",
+        "> Our flagship model for your hardest projects",
+        "GPT-6.3 Astra is a reasoning model for complex coding, visual design, and research. It can follow your project’s conventions, check its work, and try a different approach when a check fails.",
+        "Omit reasoning effort when you use persistent reasoning.",
+        "GPT-6.3 Astra supports Fast mode but doesn’t support Ultrafast mode.",
+        "- Input modalities: text, image, audio",
+        "- Output modalities: text",
+        "1,050,000 context window",
+        "128,000 max output tokens",
+        "May 18, 2026 knowledge cutoff",
+        "| Input | $8 | 1M tokens |",
+        "| Cached input | $0.4 | 1M tokens |",
+        "| Cache writes | $10 | 1M tokens |",
+        "| Output | $40 | 1M tokens |",
+        "The cache write price covers 30 minutes of retention. A 12-hour cache write costs $20 per million tokens for short-context requests at Standard pricing.",
+        "Above 272,000 input tokens, long-context rates apply to the entire request. Standard input costs $16, cached input costs $0.80, and output costs $60 per million tokens. Cache writes cost $20 for 30 minutes or $40 for 12 hours per million tokens.",
+        "Batch costs half the Standard rate. Fast mode costs twice the Standard rate for the same context length.",
+        "| Chat Completions | `v1/chat/completions` | Supported |",
+        "| Responses | `v1/responses` | Supported |",
+        "| Batch | `v1/batch` | Supported |",
+        "- streaming - structured_outputs - function_calling",
+        "- web_search - video_read - file_search - image_generation - code_interpreter - hosted_shell - apply_patch - skills - computer_use - mcp - tool_search",
+        "In the Responses API, you can send audio directly, use the video understanding tool to inspect a recording, or use persistent reasoning to let Astra work toward a goal across multiple tool calls."
+      ],
+      "https://developers.openai.com/api/docs/guides/latest-model": [
+        "In the Responses API or Agents API, change the model from `gpt-6.2-astra` to `gpt-6.3-astra`.",
+        "GPT-6.3 Astra doesn't support Pro mode or Ultrafast mode.",
+        "Start with your existing prompt. Try removing broad instructions about formatting, coding style, and frontend design one at a time.",
+        "Keep the conventions, design requirements, and output formats your application relies on.",
+        "For tasks that run without supervision, define how to verify the result and give the model room to try different approaches.",
+        "If your chosen approach creates an obstacle causing you to stop or pause work, change your approach within the task scope and continue unless the user's instructions, an applicable policy, or a genuine technical dependency independently requires that condition."
+      ],
+      "https://developers.openai.com/api/docs/guides/persistent-reasoning": [
+        "Persistent reasoning is in beta in the Responses API. The API may change.",
+        "Include the hosted `clock` tool and leave reasoning effort unset.",
+        "You can use a fixed reasoning effort or persistent reasoning, but not both in the same request.",
+        "Persistent reasoning is not supported with the Conversations API, the `truncation` parameter in the Responses API, or with multi-agent in the Responses API.",
+        "This time spent in the queue counts towards the deadline you set when creating the request.",
+        "set `reasoning.experimental.persistent.deadline` to `\"24h\"`, the only supported value.",
+        "Astra can work for up to 24 hours to work on complex tasks, like code migrations or game development, or monitor long running jobs.",
+        "For long requests, consider background mode so you can poll for the result."
+      ],
+      "https://developers.openai.com/api/docs/guides/reasoning": [
+        "Start with `gpt-6.3-astra` for most reasoning workloads.",
+        "GPT-6.3 Astra supports `low`, `medium`, `high`, `xhigh`, and `max`.",
+        "GPT-6.3 Astra doesn’t support `pro` mode."
+      ],
+      "https://developers.openai.com/api/docs/guides/model-selection": [
+        "Choose **GPT-6.3 Astra** to trace a bug across services, build an interface from a mockup, or test a research hypothesis with code."
+      ]
+    },
+    "openai.gpt-6-3-astra.app": {
+      "https://learn.chatgpt.com/docs/models": [
+        "slug=\"gpt-6.3-astra\"",
+        "If GPT-6.3 Astra appears in your model picker, choose it for demanding work across code, apps, or research.",
+        "description=\"Build a screen from a mockup, refine an animation to match a storyboard, or check a study’s assumptions against its data.\"",
+        "For GPT-6.3 Astra, try **Light** (`low` in configuration) for a quick first pass.",
+        "{ title: \"ChatGPT Work\", value: \"Web, mobile, and desktop\" },"
+      ],
+      "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt": [
+        "To select GPT-6.3 Astra, use Work or Codex.",
+        "GPT-6.3 Astra is an option in Work and Codex for eligible Plus, Pro, Business, Enterprise, and Edu accounts.",
+        "Access rolls out in stages. Work and Codex can get access at different times.",
+        "If your workspace requires models to process requests in the United Arab Emirates, you can’t use GPT-6.3 Astra in Work or Codex.",
+        "On Plus and Pro, new chats in the separate Work view can start with GPT-6.3 Astra if you haven’t saved a model.",
+        "When the picker defaults to GPT-6.3 Astra, the reasoning level is **Light** on Plus and **Medium** on Pro.",
+        "Select GPT-6.3 Astra by name to check for Max on either plan or Ultra on Pro.",
+        "For quick tasks, try **Light** ( **Low** in the Codex CLI). Use **Medium** for more planning or **High** and **Extra High** for tasks with several steps.",
+        "Your plan determines which models you can use.",
+        "Your seat and role determine which models appear.",
+        "Your workspace settings determine which models you can use.",
+        "**Ultra** splits complex work among agents that can work in parallel."
+      ],
+      "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": [
+        "Work is available on ChatGPT web and mobile for eligible paid plans. Work is also available in the ChatGPT desktop app when included for your plan and workspace."
+      ],
+      "https://learn.chatgpt.com/docs/pricing": [
+        "GPT-6.3 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on the web, mobile, and desktop, and in the Codex app and CLI."
+      ],
+      "https://developers.openai.com/api/docs/guides/latest-model": [
+        "For tasks that run without supervision, define how to verify the result and give the model room to try different approaches."
+      ],
+      "https://learn.chatgpt.com/docs/model-selection": [
+        "If **GPT-6.3 Astra** appears in your model picker, try it for complex projects."
+      ],
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
+        "At most intelligence levels, ask for delegation explicitly.",
+        "**Ultra** is available only to eligible accounts and supported models. It uses maximum reasoning and lets ChatGPT proactively delegate suitable work to subagents."
+      ]
+    },
+    "openai.gpt-6-3-astra.codex": {
+      "https://learn.chatgpt.com/docs/models": [
+        "slug=\"gpt-6.3-astra\"",
+        "If GPT-6.3 Astra appears in your model picker, choose it for demanding work across code, apps, or research.",
+        "description=\"Build a screen from a mockup, refine an animation to match a storyboard, or check a study’s assumptions against its data.\"",
+        "For GPT-6.3 Astra, try **Light** (`low` in configuration) for a quick first pass.",
+        "If GPT-6.3 Astra appears in the list, you can start a session with `codex -m gpt-6.3-astra`.",
+        "With GPT-6.3 Astra, use Persistent mode when you want Codex to work through several stages of a task on its own.",
+        "{ title: \"Codex\", value: \"App and CLI\" },"
+      ],
+      "https://learn.chatgpt.com/docs/model-selection": [
+        "If **GPT-6.3 Astra** appears in your model picker, try it for complex projects.",
+        "**GPT-6.3 Astra · Low**",
+        "**GPT-6.3 Astra · Medium**",
+        "**GPT-6.3 Astra · Extra high**",
+        "| Create slides or spreadsheets | GPT-6 Luna · High | GPT-6.2 Sol · High | GPT-6.3 Astra · High |"
+      ],
+      "https://learn.chatgpt.com/docs/whats-new/gpt-63-astra": [
+        "choose **GPT-6.3 Astra** in the ChatGPT desktop app, then select the infinity button (∞) next to the reasoning slider. Persistent mode can use substantially more tokens."
+      ],
+      "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt": [
+        "GPT-6.3 Astra is an option in Work and Codex for eligible Plus, Pro, Business, Enterprise, and Edu accounts.",
+        "Access rolls out in stages. Work and Codex can get access at different times.",
+        "If your workspace requires models to process requests in the United Arab Emirates, you can’t use GPT-6.3 Astra in Work or Codex.",
+        "If you sign in to the CLI with ChatGPT, use version 0.177.1 or later for GPT-6.3 Astra.",
+        "Your plan determines which models you can use.",
+        "Your seat and role determine which models appear.",
+        "Your workspace settings determine which models you can use.",
+        "On supported models, **Max** gives one task more time.",
+        "**Ultra** splits complex work among agents that can work in parallel.",
+        "In the Codex CLI, enter **/model** and select **More reasoning…** to check supported reasoning levels.",
+        "Use **Medium** for more planning or **High** and **Extra High** for tasks with several steps."
+      ],
+      "https://learn.chatgpt.com/docs/pricing": [
+        "GPT-6.3 Astra and GPT-6.2 Sol are available on Plus, Pro, Business, Enterprise, and Edu in ChatGPT Work on the web, mobile, and desktop, and in the Codex app and CLI."
+      ],
+      "https://developers.openai.com/api/docs/guides/latest-model": [
+        "For tasks that run without supervision, define how to verify the result and give the model room to try different approaches."
+      ],
+      "https://learn.chatgpt.com/docs/agent-configuration/subagents": [
+        "Current local Codex releases delegate when you ask directly or when applicable `AGENTS.md` or skill instructions request it."
       ]
     }
   },
@@ -1047,17 +1176,17 @@
       },
       "openai.gpt-5-6-sol.api": {
         "https://developers.openai.com/api/docs/models/gpt-5.6-sol": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/reasoning": "2026-12-08",
+        "https://developers.openai.com/api/docs/guides/reasoning": "2026-12-11",
         "https://developers.openai.com/api/docs/guides/deployment-checklist": "2026-12-08"
       },
       "openai.gpt-5-6-terra.api": {
         "https://developers.openai.com/api/docs/models/gpt-5.6-terra": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/reasoning": "2026-12-08",
+        "https://developers.openai.com/api/docs/guides/reasoning": "2026-12-11",
         "https://developers.openai.com/api/docs/guides/deployment-checklist": "2026-12-08"
       },
       "openai.gpt-5-6-luna.api": {
         "https://developers.openai.com/api/docs/models/gpt-5.6-luna": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/reasoning": "2026-12-08",
+        "https://developers.openai.com/api/docs/guides/reasoning": "2026-12-11",
         "https://developers.openai.com/api/docs/guides/deployment-checklist": "2026-12-08"
       },
       "openai.gpt-5-5.api": {
@@ -1065,29 +1194,29 @@
         "https://developers.openai.com/api/docs/guides/deployment-checklist": "2026-12-08"
       },
       "openai.responses-multi-agent-v1.api": {
-        "https://developers.openai.com/api/docs/guides/responses-multi-agent": "2026-12-08"
+        "https://developers.openai.com/api/docs/guides/responses-multi-agent": "2026-12-11"
       },
       "openai.codex-runtime.codex": {
-        "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
+        "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-11",
         "https://learn.chatgpt.com/docs/agent-configuration/agents-md": "2026-12-08",
-        "https://learn.chatgpt.com/docs/long-running-work": "2026-12-08"
+        "https://learn.chatgpt.com/docs/long-running-work": "2026-12-11"
       },
       "openai.work-runtime.app": {
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
-        "https://learn.chatgpt.com/docs/long-running-work": "2026-12-08"
+        "https://learn.chatgpt.com/docs/long-running-work": "2026-12-11"
       },
       "openai.gpt-6-luna.codex": {
-        "https://learn.chatgpt.com/docs/models": "2026-12-08",
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
         "https://learn.chatgpt.com/guides/best-practices": "2026-12-08"
       },
       "openai.gpt-6-astra.app": {
-        "https://learn.chatgpt.com/docs/models": "2026-12-08",
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
         "https://learn.chatgpt.com/guides/best-practices": "2026-12-08"
       },
       "openai.gpt-6-astra.codex": {
-        "https://learn.chatgpt.com/docs/models": "2026-12-08",
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
         "https://learn.chatgpt.com/guides/best-practices": "2026-12-08"
       },
@@ -1129,16 +1258,15 @@
         "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": "2026-12-08"
       },
       "openai.gpt-6-2-astra.api": {
-        "https://developers.openai.com/api/docs/models/gpt-6.2-astra": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/latest-model": "2026-12-08",
+        "https://developers.openai.com/api/docs/models/gpt-6.2-astra": "2026-12-11",
         "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/model-selection": "2026-12-08"
+        "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": "2026-12-11"
       },
       "openai.gpt-6-2-sol.api": {
         "https://developers.openai.com/api/docs/models/gpt-6.2-sol": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/latest-model": "2026-12-08",
         "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/model-selection": "2026-12-08"
+        "https://developers.openai.com/api/docs/guides/model-selection": "2026-12-08",
+        "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": "2026-12-11"
       },
       "openai.gpt-6-1-terra.api": {
         "https://developers.openai.com/api/docs/models/gpt-6.1-terra": "2026-12-08",
@@ -1146,47 +1274,48 @@
         "https://developers.openai.com/api/docs/guides/model-selection": "2026-12-08"
       },
       "openai.gpt-6-2-astra.app": {
-        "https://learn.chatgpt.com/docs/models": "2026-12-08",
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
         "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": "2026-12-08",
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/latest-model": "2026-12-08",
-        "https://learn.chatgpt.com/docs/pricing": "2026-12-08",
-        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-08",
-        "https://learn.chatgpt.com/docs/model-selection": "2026-12-08"
+        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-11",
+        "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": "2026-12-11",
+        "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": "2026-12-11"
       },
       "openai.gpt-6-2-sol.app": {
-        "https://learn.chatgpt.com/docs/models": "2026-12-08",
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
         "https://learn.chatgpt.com/docs/whats-new/gpt-62-astra-sol": "2026-12-08",
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/latest-model": "2026-12-08",
-        "https://learn.chatgpt.com/docs/pricing": "2026-12-08",
-        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-08",
-        "https://learn.chatgpt.com/docs/model-selection": "2026-12-08"
+        "https://learn.chatgpt.com/docs/pricing": "2026-12-11",
+        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-11",
+        "https://learn.chatgpt.com/docs/model-selection": "2026-12-11",
+        "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": "2026-12-11",
+        "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": "2026-12-11",
+        "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt": "2026-12-11"
       },
       "openai.gpt-6-2-astra.codex": {
-        "https://learn.chatgpt.com/docs/models": "2026-12-08",
-        "https://learn.chatgpt.com/docs/model-selection": "2026-12-08",
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/latest-model": "2026-12-08",
-        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-08",
-        "https://learn.chatgpt.com/docs/pricing": "2026-12-08",
-        "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": "2026-12-08"
+        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-11",
+        "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": "2026-12-08",
+        "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": "2026-12-11",
+        "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": "2026-12-11"
       },
       "openai.gpt-6-2-sol.codex": {
-        "https://learn.chatgpt.com/docs/models": "2026-12-08",
-        "https://learn.chatgpt.com/docs/model-selection": "2026-12-08",
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
+        "https://learn.chatgpt.com/docs/model-selection": "2026-12-11",
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
-        "https://developers.openai.com/api/docs/guides/latest-model": "2026-12-08",
         "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-08",
-        "https://learn.chatgpt.com/docs/pricing": "2026-12-08",
-        "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": "2026-12-08"
+        "https://learn.chatgpt.com/docs/pricing": "2026-12-11",
+        "https://learn.chatgpt.com/guides/prompting-gpt-6-2-astra": "2026-12-08",
+        "https://developers.openai.com/api/docs/guides/latest-model/gpt-6.2-astra": "2026-12-11",
+        "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": "2026-12-11"
       },
       "openai.gpt-6-1-terra.app": {
         "https://learn.chatgpt.com/docs/models": "2026-12-08",
-        "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt": "2026-12-08",
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
         "https://learn.chatgpt.com/docs/pricing": "2026-12-08",
-        "https://learn.chatgpt.com/docs/model-selection": "2026-12-08"
+        "https://learn.chatgpt.com/docs/model-selection": "2026-12-08",
+        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-11"
       },
       "openai.gpt-6-1-terra.codex": {
         "https://learn.chatgpt.com/docs/models": "2026-12-08",
@@ -1204,21 +1333,46 @@
       },
       "openai.gpt-6-1-sol.app": {
         "https://learn.chatgpt.com/docs/model-selection": "2026-10-15",
-        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-10-15",
-        "https://learn.chatgpt.com/docs/pricing": "2026-10-15",
+        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-11",
         "https://learn.chatgpt.com/docs/models": "2026-10-15",
-        "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-10-15"
+        "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-10-15",
+        "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": "2026-12-11"
       },
       "openai.gpt-6-1-sol.codex": {
         "https://learn.chatgpt.com/docs/model-selection": "2026-10-15",
-        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-10-15",
-        "https://learn.chatgpt.com/docs/pricing": "2026-10-15",
-        "https://learn.chatgpt.com/docs/models": "2026-10-15",
-        "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-10-15"
+        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-11",
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
+        "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-10-15",
+        "https://learn.chatgpt.com/docs/enterprise/workspace-model-availability": "2026-12-11"
       },
       "openai.chatgpt-slides.app": {
         "https://help.openai.com/en/articles/20001605-creating-and-collaborating-on-slides-in-chatgpt": "2026-12-09",
         "https://help.openai.com/en/articles/6825453-chatgpt-release-notes": "2026-12-09"
+      },
+      "openai.gpt-6-3-astra.api": {
+        "https://developers.openai.com/api/docs/models/gpt-6.3-astra": "2026-12-11",
+        "https://developers.openai.com/api/docs/guides/latest-model": "2026-12-11",
+        "https://developers.openai.com/api/docs/guides/persistent-reasoning": "2026-12-11",
+        "https://developers.openai.com/api/docs/guides/reasoning": "2026-12-11",
+        "https://developers.openai.com/api/docs/guides/model-selection": "2026-12-11"
+      },
+      "openai.gpt-6-3-astra.app": {
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
+        "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt": "2026-12-11",
+        "https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex": "2026-12-11",
+        "https://learn.chatgpt.com/docs/pricing": "2026-12-11",
+        "https://developers.openai.com/api/docs/guides/latest-model": "2026-12-11",
+        "https://learn.chatgpt.com/docs/model-selection": "2026-12-11",
+        "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-11"
+      },
+      "openai.gpt-6-3-astra.codex": {
+        "https://learn.chatgpt.com/docs/models": "2026-12-11",
+        "https://learn.chatgpt.com/docs/model-selection": "2026-12-11",
+        "https://learn.chatgpt.com/docs/whats-new/gpt-63-astra": "2026-12-11",
+        "https://help.openai.com/en/articles/20001354-gpt-6-and-other-models-in-chatgpt": "2026-12-11",
+        "https://learn.chatgpt.com/docs/pricing": "2026-12-11",
+        "https://developers.openai.com/api/docs/guides/latest-model": "2026-12-11",
+        "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-11"
       }
     },
     "reference": {

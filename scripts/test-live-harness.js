@@ -405,7 +405,7 @@ const RUB = (owner, n = 3) => Array.from({ length: n }, (_, i) => ({ id: `S${i +
 const G6 = { id: 'g6', route: 'core', request: 'gate six', ...ASSERTS, rubric: RUB('K6') };
 const G9 = { id: 'g9', route: 'core', request: 'gate nine', ...ASSERTS, rubric: RUB('K9') };
 const G6B = { id: 'g6b', route: 'presentation', request: 'gate mixed', ...ASSERTS, rubric: [...RUB('K9', 2), { id: 'S3', text: 'пункт K6', data: false, owner: 'K6' }] };
-const G_NORM = { repeats: 2, model: 'gate-model' };
+const G_NORM = { repeats: 2, model: 'gate-model', effort: 'high' };
 const G_IDS = ['g6', 'g6b'];
 function gateRepo({ norm = G_NORM, registry = ['K6'] } = {}) {
   return makeRepo({
@@ -986,6 +986,7 @@ const CASES = {
     const t1 = Date.now();
     const meta = readJson(path.join(set, 'meta.json'));
     assert(meta.model === 'sonnet', `model ${meta.model}`);
+    assert(meta.effort === null, `effort ${meta.effort}: not given, must be null (the harness sets no level)`);
     assert(/^[0-9a-f]{40}$/.test(String(meta.commit)) && meta.commit === headSha(repo()), `commit ${meta.commit} is not HEAD`);
     assert(meta.dirty === false, `dirty ${meta.dirty} on a clean tree`);
     const started = Date.parse(meta.started);
@@ -1866,7 +1867,7 @@ const CASES = {
     const meta = readJson(path.join(set, 'meta.json'));
     if (meta.gate !== true || ret.gate !== true) problems.push(`meta.gate ${meta.gate}, expected true`);
     if (!eq(meta.tasks.map((t) => t.id), G_IDS)) problems.push(`tasks ${JSON.stringify(meta.tasks.map((t) => t.id))}, expected the scenarios with an item of the registry ${JSON.stringify(G_IDS)}`);
-    if (meta.repeats !== G_NORM.repeats || meta.model !== G_NORM.model) problems.push(`repeats ${meta.repeats}, model ${meta.model}: not the norm ${JSON.stringify(G_NORM)}`);
+    if (meta.repeats !== G_NORM.repeats || meta.model !== G_NORM.model || meta.effort !== G_NORM.effort) problems.push(`repeats ${meta.repeats}, model ${meta.model}, effort ${meta.effort}: not the norm ${JSON.stringify(G_NORM)}`);
     if (meta.planned_calls !== G_IDS.length * G_NORM.repeats) problems.push(`planned_calls ${meta.planned_calls}`);
     if (!eq(meta.inputs.scenarios, { path: SCEN_REL, sha256: shaFile(path.join(r, SCEN_REL)), external: false })) problems.push(`inputs.scenarios ${JSON.stringify(meta.inputs.scenarios)}`);
     if (!eq(meta.inputs.routes, { path: ROUTES_REL, sha256: shaFile(path.join(r, ROUTES_REL)), external: false })) problems.push(`inputs.routes ${JSON.stringify(meta.inputs.routes)}`);
@@ -1881,8 +1882,9 @@ const CASES = {
     if (c.status !== 0 || c.claudeAttempts) problems.push(`CLI --prepare --gate: exit ${c.status}, claude ${c.claudeAttempts}: ${c.out.slice(0, 200)}`);
     else {
       const cm = readJson(path.join(cset, 'meta.json'));
-      if (cm.gate !== true || !eq(cm.tasks.map((t) => t.id), want) || cm.repeats !== norm.repeats || cm.model !== norm.model) problems.push(`CLI gate SET: gate ${cm.gate}, tasks ${JSON.stringify(cm.tasks.map((t) => t.id))}, repeats ${cm.repeats}, model ${cm.model}; expected ${JSON.stringify(want)}, ${JSON.stringify(norm)}`);
+      if (cm.gate !== true || !eq(cm.tasks.map((t) => t.id), want) || cm.repeats !== norm.repeats || cm.model !== norm.model || cm.effort !== norm.effort) problems.push(`CLI gate SET: gate ${cm.gate}, tasks ${JSON.stringify(cm.tasks.map((t) => t.id))}, repeats ${cm.repeats}, model ${cm.model}; expected ${JSON.stringify(want)}, ${JSON.stringify(norm)}`);
       if (!/mode: gate/.test(c.stdout)) problems.push('the CLI does not name the gate mode');
+      if (!c.stdout.includes(`run every subagent with model ${norm.model} and effort ${norm.effort}`)) problems.push('the CLI does not tell the orchestrator the model and effort of the subagents');
     }
     assert(!problems.length, problems.join('; '));
   },
@@ -1899,6 +1901,7 @@ const CASES = {
       ['--scenarios of the repository', ['--scenarios', REAL_SCENARIOS]],
       ['--routes of the repository', ['--routes', ROUTES_FILE]],
       ['--model equal to the norm', ['--model', norm.model]],
+      ['--effort equal to the norm', ['--effort', norm.effort]],
     ]) {
       const r = runCli(['--prepare', '--gate', '--set', S, ...args], { NO_LIVE_MODEL_CALLS: '1' });
       problems.push(...cliRefused(`CLI --gate with ${label}`, r, 'LIVE_BAD_ARGS'));
@@ -1906,7 +1909,7 @@ const CASES = {
     }
     problems.push(...cliRefused('CLI --verdict --gate', runCli(['--verdict', '--gate', '--set', S], { NO_LIVE_MODEL_CALLS: '1' }), 'LIVE_BAD_ARGS'));
     const r = gateRepo();
-    const given = { scenariosFile: path.join(r, SCEN_REL), routesFile: path.join(r, ROUTES_REL), model: G_NORM.model, only: G_IDS, repeats: G_NORM.repeats };
+    const given = { scenariosFile: path.join(r, SCEN_REL), routesFile: path.join(r, ROUTES_REL), model: G_NORM.model, effort: G_NORM.effort, only: G_IDS, repeats: G_NORM.repeats };
     for (const [k, v] of Object.entries(given)) {
       const set = freshSet();
       const e = thrown(() => m.prepareSet({ repo: r, set, gate: true, [k]: v }));
@@ -1932,6 +1935,7 @@ const CASES = {
       ['no gate key', undefined], ['gate []', []], ["gate 'x'", 'x'], ['extra key', { ...G_NORM, extra: 1 }], ['no model', { repeats: 2 }],
       ['repeats 0', { ...G_NORM, repeats: 0 }], ['repeats 1.5', { ...G_NORM, repeats: 1.5 }], ["repeats '3'", { ...G_NORM, repeats: '3' }],
       ["model ''", { ...G_NORM, model: '' }], ["model '  '", { ...G_NORM, model: '  ' }],
+      ['no effort', { repeats: 2, model: 'gate-model' }], ["effort 'ultra'", { ...G_NORM, effort: 'ultra' }], ["effort ''", { ...G_NORM, effort: '' }], ["effort 'High'", { ...G_NORM, effort: 'High' }],
     ];
     for (const [label, gate] of bad) {
       const f = routesFileOf(null, JSON.stringify({ routes: routes(), ...(gate === undefined ? {} : { gate }) }));
@@ -1972,6 +1976,9 @@ const CASES = {
       ['an extra task', (x) => { x.tasks.push({ ...x.tasks[0], id: 'c1' }); }, /^сценарии вне гейта: c1$/],
       ['repeats 1', (x) => { x.repeats = 1; }, /^повторы 1, норма 2$/],
       ['another model', (x) => { x.model = 'other'; }, /^модель other, норма gate-model$/],
+      ['another effort', (x) => { x.effort = 'low'; }, /^effort low, норма high$/],
+      ['effort not set', (x) => { x.effort = null; }, /^effort не задан, норма high$/],
+      ['no effort field (a SET prepared before R15)', (x) => { delete x.effort; }, /^effort не задан, норма high$/],
       ['dirty tree', (x) => { x.dirty = true; }, /^дерево было грязным при подготовке$/],
       ['another gate registry sha', (x) => { x.inputs.gate_pieces.sha256 = '0'.repeat(64); }, /^tests\/contract\/gate-pieces\.json не тот, что в репозитории$/],
       ['another snapshot', (x) => { x.snapshot.tree_sha256 = '0'.repeat(64); }, /^скилл в SET не тот, что в репозитории$/],
@@ -2003,7 +2010,7 @@ const CASES = {
     const c3 = thrown(() => m.gateCheck({ meta, repo: r3 })) || m.gateCheck({ meta, repo: r3 });
     if (c3 instanceof Error || c3.gate !== false || !c3.reasons.some((x) => /^вход гейта не читается/.test(x))) problems.push(`no registry: ${c3 instanceof Error ? c3.code || c3.message : JSON.stringify(c3)}`);
     // The same values without the gate mode: a reconnaissance.
-    const plain = prepare({ repo: r, set: freshSet(), only: G_IDS, repeats: G_NORM.repeats, model: G_NORM.model });
+    const plain = prepare({ repo: r, set: freshSet(), only: G_IDS, repeats: G_NORM.repeats, model: G_NORM.model, effort: G_NORM.effort });
     const cp = m.gateCheck({ meta: plain, repo: r });
     if (cp.gate !== false || !eq(cp.reasons, ['без --gate'])) problems.push(`reconnaissance with the values of the gate: ${JSON.stringify(cp)}`);
     // The CLI --verdict on the real tree: the first line.
@@ -2019,7 +2026,7 @@ const CASES = {
       answers(gset, gm, () => 'answer');
       const v = runCli(['--verdict', '--set', gset], { NO_LIVE_MODEL_CALLS: '1' });
       const first = v.stdout.split(/\r?\n/)[0];
-      const want = `гейт формы: сценарии ${ids.length}, повторы ${norm.repeats}, модель ${norm.model}`;
+      const want = `гейт формы: сценарии ${ids.length}, повторы ${norm.repeats}, модель ${norm.model}, effort ${norm.effort}`;
       if (v.status !== 0 || first !== want) problems.push(`--verdict of a gate SET: exit ${v.status}, first line ${JSON.stringify(first)}, expected ${JSON.stringify(want)}; ${v.err.slice(0, 160)}`);
     }
     const rset = freshSet();
@@ -2033,6 +2040,44 @@ const CASES = {
       if (v.status !== 0 || !out[0].startsWith('разведка, не гейт: ') || need.some((x) => !out[0].includes(x))) problems.push(`--verdict of a reconnaissance: exit ${v.status}, first line ${JSON.stringify(out[0])}, expected «разведка, не гейт: …» with ${JSON.stringify(need)}`);
       if (out.some((l) => /^гейт формы:/.test(l))) problems.push('a reconnaissance printed the gate line');
     }
+    assert(!problems.length, problems.join('; '));
+  },
+
+  // R15 — the effort of the subagents (unhobbling recheck 2026-12-11).
+  'LH-104'() {
+    const m = lib();
+    const problems = [];
+    const hi = freshSet();
+    const c = runCli(['--prepare', '--set', hi, '--model', 'sonnet', '--effort', 'high', '--only', 'deck-no-target'], { NO_LIVE_MODEL_CALLS: '1' });
+    if (c.status !== 0 || c.claudeAttempts) problems.push(`CLI --effort high: exit ${c.status}, claude ${c.claudeAttempts}: ${c.out.slice(0, 200)}`);
+    else {
+      const hm = readJson(path.join(hi, 'meta.json'));
+      if (hm.effort !== 'high') problems.push(`CLI --effort high: meta.effort ${JSON.stringify(hm.effort)}`);
+      if (!c.stdout.includes('run every subagent with model sonnet and effort high')) problems.push('CLI --effort high: the orchestrator is not told the effort');
+      if (!c.stdout.includes('env-problem')) problems.push('CLI: the orchestrator is not told to collect the env-problem lines');
+    }
+    const no = freshSet();
+    const d = runCli(['--prepare', '--set', no, '--model', 'sonnet', '--only', 'deck-no-target'], { NO_LIVE_MODEL_CALLS: '1' });
+    if (d.status !== 0) problems.push(`CLI without --effort: exit ${d.status}: ${d.out.slice(0, 200)}`);
+    else {
+      if (readJson(path.join(no, 'meta.json')).effort !== null) problems.push('CLI without --effort: meta.effort is not null');
+      if (!/effort not set by the harness: the environment decides/.test(d.stdout)) problems.push('CLI without --effort: the default is not named');
+    }
+    const bad = freshSet();
+    problems.push(...cliRefused('CLI --effort ultra', runCli(['--prepare', '--set', bad, '--model', 'sonnet', '--effort', 'ultra'], { NO_LIVE_MODEL_CALLS: '1' }), 'LIVE_BAD_ARGS'));
+    if (fs.existsSync(bad)) problems.push('CLI --effort ultra: SET created');
+    for (const effort of ['ultra', '', 'HIGH', 3]) {
+      const set = freshSet();
+      const e = thrown(() => prepare({ set, effort }));
+      if (!e || e.code !== 'LIVE_BAD_ARGS') problems.push(`prepareSet effort ${JSON.stringify(effort)}: ${e ? e.code || e.message : 'accepted'}`);
+      if (fs.existsSync(set)) problems.push(`prepareSet effort ${JSON.stringify(effort)}: SET created`);
+    }
+    for (const effort of m.EFFORTS) {
+      const set = freshSet();
+      const meta = prepare({ set, effort });
+      if (meta.effort !== effort || readJson(path.join(set, 'meta.json')).effort !== effort) problems.push(`prepareSet effort ${effort}: meta.effort ${meta.effort}`);
+    }
+    if (!eq(m.EFFORTS, ['low', 'medium', 'high', 'xhigh', 'max'])) problems.push(`EFFORTS ${JSON.stringify(m.EFFORTS)}`);
     assert(!problems.length, problems.join('; '));
   },
 

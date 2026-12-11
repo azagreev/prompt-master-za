@@ -826,6 +826,8 @@ const MUTATIONS = [
   { case: 'LH-44', name: 'the instruction points to a system-prompt.md (round 6 shape)', apply: agentEdit("(t) => t + '\\nСначала прочитай ID/system-prompt.md.\\n'") },
   { case: 'LH-44', name: 'the repository path given to the subagent', apply: libShim("module.exports.prepareSet = (o) => { const m = p(o); fs.appendFileSync(path.join(o.set, 'agent-task.md'), '\\nРепозиторий: ' + m.repo + '\\n'); return m; };") },
   { case: 'LH-44', name: 'the first subagent answers the second turn itself', apply: agentEdit("(t) => t.split('Второй ход не делай').join('Затем сам ответь на turn-2.txt')") },
+  { case: 'LH-44', name: 'no env-problem channel: the subagent answers only done (unhobbling 2026-12-11)', apply: agentEdit("(t) => t.split('env-problem: ').join('')") },
+  { case: 'LH-44', name: 'the env-problem lines go into the answer files', apply: agentEdit("(t) => t.split('В файлы ответа эти строки не пиши').join('Допиши эти строки в файл ответа')") },
   // R4
   { case: 'LH-22', name: 'turn-2.txt not written', apply: libShim(
     "module.exports.prepareSet = (o) => { const m = p(o); for (const d of fs.readdirSync(o.set)) { const f = path.join(o.set, d, 'turn-2.txt'); if (fs.existsSync(f)) fs.rmSync(f); } return m; };") },
@@ -1041,6 +1043,15 @@ const MUTATIONS = [
   { case: 'LH-103', name: 'gateCheck ignores a dirty tree', apply: liveEdit(LIB, "if (meta.dirty !== false) reasons.push", 'if (false) reasons.push') },
   { case: 'LH-103', name: 'gateCheck does not compare the skill snapshot', apply: liveEdit(LIB, 'if (now !== null && snap !== now)', 'if (false)') },
   { case: 'LH-103', name: 'CLI --verdict prints the gate line for a reconnaissance', apply: liveEdit(CLI, 'console.log(check.gate ?', 'console.log(true ?') },
+  { case: 'LH-103', name: 'gateCheck ignores the effort (R15)', apply: liveEdit(LIB, 'if (meta.effort !== want.effort)', 'if (false)') },
+  { case: 'LH-103', name: 'gateCheck names a SET without the effort field «effort undefined»', apply: liveEdit(LIB, "meta.effort === null || meta.effort === undefined ? 'не задан'", "meta.effort === null ? 'не задан'") },
+  { case: 'LH-44', name: 'no «done» asked for', apply: agentEdit("(t) => t.split('Мне в ответ напиши слово done. ').join('')") },
+  { case: 'LH-102', name: 'gateNorm accepts any effort string', apply: liveEdit(LIB, "|| !EFFORTS.includes(g.effort))", "|| typeof g.effort !== 'string')") },
+  { case: 'LH-100', name: 'gate mode: the effort of the norm not passed (null in meta)', apply: liveEdit(LIB, 'effort: g.effort, only: g.only', 'only: g.only') },
+  { case: 'LH-101', name: 'lib: an effort equal to the norm accepted in the gate mode', apply: liveEdit(LIB, "['scenariosFile', 'routesFile', 'model', 'effort', 'only', 'repeats']", "['scenariosFile', 'routesFile', 'model', 'only', 'repeats']") },
+  { case: 'LH-104', name: 'meta.json without effort', apply: liveEdit(LIB, '    model,\n    effort,\n', '    model,\n') },
+  { case: 'LH-104', name: 'CLI: --effort dropped (meta.effort null)', apply: liveEdit(CLI, "    effort: opts['--effort'],\n", '') },
+  { case: 'LH-104', name: 'CLI: the orchestrator is not told the effort', apply: liveEdit(CLI, 'and effort ${meta.effort}`', '`') },
 ];
 
 // Control edits (#75, контрольные случаи 3 и 5): the named cases must stay GREEN.

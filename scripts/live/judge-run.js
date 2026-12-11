@@ -5,15 +5,17 @@
 // calls a model: the judge is a subagent of the orchestrator that reads only
 // the packet JDIR and writes <key>/verdict.json.
 //
-//   node scripts/live/judge-run.js --prepare --set SET --judge JDIR
-//        prepares the blind packet JDIR (outside SET) and SET/judge-meta.json
+//   node scripts/live/judge-run.js --prepare --set SET --judge JDIR [--model M] [--effort E]
+//        prepares the blind packet JDIR (outside SET) and SET/judge-meta.json;
+//        --model and --effort name what the orchestrator runs the judge at
+//        (judge_model, judge_effort in judge-meta.json; null when not given)
 //   node scripts/live/judge-run.js --verdict --set SET
 //        checks the verdicts and appends the rubric lines to SET/results.jsonl;
 //        the gate is the items owned by the pieces of the registry
 //        tests/contract/gate-pieces.json (this piece and the merged ones,
 //        #107, #115, D18-D19), a «нет» of any other item is an observation.
 //        The first line of stdout is the gate line «гейт: …; вне гейта: …;
-//        сценарии: N, повторы: R, модель: M», copied into the PR summary word
+//        сценарии: N, повторы: R, модель: M, effort: E», copied into the PR summary word
 //        for word — only for a SET prepared by `live-run.js --prepare --gate`
 //        whose meta.json matches the repository (#116, lib.gateCheck); any
 //        other SET gets «разведка, не гейт: <what differs>; куски: …; вне
@@ -27,7 +29,7 @@ const { LiveError } = require('./lib');
 const judge = require('./judge');
 
 const MODES = ['--prepare', '--verdict'];
-const VALUES = ['--set', '--judge'];
+const VALUES = ['--set', '--judge', '--model', '--effort'];
 
 function fail(code, message) { throw new LiveError(code, message); }
 
@@ -53,13 +55,16 @@ function main(argv) {
   const set = path.resolve(opts['--set']);
   if (opts['--prepare']) {
     if (!opts['--judge']) fail('JUDGE_BAD_ARGS', '--prepare needs --judge JDIR');
-    const jmeta = judge.prepareJudge({ set, judge: path.resolve(opts['--judge']) });
+    const jmeta = judge.prepareJudge({ set, judge: path.resolve(opts['--judge']), model: opts['--model'] ?? null, effort: opts['--effort'] ?? null });
     console.log(`judge packet: ${jmeta.judge} (${jmeta.tasks.length} tasks, repeats ${jmeta.repeats})`);
+    console.log(`  run the judge with model ${jmeta.judge_model ?? 'not set'}, effort ${jmeta.judge_effort ?? 'not set (the model\'s default)'}`);
     console.log(`  judge instructions: ${path.join(jmeta.judge, 'judge-task.md')}; one judge call per key, it writes <key>/verdict.json`);
     console.log(`  key map: ${path.join(set, 'judge-meta.json')} (not for the judge)`);
     return 0;
   }
-  if (opts['--judge'] !== undefined) fail('JUDGE_BAD_ARGS', '--verdict takes only --set (JDIR is in judge-meta.json, the gate set in tests/contract/gate-pieces.json)');
+  for (const [flag, what] of [['--judge', 'JDIR'], ['--model', 'the judge model'], ['--effort', 'the judge effort']]) {
+    if (opts[flag] !== undefined) fail('JUDGE_BAD_ARGS', `--verdict takes only --set (${flag}: ${what} is in judge-meta.json, the gate set in tests/contract/gate-pieces.json)`);
+  }
   const records = judge.judgeVerdict({ set });
   console.log(judge.headLine(records));
   for (const r of records) {
