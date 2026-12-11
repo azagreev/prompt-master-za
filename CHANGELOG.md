@@ -102,6 +102,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.78.0] - 2026-12-11
+
+- Registry: GPT-6.3 Astra (released 2026-12-11) — records for the API, ChatGPT Work and Codex,
+  aliases `gpt-6.3` and `gpt-6.3-astra`; `openai-api` and `openai-reasoning` now default to
+  GPT-6.3 Astra (the OpenAI model catalog's «not sure where to start» pick). Work and Codex keep
+  GPT-6.2 Sol. The API record carries `early_stop_guard` (the 6.3 guide's block for unattended
+  runs) and notes persistent reasoning (beta) and its limits.
+- Registry: quotes and claims of 18 older OpenAI records re-read after the release (GPT-6.2
+  guide moved, GPT-6.2 Sol in Chat, Work starting model, Persistent mode commands, subagent roles).
+
 ## [1.77.4] - 2026-12-11
 
 - Questions (#176): SKILL.md:54 now asks the A/B forks «via the host's question tool if any, else

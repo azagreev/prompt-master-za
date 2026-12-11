@@ -1,0 +1,393 @@
+{
+ "status": "UNRELEASED_SOURCE_AUDIT",
+ "verified_on": "2026-12-11",
+ "counts": {
+  "routing_rows": 42,
+  "ok": 36,
+  "violations": 0,
+  "deliberate_exceptions": 6,
+  "aliases_checked": 91
+ },
+ "ok_rows": [
+  {
+   "row": "Claude / Anthropic text",
+   "match": "Bare Claude, claude.ai, Claude API; named models resolve in registry",
+   "profile": "hosted-text",
+   "route": "claude",
+   "factsCell": "[route: `claude`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Claude frontier / long-horizon",
+   "match": "Explicit Fable or Mythos registry alias only",
+   "profile": "hosted-text",
+   "route": "claude-frontier",
+   "factsCell": "[route: `claude-frontier`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "ChatGPT Chat / Work",
+   "match": "Explicit Chat, Quick Chat, ChatGPT Work, or non-code ChatGPT app prompt after surface resolution",
+   "profile": "hosted-text",
+   "route": "chatgpt",
+   "factsCell": "[route: `chatgpt`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "OpenAI API",
+   "match": "Explicit OpenAI API, Responses API, SDK/client request, endpoint, or request-field prompt",
+   "profile": "hosted-text",
+   "route": "openai-api",
+   "factsCell": "[route: `openai-api`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "OpenAI reasoning API",
+   "match": "Named OpenAI reasoning API record",
+   "profile": "hosted-text",
+   "route": "openai-reasoning",
+   "factsCell": "[route: `openai-reasoning`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Grok / xAI",
+   "match": "Grok, xAI — chat and API use, not Grok Build; named models resolve in registry",
+   "profile": "hosted-text",
+   "route": "grok",
+   "factsCell": "[route: `grok`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Gemini / Google",
+   "match": "Gemini, Google AI Studio, Vertex; named models resolve in registry",
+   "profile": "hosted-text",
+   "route": "gemini",
+   "factsCell": "[route: `gemini`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Z.AI / BigModel GLM",
+   "match": "GLM, Z.AI, Z.ai, Zhipu, BigModel, chat.z.ai — chat and API use, not the Coding Plan",
+   "profile": "hosted-text",
+   "route": "glm",
+   "factsCell": "[route: `glm`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Qwen / Alibaba",
+   "match": "Qwen, Alibaba model; named models resolve in registry",
+   "profile": "hosted-text",
+   "route": "qwen",
+   "factsCell": "[route: `qwen`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Ollama",
+   "match": "Ollama; local Llama, Mistral, Qwen, CodeLlama",
+   "profile": "local-text",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  },
+  {
+   "row": "Llama / Mistral / open-weight",
+   "match": "Named Llama, Mistral, or open-weight variant",
+   "profile": "local-text",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  },
+  {
+   "row": "DeepSeek",
+   "match": "DeepSeek; named models resolve in registry",
+   "profile": "hosted-text",
+   "route": "deepseek",
+   "factsCell": "[route: `deepseek`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "MiniMax",
+   "match": "MiniMax; no verified model alias, require current-doc verification",
+   "profile": "hosted-text",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  },
+  {
+   "row": "Codex",
+   "match": "Explicit Codex app/CLI/IDE, repository work, code execution, or developer-tool task",
+   "profile": "coding-agents",
+   "route": "codex",
+   "factsCell": "[route: `codex`](facts/index.json)",
+   "hits": [
+    "codex",
+    "repository work",
+    "code execution"
+   ]
+  },
+  {
+   "row": "Claude Code",
+   "match": "Inside Claude Code or a Claude Code prompt",
+   "profile": "coding-agents",
+   "route": "claude-code",
+   "factsCell": "[route: `claude-code`](facts/index.json)",
+   "hits": [
+    "claude code"
+   ]
+  },
+  {
+   "row": "GLM Coding Plan / ZCode",
+   "match": "GLM Coding Plan, ZCode, coding-plan endpoint, agentic repository work on GLM",
+   "profile": "coding-agents",
+   "route": "zcode",
+   "factsCell": "[route: `zcode`](facts/index.json)",
+   "hits": [
+    "coding plan",
+    "zcode",
+    "repository work"
+   ]
+  },
+  {
+   "row": "Kimi Code / Kimi Code CLI",
+   "match": "Kimi Code, Kimi Code CLI, Kimi For Coding, kimi-for-coding, agentic repository work on a Kimi subscription",
+   "profile": "coding-agents",
+   "route": "kimi code",
+   "factsCell": "[route: `kimi code`](facts/index.json)",
+   "hits": [
+    "repository work",
+    "kimi code",
+    "kimi-for-coding",
+    "kimi for coding"
+   ]
+  },
+  {
+   "row": "Cortex Code",
+   "match": "Cortex Code, Snowflake Cortex",
+   "profile": "coding-agents",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": [
+    "cortex code"
+   ]
+  },
+  {
+   "row": "Antigravity",
+   "match": "Antigravity, Google agentic IDE",
+   "profile": "coding-agents",
+   "route": "antigravity",
+   "factsCell": "[route: `antigravity`](facts/index.json)",
+   "hits": [
+    "antigravity",
+    "agentic ide"
+   ]
+  },
+  {
+   "row": "Grok Build (formerly Cursor)",
+   "match": "Grok Build, Grok Build TUI, grok CLI, Agents Window, Cursor, Cursor CLI, cursor-agent",
+   "profile": "coding-agents",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": [
+    "cursor",
+    "grok build",
+    "agents window"
+   ]
+  },
+  {
+   "row": "Devin Desktop (formerly Windsurf)",
+   "match": "Devin Desktop, Windsurf, Windsurf editor",
+   "profile": "coding-agents",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": [
+    "windsurf",
+    "devin"
+   ]
+  },
+  {
+   "row": "Cline",
+   "match": "Cline, Claude Dev",
+   "profile": "coding-agents",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": [
+    "cline"
+   ]
+  },
+  {
+   "row": "GitHub Copilot",
+   "match": "GitHub Copilot inline completion",
+   "profile": "coding-agents",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": [
+    "copilot"
+   ]
+  },
+  {
+   "row": "Bolt / v0 / Lovable / Figma Make / Google Stitch",
+   "match": "Named no-code/low-code or UI generator",
+   "profile": "builders-workflows",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  },
+  {
+   "row": "Gamma / AI presentations",
+   "match": "Gamma, Gamma app, Gamma API",
+   "profile": "builders-workflows",
+   "route": "gamma",
+   "factsCell": "[route: `gamma`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Devin / SWE-agent",
+   "match": "Devin, SWE-agent — autonomous agent, not Devin Desktop",
+   "profile": "coding-agents",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": [
+    "devin",
+    "swe-agent"
+   ]
+  },
+  {
+   "row": "Perplexity",
+   "match": "Perplexity, Sonar, research/search Comet question",
+   "profile": "research-browser",
+   "route": "perplexity",
+   "factsCell": "[route: `perplexity`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Image AI — Generation",
+   "match": "Generate with Midjourney, GPT-image, SD, FLUX.2, SeeDream, Nano Banana, Grok Imagine",
+   "profile": "media",
+   "route": "image",
+   "factsCell": "[route: `image`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Image AI — Reference Editing",
+   "match": "Change/edit/modify an image or uploaded reference",
+   "profile": "media",
+   "route": "image",
+   "factsCell": "[route: `image`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "ComfyUI",
+   "match": "ComfyUI node workflow",
+   "profile": "media",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  },
+  {
+   "row": "3D AI",
+   "match": "Text-to-3D or game asset with Meshy, Tripo, Rodin",
+   "profile": "media",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  },
+  {
+   "row": "3D AI — In-Engine",
+   "match": "Unity or Blender AI tooling",
+   "profile": "media",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  },
+  {
+   "row": "Video AI",
+   "match": "Veo, Kling, Runway, Sora, LTX, Luma, Seedance, Grok Imagine, Omni Flash",
+   "profile": "media",
+   "route": "video",
+   "factsCell": "[route: `video`](facts/index.json)",
+   "hits": []
+  },
+  {
+   "row": "Voice AI",
+   "match": "Voice, speech, or audio output; ElevenLabs",
+   "profile": "media",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  },
+  {
+   "row": "Workflow AI",
+   "match": "Zapier, Make, n8n automation",
+   "profile": "builders-workflows",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  },
+  {
+   "row": "Prompt Decompiler",
+   "match": "Break down, adapt, simplify, or split an existing prompt",
+   "profile": "decompiler-fallback",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": []
+  }
+ ],
+ "deliberate_exceptions": [
+  {
+   "row": "Claude Advisor Tool",
+   "match": "Claude Advisor, advisor tool, bounded Claude checkpoint",
+   "profile": "hosted-text",
+   "route": "advisor",
+   "factsCell": "[route: `advisor`](facts/index.json)",
+   "hits": [],
+   "reason": "bounded advisory checkpoint, explicitly not an executor"
+  },
+  {
+   "row": "Claude Managed Agents",
+   "match": "Claude Managed Agents, CMA, Anthropic Managed Agents, Plan Big Execute Small",
+   "profile": "hosted-text",
+   "route": "managed-agents",
+   "factsCell": "[route: `managed-agents`](facts/index.json)",
+   "hits": [],
+   "reason": "hosted agent runtime, not a repository — the agent decides when to delegate or start a workflow run; its system prompt says when to use a run; hosted-text is correct"
+  },
+  {
+   "row": "OpenAI Responses Multi-agent",
+   "match": "Explicit Responses Multi-agent or OpenAI API multi-agent request",
+   "profile": "hosted-text",
+   "route": "responses-multi-agent",
+   "factsCell": "[route: `responses-multi-agent`](facts/index.json)",
+   "hits": [],
+   "reason": "vendor-managed swarm — templates forbid scripting topology; hosted-text is correct"
+  },
+  {
+   "row": "Kimi / Moonshot AI",
+   "match": "Kimi, Moonshot — chat and API use, not Kimi Code",
+   "profile": "hosted-text",
+   "route": "kimi",
+   "factsCell": "[route: `kimi`](facts/index.json)",
+   "hits": [],
+   "reason": "chat and API use only — the swarm is a research-browser add-on, and Kimi Code has its own agentic row since v1.44.0"
+  },
+  {
+   "row": "Manus / multi-agent orchestrators",
+   "match": "Manus, web-research orchestrator, Comet mission",
+   "profile": "research-browser",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": [],
+   "reason": "vendor-hosted general agent, not a repository executor"
+  },
+  {
+   "row": "Computer-Use / Browser agents",
+   "match": "Comet, Atlas, Claude in Chrome, browser agent",
+   "profile": "research-browser",
+   "route": null,
+   "factsCell": "`none (evergreen-only)`",
+   "hits": [],
+   "reason": "GUI actuation, not repository work"
+  }
+ ],
+ "violations": [],
+ "dangling": []
+}

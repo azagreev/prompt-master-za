@@ -1454,7 +1454,7 @@ const cases = [
     const routes = new Map(factsIndex.routing.map((route) => [route.alias, route]));
     const surfaceOf = new Map(factRecords.map((record) => [record.id, record.surface]));
     for (const alias of ['openai-api', 'openai-reasoning']) {
-      assert(routes.get(alias)?.default_record_id === 'openai.gpt-6-2-astra.api', `${alias} must default to GPT-6.2 Astra API`);
+      assert(routes.get(alias)?.default_record_id === 'openai.gpt-6-3-astra.api', `${alias} must default to GPT-6.3 Astra API`);
     }
     for (const alias of ['gpt', 'openai', 'gpt-5.6', 'gpt-5.6-sol', 'gpt-5.6-terra', 'gpt-5.6-luna', 'astra', 'gpt-6', 'gpt-6-astra']) {
       assert(routes.get(alias) && !routes.get(alias).default_record_id, `${alias} must not pick a surface prematurely`);
@@ -1479,8 +1479,8 @@ const cases = [
     for (const alias of ['openai-multi-agent', 'responses-multi-agent']) {
       const multiRoute = routes.get(alias);
       assert(multiRoute?.default_record_id === 'openai.gpt-6-1-sol.api', `${alias} must select the explicitly documented GPT-6.1 Sol`);
-      // The beta guide lists GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol and GPT-5.6 (2026-12-04).
-      assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-6-2-(astra|sol)\.api$/.test(id) || id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
+      // The beta guide lists GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Sol and GPT-5.6 (2026-12-11).
+      assert(multiRoute.candidate_record_ids.every((id) => /^openai\.gpt-6-2-(astra|sol)\.api$/.test(id) || id === 'openai.gpt-6-3-astra.api' || id === 'openai.gpt-6-1-sol.api' || /^openai\.gpt-5-6-.*\.api$/.test(id)), `${alias} must contain only models explicitly supported by the beta`);
       assert(JSON.stringify(multiRoute.capability_record_ids) === JSON.stringify([betaRecords[0].id]), `${alias} must attach its beta capability record`);
     }
     // Spec 0007: Managed Agents runs on every Claude model (multiagent-orchestration
