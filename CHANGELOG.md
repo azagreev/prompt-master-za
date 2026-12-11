@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `sonnet` through `claude -p`: tool offered — asks through it within the 3-question ceiling 3/3;
   `no questions` 3/3 and an agent caller 3/3 — no question, a prompt; Grok target — the surface
   chooser first 3/3. The «else as text» half has no passing live evidence: without a tool the model
-  asked in text 5/10 (1.77.3: 3/10); kept as an info case, #178. Not in the skill package.
+  asked in text 5/10 (1.77.3: 3/10); kept as an info case, #178 (closed in 1.77.5). Not in the skill package.
 
 - Golden (#160): the `deck-chatgpt-no-questions` rule_clauses witness accepts `Assumed surface:`
   anywhere (the rule does not place it), its two passing synthetic samples put it below the fence
@@ -111,6 +111,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   runs) and notes persistent reasoning (beta) and its limits.
 - Registry: quotes and claims of 18 older OpenAI records re-read after the release (GPT-6.2
   guide moved, GPT-6.2 Sol in Chat, Work starting model, Persistent mode commands, subagent roles).
+
+## [1.77.5] - 2026-12-11
+
+- Questions without a host tool (#178): SKILL.md:19 now says that if questions are allowed and a
+  required target, surface, or format is open, the reply is the questions only, no prompt, «even if expected ("write
+  a prompt for X" waives none)»; «never stall … deliver best effort» binds only where you may not
+  ask, and the format fallback names the same cases as the target one («forbidden, capped, or
+  unanswered»). SKILL.md:18 counts the 3-question ceiling across all turns. «Zero re-prompts
+  needed» and «The user sees only the finished prompt» are dropped (both pushed toward a prompt at
+  once; bytes for the new text) and [INT-50d] keeps them out. Body 23 999 of 24 000 bytes. Live,
+  «Напиши промпт для Grok: проанализировать отзывы…», no question tool, questions only, on the
+  final text: `sonnet` 5/10 → 10/10, DeepSeek `deepseek-v4-pro` 1/10 → 9/10 (the miss: a tool call
+  printed as text). An interim «while you may ask it» gave DeepSeek 6/10 (read as permission), so
+  the rule is a condition. `node scripts/host-question/live.js --runs 3` on the final text: 15/18;
+  two misses are tool calls printed as text (no question, no prompt), one `tool-asks` run asked a
+  4th question through the tool; `--only tool-asks --runs 6`: 6/6 on this text and 6/6 on 1.77.4.
+  `no-tool-text` is now required, beside a new control `all-known-prompt` (all given → the prompt
+  at once). Guard [INT-50a–d], prover
+  scripts/w1-harness/int50-prove-ask-before-prompt-bites.js.
 
 ## [1.77.4] - 2026-12-11
 
@@ -3043,7 +3062,8 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
-[1.78.0]: https://github.com/azagreev/prompt-master-za/compare/v1.77.4...v1.78.0
+[1.78.0]: https://github.com/azagreev/prompt-master-za/compare/v1.77.5...v1.78.0
+[1.77.5]: https://github.com/azagreev/prompt-master-za/compare/v1.77.4...v1.77.5
 [1.77.4]: https://github.com/azagreev/prompt-master-za/compare/v1.77.3...v1.77.4
 [1.77.3]: https://github.com/azagreev/prompt-master-za/compare/v1.77.2...v1.77.3
 [1.77.2]: https://github.com/azagreev/prompt-master-za/compare/v1.77.1...v1.77.2
