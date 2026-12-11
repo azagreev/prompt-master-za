@@ -6,7 +6,7 @@
 // (questions[] of {question, options[{label, description}], input}). Every call is
 // appended as one JSON line to $HOST_QUESTION_LOG; the answer tells the model the
 // person picked the first option of each question, so the run can finish.
-// Used only by scripts/live/host-question-live.js.
+// Used only by scripts/host-question/live.js.
 
 const fs = require('fs');
 const readline = require('readline');

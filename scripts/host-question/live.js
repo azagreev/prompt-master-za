@@ -4,14 +4,14 @@
 // Live check of #176 / [INT-49]: does the skill ask its forks through the host's
 // question tool when the host offers one, and only then?
 //
-// The host is played by scripts/live/host-question-server.js, a stdio MCP server
+// The host is played by scripts/host-question/server.js, a stdio MCP server
 // with one tool, ask_user_question (the grok.com shape). Claude Code runs in print
 // mode with SKILL.md appended to the system prompt (as scripts/run-golden.js does),
 // no built-in tools, and only that MCP server. The server logs every call.
 //
 // LIVE: every run is one model call. Do not run it without the owner's permission
 // for the named number of calls (AGENTS.md; docs/PROCESS.md). 5 cases x --runs.
-//   node scripts/live/host-question-live.js [--runs 3] [--only <id>] [--out <dir>] [--skill <SKILL.md>]
+//   node scripts/host-question/live.js [--runs 3] [--only <id>] [--out <dir>] [--skill <SKILL.md>]
 // Pass criterion, fixed before the run: every case passes on every run.
 
 const fs = require('fs');
@@ -21,13 +21,13 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_SKILL = path.join(ROOT, 'plugins/prompt-master/skills/prompt-master/SKILL.md');
-const SERVER = path.join(__dirname, 'host-question-server.js');
+const SERVER = path.join(__dirname, 'server.js');
 const TOOL = 'mcp__host__ask_user_question';
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const RUNS = Number(arg('--runs') || 3);
 const ONLY = arg('--only');
-const OUT = arg('--out') || fs.mkdtempSync(path.join(os.tmpdir(), 'host-question-live-'));
+const OUT = arg('--out') ? path.resolve(arg('--out')) : fs.mkdtempSync(path.join(os.tmpdir(), 'host-question-live-'));
 fs.mkdirSync(OUT, { recursive: true });
 const MODEL = process.env.GOLDEN_MODEL || 'sonnet';
 const SKILL_MD = path.resolve(arg('--skill') || DEFAULT_SKILL); // --skill: a base to compare with

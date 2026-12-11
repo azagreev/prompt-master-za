@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   REVISION rule by key phrases: one NEEDS REVISION line under «if questions are allowed», forks
   «via the host's question tool if any», «else as text», and no other line naming a question tool
   or plain text. scripts/w1-harness/int49-prove-host-question-bites.js (fast) proves each check with
-  2–3 mutations. Live check scripts/live/host-question-live.js with a stand-in MCP host
-  (scripts/live/host-question-server.js, the grok.com `ask_user_question` shape), run 2026-12-11 on
+  2–3 mutations. Live check scripts/host-question/live.js with a stand-in MCP host
+  (scripts/host-question/server.js, the grok.com `ask_user_question` shape), run 2026-12-11 on
   `sonnet` through `claude -p`: tool offered — asks through it within the 3-question ceiling 3/3;
   `no questions` 3/3 and an agent caller 3/3 — no question, a prompt; Grok target — the surface
   chooser first 3/3. The «else as text» half has no passing live evidence: without a tool the model
