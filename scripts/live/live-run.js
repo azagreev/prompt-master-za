@@ -10,17 +10,18 @@
 //        strictness of the gate comes from the repository — the scenarios
 //        file tests/golden/scenarios.json, every scenario of it with a rubric
 //        item owned by a piece of tests/contract/gate-pieces.json, the routes
-//        file scripts/live/routes.json and its norm "gate" (repeats, model).
+//        file scripts/live/routes.json and its norm "gate" (repeats, model, effort).
 //        Any other flag with --gate is a usage error (LIVE_BAD_ARGS).
-//   node scripts/live/live-run.js --prepare --set DIR --model M [--only id,id]
-//        [--scenarios FILE] [--routes FILE] [--repeats N]
+//   node scripts/live/live-run.js --prepare --set DIR --model M [--effort E]
+//        [--only id,id] [--scenarios FILE] [--routes FILE] [--repeats N]
 //        a reconnaissance run: never a gate, whatever the flags.
 //   node scripts/live/live-run.js --verdict --set DIR
 //        the first line says whether the SET is a gate («гейт формы: …») or
 //        «разведка, не гейт: <what differs from the repository>» (lib.gateCheck).
 //
 // Defaults: scenarios = tests/golden/scenarios.json, routes = scripts/live/routes.json.
-// There is no default model outside the gate mode. Any run without --prepare and --verdict is
+// There is no default model outside the gate mode. --effort is optional there:
+// without it meta.effort is null (the subagents run at the model's default). Any run without --prepare and --verdict is
 // refused (the harness only prepares packets and judges answers; the
 // orchestrator runs the subagents by agent-task.md), before parsing the other
 // flags and reading any input, so a refused run writes nothing.
@@ -31,7 +32,7 @@ const path = require('path');
 const lib = require('./lib');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const VALUE_FLAGS = new Set(['--set', '--model', '--only', '--scenarios', '--routes', '--repeats']);
+const VALUE_FLAGS = new Set(['--set', '--model', '--effort', '--only', '--scenarios', '--routes', '--repeats']);
 const BOOL_FLAGS = new Set(['--prepare', '--verdict', '--gate']);
 // The only flags of the gate mode: the rest of its input is the repository.
 const GATE_FLAGS = new Set(['--prepare', '--gate', '--set']);
@@ -60,7 +61,7 @@ function verdict(opts) {
   const records = lib.verdictSet({ set });
   const meta = JSON.parse(fs.readFileSync(path.join(set, 'meta.json'), 'utf8'));
   const check = lib.gateCheck({ meta, repo: ROOT });
-  console.log(check.gate ? `гейт формы: сценарии ${meta.tasks.length}, повторы ${meta.repeats}, модель ${meta.model}` : `разведка, не гейт: ${check.reasons.join('; ')}`);
+  console.log(check.gate ? `гейт формы: сценарии ${meta.tasks.length}, повторы ${meta.repeats}, модель ${meta.model}, effort ${meta.effort}` :  `разведка, не гейт: ${check.reasons.join('; ')}`);
   for (const r of records) console.log(`${r.verdict.padEnd(11)} ${r.id} r${r.rep}`);
   console.log(`results: ${path.join(set, 'results.jsonl')}`);
   return 0;
@@ -68,7 +69,7 @@ function verdict(opts) {
 
 function prepareGate(opts) {
   const extra = Object.keys(opts).filter((k) => !GATE_FLAGS.has(k));
-  if (extra.length) usageError(`--gate takes only --set: the scenarios, routes, model and repeats of the gate come from the repository, got ${extra.join(' ')}`);
+  if (extra.length) usageError(`--gate takes only --set: the scenarios, routes, model, effort and repeats of the gate come from the repository, got ${extra.join(' ')}`);
   const set = path.resolve(opts['--set']);
   return report(set, lib.prepareSet({ repo: ROOT, set, gate: true }));
 }
@@ -92,6 +93,7 @@ function prepare(opts) {
     routesFile: path.resolve(opts['--routes'] || path.join(__dirname, 'routes.json')),
     set,
     model: opts['--model'],
+    effort: opts['--effort'],
     only,
     repeats,
   });
@@ -101,10 +103,14 @@ function prepare(opts) {
 function report(set, meta) {
   console.log(`SET ready: ${set}`);
   console.log(meta.gate ? '  mode: gate (inputs from the repository)' : '  mode: reconnaissance, not a gate (no --gate)');
-  console.log(`  model ${meta.model}, commit ${meta.commit}${meta.dirty ? ' (dirty)' : ''}, repeats ${meta.repeats}, planned calls ${meta.planned_calls}`);
+  console.log(`  model ${meta.model}, effort ${meta.effort === null ? 'not set' : meta.effort}, commit ${meta.commit}${meta.dirty ? ' (dirty)' : ''}, repeats ${meta.repeats}, planned calls ${meta.planned_calls}`);
   for (const t of meta.tasks) console.log(`  ${t.id}: route ${t.route} (load ${t.load.length}, forbid ${t.forbid.length}); turns ${t.turns}; attachments ${t.attachments.join(', ') || '-'}`);
   console.log(`  skill snapshot: ${path.join(set, meta.snapshot.skill)} (${meta.snapshot.files} files, tree ${meta.snapshot.tree_sha256}); loader wrapper: ${path.join(set, meta.wrapper.path)}`);
   console.log(`  subagent instructions: ${path.join(set, 'agent-task.md')}`);
+  console.log(meta.effort === null
+    ? `  run every subagent with model ${meta.model}; effort not set: the model's default (say it in the report)`
+    : `  run every subagent with model ${meta.model} and effort ${meta.effort}`);
+  console.log('  collect the env-problem lines of the subagents\' replies into the report (agent-task.md, last line)');
   return 0;
 }
 

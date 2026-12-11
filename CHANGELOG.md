@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Live harness and judge record the effort (unhobbling recheck 2026-12-11): the gate norm in
+  `scripts/live/routes.json` gains `effort: medium` (the default of Sonnet 5.5), `meta.json`
+  records `effort` (`--effort` for a reconnaissance, else null), `gateCheck` names a different
+  effort, the gate lines print it; `judge-run.js --prepare` takes `--model`/`--effort` of the judge
+  into `judge-meta.json`. `agent-task.md` gets the section «Ответ оркестратору»: besides `done`
+  the subagent may return `env-problem:` lines (not in the answer files). Contracts LH-104, R15,
+  RJ-86, R10; docs/PROCESS.md: effort and roles of review, budget and mode in briefs. No skill change.
 - Host question tool (#176): [INT-49a–d] in scripts/test-contracts.js hold the SKILL.md NEEDS
   REVISION rule by key phrases: one NEEDS REVISION line under «if questions are allowed», forks
   «via the host's question tool if any», «else as text», and no other line naming a question tool

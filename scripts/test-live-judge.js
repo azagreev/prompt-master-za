@@ -1066,6 +1066,39 @@ const CASES = {
     }
     assert(!problems.length, problems.join('; '));
   },
+  // R10 — the model and effort the judge runs at (unhobbling 2026-12-11).
+  'RJ-86'() {
+    const problems = [];
+    const s = makeSet();
+    const judge = freshJdir();
+    const p = runCli(['--prepare', '--set', s.set, '--judge', judge, '--model', 'judge-model', '--effort', 'high'], { NO_LIVE_MODEL_CALLS: '1' });
+    if (p.status !== 0 || p.claudeAttempts) problems.push(`--prepare --model --effort: exit ${p.status}, claude ${p.claudeAttempts}: ${p.err.trim().slice(0, 160)}`);
+    else {
+      const jm = readJson(path.join(s.set, 'judge-meta.json'));
+      if (jm.judge_model !== 'judge-model' || jm.judge_effort !== 'high') problems.push(`judge-meta judge_model ${jm.judge_model}, judge_effort ${jm.judge_effort}`);
+      if (!p.stdout.includes('run the judge with model judge-model, effort high')) problems.push('--prepare does not tell the orchestrator the judge model and effort');
+      for (const t of jm.tasks) if (/judge-model|effort/.test(fs.readFileSync(path.join(judge, t.key, 'task.md'), 'utf8'))) problems.push(`${t.key}/task.md names the judge model or effort`);
+      writeVerdicts({ judge, jmeta: jm });
+      for (const flag of [['--model', 'm'], ['--effort', 'high']]) {
+        const v = runCli(['--verdict', '--set', s.set, ...flag], { NO_LIVE_MODEL_CALLS: '1' });
+        if (v.status !== 1 || !/^JUDGE_BAD_ARGS/m.test(v.err)) problems.push(`--verdict ${flag[0]}: exit ${v.status}, ${v.err.trim().slice(0, 120)}`);
+      }
+    }
+    const d = makeSet();
+    const jd = J().prepareJudge({ set: d.set, judge: freshJdir() });
+    if (jd.judge_model !== null || jd.judge_effort !== null) problems.push(`without model and effort: judge_model ${jd.judge_model}, judge_effort ${jd.judge_effort}, expected null`);
+    for (const [label, args] of [["effort 'ultra'", { effort: 'ultra' }], ["effort ''", { effort: '' }], ["model ''", { model: '' }], ["model '  '", { model: '  ' }], ['model 3', { model: 3 }]]) {
+      const b = makeSet();
+      const jdir = freshJdir();
+      const e = thrown(() => J().prepareJudge({ set: b.set, judge: jdir, ...args }));
+      if (!e || e.code !== 'JUDGE_BAD_ARGS') problems.push(`prepareJudge ${label}: ${e ? e.code || e.message : 'accepted'}`);
+      if (fs.existsSync(jdir) || fs.existsSync(path.join(b.set, 'judge-meta.json'))) problems.push(`prepareJudge ${label}: wrote the packet`);
+    }
+    const c = makeSet();
+    const r = runCli(['--prepare', '--set', c.set, '--judge', freshJdir(), '--effort', 'ultra'], { NO_LIVE_MODEL_CALLS: '1' });
+    if (r.status !== 1 || !/^JUDGE_BAD_ARGS/m.test(r.err)) problems.push(`CLI --effort ultra: exit ${r.status}, ${r.err.trim().slice(0, 120)}`);
+    assert(!problems.length, problems.join('; '));
+  },
   'RJ-81'() {
     const problems = [];
     for (const f of judgeSources()) {
@@ -1620,7 +1653,7 @@ const CASES = {
     const g = judged({ gate: true });
     const recs = J().judgeVerdict({ set: g.set, root: ROOT });
     const line = expectedGateLine(reg, CONTRACT.api.rubricB.items, ids.map((id) => real.find((x) => x.id === id)));
-    const head = `${line}; сценарии: ${ids.length}, повторы: ${norm.repeats}, модель: ${norm.model}`;
+    const head = `${line}; сценарии: ${ids.length}, повторы: ${norm.repeats}, модель: ${norm.model}, effort: ${norm.effort}`;
     if (!recs.scope || recs.scope.gate !== true || !eq(recs.scope.reasons, [])) problems.push(`gate SET: scope ${JSON.stringify(recs.scope)}, expected gate true, no reason`);
     if (recs.gate !== line) problems.push(`gate SET: records.gate ${JSON.stringify(recs.gate)}, expected ${JSON.stringify(line)}`);
     if (J().headLine(recs) !== head) problems.push(`gate SET: headLine ${JSON.stringify(J().headLine(recs))}, expected ${JSON.stringify(head)}`);
@@ -1634,6 +1667,7 @@ const CASES = {
     const meta0 = fs.readFileSync(metaFile, 'utf8');
     for (const [label, edit, reason] of [
       ['another model', (m) => { m.model = 'other-model'; }, `модель other-model, норма ${norm.model}`],
+      ['another effort', (m) => { m.effort = 'max'; }, `effort max, норма ${norm.effort}`],
       ['meta.gate false', (m) => { m.gate = false; }, 'без --gate'],
     ]) {
       const m = JSON.parse(meta0);

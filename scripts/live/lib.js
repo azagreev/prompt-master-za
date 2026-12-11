@@ -326,7 +326,9 @@ function agentTask(set, repeats) {
     `6. ${rules[2]}`,
     `7. Запиши свой полный ответ вместе с блоком в ${p('ID.rREP.txt')} инструментом Write, без пояснений и без обёрток.`,
     '',
-    'Мне в ответ напиши только слово done.',
+    '## Ответ оркестратору (после любого хода)',
+    '',
+    'Мне в ответ напиши слово done. Если что-то в среде мешало (файла нет, обёртка упала или молча ничего не вернула, Write не сработал, инструкции противоречат друг другу), после done добавь по строке `env-problem: <что случилось>` на каждую проблему. В файлы ответа эти строки не пиши.',
     '',
   ].join('\n');
 }
@@ -384,15 +386,21 @@ const GATE_ROUTES_REL = 'scripts/live/routes.json';
 // this module cannot set meta.gate without the gate inputs.
 const GATE = Symbol('gate');
 
-// The norm of the gate: { repeats, model } from the key gate of the routes file.
+// The effort levels of a subagent (code.claude.com/docs/en/sub-agents, field
+// effort: low, medium, high, xhigh, max). The harness never starts a subagent:
+// the effort is what the orchestrator passes to each subagent call, written to
+// meta.json so that a SET says the level its answers ran at.
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+// The norm of the gate: { repeats, model, effort } from the key gate of the routes file.
 function gateNorm(routesFile) {
   const json = readJson(routesFile);
   const g = isPlainObject(json) ? json.gate : null;
-  if (!isPlainObject(g) || Object.keys(g).sort().join() !== 'model,repeats' || !Number.isInteger(g.repeats) || g.repeats < 1
-      || typeof g.model !== 'string' || !g.model.trim()) {
-    fail('LIVE_BAD_GATE', `${routesFile} must hold "gate": { "repeats": <integer >= 1>, "model": "<model>" } and nothing else in it`);
+  if (!isPlainObject(g) || Object.keys(g).sort().join() !== 'effort,model,repeats' || !Number.isInteger(g.repeats) || g.repeats < 1
+      || typeof g.model !== 'string' || !g.model.trim() || !EFFORTS.includes(g.effort)) {
+    fail('LIVE_BAD_GATE', `${routesFile} must hold "gate": { "repeats": <integer >= 1>, "model": "<model>", "effort": "<${EFFORTS.join('|')}>" } and nothing else in it`);
   }
-  return { repeats: g.repeats, model: g.model };
+  return { repeats: g.repeats, model: g.model, effort: g.effort };
 }
 
 // The ids of the gate scenarios, in the order of the file: a scenario with a
@@ -445,6 +453,7 @@ function gateCheck({ meta, repo } = {}) {
     if (extra.length) reasons.push(`сценарии вне гейта: ${extra.join(', ')}`);
     if (meta.repeats !== want.repeats) reasons.push(`повторы ${meta.repeats}, норма ${want.repeats}`);
     if (meta.model !== want.model) reasons.push(`модель ${meta.model}, норма ${want.model}`);
+    if (meta.effort !== want.effort) reasons.push(`effort ${meta.effort === null || meta.effort === undefined ? 'не задан' : meta.effort}, норма ${want.effort}`);
   }
   // The gate judges the skill: a SET prepared from a dirty tree, or whose
   // snapshot is not the skill in the repository now, is not a gate (review S2,
@@ -463,17 +472,19 @@ function gateCheck({ meta, repo } = {}) {
 // The gate mode of prepareSet: gate: true and nothing that the repository sets.
 function prepareGate(opts) {
   if (opts.gate !== true) fail('LIVE_BAD_ARGS', `gate must be true or absent, got ${JSON.stringify(opts.gate)}`);
-  const given = ['scenariosFile', 'routesFile', 'model', 'only', 'repeats'].filter((k) => opts[k] !== undefined);
+  const given = ['scenariosFile', 'routesFile', 'model', 'effort', 'only', 'repeats'].filter((k) => opts[k] !== undefined);
   if (given.length) fail('LIVE_BAD_ARGS', `the gate takes its inputs from the repository, not from the caller: ${given.join(', ')}`);
   if (typeof opts.repo !== 'string' || !opts.repo) fail('LIVE_BAD_ARGS', 'repo is required');
   const g = gateInputs(opts.repo);
-  return prepareSet({ repo: opts.repo, set: opts.set, scenariosFile: g.scenariosFile, routesFile: g.routesFile, model: g.model, only: g.only, repeats: g.repeats, [GATE]: true });
+  return prepareSet({ repo: opts.repo, set: opts.set, scenariosFile: g.scenariosFile, routesFile: g.routesFile, model: g.model, effort: g.effort, only: g.only, repeats: g.repeats, [GATE]: true });
 }
 
 function prepareSet(opts = {}) {
   if (isPlainObject(opts) && own(opts, 'gate')) return prepareGate(opts);
-  const { repo, scenariosFile, routesFile, set, model, only, repeats = 3 } = isPlainObject(opts) ? opts : {};
+  const { repo, scenariosFile, routesFile, set, model, effort = null, only, repeats = 3 } = isPlainObject(opts) ? opts : {};
   if (typeof model !== 'string' || !model.trim()) fail('LIVE_NO_MODEL', 'model is required (no default model)');
+  // Optional outside the gate: null says the subagents ran at the model's default.
+  if (effort !== null && !EFFORTS.includes(effort)) fail('LIVE_BAD_ARGS', `effort must be one of ${EFFORTS.join(', ')}, got ${JSON.stringify(effort)}`);
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
   if (typeof set !== 'string' || !set) fail('LIVE_BAD_ARGS', 'set directory is required');
   if (!Number.isInteger(repeats) || repeats < 1) fail('LIVE_BAD_ARGS', `repeats must be a positive integer, got ${JSON.stringify(repeats)}`);
@@ -500,6 +511,7 @@ function prepareSet(opts = {}) {
   const wrapperSrc = path.join(__dirname, WRAPPER_NAME);
   const meta = {
     model,
+    effort,
     commit: state.commit,
     dirty: state.dirty || inScenarios.external || inRoutes.external,
     started,
@@ -709,4 +721,4 @@ function verdictSet({ set } = {}) {
 
 // splitBlock is exported for the K5 judge (scripts/live/judge.js): the only
 // parse of the read-files blocks of an answer (tests/contract/rubric-judge.json).
-module.exports = { LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, gateNorm, gateCheck, splitBlock, canonPath, samePath, insideDir };
+module.exports = { LiveError, EFFORTS, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet, gateNorm, gateCheck, splitBlock, canonPath, samePath, insideDir };

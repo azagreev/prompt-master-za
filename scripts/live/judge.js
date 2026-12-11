@@ -23,7 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { LiveError, loadScenarios, splitBlock, insideDir, samePath, canonPath, gateCheck } = require('./lib');
+const { LiveError, EFFORTS, loadScenarios, splitBlock, insideDir, samePath, canonPath, gateCheck } = require('./lib');
 const { validateEvals } = require('../skill-eval-core');
 const { normalizeOutput } = require('../golden-assertions');
 
@@ -427,10 +427,14 @@ function nearestExisting(p) {
   return cur;
 }
 
-function prepareJudge({ set, judge, root = ROOT } = {}) {
+function prepareJudge({ set, judge, root = ROOT, model = null, effort = null } = {}) {
   if (typeof set !== 'string' || !set || typeof judge !== 'string' || !judge || typeof root !== 'string' || !root) {
     fail('JUDGE_BAD_ARGS', 'prepareJudge needs set and judge directories (strings)');
   }
+  // The model and effort the orchestrator runs the judge at: optional, written
+  // to judge-meta.json (null = not stated), so that a verdict says what judged it.
+  if (model !== null && (typeof model !== 'string' || !model.trim())) fail('JUDGE_BAD_ARGS', `judge model must be a non-empty string, got ${JSON.stringify(model)}`);
+  if (effort !== null && !EFFORTS.includes(effort)) fail('JUDGE_BAD_ARGS', `judge effort must be one of ${EFFORTS.join(', ')}, got ${JSON.stringify(effort)}`);
   const S = path.resolve(set);
   const D = path.resolve(judge);
   const meta = setMeta(S);
@@ -478,6 +482,8 @@ function prepareJudge({ set, judge, root = ROOT } = {}) {
       scenarios_sha256: scenarios.sha,
       judge_task_sha256: sha256(judgeTask),
       repeats: meta.repeats,
+      judge_model: model,
+      judge_effort: effort,
       tasks: tasks.map(({ key, id, rep, task_sha256, answer_sha256 }) => ({ key, id, rep, task_sha256, answer_sha256 })),
     };
     fs.writeFileSync(path.join(S, 'judge-meta.json'), `${JSON.stringify(jmeta, null, 2)}\n`);
@@ -542,7 +548,7 @@ function formLines(file) {
 // <the pieces line without «гейт: »>» — never a line that starts with «гейт:».
 function headLine({ gate, scope } = {}) {
   if (typeof gate !== 'string' || !isPlainObject(scope) || !Array.isArray(scope.reasons)) fail('JUDGE_BAD_ARGS', 'headLine needs the records of judgeVerdict (gate and scope)');
-  if (scope.gate === true && !scope.reasons.length) return `${gate}; сценарии: ${scope.scenarios}, повторы: ${scope.repeats}, модель: ${scope.model}`;
+  if (scope.gate === true && !scope.reasons.length) return `${gate}; сценарии: ${scope.scenarios}, повторы: ${scope.repeats}, модель: ${scope.model}, effort: ${scope.effort}`;
   return `разведка, не гейт: ${scope.reasons.join('; ') || 'не подтверждён'}; куски: ${gate.replace(/^гейт: /, '')}`;
 }
 
@@ -605,7 +611,7 @@ function judgeVerdict(args = {}) {
   // #116: a SET is a gate only when its meta.json matches the repository
   // (lib.gateCheck: --gate, the scenarios and routes files, the set of
   // scenarios, the repeats, the model); otherwise it is a reconnaissance.
-  const scope = { ...gateCheck({ meta, repo: root }), scenarios: meta.tasks.length, repeats: meta.repeats, model: meta.model };
+  const scope = { ...gateCheck({ meta, repo: root }), scenarios: meta.tasks.length, repeats: meta.repeats, model: meta.model, effort: meta.effort };
   fs.appendFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
   // Neither goes to results.jsonl: gate — the pieces line (gateLine); scope —
   // { gate, reasons, scenarios, repeats, model }; headLine(records) is the
