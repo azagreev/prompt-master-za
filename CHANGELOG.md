@@ -117,10 +117,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`HOST_QUESTION_REPLY`); new case `answers-contradict`; `tool-asks` (neutral answers) keeps 3 questions
   over all calls, however many, and forbids a catch-all; `answers-contradict` needs a later question
   about the contradiction; `all-known-prompt` now also requires no question
-  (#181); `grok-surface-first` also recognises «В какой Grok пойдёт промпт?» as the surface chooser.
+  (#181).
   Live, `sonnet`, 27 calls: `answers-contradict` 6/6 (one second-round question, about the
   contradiction), `tool-asks` 6/6 (no catch-all), four other cases 3/3, `grok-surface-first` 2/3 —
-  the miss was that phrasing, now accepted.
+  the miss was the stand's own word list, not the model («В какой Grok пойдёт промпт?»).
+- Stand checks judge by structure (docs/PROCESS.md section 7, class C): the verdicts moved to
+  `scripts/host-question/checks.js`. FAIL rests only on structure (a fence, `?`, the number of
+  questions, tool calls, a literal from the scripted answer); the surface chooser is a question
+  whose options include an API one and a non-API one; the catch-all wording list gives SIGNAL only;
+  a tool call printed as text is NOISE and is not counted. Exit code 1 only on FAIL.
+  `tests/host-question/fixtures.json` holds recorded live answers with hand-checked labels plus
+  synthetic negatives; `scripts/test-host-question-checks.js` (group fast) replays them [HQC-1],
+  flags any word list outside the meaning list [HQC-2], and needs a live and a failing fixture per
+  case [HQC-3].
 
 ## [1.77.5] - 2026-12-11
 

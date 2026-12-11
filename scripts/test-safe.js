@@ -95,6 +95,10 @@ const DEFAULT_CHECKS = [
   // decision table must stay total and consistent, and every golden scenario
   // must map to a row.
   { command: process.execPath, args: ['scripts/test-decision-table.js'], group: 'fast' },
+  // Added in v1.77.6: the live stand's verdicts (scripts/host-question/checks.js) are
+  // replayed offline on recorded answers, and only structure may give FAIL there
+  // (docs/PROCESS.md section 7).
+  { command: process.execPath, args: ['scripts/test-host-question-checks.js'], group: 'fast' },
   // Added in v1.43.0. The check has existed since v1.42.0 but was never wired
   // into a gate, so splitting the GLM routing row broke it silently — precisely
   // the kind of drift it exists to catch. The expected count is derived from
