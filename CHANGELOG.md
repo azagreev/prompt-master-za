@@ -123,7 +123,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the miss was the stand's own word list, not the model («В какой Grok пойдёт промпт?»).
 - Stand checks judge by structure (docs/PROCESS.md section 7, class C): the verdicts moved to
   `scripts/host-question/checks.js`. FAIL rests only on structure: a fence, `?` before the first
-  fence, the number of questions in the first round, whether the tool was called and with
+  fence, the number of questions (in the first round; over all calls when the answers are
+  neutral), whether the tool was called and with
   questions, whether a later round exists, whether the first question offers a choice. Meaning
   gives SIGNAL: the catch-all wording list; a surface question without an API option next to a
   non-API one; a later round whose question and options never name JSON. A tool call printed as

@@ -12,11 +12,13 @@
 //         stand only in MEANING, once, and no regex is built at run time (RegExp()), in
 //         any .js of scripts/host-question/. Before this test the stand judged the surface
 //         question by a word list and failed a correct «В какой Grok пойдёт промпт?».
-//         Not covered: wordings as plain strings (.includes); review catches those.
+//         Not covered: wordings as plain strings (.includes) and a list split into
+//         one-word regexes joined by || (section 7 forbids both); review catches those.
 // [HQC-3] every case has at least one live fixture and at least one FAIL fixture, so
 //         each check is shown on a real answer and shown to bite.
 // [HQC-4] MEANING gives SIGNAL only: with every MEANING list matching everything, no
-//         fixture turns into FAIL.
+//         fixture turns into FAIL. It sees only the match->FAIL direction, and only on
+//         paths some fixture takes.
 
 const fs = require('fs');
 const path = require('path');
