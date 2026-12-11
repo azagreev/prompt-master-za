@@ -432,7 +432,7 @@ function prepareJudge({ set, judge, root = ROOT, model = null, effort = null } =
     fail('JUDGE_BAD_ARGS', 'prepareJudge needs set and judge directories (strings)');
   }
   // The model and effort the orchestrator runs the judge at: optional, written
-  // to judge-meta.json (null = not stated), so that a verdict says what judged it.
+  // to judge-meta.json (null = not stated), so that judge-meta.json says what judged it.
   if (model !== null && (typeof model !== 'string' || !model.trim())) fail('JUDGE_BAD_ARGS', `judge model must be a non-empty string, got ${JSON.stringify(model)}`);
   if (effort !== null && !EFFORTS.includes(effort)) fail('JUDGE_BAD_ARGS', `judge effort must be one of ${EFFORTS.join(', ')}, got ${JSON.stringify(effort)}`);
   const S = path.resolve(set);
@@ -482,7 +482,7 @@ function prepareJudge({ set, judge, root = ROOT, model = null, effort = null } =
       scenarios_sha256: scenarios.sha,
       judge_task_sha256: sha256(judgeTask),
       repeats: meta.repeats,
-      judge_model: model,
+      judge_model: model === null ? null : model.trim(),
       judge_effort: effort,
       tasks: tasks.map(({ key, id, rep, task_sha256, answer_sha256 }) => ({ key, id, rep, task_sha256, answer_sha256 })),
     };
@@ -610,11 +610,11 @@ function judgeVerdict(args = {}) {
   const line = gateLine({ pieces: gate, rubric, scenarios: [...byScenario].map(([id, { scenario }]) => ({ id, rubric: scenario.rubric })) });
   // #116: a SET is a gate only when its meta.json matches the repository
   // (lib.gateCheck: --gate, the scenarios and routes files, the set of
-  // scenarios, the repeats, the model); otherwise it is a reconnaissance.
+  // scenarios, the repeats, the model, the effort); otherwise it is a reconnaissance.
   const scope = { ...gateCheck({ meta, repo: root }), scenarios: meta.tasks.length, repeats: meta.repeats, model: meta.model, effort: meta.effort };
   fs.appendFileSync(resultsFile, records.map((r) => `${JSON.stringify(r)}\n`).join(''));
   // Neither goes to results.jsonl: gate — the pieces line (gateLine); scope —
-  // { gate, reasons, scenarios, repeats, model }; headLine(records) is the
+  // { gate, reasons, scenarios, repeats, model, effort }; headLine(records) is the
   // first line of --verdict, copied into the PR summary.
   Object.defineProperty(records, 'gate', { value: line, enumerable: false });
   Object.defineProperty(records, 'scope', { value: scope, enumerable: false });

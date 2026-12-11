@@ -30,7 +30,7 @@
 // of the gate from the repository (gateInputs); gateCheck tells at the verdict
 // whether a SET is a gate or a reconnaissance.
 //
-// Exports: LiveError, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet,
+// Exports: LiveError, EFFORTS, loadRoutes, loadScenarios, buildTask, prepareSet, verdictSet,
 // gateNorm, gateCheck, splitBlock, canonPath, samePath, insideDir.
 
 const fs = require('fs');
@@ -389,7 +389,8 @@ const GATE = Symbol('gate');
 // The effort levels of a subagent (code.claude.com/docs/en/sub-agents, field
 // effort: low, medium, high, xhigh, max). The harness never starts a subagent:
 // the effort is what the orchestrator passes to each subagent call, written to
-// meta.json so that a SET says the level its answers ran at.
+// meta.json so that a SET says the level requested for its answers (the
+// environment can override it: the orchestrator reports that).
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // The norm of the gate: { repeats, model, effort } from the key gate of the routes file.
@@ -483,7 +484,7 @@ function prepareSet(opts = {}) {
   if (isPlainObject(opts) && own(opts, 'gate')) return prepareGate(opts);
   const { repo, scenariosFile, routesFile, set, model, effort = null, only, repeats = 3 } = isPlainObject(opts) ? opts : {};
   if (typeof model !== 'string' || !model.trim()) fail('LIVE_NO_MODEL', 'model is required (no default model)');
-  // Optional outside the gate: null says the subagents ran at the model's default.
+  // Optional outside the gate: null says the harness set no level (the environment decides).
   if (effort !== null && !EFFORTS.includes(effort)) fail('LIVE_BAD_ARGS', `effort must be one of ${EFFORTS.join(', ')}, got ${JSON.stringify(effort)}`);
   if (typeof repo !== 'string' || !repo) fail('LIVE_BAD_ARGS', 'repo is required');
   if (typeof set !== 'string' || !set) fail('LIVE_BAD_ARGS', 'set directory is required');

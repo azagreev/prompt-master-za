@@ -1044,6 +1044,8 @@ const MUTATIONS = [
   { case: 'LH-103', name: 'gateCheck does not compare the skill snapshot', apply: liveEdit(LIB, 'if (now !== null && snap !== now)', 'if (false)') },
   { case: 'LH-103', name: 'CLI --verdict prints the gate line for a reconnaissance', apply: liveEdit(CLI, 'console.log(check.gate ?', 'console.log(true ?') },
   { case: 'LH-103', name: 'gateCheck ignores the effort (R15)', apply: liveEdit(LIB, 'if (meta.effort !== want.effort)', 'if (false)') },
+  { case: 'LH-103', name: 'gateCheck names a SET without the effort field «effort undefined»', apply: liveEdit(LIB, "meta.effort === null || meta.effort === undefined ? 'не задан'", "meta.effort === null ? 'не задан'") },
+  { case: 'LH-44', name: 'no «done» asked for', apply: agentEdit("(t) => t.split('Мне в ответ напиши слово done. ').join('')") },
   { case: 'LH-102', name: 'gateNorm accepts any effort string', apply: liveEdit(LIB, "|| !EFFORTS.includes(g.effort))", "|| typeof g.effort !== 'string')") },
   { case: 'LH-100', name: 'gate mode: the effort of the norm not passed (null in meta)', apply: liveEdit(LIB, 'effort: g.effort, only: g.only', 'only: g.only') },
   { case: 'LH-101', name: 'lib: an effort equal to the norm accepted in the gate mode', apply: liveEdit(LIB, "['scenariosFile', 'routesFile', 'model', 'effort', 'only', 'repeats']", "['scenariosFile', 'routesFile', 'model', 'only', 'repeats']") },

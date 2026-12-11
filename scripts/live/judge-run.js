@@ -62,7 +62,9 @@ function main(argv) {
     console.log(`  key map: ${path.join(set, 'judge-meta.json')} (not for the judge)`);
     return 0;
   }
-  for (const flag of ['--judge', '--model', '--effort']) if (opts[flag] !== undefined) fail('JUDGE_BAD_ARGS', `--verdict takes only --set (${flag}: JDIR, the judge model and effort are in judge-meta.json, the gate set in tests/contract/gate-pieces.json)`);
+  for (const [flag, what] of [['--judge', 'JDIR'], ['--model', 'the judge model'], ['--effort', 'the judge effort']]) {
+    if (opts[flag] !== undefined) fail('JUDGE_BAD_ARGS', `--verdict takes only --set (${flag}: ${what} is in judge-meta.json, the gate set in tests/contract/gate-pieces.json)`);
+  }
   const records = judge.judgeVerdict({ set });
   console.log(judge.headLine(records));
   for (const r of records) {

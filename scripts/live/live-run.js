@@ -21,7 +21,7 @@
 //
 // Defaults: scenarios = tests/golden/scenarios.json, routes = scripts/live/routes.json.
 // There is no default model outside the gate mode. --effort is optional there:
-// without it meta.effort is null (the subagents run at the model's default). Any run without --prepare and --verdict is
+// without it meta.effort is null (the harness sets no level; the environment decides). Any run without --prepare and --verdict is
 // refused (the harness only prepares packets and judges answers; the
 // orchestrator runs the subagents by agent-task.md), before parsing the other
 // flags and reading any input, so a refused run writes nothing.
@@ -61,7 +61,7 @@ function verdict(opts) {
   const records = lib.verdictSet({ set });
   const meta = JSON.parse(fs.readFileSync(path.join(set, 'meta.json'), 'utf8'));
   const check = lib.gateCheck({ meta, repo: ROOT });
-  console.log(check.gate ? `гейт формы: сценарии ${meta.tasks.length}, повторы ${meta.repeats}, модель ${meta.model}, effort ${meta.effort}` :  `разведка, не гейт: ${check.reasons.join('; ')}`);
+  console.log(check.gate ? `гейт формы: сценарии ${meta.tasks.length}, повторы ${meta.repeats}, модель ${meta.model}, effort ${meta.effort}` : `разведка, не гейт: ${check.reasons.join('; ')}`);
   for (const r of records) console.log(`${r.verdict.padEnd(11)} ${r.id} r${r.rep}`);
   console.log(`results: ${path.join(set, 'results.jsonl')}`);
   return 0;
@@ -108,9 +108,9 @@ function report(set, meta) {
   console.log(`  skill snapshot: ${path.join(set, meta.snapshot.skill)} (${meta.snapshot.files} files, tree ${meta.snapshot.tree_sha256}); loader wrapper: ${path.join(set, meta.wrapper.path)}`);
   console.log(`  subagent instructions: ${path.join(set, 'agent-task.md')}`);
   console.log(meta.effort === null
-    ? `  run every subagent with model ${meta.model}; effort not set: the model's default (say it in the report)`
+    ? `  run every subagent with model ${meta.model}; effort not set by the harness: the environment decides (say the actual level in the report)`
     : `  run every subagent with model ${meta.model} and effort ${meta.effort}`);
-  console.log('  collect the env-problem lines of the subagents\' replies into the report (agent-task.md, last line)');
+  console.log('  collect the env-problem lines of the subagents\' replies into the report (agent-task.md, section «Ответ оркестратору»)');
   return 0;
 }
 

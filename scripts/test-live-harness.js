@@ -986,7 +986,7 @@ const CASES = {
     const t1 = Date.now();
     const meta = readJson(path.join(set, 'meta.json'));
     assert(meta.model === 'sonnet', `model ${meta.model}`);
-    assert(meta.effort === null, `effort ${meta.effort}: not given, must be null (the model's default)`);
+    assert(meta.effort === null, `effort ${meta.effort}: not given, must be null (the harness sets no level)`);
     assert(/^[0-9a-f]{40}$/.test(String(meta.commit)) && meta.commit === headSha(repo()), `commit ${meta.commit} is not HEAD`);
     assert(meta.dirty === false, `dirty ${meta.dirty} on a clean tree`);
     const started = Date.parse(meta.started);
@@ -1978,6 +1978,7 @@ const CASES = {
       ['another model', (x) => { x.model = 'other'; }, /^модель other, норма gate-model$/],
       ['another effort', (x) => { x.effort = 'low'; }, /^effort low, норма high$/],
       ['effort not set', (x) => { x.effort = null; }, /^effort не задан, норма high$/],
+      ['no effort field (a SET prepared before R15)', (x) => { delete x.effort; }, /^effort не задан, норма high$/],
       ['dirty tree', (x) => { x.dirty = true; }, /^дерево было грязным при подготовке$/],
       ['another gate registry sha', (x) => { x.inputs.gate_pieces.sha256 = '0'.repeat(64); }, /^tests\/contract\/gate-pieces\.json не тот, что в репозитории$/],
       ['another snapshot', (x) => { x.snapshot.tree_sha256 = '0'.repeat(64); }, /^скилл в SET не тот, что в репозитории$/],
@@ -2060,7 +2061,7 @@ const CASES = {
     if (d.status !== 0) problems.push(`CLI without --effort: exit ${d.status}: ${d.out.slice(0, 200)}`);
     else {
       if (readJson(path.join(no, 'meta.json')).effort !== null) problems.push('CLI without --effort: meta.effort is not null');
-      if (!/effort not set: the model's default/.test(d.stdout)) problems.push('CLI without --effort: the default is not named');
+      if (!/effort not set by the harness: the environment decides/.test(d.stdout)) problems.push('CLI without --effort: the default is not named');
     }
     const bad = freshSet();
     problems.push(...cliRefused('CLI --effort ultra', runCli(['--prepare', '--set', bad, '--model', 'sonnet', '--effort', 'ultra'], { NO_LIVE_MODEL_CALLS: '1' }), 'LIVE_BAD_ARGS'));

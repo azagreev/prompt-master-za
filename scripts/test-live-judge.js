@@ -1077,13 +1077,19 @@ const CASES = {
       const jm = readJson(path.join(s.set, 'judge-meta.json'));
       if (jm.judge_model !== 'judge-model' || jm.judge_effort !== 'high') problems.push(`judge-meta judge_model ${jm.judge_model}, judge_effort ${jm.judge_effort}`);
       if (!p.stdout.includes('run the judge with model judge-model, effort high')) problems.push('--prepare does not tell the orchestrator the judge model and effort');
-      for (const t of jm.tasks) if (/judge-model|effort/.test(fs.readFileSync(path.join(judge, t.key, 'task.md'), 'utf8'))) problems.push(`${t.key}/task.md names the judge model or effort`);
+      for (const f of fs.readdirSync(judge, { recursive: true }).map(String).filter((x) => fs.statSync(path.join(judge, x)).isFile())) {
+        if (/judge-model/.test(fs.readFileSync(path.join(judge, f), 'utf8'))) problems.push(`${f} of the judge packet names the judge model`);
+      }
+      for (const t of jm.tasks) if (/effort/.test(fs.readFileSync(path.join(judge, t.key, 'task.md'), 'utf8'))) problems.push(`${t.key}/task.md names the judge effort`);
       writeVerdicts({ judge, jmeta: jm });
       for (const flag of [['--model', 'm'], ['--effort', 'high']]) {
         const v = runCli(['--verdict', '--set', s.set, ...flag], { NO_LIVE_MODEL_CALLS: '1' });
         if (v.status !== 1 || !/^JUDGE_BAD_ARGS/m.test(v.err)) problems.push(`--verdict ${flag[0]}: exit ${v.status}, ${v.err.trim().slice(0, 120)}`);
       }
     }
+    const w = makeSet();
+    const jw = J().prepareJudge({ set: w.set, judge: freshJdir(), model: '  judge-model  ' });
+    if (jw.judge_model !== 'judge-model') problems.push(`model with spaces: judge_model ${JSON.stringify(jw.judge_model)}, expected trimmed`);
     const d = makeSet();
     const jd = J().prepareJudge({ set: d.set, judge: freshJdir() });
     if (jd.judge_model !== null || jd.judge_effort !== null) problems.push(`without model and effort: judge_model ${jd.judge_model}, judge_effort ${jd.judge_effort}, expected null`);
