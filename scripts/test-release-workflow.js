@@ -147,7 +147,7 @@ check('workflow: the release also carries the .skill twin, checked against the Z
   assert(/\.skill/.test(steps[stepIndex('Build and attach the ZIP')] + workflow.split('\non:')[0]), 'release.yml must name the .skill asset');
 });
 
-check('workflow: the release also carries the ChatGPT/Codex plugin ZIP, checked against the skill ZIP and the tag (v1.79.2)', () => {
+check('workflow: the release also carries the plugin ZIP for claude.ai, ChatGPT and Codex, checked against the skill ZIP and the tag (v1.79.2, both manifests from v1.79.3)', () => {
   const provenance = fs.readFileSync(path.join(ROOT, 'scripts/validate-provenance.js'), 'utf8');
   const packager = fs.readFileSync(path.join(ROOT, 'scripts/package-skill.ps1'), 'utf8');
   const gate = /function verifyAssetAgainstTag[\s\S]*?\n}\n/.exec(provenance);
@@ -155,6 +155,10 @@ check('workflow: the release also carries the ChatGPT/Codex plugin ZIP, checked 
   assert(/--plugin-asset \$pluginZipPath/.test(packager), '-Upload must hand the plugin ZIP to the tag check');
   assert(/gh release upload \$tag [^\n]*\$pluginZipPath \$pluginShaPath/.test(packager), '-Upload must attach the plugin ZIP and its sidecar');
   assert(/-plugin\.zip/.test(workflow.split('\non:')[0]), 'release.yml must name the plugin ZIP asset');
+  const pluginCheck = /function assertPluginAsset[\s\S]*?\n}\n/.exec(provenance);
+  assert(pluginCheck && /CLAUDE_PLUGIN_MANIFEST_ENTRY/.test(pluginCheck[0]) && /tree\.get\(CLAUDE_PLUGIN_MANIFEST_PATH\)/.test(pluginCheck[0]),
+    'the plugin ZIP check must require .claude-plugin/plugin.json and compare it with the tag blob (claude.ai Upload plugin)');
+  assert(/'\.claude-plugin\/plugin\.json' = \$pluginJson/.test(packager), 'the plugin ZIP must carry the Claude plugin manifest');
 });
 
 check('workflow: runs where pwsh exists and checks out full history with tags', () => {

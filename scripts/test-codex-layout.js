@@ -262,6 +262,8 @@ function validatePackageSource(repoRoot, errors) {
     ['ZIP/source byte hashing', /ComputeHash\(\$entryStream\)[\s\S]{0,300}ComputeHash\(\$sourceStream\)/],
     ['versioned artifact name', /\$zipName\s*=\s*"prompt-master-\$version\.zip"/],
     ['versioned .skill twin name', /\$skillName\s*=\s*"prompt-master-\$version\.skill"/],
+    // v1.79.3: one plugin ZIP for claude.ai, ChatGPT and Codex (was -openai-plugin.zip).
+    ['versioned plugin ZIP name', /\$pluginZipName\s*=\s*"prompt-master-\$version-plugin\.zip"/],
   ]) {
     if (!pattern.test(text)) errors.push(`Claude ZIP package source: missing ${label} contract`);
   }
@@ -338,6 +340,7 @@ function makeFixture() {
     "$skillDir = Join-Path $repoRoot 'plugins/prompt-master/skills/prompt-master'",
     '$zipName = "prompt-master-$version.zip"',
     '$skillName = "prompt-master-$version.skill"',
+    '$pluginZipName = "prompt-master-$version-plugin.zip"',
     "$archiveSources.Add('references/runtime-manifest.json', $runtimeManifest)",
     'foreach ($relativePath in $archiveSources.Keys) { $skillEntries.Add("$skillFolder/$relativePath", $archiveSources[$relativePath]) }',
     "$pluginSources = [ordered]@{ 'plugin.json' = $openaiManifest; '.claude-plugin/plugin.json' = $pluginJson }",
@@ -425,6 +428,15 @@ function runAdversarialTests() {
       const file = path.join(root, PACKAGE_SCRIPT);
       fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"skills/$skillFolder/$relativePath"', '"$skillFolder/$relativePath"'));
     }, /plugin ZIP entries under skills\//],
+    // Regression (v1.79.3): without .claude-plugin/plugin.json claude.ai Upload plugin refuses the ZIP.
+    ['plugin-zip-without-claude-manifest', (root) => {
+      const file = path.join(root, PACKAGE_SCRIPT);
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace("; '.claude-plugin/plugin.json' = $pluginJson", ''));
+    }, /plugin ZIP manifests/],
+    ['plugin-zip-openai-only-name', (root) => {
+      const file = path.join(root, PACKAGE_SCRIPT);
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('-plugin.zip"', '-openai-plugin.zip"'));
+    }, /versioned plugin ZIP name/],
   ];
   let failed = 0;
   const clean = validateLayout({ repoRoot: makeFixture() });
