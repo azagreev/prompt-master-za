@@ -1,0 +1,114 @@
+{
+  "1": {
+    "elapsed_ms": 719741,
+    "messages": {
+      "input": 6,
+      "progress": 10,
+      "question": 4,
+      "reply": 4,
+      "final": 1
+    },
+    "actors": [
+      "prompt_review",
+      "root",
+      "scope_checks"
+    ],
+    "activity": {
+      "dialog": 25,
+      "commandExecution": 22,
+      "subAgentActivity": 7,
+      "mcpToolCall": 3,
+      "webSearch": 5,
+      "fileChange": 2,
+      "report": 5
+    },
+    "mcp": {
+      "exa.web_search_exa": 1,
+      "exa.web_fetch_exa": 2
+    },
+    "web": {
+      "openPage": 4,
+      "search": 1
+    },
+    "failed_local": 1
+  },
+  "2": {
+    "elapsed_ms": 1477590,
+    "messages": {
+      "input": 1,
+      "progress": 12,
+      "question": 1,
+      "reply": 1,
+      "final": 1
+    },
+    "actors": [
+      "cloud_asr",
+      "contract_review",
+      "evidence_audit",
+      "exa_extra",
+      "github_sources",
+      "oss_asr",
+      "root"
+    ],
+    "activity": {
+      "dialog": 16,
+      "commandExecution": 61,
+      "subAgentActivity": 36,
+      "mcpToolCall": 149,
+      "webSearch": 71,
+      "fileChange": 7,
+      "report": 22
+    },
+    "mcp": {
+      "attach_worktree": 1,
+      "github.fetch_file": 74,
+      "github.fetch": 42,
+      "github.search_issues": 16,
+      "github.search_prs": 9,
+      "github.search_commits": 5,
+      "exa.web_search_exa": 1,
+      "exa.web_fetch_exa": 1
+    },
+    "web": {
+      "openPage": 15,
+      "search": 29,
+      "findInPage": 19,
+      "other": 8
+    },
+    "failed_local": 2
+  },
+  "3": {
+    "elapsed_ms": 265325,
+    "messages": {
+      "input": 1,
+      "progress": 4,
+      "question": 1,
+      "reply": 1,
+      "final": 1
+    },
+    "actors": [
+      "root"
+    ],
+    "activity": {
+      "dialog": 8,
+      "commandExecution": 11,
+      "contextCompaction": 1,
+      "mcpToolCall": 19
+    },
+    "mcp": {
+      "github.search_branches": 1,
+      "github.search_prs": 1,
+      "github.get_repo": 1,
+      "github.compare_commits": 4,
+      "github.fetch_commit": 2,
+      "github.fetch_file": 3,
+      "github.create_pull_request": 1,
+      "github.list_pr_changed_filenames": 1,
+      "github.get_pr_info": 1,
+      "github.fetch_commit_workflow_runs": 3,
+      "attach_pull_request": 1
+    },
+    "web": {},
+    "failed_local": 0
+  }
+}

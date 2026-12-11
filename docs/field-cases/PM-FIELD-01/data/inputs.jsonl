@@ -1,0 +1,14 @@
+{"id": "E01", "stage": 1, "offset_s": 0.0, "role": "user", "kind": "input", "attachment": "materials/prompt/input.txt", "text": "@Prompt Master переделай промпт для Codex 6.3 astra ultra в мультиагнтном исполнении: задавай вопросы, если есть"}
+{"id": "E05", "stage": 1, "offset_s": 151.8, "role": "user", "kind": "reply", "pair": "Q1", "text": "B) Сначала сделать независимый анализ, затем сверить его с вариантом Claude и учесть подтверждённые расхождения."}
+{"id": "E07", "stage": 1, "offset_s": 198.0, "role": "user", "kind": "input", "text": "так же надо внедрить в промпт использование @Exa и @Firecrawl  указав когда применять один инструмент, а когда другой"}
+{"id": "E08", "stage": 1, "offset_s": 207.5, "role": "user", "kind": "input", "text": "если есть вопросы, спрашивай"}
+{"id": "E10", "stage": 1, "offset_s": 225.5, "role": "user", "kind": "input", "text": "по гитхаб искать только через mcp"}
+{"id": "E13", "stage": 1, "offset_s": 273.5, "role": "user", "kind": "reply", "pair": "Q2", "text": "C) Сначала показать план запросов и дождаться моего согласия на расход кредитов."}
+{"id": "E14", "stage": 1, "offset_s": 282.3, "role": "user", "kind": "input", "text": "если есть mcp инструментили api yfcnhjtyyjt - bcgjkmpjdfnm tuj"}
+{"id": "E17", "stage": 1, "offset_s": 341.6, "role": "user", "kind": "reply", "pair": "Q3", "text": "ты не выяснил как работают инструменты и для чего использую. сделай смок ресерч @Exa"}
+{"id": "E20", "stage": 1, "offset_s": 443.2, "role": "user", "kind": "input", "text": "сначала широко ищем паралельно webfetch web search  встроенными инструментами, дополняем Exa  и стром карту поиска, а то что не получается достать или вытащит (выдает ошибки) используем агнта firecrawl  (я могу ошибаться, проверь мои идею)"}
+{"id": "E22", "stage": 1, "offset_s": 482.0, "role": "user", "kind": "reply", "pair": "Q4", "text": "A) Да, до двух обращений по этому плану."}
+{"id": "E26", "stage": 2, "offset_s": 753.8, "role": "user", "kind": "input", "text": "выполни промпт"}
+{"id": "E32", "stage": 2, "offset_s": 1259.1, "role": "user", "kind": "reply", "pair": "Q5", "text": "A) Согласен на план до 3 вызовов."}
+{"id": "E42", "stage": 3, "offset_s": 2287.8, "role": "user", "kind": "input", "text": "сделай push и PR"}
+{"id": "E47", "stage": 3, "offset_s": 2489.7, "role": "user", "kind": "reply", "pair": "Q6", "text": "Да, разрешаю публичный push этих двух документов и draft PR."}

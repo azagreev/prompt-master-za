@@ -1,0 +1,107 @@
+[
+  {
+    "stage": 1,
+    "actor": "root",
+    "round": 1,
+    "ms": 719741,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "root",
+    "round": 1,
+    "ms": 1477590,
+    "complete": true
+  },
+  {
+    "stage": 3,
+    "actor": "root",
+    "round": 1,
+    "ms": 265325,
+    "complete": true
+  },
+  {
+    "stage": 1,
+    "actor": "scope_checks",
+    "round": 1,
+    "ms": 134717,
+    "complete": true
+  },
+  {
+    "stage": 1,
+    "actor": "prompt_review",
+    "round": 1,
+    "ms": 70631,
+    "complete": true
+  },
+  {
+    "stage": 1,
+    "actor": "prompt_review",
+    "round": 2,
+    "ms": 17274,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "oss_asr",
+    "round": 1,
+    "ms": 297656,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "cloud_asr",
+    "round": 1,
+    "ms": 263736,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "github_sources",
+    "round": 1,
+    "ms": 418500,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "exa_extra",
+    "round": 1,
+    "ms": 32265,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "exa_extra",
+    "round": 2,
+    "ms": 17317,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "contract_review",
+    "round": 1,
+    "ms": 87377,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "contract_review",
+    "round": 2,
+    "ms": 20542,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "evidence_audit",
+    "round": 1,
+    "ms": 150541,
+    "complete": true
+  },
+  {
+    "stage": 2,
+    "actor": "evidence_audit",
+    "round": 2,
+    "ms": 18868,
+    "complete": true
+  }
+]

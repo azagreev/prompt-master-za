@@ -1,0 +1,179 @@
+{
+  "record": "PM-FIELD-01",
+  "stage": 1,
+  "actor": "root",
+  "historical_skill": {
+    "name": "Prompt Master",
+    "version": "1.79.0",
+    "component": "SKILL.md",
+    "version_evidence": "Прочитанная версия в пути и описании файла совпадают.",
+    "newer_version_seen_after_stage_3": "1.79.2",
+    "target_user": "Codex 6.3 astra ultra",
+    "runtime_verified_by_this_case": false,
+    "platform": "Codex desktop, Windows, PowerShell",
+    "related_skills": [
+      "Exa Search 4.0.1",
+      "Firecrawl 2.13.0",
+      "evidence-review"
+    ]
+  },
+  "observations": [
+    {
+      "seq": 3,
+      "read": "SKILL.md",
+      "result": "1.79.0"
+    },
+    {
+      "seq": 4,
+      "command": "node references/scripts/pm-load.js route codex",
+      "selected": "openai.gpt-6-2-sol.codex",
+      "purpose": "default alias"
+    },
+    {
+      "seq": 7,
+      "command": "node references/scripts/pm-load.js route codex --record openai.gpt-6-3-astra.codex",
+      "selected": "openai.gpt-6-3-astra.codex",
+      "model_id": "gpt-6.3-astra",
+      "purpose": "user selection",
+      "historical_note": "В прочитанной записи Ultra относится к уровню оркестрации. Этот вывод нельзя переносить на API reasoning.effort."
+    },
+    {
+      "seq": 7,
+      "command": "node references/scripts/pm-load.js route codex --record openai.codex-runtime.codex",
+      "selected": "openai.codex-runtime.codex",
+      "purpose": "runtime capability",
+      "note": "Отображение длинного ответа в журнале было усечено."
+    },
+    {
+      "seq": 11,
+      "command": "node references/scripts/pm-load.js template P",
+      "heading": "Template P — Multi-Agent Developer Message",
+      "bytes_reported": 5559
+    },
+    {
+      "seq": 11,
+      "command": "node references/scripts/pm-load.js section references/quality-gate.md \"Scope and Agentic Repairs\"",
+      "status": "requested"
+    },
+    {
+      "seq": 11,
+      "command": "node references/scripts/pm-load.js section references/quality-gate.md \"Extended Self-Critique\"",
+      "status": "requested"
+    },
+    {
+      "seq": 14,
+      "command": "node references/scripts/pm-load.js pattern PM-057",
+      "heading": "PM-057 — Plan deviation unhandled"
+    },
+    {
+      "seq": 14,
+      "command": "node references/scripts/pm-load.js section references/agentic.md \"Canonical Trust Boundary\"",
+      "heading": "Canonical Trust Boundary"
+    },
+    {
+      "seq": 14,
+      "command": "node references/scripts/pm-load.js section references/templates.md \"#24 Evidence-required review clause\"",
+      "outer_status": "completed",
+      "reason": "no heading in references/templates.md matches: #24 Evidence-required review clause",
+      "fallback": "read references/templates.md directly"
+    },
+    {
+      "seq": 18,
+      "operation": "Select-String",
+      "file": "references/templates.md",
+      "literal": "**#24 Evidence-required review clause**",
+      "line": 527,
+      "second_reference": 696,
+      "context_after": 13,
+      "scope": "Фрагмент и соседние строки."
+    },
+    {
+      "seq": 44,
+      "operation": "write",
+      "material": "materials/prompt/draft.txt"
+    },
+    {
+      "seq": 50,
+      "operation": "update",
+      "material": "materials/prompt/final.txt"
+    },
+    {
+      "seq": 52,
+      "operation": "readback",
+      "same_text_checked": true,
+      "groups": {
+        "порядок сверки": [
+          "До завершения независимого анализа",
+          "git write-tree",
+          "Только теперь прочитай локально"
+        ],
+        "порядок поиска": [
+          "Web Search",
+          "Web Fetch",
+          "web_search_exa",
+          "web_fetch_exa",
+          "firecrawl_scrape",
+          "firecrawl_map",
+          "Firecrawl Agent",
+          "firecrawl_agent_status"
+        ],
+        "ветка и SHA": [
+          "BASE_REF",
+          "COMPARE_REF",
+          "codex/analysis"
+        ],
+        "кредиты": [
+          "кредитов",
+          "Запроси явное согласие",
+          "Молчание",
+          "Веди общий лимит"
+        ],
+        "разделы": [
+          "## A.",
+          "## B.",
+          "## C.",
+          "## D."
+        ],
+        "результат": [
+          "docs/roadmap/plan.md",
+          "docs/roadmap/feature.md",
+          "git diff --cached --check",
+          "git diff --name-status BASE HEAD",
+          "до 15 строк"
+        ],
+        "границы сети": [
+          "Сначала покажи короткий план",
+          "Для бесплатного прохода",
+          "GitHub — исключительно GitHub MCP",
+          "До согласия всей команде запрещены Exa, Firecrawl"
+        ],
+        "доказательства": [
+          "Каждый недоступный источник",
+          "список решений владельца",
+          "до двух обоснованных повторов"
+        ],
+        "бюджет Firecrawl": [
+          "maxCredits",
+          "strictConstrainToURLs",
+          "firecrawl_agent_status"
+        ]
+      },
+      "scope": "Девять групп исторических текстовых проверок. Маркеры приведены после обезличивания. Проверка подстрок не заменяет тест поведения исполнителя."
+    }
+  ],
+  "contract_points": [
+    {
+      "anchor": "SKILL.md / Primacy Zone",
+      "observation": "По умолчанию один готовый к вставке промпт. Роль переписывания ограничена генерацией промпта."
+    },
+    {
+      "anchor": "SKILL.md / question budget",
+      "observation": "По умолчанию до трёх уточняющих вопросов перед выдачей. Явная просьба спрашивать больше меняет предел. Согласования действий учитывать отдельно."
+    },
+    {
+      "anchor": "SKILL.md / Output format 1–5",
+      "observation": "Один копируемый блок с результатом. Строка о цели и оптимизации. Настройки при применимости отдельно. Если есть нерешённые развилки, нужны допущения или явное указание на переосмысление запроса."
+    }
+  ],
+  "source_scope": "Выборочная запись фактически наблюдаемых обращений и результатов. Это исторические сведения, без повторного выполнения скриптов плагина."
+}
