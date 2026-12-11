@@ -453,6 +453,14 @@ run('cliTakesPluginAssetPath', () => {
   assert(options.pluginPath === path.resolve('p.zip'), `--plugin-asset must set pluginPath, got ${options.pluginPath}`);
 });
 
+run('cliRefusesPluginAssetOrTwinWithoutTag', () => {
+  for (const argv of [['--plugin-asset', 'p.zip'], ['--twin', 'a.skill']]) {
+    let message = '';
+    try { provenance.parseArgs(argv); } catch (error) { message = error.message; }
+    assert(/require --tag/.test(message), `${argv[0]} without --tag must be refused, got: ${message || 'accepted'}`);
+  }
+});
+
 rejectsPlugin('rejectsMissingPluginZip', null, /missing/);
 rejectsPlugin('rejectsPluginZipWithAnotherName', PLUGIN_ENTRIES, /prompt-master-9\.9\.9-openai-plugin\.zip/, 'prompt-master-9.9.9-plugin.zip');
 rejectsPlugin('rejectsPluginZipWithoutManifest', PLUGIN_ENTRIES.slice(1), /-plugin\.json/);

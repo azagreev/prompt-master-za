@@ -1691,7 +1691,7 @@ const cases = [
     requireMatch(sources.packagePs1, /\.sha256/i, 'package must create a SHA-256 sidecar');
     requireMatch(
       sources.packagePs1,
-      /function Write-Sha256File[\s\S]{0,200}System\.Security\.Cryptography\.SHA256[\s\S]{0,200}OpenRead\(\$Path\)[\s\S]{0,200}ComputeHash\(\$stream\)[\s\S]*\$sha256 = Write-Sha256File \$zipPath /i,
+      /function Write-Sha256File[\s\S]{0,200}System\.Security\.Cryptography\.SHA256[\s\S]{0,200}OpenRead\(\$Path\)[\s\S]{0,200}ComputeHash\(\$stream\)[\s\S]*\$sha256 = Write-Sha256File \$zipPath\b/i,
       'package must hash the ZIP stream with SHA-256'
     );
     requireMatch(sources.packagePs1, /LastWriteTime\s*=\s*\[DateTimeOffset\]::new\(1980,/i, 'ZIP timestamps must be deterministic');

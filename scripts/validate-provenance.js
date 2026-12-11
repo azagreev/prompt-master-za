@@ -545,6 +545,8 @@ function parseArgs(argv) {
     } else if (arg === '--no-git') options.verifyGit = false;
     else throw new Error(`unknown argument: ${arg}`);
   }
+  // Without --tag the record mode runs and never reads these: fail closed.
+  assert(!(options.pluginPath || options.twinPath) || options.tag, '--plugin-asset and --twin require --tag');
   return options;
 }
 
