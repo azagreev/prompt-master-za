@@ -35,6 +35,14 @@ the route is agentic.
 - Unattended run and the selected record carries `early_stop_guard` (Fable 5.2:
   only at `low`/`medium` effort or after seen early stops) →
   `pm-load.js section references/templates.md "Finish the whole task"`.
+- Unattended run with no dedicated place for problems the agent cannot fix (a
+  "skipped: reason" line does not count) → add a final-report section "Problems
+  with the task or environment" for what is still broken after the agent has
+  worked through it within the attempt limit: a missing or unreadable file, a
+  credential or access that does not work, a tool that fails or returns nothing
+  without an error, instructions that contradict each other or the repository.
+  Each entry names what was tried and the evidence; in an unattended run the
+  honest blocked report goes here.
 - Unrestricted filesystem → scope lock on which files and directories are
   touchable.
 - No human review trigger → add "Stop and ask before: [irreversible action or any
