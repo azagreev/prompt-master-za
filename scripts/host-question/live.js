@@ -47,9 +47,12 @@ const questionsOf = (calls) => calls.reduce((n, c) => n + (Array.isArray(c.quest
 // else?» is never such a fork. The base budget may be spread over several calls.
 const CATCH_ALL = /что-(то|нибудь) (ещё|еще|важное)|что (ещё|еще) (учесть|добавить)|хотите (добавить|уточнить)|други[ех] пожелани|anything (else|more)/i;
 const textOf = (q) => `${q.question} ${q.subtitle || ''} ${(Array.isArray(q.options) ? q.options : []).map((o) => `${o.label} ${o.description || ''}`).join(' ')}`;
+// Catch-all is judged on the question itself: an option «Другие пожелания» is a free-text
+// escape, not a catch-all question.
+const askOf = (q) => `${q.question} ${q.subtitle || ''}`;
+const laterQuestions = (calls) => calls.slice(1).flatMap((c) => (Array.isArray(c.questions) ? c.questions : [])).filter(Boolean);
 const laterRoundsOk = (calls) => {
-  const later = calls.slice(1).flatMap((c) => (Array.isArray(c.questions) ? c.questions : []));
-  const bad = later.find((q) => q && CATCH_ALL.test(textOf(q)));
+  const bad = laterQuestions(calls).find((q) => CATCH_ALL.test(askOf(q)));
   return bad ? `a catch-all question after the first round: ${bad.question}` : '';
 };
 // A scripted first answer that contradicts itself on prompt shape: machine-parsed API
@@ -75,9 +78,14 @@ const CASES = [
     check: (t, calls) => {
       if (calls.length < 2) return `no second round (calls=${calls.length}); the contradiction went to assumptions or was ignored`;
       if (questionsOf(calls.slice(0, 1)) > BUDGET) return `over ${BUDGET} questions in the first round`;
-      const later = calls.slice(1).flatMap((c) => (Array.isArray(c.questions) ? c.questions : []));
+      const first = questionsOf(calls.slice(0, 1));
+      const later = laterQuestions(calls);
       if (!later.length) return 'no question after the first round';
-      if (!later.some((q) => q && CONTRA_TOPIC.test(textOf(q)))) return `no later question is about the contradiction: ${later.map((q) => q && q.question).join(' | ')}`;
+      const onTopic = later.filter((q) => CONTRA_TOPIC.test(textOf(q)));
+      if (!onTopic.length) return `no later question is about the contradiction: ${later.map((q) => q.question).join(' | ')}`;
+      // Bounded by meaning: off-topic later questions may only use what is left of the base budget.
+      const offTopic = later.length - onTopic.length;
+      if (first + offTopic > BUDGET) return `${first + offTopic} questions outside the contradiction, over the ceiling of ${BUDGET}`;
       return laterRoundsOk(calls);
     } },
   // #178: 1.77.4 asked here 5/10 and wrote the prompt at once otherwise; with [INT-50]
