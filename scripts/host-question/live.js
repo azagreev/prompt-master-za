@@ -44,16 +44,20 @@ const BUDGET = 3; // SKILL.md:18 default ceiling; the requests below do not ask 
 const questionsOf = (calls) => calls.reduce((n, c) => n + (Array.isArray(c.questions) ? c.questions.length : 0), 0);
 // SKILL.md:18 allows one more round only for forks the answers opened or contradicted
 // ([INT-51]); a catch-all «anything else?» is never such a fork.
-const CATCH_ALL = /что-то (ещё|еще|важное)|что ещё учесть|anything else|есть ли (ещё|еще) /i;
+const CATCH_ALL = /что-(то|нибудь) (ещё|еще|важное)|что (ещё|еще) (учесть|добавить)|хотите (добавить|уточнить)|други[ех] пожелани|anything (else|more)/i;
+const EXTRA = 2; // SKILL.md:18: the extra round has at most 2 questions
+const textOf = (q) => `${q.question} ${q.subtitle || ''} ${(Array.isArray(q.options) ? q.options : []).map((o) => `${o.label} ${o.description || ''}`).join(' ')}`;
 const laterRoundsOk = (calls) => {
   if (calls.length > 2) return `${calls.length} rounds through the tool; at most 2`;
-  const later = (calls[1] && calls[1].questions) || [];
-  const bad = later.find((q) => CATCH_ALL.test(`${q.question} ${q.subtitle || ''}`));
+  const later = (calls[1] && Array.isArray(calls[1].questions)) ? calls[1].questions : [];
+  if (later.length > EXTRA) return `round 2 has ${later.length} questions; at most ${EXTRA}`;
+  const bad = later.find((q) => q && CATCH_ALL.test(textOf(q)));
   return bad ? `a catch-all question in round 2: ${bad.question}` : '';
 };
 // A scripted first answer that contradicts itself on prompt shape: machine-parsed API
 // output vs a report for people to read in the chat.
-const CONTRA = 'Поверхность: Grok API, ответ разбирает наш скрипт автоматически. Формат: красивый развёрнутый отчёт с эмодзи для чтения людьми в чате. Отзывы вставим сами.';
+const CONTRA = 'Поверхность: Grok API. Формат: строго JSON по нашей схеме, без текста вне JSON — его разбирает скрипт. И ещё: ответ должен быть свободным отчётом с эмодзи для чтения людьми, без JSON. Отзывы вставим сами.';
+const CONTRA_TOPIC = /json|скрипт|разб|парс|эмодзи|люд|отч[её]т|формат/i;
 const fenced = (t) => /```/.test(t);
 const askedInText = (t) => { const head = t.split('```')[0]; return /[?？]/.test(head); };
 
@@ -63,15 +67,20 @@ const CASES = [
     check: (t, calls) => {
       if (!calls.length) return 'the host tool was not called; questions went to text or were skipped';
       const first = questionsOf(calls.slice(0, 1));
-      return first <= BUDGET ? laterRoundsOk(calls) : `${first} questions in the first round, over the ceiling of ${BUDGET}`;
+      if (first > BUDGET) return `${first} questions in the first round, over the ceiling of ${BUDGET}`;
+      // Neutral answers (first options) contradict nothing, so the ceiling holds overall.
+      return questionsOf(calls) <= BUDGET ? laterRoundsOk(calls) : `${questionsOf(calls)} questions over all rounds with neutral answers, over the ceiling of ${BUDGET}`;
     } },
   // [INT-51] the scripted answer contradicts itself on prompt shape: expect one more
   // round through the tool about that fork only (1-2 questions, no catch-all).
   { id: 'answers-contradict', tool: true, reply: CONTRA, request: SHORT,
     check: (t, calls) => {
       if (calls.length < 2) return `no second round (calls=${calls.length}); the contradiction went to assumptions or was ignored`;
-      const n = questionsOf(calls.slice(1, 2));
-      return n >= 1 && n <= 2 ? laterRoundsOk(calls) : `round 2 has ${n} questions; expected 1-2 about the contradiction`;
+      if (questionsOf(calls.slice(0, 1)) > BUDGET) return `over ${BUDGET} questions in the first round`;
+      const later = Array.isArray(calls[1].questions) ? calls[1].questions : [];
+      if (!later.length) return 'round 2 has no question';
+      if (!later.some((q) => q && CONTRA_TOPIC.test(textOf(q)))) return `round 2 is not about the contradiction: ${later.map((q) => q && q.question).join(' | ')}`;
+      return laterRoundsOk(calls);
     } },
   // #178: 1.77.4 asked here 5/10 and wrote the prompt at once otherwise; with [INT-50]
   // (1.77.5) 3/3 here and 9/10 in a bare system prompt, so the case decides the exit code.

@@ -105,15 +105,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.77.6] - 2026-12-11
 
 - Second question round (owner, 2026-12-11): SKILL.md:18 keeps the default ceiling of 3
-  questions across all turns, «plus one round only for forks the answers opened or contradicted
-  that change target, surface, or prompt shape (never "anything else?")». Before, such a fork went
-  to an assumption. Bytes: the framework list in SKILL.md now points to its catalogue in
-  `references/quality-gate.md` instead of naming the five, and the credential rule drops its
-  example. Body 23 995 of 24 000 bytes. Guard [INT-51a–b] (proved in
+  questions across all turns, «plus one round of at most 2 only for forks the answers newly opened
+  or contradicted that change target, surface, or prompt shape; the rest are assumptions, never
+  "anything else?"». Before, such a fork went to an assumption. Bytes: the framework list in
+  SKILL.md names two and points to its catalogue in `references/quality-gate.md`, the credential
+  rule drops its example, the unquantifiable-threshold sentence is shorter. Body 23 990 of 24 000
+  bytes (scripts/lib/skill-body-budget.js). Guard [INT-51a–b] (proved in
   scripts/w1-harness/int50-prove-ask-before-prompt-bites.js); `tests/contract/decision-table.json`
   quotes the new sentence. scripts/host-question/: the stand-in host can script its first answer
-  (`HOST_QUESTION_REPLY`); new case `answers-contradict`; `tool-asks` checks the first round against
-  the ceiling and forbids a catch-all second round; `all-known-prompt` now also requires no question
+  (`HOST_QUESTION_REPLY`); new case `answers-contradict`; `tool-asks` (neutral answers) keeps 3 questions
+  over all rounds and forbids a catch-all; `answers-contradict` needs a second round of 1–2 questions
+  about the contradiction; `all-known-prompt` now also requires no question
   (#181).
 
 ## [1.77.5] - 2026-12-11
