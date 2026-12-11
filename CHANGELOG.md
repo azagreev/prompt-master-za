@@ -91,6 +91,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.77.4] - 2026-12-11
+
+- Questions (#176): SKILL.md:54 now asks the A/B forks «via the host's question tool if any, else
+  as text». In grok.com a choice card came without the skill and plain text with it (owner
+  check); the core described a question only as text. Body 23 999 of 24 000 bytes.
+
 ## [1.77.3] - 2026-12-10
 
 - Caller (#163): the ceiling override in SKILL.md:18 now reads «A person's explicit instruction to
@@ -3016,6 +3022,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.77.4]: https://github.com/azagreev/prompt-master-za/compare/v1.77.3...v1.77.4
 [1.77.3]: https://github.com/azagreev/prompt-master-za/compare/v1.77.2...v1.77.3
 [1.77.2]: https://github.com/azagreev/prompt-master-za/compare/v1.77.1...v1.77.2
 [1.77.1]: https://github.com/azagreev/prompt-master-za/compare/v1.77.0...v1.77.1
