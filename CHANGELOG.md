@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Host question tool (#176): [INT-49a–d] in scripts/test-contracts.js hold the SKILL.md NEEDS
+  REVISION rule by key phrases: one NEEDS REVISION line under «if questions are allowed», forks
+  «via the host's question tool if any», «else as text», and no other line naming a question tool
+  or plain text. scripts/w1-harness/int49-prove-host-question-bites.js (fast) proves each check with
+  2–3 mutations. Live check scripts/host-question/live.js with a stand-in MCP host
+  (scripts/host-question/server.js, the grok.com `ask_user_question` shape), run 2026-12-11 on
+  `sonnet` through `claude -p`: tool offered — asks through it within the 3-question ceiling 3/3;
+  `no questions` 3/3 and an agent caller 3/3 — no question, a prompt; Grok target — the surface
+  chooser first 3/3. The «else as text» half has no passing live evidence: without a tool the model
+  asked in text 5/10 (1.77.3: 3/10); kept as an info case, #178. Not in the skill package.
+
 - Golden (#160): the `deck-chatgpt-no-questions` rule_clauses witness accepts `Assumed surface:`
   anywhere (the rule does not place it), its two passing synthetic samples put it below the fence
   like the core and live answers, and [K6-28] `assumedPlace.except` keeps only the K6-24 probe.
