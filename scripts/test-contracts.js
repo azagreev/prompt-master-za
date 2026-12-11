@@ -595,8 +595,8 @@ const cases = [
     requireMatch(sources.skill, /Default ceiling: at most 3 clarifying questions across all turns before producing a prompt[,.]/, '[INT-50c] the default ceiling counts questions across all turns');
     // [INT-51] owner 2026-12-11: answers can open or contradict a fork that changes the
     // prompt; one more round is allowed for exactly those forks, never a catch-all.
-    requireMatch(sources.skill, /before producing a prompt, plus one round of at most 2 only for forks the answers newly opened or contradicted that change target, surface, or prompt shape; the rest are assumptions, never "anything else\?"\./, '[INT-51a] one extra round of at most 2, only for forks the answers newly opened or contradicted that change target, surface, or prompt shape; the rest are assumptions');
-    assert((sources.skill.match(/one round of|one more round|another round|further round|second round|round two|extra round of|ask again/gi) || []).length === 1, '[INT-51b] SKILL.md grants the extra question round in one place only');
+    requireMatch(sources.skill, /before producing a prompt, plus one round only for the forks the answers newly opened or contradicted that change target, surface, or prompt shape; the rest are assumptions, never "anything else\?"\./, '[INT-51a] one extra round only for the forks the answers newly opened or contradicted that change target, surface, or prompt shape; the rest are assumptions');
+    assert((sources.skill.match(/one round only|one more round|another round|further round|second round|round two|extra round of|ask again/gi) || []).length === 1, '[INT-51b] SKILL.md grants the extra question round in one place only');
     requireMatch(order, /Then format: for research\/report or any Grok chat\/API prompt ask it after target; if forbidden, capped, or unanswered, `Assumed output format/, '[INT-50c] the format fallback names the same three cases as the target fallback');
     assert(!/Zero re-prompts|sees only the finished prompt/i.test(sources.skill), '[INT-50d] SKILL.md does not bring back «Zero re-prompts needed» or «The user sees only the finished prompt» (both pushed toward a prompt at once, #178)');
   },

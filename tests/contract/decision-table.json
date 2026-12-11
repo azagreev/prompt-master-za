@@ -3,7 +3,7 @@
   "question_budget": {
     "default_ceiling": 3,
     "source": "plugins/prompt-master/skills/prompt-master/SKILL.md:18",
-    "quote": "Default ceiling: at most 3 clarifying questions across all turns before producing a prompt, plus one round of at most 2 only for forks the answers newly opened or contradicted that change target, surface, or prompt shape; the rest are assumptions, never \"anything else?\"."
+    "quote": "Default ceiling: at most 3 clarifying questions across all turns before producing a prompt, plus one round only for the forks the answers newly opened or contradicted that change target, surface, or prompt shape; the rest are assumptions, never \"anything else?\"."
   },
   "fields": [
     "target_named",
