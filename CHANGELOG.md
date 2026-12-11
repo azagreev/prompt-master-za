@@ -109,6 +109,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.79.3] - 2026-12-11
+
+- One plugin ZIP for claude.ai, ChatGPT and Codex (owner, 2026-12-11): the plugin package is now
+  `prompt-master-X.Y.Z-plugin.zip` (was `-openai-plugin.zip`) and carries, beside the root
+  `plugin.json` (Agent Plugins, for ChatGPT and Codex), `.claude-plugin/plugin.json` — the tracked
+  `plugins/prompt-master/.claude-plugin/plugin.json` — which claude.ai's Add > Upload plugin needs
+  (claude.com/docs/plugins/overview). Codex reads the root manifest first when it declares the
+  Agent Plugins `$schema` (openai/codex, `plugin_namespace.rs`), so the Claude manifest does not
+  shadow it. The owner tested this layout built from 1.79.2: claude.ai installed it as 1.79.2,
+  ChatGPT's Plugin Creator updated the private plugin 1.79.0 → 1.79.2 with every file unchanged and
+  generated `.codex-plugin/plugin.json` from the root manifest, Codex Desktop synced it.
+  `scripts/validate-provenance.js --plugin-asset` also refuses the ZIP unless
+  `.claude-plugin/plugin.json` is the tag's blob with the skill's name and the tag's version.
+  The skill ZIP and `.skill` (claude.ai skill upload and the Update form) are unchanged.
+
 ## [1.79.2] - 2026-12-11
 
 - ChatGPT/Codex plugin ZIP in the release (owner, 2026-12-11): the release ZIP and `.skill` are a
@@ -3131,6 +3146,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.79.3]: https://github.com/azagreev/prompt-master-za/compare/v1.79.2...v1.79.3
 [1.79.2]: https://github.com/azagreev/prompt-master-za/compare/v1.79.1...v1.79.2
 [1.79.1]: https://github.com/azagreev/prompt-master-za/compare/v1.79.0...v1.79.1
 [1.79.0]: https://github.com/azagreev/prompt-master-za/compare/v1.78.0...v1.79.0

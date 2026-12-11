@@ -154,7 +154,7 @@ check('workflow: the release also carries the ChatGPT/Codex plugin ZIP, checked 
   assert(gate && /assertPluginAsset\(/.test(gate[0]), 'the tag check behind -Upload must verify the plugin ZIP');
   assert(/--plugin-asset \$pluginZipPath/.test(packager), '-Upload must hand the plugin ZIP to the tag check');
   assert(/gh release upload \$tag [^\n]*\$pluginZipPath \$pluginShaPath/.test(packager), '-Upload must attach the plugin ZIP and its sidecar');
-  assert(/openai-plugin\.zip/.test(workflow.split('\non:')[0]), 'release.yml must name the plugin ZIP asset');
+  assert(/-plugin\.zip/.test(workflow.split('\non:')[0]), 'release.yml must name the plugin ZIP asset');
 });
 
 check('workflow: runs where pwsh exists and checks out full history with tags', () => {

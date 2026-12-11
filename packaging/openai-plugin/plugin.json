@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "prompt-master",
-  "version": "1.79.2",
+  "version": "1.79.3",
   "description": "Generates, improves, adapts, decompiles, simplifies, and splits paste-ready prompts for AI tools.",
   "author": {
     "name": "Andrey Zagreev",

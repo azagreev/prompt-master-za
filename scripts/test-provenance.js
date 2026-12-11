@@ -240,7 +240,11 @@ function pluginManifestText(tag, edit = (manifest) => manifest) {
   }), null, 2)}\n`;
 }
 
-function tagFixture(label, tag, pluginEdit) {
+function claudeManifestText(tag, edit = (manifest) => manifest) {
+  return `${JSON.stringify(edit({ name: 'prompt-master', version: tag.slice(1), description: 'fixture' }), null, 2)}\n`;
+}
+
+function tagFixture(label, tag, pluginEdit, claudeEdit) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `prompt-master-folder-${label}-`));
   const gitRun = (args) => {
     const result = spawnSync(resolveGitCommand(), ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { encoding: 'utf8' });
@@ -255,6 +259,8 @@ function tagFixture(label, tag, pluginEdit) {
   fs.writeFileSync(manifestPath, MANIFEST_BYTES);
   fs.mkdirSync(path.join(dir, 'packaging/openai-plugin'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'packaging/openai-plugin/plugin.json'), pluginManifestText(tag, pluginEdit));
+  fs.mkdirSync(path.join(dir, 'plugins/prompt-master/.claude-plugin'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'plugins/prompt-master/.claude-plugin/plugin.json'), claudeManifestText(tag, claudeEdit));
   gitRun(['init', '--quiet']);
   gitRun(['add', '.']);
   gitRun(['commit', '--quiet', '-m', 'fixture']);
@@ -407,17 +413,19 @@ rejectsTwin('rejectsSkillTwinWithOneFlippedByte',
 rejectsTwin('rejectsSkillTwinWithAnotherName', { name: 'prompt-master-9.9.8.skill' }, /prompt-master-9\.9\.9\.skill/);
 rejectsTwin('rejectsTwinThatIsNotASkillFile', { name: 'prompt-master-9.9.9.zip.bak' }, /\.skill/);
 
-// v1.79.2: the ChatGPT/Codex plugin ZIP (Plugin Creator upload). plugin.json at
-// the root, the skill ZIP's entries under skills/, byte for byte; -Upload
-// passes it to the tag check as --plugin-asset.
-const PLUGIN_ZIP = 'prompt-master-9.9.9-openai-plugin.zip';
+// v1.79.2: the plugin ZIP (Plugin Creator upload). plugin.json at the root, the
+// skill ZIP's entries under skills/, byte for byte; -Upload passes it to the
+// tag check as --plugin-asset. v1.79.3: .claude-plugin/plugin.json too, so
+// claude.ai Upload plugin takes the same file.
+const PLUGIN_ZIP = 'prompt-master-9.9.9-plugin.zip';
 const PLUGIN_ENTRIES = [
   ['plugin.json', pluginManifestText('v9.9.9'), 8],
+  ['.claude-plugin/plugin.json', claudeManifestText('v9.9.9'), 8],
   ...PACKAGED_ENTRIES.map(([name, body, method]) => [`skills/${name}`, body, method]),
 ];
 
-function verifyWithPlugin(label, entries, name = PLUGIN_ZIP, pluginEdit) {
-  const fixture = tagFixture(label, 'v9.9.9', pluginEdit);
+function verifyWithPlugin(label, entries, name = PLUGIN_ZIP, pluginEdit, claudeEdit) {
+  const fixture = tagFixture(label, 'v9.9.9', pluginEdit, claudeEdit);
   try {
     const assetPath = path.join(fixture.dir, TWIN_ZIP);
     fs.writeFileSync(assetPath, buildZip(PACKAGED_ENTRIES));
@@ -431,16 +439,18 @@ function verifyWithPlugin(label, entries, name = PLUGIN_ZIP, pluginEdit) {
   }
 }
 
-function rejectsPlugin(name, entries, expected, zipName, pluginEdit) {
+function rejectsPlugin(name, entries, expected, zipName, pluginEdit, claudeEdit) {
   run(name, () => {
     let message = '';
-    try { verifyWithPlugin(name, entries, zipName, pluginEdit); } catch (error) { message = error.message; }
+    try { verifyWithPlugin(name, entries, zipName, pluginEdit, claudeEdit); } catch (error) { message = error.message; }
     assert(message, `${name}: the plugin ZIP must be refused`);
     assert(expected.test(message), `${name}: wrong refusal: ${message}`);
   });
 }
 
 const replacePluginManifest = (text) => PLUGIN_ENTRIES.map((entry) => (entry[0] === 'plugin.json' ? ['plugin.json', text, 8] : entry));
+const CLAUDE_ENTRY = '.claude-plugin/plugin.json';
+const replaceClaudeManifest = (text) => PLUGIN_ENTRIES.map((entry) => (entry[0] === CLAUDE_ENTRY ? [CLAUDE_ENTRY, text, 8] : entry));
 
 run('pluginZipWithSkillBytesAndTagManifestIsAccepted', () => {
   const result = verifyWithPlugin('plugin-control', PLUGIN_ENTRIES);
@@ -462,8 +472,19 @@ run('cliRefusesPluginAssetOrTwinWithoutTag', () => {
 });
 
 rejectsPlugin('rejectsMissingPluginZip', null, /missing/);
-rejectsPlugin('rejectsPluginZipWithAnotherName', PLUGIN_ENTRIES, /prompt-master-9\.9\.9-openai-plugin\.zip/, 'prompt-master-9.9.9-plugin.zip');
-rejectsPlugin('rejectsPluginZipWithoutManifest', PLUGIN_ENTRIES.slice(1), /-plugin\.json/);
+rejectsPlugin('rejectsPluginZipWithAnotherName', PLUGIN_ENTRIES, /prompt-master-9\.9\.9-plugin\.zip/, 'prompt-master-9.9.9-openai-plugin.zip');
+rejectsPlugin('rejectsPluginZipWithoutManifest', PLUGIN_ENTRIES.filter(([name]) => name !== 'plugin.json'), /-plugin\.json/);
+rejectsPlugin('rejectsPluginZipWithoutClaudeManifest',
+  PLUGIN_ENTRIES.filter(([name]) => name !== CLAUDE_ENTRY), /-\.claude-plugin\/plugin\.json/);
+rejectsPlugin('rejectsClaudeManifestThatDiffersFromTag',
+  replaceClaudeManifest(claudeManifestText('v9.9.9', (m) => ({ ...m, description: 'other' }))),
+  /\.claude-plugin\/plugin\.json differs from v9\.9\.9/);
+for (const [name, edit, expected] of [
+  ['rejectsTaggedClaudeManifestWithAnotherVersion', (m) => ({ ...m, version: '9.9.8' }), /claude-plugin\/plugin\.json version is 9\.9\.8/],
+  ['rejectsTaggedClaudeManifestWithAnotherName', (m) => ({ ...m, name: 'other' }), /claude-plugin\/plugin\.json name is other/],
+]) {
+  rejectsPlugin(name, replaceClaudeManifest(claudeManifestText('v9.9.9', edit)), expected, undefined, undefined, edit);
+}
 rejectsPlugin('rejectsSkillZipLayoutAsPlugin', PACKAGED_ENTRIES, /\+prompt-master\/SKILL\.md/);
 rejectsPlugin('rejectsPluginZipMissingASkillFile',
   PLUGIN_ENTRIES.filter(([name]) => name !== 'skills/prompt-master/SKILL.md'), /-skills\/prompt-master\/SKILL\.md/);

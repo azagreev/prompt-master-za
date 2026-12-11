@@ -10,7 +10,7 @@ Prompt Master was written as a Claude skill. Since v1.34 the same canonical runt
 - [Claude Code and Cowork — plugin marketplace](#claude-code-and-cowork--plugin-marketplace)
 - [claude.ai — ZIP upload](#claudeai--zip-upload)
 - [Claude Code — manual skills directory](#claude-code--manual-skills-directory)
-- [ChatGPT and Codex — plugin ZIP upload](#chatgpt-and-codex--plugin-zip-upload)
+- [Plugin ZIP upload — claude.ai, ChatGPT and Codex](#plugin-zip-upload--claudeai-chatgpt-and-codex)
 - [Codex — pick exactly one mode](#codex--pick-exactly-one-mode)
 - [Keeping it up to date](#keeping-it-up-to-date)
 - [When a version looks stuck](#when-a-version-looks-stuck)
@@ -86,13 +86,18 @@ The skill directory must contain `SKILL.md` and `references/` at its root — co
 
 ---
 
-## ChatGPT and Codex — plugin ZIP upload
+## Plugin ZIP upload — claude.ai, ChatGPT and Codex
 
-From v1.79.2 each release also carries `prompt-master-<version>-openai-plugin.zip` (+ `.sha256`): a ChatGPT/Codex plugin package, not a skill archive. Its root holds `plugin.json` (the portable Agent Plugins manifest, tracked as `packaging/openai-plugin/plugin.json`) and the skill sits under `skills/prompt-master/`, the layout OpenAI's [Plugin structure](https://developers.openai.com/plugins/build/plugins#plugin-structure) describes. The skill files are byte for byte the ones in the skill archive; `package-skill.ps1 -Upload` refuses to publish otherwise.
+Each release also carries `prompt-master-<version>-plugin.zip` (+ `.sha256`): one plugin package for claude.ai, ChatGPT and Codex, not a skill archive. v1.79.2 shipped it as `prompt-master-1.79.2-openai-plugin.zip` with the ChatGPT manifest only; from v1.79.3 the same archive carries both manifests:
 
-The skill archive and its `.skill` twin have no plugin manifest, so they are not a plugin package for ChatGPT. On 2026-12-11 the owner gave ChatGPT's Plugin Creator a package of this layout, built by hand from 1.79.0: it was accepted as a private plugin (`scope=USER`, `discoverability=PRIVATE`), showed up enabled in ChatGPT's plugin settings, and Codex Desktop registered `prompt-master:prompt-master`. That is the evidence for this path; OpenAI's help does not describe a personal ZIP upload step by step.
+- `plugin.json` at the root — the portable Agent Plugins manifest for ChatGPT and Codex (tracked as `packaging/openai-plugin/plugin.json`), the layout OpenAI's [Plugin structure](https://developers.openai.com/plugins/build/plugins#plugin-structure) describes;
+- `.claude-plugin/plugin.json` — the Claude plugin manifest (tracked as `plugins/prompt-master/.claude-plugin/plugin.json`). claude.ai's **Add > Upload plugin** takes a `.zip` that holds one `.claude-plugin/plugin.json` ([claude.com/docs/plugins/overview](https://claude.com/docs/plugins/overview), Find and add a plugin);
+- the skill under `skills/prompt-master/`, byte for byte the files of the skill archive; `package-skill.ps1 -Upload` refuses to publish otherwise.
 
-- Give `prompt-master-<version>-openai-plugin.zip` to Plugin Creator and ask it to create a private plugin from it.
+Each host reads its own manifest. Codex takes the root `plugin.json` first when it declares the Agent Plugins `$schema`, and falls back to `.codex-plugin/` or `.claude-plugin/` only without it ([openai/codex, `plugin_namespace.rs`](https://github.com/openai/codex/blob/main/codex-rs/utils/plugins/src/plugin_namespace.rs)). On 2026-12-11 the owner tested this layout, built from 1.79.2: claude.ai **Upload plugin** installed it and showed version 1.79.2; ChatGPT's Plugin Creator updated the existing private plugin from 1.79.0 to 1.79.2 with all files unchanged and generated `.codex-plugin/plugin.json` from the root manifest; Codex Desktop synced it. OpenAI's help does not describe a personal ZIP upload step by step, so that run is the evidence for this path.
+
+- **claude.ai:** **Plugins → Add → Upload plugin**, then choose `prompt-master-<version>-plugin.zip`. This installs a plugin, not the skill from the [ZIP upload](#claudeai--zip-upload) above; keep one of the two.
+- **ChatGPT:** give `prompt-master-<version>-plugin.zip` to Plugin Creator and ask it to create a private plugin from it, or to update the existing one. In ChatGPT on the web, press **Install plugin** on the plugin's card afterwards.
 - The package has no `hooks/`: the optional multi-agent hook is in the Git-installed plugin only (OpenAI: installing a plugin on the web does not deploy hook scripts, [Plugins](https://learn.chatgpt.com/docs/plugins)).
 - Do not keep this upload and the [Codex Git marketplace](#mode-b--installed-codex-plugin) install active at the same time: Codex then lists two `prompt-master` skills.
 - In the owner's run, `codex plugin list --marketplace created-by-me-remote` (Codex CLI 0.172.0) showed nothing and `codex plugin add prompt-master@created-by-me-remote` failed with `not found`, although the plugin was installed. Check the result in ChatGPT's plugin settings and in Codex Desktop, not with that CLI command.
@@ -135,7 +140,7 @@ codex plugin add prompt-master@prompt-master
 codex plugin list
 ```
 
-The plugin uses `.codex-plugin/plugin.json`; the existing `.claude-plugin/marketplace.json` serves as a compatible catalogue. **The skill ZIP / `.skill` from Releases is not a Codex installation path;** the plugin package for an upload is `prompt-master-<version>-openai-plugin.zip` ([above](#chatgpt-and-codex--plugin-zip-upload)).
+The plugin uses `.codex-plugin/plugin.json`; the existing `.claude-plugin/marketplace.json` serves as a compatible catalogue. **The skill ZIP / `.skill` from Releases is not a Codex installation path;** the plugin package for an upload is `prompt-master-<version>-plugin.zip` ([above](#plugin-zip-upload--claudeai-chatgpt-and-codex)).
 
 ### Removing the duplicate
 
@@ -238,11 +243,11 @@ dist/prompt-master-<version>.zip
 dist/prompt-master-<version>.zip.sha256
 dist/prompt-master-<version>.skill
 dist/prompt-master-<version>.skill.sha256
-dist/prompt-master-<version>-openai-plugin.zip
-dist/prompt-master-<version>-openai-plugin.zip.sha256
+dist/prompt-master-<version>-plugin.zip
+dist/prompt-master-<version>-plugin.zip.sha256
 ```
 
-The `.skill` is a byte-for-byte copy of the ZIP. The build checks both digests. Git ignores `dist/`. The archive contains the files listed in `plugins/prompt-master/runtime-manifest.json` and a copy of that manifest at `prompt-master/references/runtime-manifest.json`. The standalone loader uses this copy after extraction. Wildcards are rejected. The plugin package holds `packaging/openai-plugin/plugin.json` as `plugin.json` and the same files under `skills/prompt-master/` ([ChatGPT and Codex](#chatgpt-and-codex--plugin-zip-upload)).
+The `.skill` is a byte-for-byte copy of the ZIP. The build checks both digests. Git ignores `dist/`. The archive contains the files listed in `plugins/prompt-master/runtime-manifest.json` and a copy of that manifest at `prompt-master/references/runtime-manifest.json`. The standalone loader uses this copy after extraction. Wildcards are rejected. The plugin package holds `packaging/openai-plugin/plugin.json` as `plugin.json`, `plugins/prompt-master/.claude-plugin/plugin.json` as `.claude-plugin/plugin.json`, and the same files under `skills/prompt-master/` ([plugin ZIP](#plugin-zip-upload--claudeai-chatgpt-and-codex)).
 
 | Flag | Effect |
 |---|---|

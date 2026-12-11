@@ -11,11 +11,14 @@
 //     prompt-master/references/runtime-manifest.json.
 //     With `--twin <prompt-master-X.Y.Z.skill>` the .skill asset must be the
 //     ZIP's exact bytes (#149 follow-up).
-//     With `--plugin-asset <prompt-master-X.Y.Z-openai-plugin.zip>` the ChatGPT/
-//     Codex plugin ZIP must hold the skill ZIP's entries under skills/, byte for
-//     byte, plus plugin.json equal to the tag's packaging/openai-plugin/plugin.json
-//     (from v1.79.2: the skill ZIP has no plugin manifest, so ChatGPT's Plugin
-//     Creator could not take it).
+//     With `--plugin-asset <prompt-master-X.Y.Z-plugin.zip>` the plugin ZIP
+//     must hold the skill ZIP's entries under skills/, byte for byte, plus
+//     plugin.json equal to the tag's packaging/openai-plugin/plugin.json and
+//     .claude-plugin/plugin.json equal to the tag's
+//     plugins/prompt-master/.claude-plugin/plugin.json (v1.79.2: the skill ZIP
+//     has no plugin manifest, so ChatGPT's Plugin Creator could not take it;
+//     v1.79.3: one archive carries both manifests, so claude.ai Upload plugin
+//     and ChatGPT Plugin Creator take the same file).
 //     This is the generalisation of the hardcoded record: the same comparison,
 //     for whatever release is being packaged (plan §3.1, RC-1).
 
@@ -40,6 +43,12 @@ const RUNTIME_MANIFEST_PATH = 'plugins/prompt-master/runtime-manifest.json';
 const EMBEDDED_MANIFEST_PATH = 'references/runtime-manifest.json';
 const RELEASE_TAG_RX = /^v\d+\.\d+\.\d+$/;
 const OPENAI_PLUGIN_MANIFEST_PATH = 'packaging/openai-plugin/plugin.json';
+// claude.ai Upload plugin needs exactly one .claude-plugin/plugin.json in the
+// archive (claude.com/docs/plugins/overview, Find and add a plugin). Codex reads
+// the root plugin.json first when it declares the Agent Plugins $schema, so the
+// Claude manifest does not shadow it (openai/codex, plugin_namespace.rs).
+const CLAUDE_PLUGIN_MANIFEST_PATH = 'plugins/prompt-master/.claude-plugin/plugin.json';
+const CLAUDE_PLUGIN_MANIFEST_ENTRY = '.claude-plugin/plugin.json';
 const AGENT_PLUGINS_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
 // Public-listing limit for displayName and shortDescription
 // (developers.openai.com/plugins/deploy/submission, Listing metadata).
@@ -408,25 +417,26 @@ function assertSkillTwin(assetPath, twinPath) {
 }
 
 /**
- * The ChatGPT/Codex plugin ZIP in the portable Agent Plugins layout
- * (developers.openai.com/plugins/build/plugins, Plugin structure): plugin.json
- * at the root, the skill under skills/<folder>/. It is not a second build of
- * the skill: every skills/ entry must be the skill ZIP's entry, byte for byte,
- * and plugin.json must be the tag's blob.
+ * The plugin ZIP for claude.ai, ChatGPT and Codex: plugin.json at the root
+ * (portable Agent Plugins layout, developers.openai.com/plugins/build/plugins,
+ * Plugin structure), .claude-plugin/plugin.json for claude.ai, and the skill
+ * under skills/<folder>/. It is not a second build of the skill: every skills/
+ * entry must be the skill ZIP's entry, byte for byte, and both manifests must
+ * be the tag's blobs.
  */
 function assertPluginAsset({ pluginPath, skillEntries, folder, tag, tree }) {
-  const expectedName = `prompt-master-${tag.slice(1)}-openai-plugin.zip`;
+  const expectedName = `prompt-master-${tag.slice(1)}-plugin.zip`;
   assert(path.basename(pluginPath) === expectedName, `the plugin ZIP must be named ${expectedName}, got ${path.basename(pluginPath)}`);
   assert(fs.existsSync(pluginPath) && fs.statSync(pluginPath).isFile(), `the plugin ZIP ${expectedName} is missing`);
   const entries = parseZipEntries(fs.readFileSync(pluginPath));
 
-  const expected = ['plugin.json', ...[...skillEntries.keys()].map((name) => `skills/${name}`)].sort();
+  const expected = ['plugin.json', CLAUDE_PLUGIN_MANIFEST_ENTRY, ...[...skillEntries.keys()].map((name) => `skills/${name}`)].sort();
   const actual = [...entries.keys()].sort();
   const extra = actual.filter((name) => !expected.includes(name));
   const missing = expected.filter((name) => !actual.includes(name));
   assert(
     extra.length === 0 && missing.length === 0,
-    `plugin ZIP inventory differs from the skill ZIP plus plugin.json: ${[
+    `plugin ZIP inventory differs from the skill ZIP plus plugin.json and ${CLAUDE_PLUGIN_MANIFEST_ENTRY}: ${[
       ...extra.map((name) => `+${name}`), ...missing.map((name) => `-${name}`),
     ].join(', ')}`,
   );
@@ -449,6 +459,14 @@ function assertPluginAsset({ pluginPath, skillEntries, folder, tag, tree }) {
       `plugin.json interface.${key} must be 1-${OPENAI_LISTING_TEXT_MAX} characters`,
     );
   }
+
+  const claudeBytes = entries.get(CLAUDE_PLUGIN_MANIFEST_ENTRY);
+  const claudeOid = tree.get(CLAUDE_PLUGIN_MANIFEST_PATH);
+  assert(claudeOid, `${tag} carries no ${CLAUDE_PLUGIN_MANIFEST_PATH}`);
+  assert(blobOid(claudeBytes) === claudeOid, `${CLAUDE_PLUGIN_MANIFEST_ENTRY} differs from ${tag}:${CLAUDE_PLUGIN_MANIFEST_PATH}`);
+  const claude = JSON.parse(claudeBytes.toString('utf8').replace(/^\uFEFF/, ''));
+  assert(claude.name === folder, `${CLAUDE_PLUGIN_MANIFEST_ENTRY} name is ${claude.name}; it must be ${folder}`);
+  assert(claude.version === tag.slice(1), `${CLAUDE_PLUGIN_MANIFEST_ENTRY} version is ${claude.version}; ${tag} needs ${tag.slice(1)}`);
   return { name: expectedName, entryCount: expected.length };
 }
 
