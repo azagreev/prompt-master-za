@@ -106,7 +106,7 @@ const CASES = [
       const q = (calls[0].questions || [])[0];
       if (!q) return 'the first call has no question';
       const opts = (q.options || []).map((o) => `${o.label} ${o.description || ''}`).join(' | ');
-      const surfaceQ = /поверхн|surface|интерфейс|interface|платформ|platform|где .*(запуск|использ|вставл)/i.test(`${q.question} ${q.subtitle || ''}`);
+      const surfaceQ = /поверхн|surface|интерфейс|interface|платформ|platform|где .*(запуск|использ|вставл)|(в |для )?как(ой|ую|ом) grok|куда .*(пойд|встав|запуск)/i.test(`${q.question} ${q.subtitle || ''}`);
       const surfaceOpts = (q.options || []).some((o) => /api/i.test(o.label)) && (q.options || []).some((o) => /chat|чат|grok\.com/i.test(o.label));
       return surfaceQ && surfaceOpts ? '' : `the first question is not the surface chooser: ${q.question} [${opts}]`;
     } },

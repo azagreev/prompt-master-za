@@ -117,7 +117,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`HOST_QUESTION_REPLY`); new case `answers-contradict`; `tool-asks` (neutral answers) keeps 3 questions
   over all calls, however many, and forbids a catch-all; `answers-contradict` needs a later question
   about the contradiction; `all-known-prompt` now also requires no question
-  (#181).
+  (#181); `grok-surface-first` also recognises «В какой Grok пойдёт промпт?» as the surface chooser.
+  Live, `sonnet`, 27 calls: `answers-contradict` 6/6 (one second-round question, about the
+  contradiction), `tool-asks` 6/6 (no catch-all), four other cases 3/3, `grok-surface-first` 2/3 —
+  the miss was that phrasing, now accepted.
 
 ## [1.77.5] - 2026-12-11
 
