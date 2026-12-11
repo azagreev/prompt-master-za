@@ -9,7 +9,7 @@
       "availability": { "status": "public", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_generation"], "prompting_constraints": [],
       "claims": [{ "key": "endpoint", "value": ["/v1/text_to_video", "/v1/image_to_video"] }, { "key": "ratio_values", "value": ["1280:720", "720:1280", "1104:832", "960:960", "832:1104", "1584:672"] }, { "key": "duration_range_seconds", "value": [2, 10] }, { "key": "knobs", "value": ["ratio", "duration", "seed"] }],
-      "last_verified": "2026-12-08", "source": [{ "url": "https://docs.dev.runwayml.com/api/#tag/Start-generating/paths/~1v1~1image_to_video/post", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.endpoint", "claims.ratio_values", "claims.duration_range_seconds", "claims.knobs"] }, { "url": "https://docs.dev.runwayml.com/api/#tag/Start-generating/paths/~1v1~1text_to_video/post", "kind": "official_docs", "supports": ["claims.endpoint"] }]
+      "last_verified": "2026-12-11", "source": [{ "url": "https://docs.dev.runwayml.com/api/#tag/Start-generating/paths/~1v1~1image_to_video/post", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.endpoint", "claims.ratio_values", "claims.duration_range_seconds", "claims.knobs"] }, { "url": "https://docs.dev.runwayml.com/api/#tag/Start-generating/paths/~1v1~1text_to_video/post", "kind": "official_docs", "supports": ["claims.endpoint"] }]
     },
     {
       "id": "runway.aleph2.video-api",
@@ -17,7 +17,7 @@
       "availability": { "status": "public", "scope": ["video-api"], "regions": ["global"], "sunset_on": null },
       "recommended_for": ["video_editing"], "prompting_constraints": [],
       "claims": [{ "key": "endpoint", "value": "/v1/video_to_video" }, { "key": "keyframe_limit", "value": 5 }, { "key": "duration_range_seconds", "value": [2, 30] }],
-      "last_verified": "2026-12-08", "source": [{ "url": "https://docs.dev.runwayml.com/api/#tag/Start-generating/paths/~1v1~1video_to_video/post", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.endpoint", "claims.keyframe_limit"] }, { "url": "https://docs.dev.runwayml.com/changelog/", "kind": "official_docs", "supports": ["claims.duration_range_seconds"] }]
+      "last_verified": "2026-12-11", "source": [{ "url": "https://docs.dev.runwayml.com/api/#tag/Start-generating/paths/~1v1~1video_to_video/post", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.endpoint", "claims.keyframe_limit"] }, { "url": "https://docs.dev.runwayml.com/changelog/", "kind": "official_docs", "supports": ["claims.duration_range_seconds"] }]
     },
     {
       "id": "runway.gen4-aleph.video-api",
@@ -25,7 +25,7 @@
       "availability": { "status": "unavailable", "scope": ["video-api"], "regions": ["global"], "sunset_on": "2026-07-30" },
       "recommended_for": ["legacy_compatibility"], "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-07-30" }, { "key": "model_variants", "value": "no longer available; requests using this identifier fail — migrate to aleph2" }],
-      "last_verified": "2026-12-08", "source": [{ "url": "https://docs.dev.runwayml.com/changelog/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.shutdown_on", "claims.model_variants"] }]
+      "last_verified": "2026-12-11", "source": [{ "url": "https://docs.dev.runwayml.com/changelog/", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "prompting_constraints", "claims.shutdown_on", "claims.model_variants"] }]
     }
   ]
 }

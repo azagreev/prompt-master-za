@@ -128,34 +128,34 @@
   "verified_on": {
     "records": {
       "black-forest-labs.flux-2-klein.api": {
-        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bklein%5D-4b": "2026-12-09",
-        "https://api.bfl.ai/openapi.json": "2026-12-08",
-        "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-08"
+        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bklein%5D-4b": "2026-12-11",
+        "https://api.bfl.ai/openapi.json": "2026-12-11",
+        "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-11"
       },
       "black-forest-labs.flux-2-pro.api": {
-        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bpro%5D": "2026-12-08",
-        "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-08"
+        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bpro%5D": "2026-12-11",
+        "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-11"
       },
       "black-forest-labs.flux-2-flex.api": {
-        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bflex%5D": "2026-12-09",
-        "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-08"
+        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bflex%5D": "2026-12-11",
+        "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-11"
       },
       "black-forest-labs.flux-2-max.api": {
-        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bmax%5D": "2026-12-08",
-        "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-08"
+        "https://docs.bfl.ml/api-reference/models/generate-or-edit-an-image-with-flux2-%5Bmax%5D": "2026-12-11",
+        "https://docs.bfl.ml/flux_2/flux2_overview": "2026-12-11"
       },
       "black-forest-labs.flux-3-image.api": {
-        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3.md": "2026-12-09",
-        "https://docs.bfl.ml/flux_3/flux3_image_overview.md": "2026-12-08",
-        "https://docs.bfl.ml/guides/prompting_unified_technical.md": "2026-12-08"
+        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3.md": "2026-12-11",
+        "https://docs.bfl.ml/flux_3/flux3_image_overview.md": "2026-12-11",
+        "https://docs.bfl.ml/guides/prompting_unified_technical.md": "2026-12-11"
       },
       "black-forest-labs.flux-3-image-klein.api": {
-        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-klein.md": "2026-12-09",
-        "https://docs.bfl.ml/flux_3/flux3_image_klein.md": "2026-12-08"
+        "https://docs.bfl.ml/api-reference/utility/generate-an-image-with-flux-3-klein.md": "2026-12-11",
+        "https://docs.bfl.ml/flux_3/flux3_image_klein.md": "2026-12-11"
       },
       "black-forest-labs.flux-3-video.video-api": {
-        "https://docs.bfl.ml/api-reference/utility/generate-a-video-with-flux-3.md": "2026-12-08",
-        "https://docs.bfl.ml/flux_3/flux3_overview.md": "2026-12-08"
+        "https://docs.bfl.ml/api-reference/utility/generate-a-video-with-flux-3.md": "2026-12-11",
+        "https://docs.bfl.ml/flux_3/flux3_overview.md": "2026-12-11"
       }
     }
   }

@@ -18,7 +18,7 @@
         { "key": "card_modes", "value": { "freeform": "the AI decides where each slide starts", "slide_by_slide": "a new slide starts only at a --- line; blocks beyond the selected slide count are left out" } },
         { "key": "prompt_boundaries", "value": ["text handling (keep, shorten, expand) is said in the prompt; the Generate / Condense / Preserve options exist only in the classic generator", "an existing gamma is edited with Edit with Agent: a small change fixes just that without reworking the rest; the look and the theme change by request"] }
       ],
-      "last_verified": "2026-12-07",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://help.gamma.app/en/articles/18343586-what-is-gamma-and-how-do-i-get-started", "kind": "official_support", "supports": ["model_id", "channel", "availability", "recommended_for"] },
         { "url": "https://developers.gamma.app/agent-gamma-5/create-agent-generation", "kind": "official_docs", "supports": ["claims.quality_values"] },
@@ -50,7 +50,7 @@
         { "key": "response_formats", "value": ["presentation", "document", "webpage", "social"] },
         { "key": "knobs", "value": ["numCards", "textMode", "textOptions.amount", "cardSplit", "cardOptions.dimensions", "themeId"] }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://developers.gamma.app", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for"] },
         { "url": "https://developers.gamma.app/llms-full.txt", "kind": "official_docs", "supports": ["claims.endpoint", "claims.api_method", "claims.num_cards_default", "claims.num_cards_range", "claims.card_split", "claims.api_text_amount_values", "claims.dimensions", "claims.response_formats", "claims.knobs"] },
@@ -75,7 +75,7 @@
         {"key": "num_cards_semantics", "value": "soft_target"},
         {"key": "knobs", "value": ["numCards", "additionalInstructions", "format", "templateId", "themeId", "quality", "exportAs", "sourceUrls", "files", "pace"]}
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         {"url": "https://developers.gamma.app", "kind": "official_docs", "supports": ["channel", "availability", "recommended_for"]},
         {"url": "https://developers.gamma.app/agent-gamma-5/create-agent-generation", "kind": "official_docs", "supports": ["model_id", "claims.endpoint", "claims.api_method", "claims.num_cards_range", "claims.response_formats", "claims.quality_values", "claims.num_cards_semantics", "claims.knobs"]},

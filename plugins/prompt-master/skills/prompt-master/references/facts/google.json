@@ -21,7 +21,7 @@
         { "key": "structured_output", "value": "supported" },
         { "key": "model_variants", "value": "Deprecated and replaced by gemini-3.8-flash: no longer selectable in Google AI Studio; the endpoint is not shutting down and API requests to gemini-3.7-flash are automatically routed to gemini-3.8-flash" }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/thinking", "kind": "official_docs", "supports": ["prompting_constraints"] },{ "url": "https://aistudio.google.com/docs/models/gemini-3.7-flash", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.unsupported_parameters", "claims.structured_output", "claims.model_variants"] },
         { "url": "https://aistudio.google.com/docs/whats-new-gemini-3.7", "kind": "official_docs", "supports": ["claims.effort_levels"] },
@@ -43,7 +43,7 @@
         { "key": "structured_output", "value": "supported" },
         { "key": "effort_levels", "value": ["minimal", "low", "medium", "high"] }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/thinking", "kind": "official_docs", "supports": ["prompting_constraints", "claims.effort_levels"] },{ "url": "https://aistudio.google.com/docs/models/gemini-3.6-flash", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.structured_output"] }]
     },
@@ -64,7 +64,7 @@
         { "key": "effort_levels", "value": ["minimal", "low", "medium", "high"] },
         { "key": "model_variants", "value": "Deprecated and replaced by gemini-3.6-flash: no longer selectable in Google AI Studio; the endpoint is not shutting down and API requests to gemini-3.5-flash are automatically routed to gemini-3.6-flash" }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/thinking", "kind": "official_docs", "supports": ["prompting_constraints"] },{ "url": "https://aistudio.google.com/docs/models/gemini-3.5-flash", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.structured_output", "claims.model_variants"] },
         { "url": "https://aistudio.google.com/docs/whats-new-gemini-3.5", "kind": "official_docs", "supports": ["claims.effort_levels"] },
@@ -86,7 +86,7 @@
         { "key": "structured_output", "value": "supported" },
         { "key": "effort_levels", "value": ["minimal", "low", "medium", "high"] }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/thinking", "kind": "official_docs", "supports": ["prompting_constraints", "claims.effort_levels"] },{ "url": "https://aistudio.google.com/docs/models/gemini-3.5-flash-lite", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.structured_output"] }]
     },
@@ -105,7 +105,7 @@
         { "key": "modalities", "value": ["text", "image", "audio", "video", "pdf"] },
         { "key": "structured_output", "value": "supported" }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/thinking", "kind": "official_docs", "supports": ["prompting_constraints"] },
         { "url": "https://aistudio.google.com/docs/models/gemini-3.1-flash-lite", "kind": "official_docs", "supports": ["model_id", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.structured_output"] },
@@ -127,7 +127,7 @@
         { "key": "modalities", "value": { "input": ["text", "image", "audio", "video", "pdf"], "output": ["text"] } },
         { "key": "structured_output", "value": "supported" }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/models/gemini-3.1-pro-preview", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.context_window_tokens", "claims.max_output_tokens", "claims.modalities", "claims.structured_output"] },
         { "url": "https://aistudio.google.com/docs/available-regions", "kind": "official_docs", "supports": ["availability"] },
@@ -145,7 +145,7 @@
       "claims": [
         { "key": "shutdown_on", "value": "2026-03-09" }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [{ "url": "https://aistudio.google.com/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.shutdown_on"] }]
     },
     {
@@ -163,7 +163,7 @@
         { "key": "aspect_ratios", "value": ["1:1", "1:4", "1:8", "2:3", "3:2", "3:4", "4:1", "4:3", "4:5", "5:4", "8:1", "9:16", "16:9", "21:9"] },
         { "key": "resolutions", "value": ["0.5K", "1K", "2K", "4K"] }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/image-generation", "kind": "official_docs", "supports": ["model_id", "recommended_for", "claims.image_capabilities", "claims.watermark", "claims.aspect_ratios", "claims.resolutions"] },
         { "url": "https://aistudio.google.com/docs/models/gemini-3.1-flash-image", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.image_capabilities", "claims.aspect_ratios", "claims.resolutions"] }
@@ -185,7 +185,7 @@
         { "key": "watermark", "value": "SynthID by default" },
         { "key": "aspect_ratios", "value": ["1:1", "3:2", "2:3", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"] }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/image-generation", "kind": "official_docs", "supports": ["model_id", "recommended_for", "claims.reference_image_limit", "claims.image_capabilities", "claims.watermark"] },
         { "url": "https://aistudio.google.com/docs/models/gemini-3.1-flash-lite-image", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.resolutions", "claims.image_capabilities", "claims.watermark", "claims.aspect_ratios"] }
@@ -205,7 +205,7 @@
         { "key": "watermark", "value": "SynthID by default" },
         { "key": "resolutions", "value": ["1K", "2K", "4K"] }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/image-generation", "kind": "official_docs", "supports": ["model_id", "recommended_for", "claims.image_capabilities", "claims.watermark", "claims.resolutions"] },
         { "url": "https://aistudio.google.com/docs/models/gemini-3-pro-image", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.resolutions"] }
@@ -221,7 +221,7 @@
       "recommended_for": ["legacy_compatibility", "image_generation"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/image-generation", "kind": "official_docs", "supports": ["model_id", "channel", "prompting_constraints"] },
         { "url": "https://aistudio.google.com/docs/deprecations", "kind": "official_docs", "supports": ["availability"] }
@@ -267,7 +267,7 @@
         { "key": "modalities", "value": { "input": ["text", "image", "video"], "output": ["video", "audio"] } },
         { "key": "shutdown_on", "value": "2026-10-22" }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/veo", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.shutdown_on", "claims.clip_durations", "claims.resolutions", "claims.aspect_ratios", "claims.reference_subject_limit", "claims.audio_support", "claims.video_operations", "claims.model_variants", "claims.modalities"] },
         { "url": "https://aistudio.google.com/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }
@@ -283,7 +283,7 @@
       "recommended_for": ["legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p", "4K"] }, { "key": "aspect_ratios", "value": ["16:9", "9:16"] }, { "key": "audio_support", "value": "synchronized audio" }, { "key": "video_operations", "value": ["extend"] }, { "key": "model_variants", "value": "1080p and 4K output require 8-second clips; video extension is limited to 720p" }, { "key": "modalities", "value": { "input": ["text", "image", "video"], "output": ["video", "audio"] } }, { "key": "shutdown_on", "value": "2026-10-22" }],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/veo", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.shutdown_on", "claims.clip_durations", "claims.resolutions", "claims.aspect_ratios", "claims.audio_support", "claims.video_operations", "claims.model_variants", "claims.modalities"] },
         { "url": "https://aistudio.google.com/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }
@@ -299,7 +299,7 @@
       "recommended_for": ["legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "clip_durations", "value": [4, 6, 8] }, { "key": "resolutions", "value": ["720p", "1080p"] }, { "key": "aspect_ratios", "value": ["16:9", "9:16"] }, { "key": "audio_support", "value": "synchronized audio" }, { "key": "video_operations", "value": ["image-to-video", "first-and-last-frame interpolation"] }, { "key": "model_variants", "value": "1080p output requires 8-second clips; 4K, reference images, and video extension are unsupported" }, { "key": "modalities", "value": { "input": ["text", "image"], "output": ["video", "audio"] } }, { "key": "shutdown_on", "value": "2026-10-22" }],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://aistudio.google.com/docs/veo", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "recommended_for", "prompting_constraints", "claims.shutdown_on", "claims.clip_durations", "claims.resolutions", "claims.aspect_ratios", "claims.audio_support", "claims.video_operations", "claims.model_variants", "claims.modalities"] },
         { "url": "https://aistudio.google.com/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }
@@ -357,7 +357,7 @@
       "recommended_for": ["legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-06-30" }],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [{ "url": "https://aistudio.google.com/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -370,7 +370,7 @@
       "recommended_for": ["legacy_compatibility"],
       "prompting_constraints": ["deprecated_do_not_default"],
       "claims": [{ "key": "shutdown_on", "value": "2026-06-30" }],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [{ "url": "https://aistudio.google.com/docs/deprecations", "kind": "official_docs", "supports": ["model_id", "channel", "availability", "claims.shutdown_on"] }]
     },
     {
@@ -439,7 +439,7 @@
           ]
         }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         {
           "url": "https://aistudio.google.com/docs/thinking",
@@ -535,7 +535,7 @@
           ]
         }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         {
           "url": "https://aistudio.google.com/docs/thinking",
@@ -630,7 +630,7 @@
           ]
         }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         {
           "url": "https://aistudio.google.com/docs/thinking",
@@ -725,7 +725,7 @@
           ]
         }
       ],
-      "last_verified": "2026-12-08",
+      "last_verified": "2026-12-11",
       "source": [
         {
           "url": "https://aistudio.google.com/docs/thinking",
@@ -820,7 +820,7 @@
           ]
         }
       ],
-      "last_verified": "2026-12-04",
+      "last_verified": "2026-12-11",
       "source": [
         {
           "url": "https://aistudio.google.com/docs/image-generation",
@@ -978,7 +978,7 @@
           "value": "2026-12-08"
         }
       ],
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-11",
       "source": [
         {
           "url": "https://aistudio.google.com/docs/models/gemini-nano-banana-3",
@@ -1036,7 +1036,7 @@
       "claims": [
         { "key": "prompt_boundaries", "value": ["generating a presentation, or creating and editing slides with a prompt: desktop and English only"] }
       ],
-      "last_verified": "2026-12-09",
+      "last_verified": "2026-12-11",
       "source": [
         { "url": "https://support.google.com/docs/answer/17111393?hl=en", "kind": "official_support", "supports": ["model_id", "channel", "availability", "recommended_for", "claims.prompt_boundaries"] },
         { "url": "https://support.google.com/docs/answer/16961475?hl=en", "kind": "official_support", "supports": ["claims.prompt_boundaries"] }
