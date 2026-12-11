@@ -78,6 +78,7 @@ function write(dir, rel, text) {
 function setVersion(dir, v) {
   write(dir, 'plugins/prompt-master/.claude-plugin/plugin.json', JSON.stringify({ name: 'prompt-master', version: v }));
   write(dir, 'plugins/prompt-master/.codex-plugin/plugin.json', JSON.stringify({ name: 'prompt-master', version: v }));
+  write(dir, 'packaging/openai-plugin/plugin.json', JSON.stringify({ name: 'prompt-master', version: v }));
   write(dir, '.claude-plugin/marketplace.json', JSON.stringify({ plugins: [{ name: 'prompt-master', version: v }] }));
   write(dir, 'CHANGELOG.md', `# Changelog\n\n## [${v}] - 2026-12-08\n\n- x\n`);
 }

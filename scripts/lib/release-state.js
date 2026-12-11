@@ -110,6 +110,17 @@ const VERSION_FILES = Object.freeze([
     write: writeTopLevelVersion,
   }),
   Object.freeze({
+    // The root manifest of the ChatGPT/Codex plugin ZIP (Plugin Creator upload):
+    // package-skill.ps1 ships it as plugin.json next to skills/prompt-master/.
+    path: 'packaging/openai-plugin/plugin.json',
+    kind: 'json',
+    key: 'version',
+    label: 'OpenAI plugin package plugin.json',
+    writable: true,
+    read: topLevelVersionOf,
+    write: writeTopLevelVersion,
+  }),
+  Object.freeze({
     path: '.claude-plugin/marketplace.json',
     kind: 'json',
     key: `plugins[name=${MARKETPLACE_PLUGIN}].version`,

@@ -18,6 +18,13 @@ const CHATGPT_DESCRIPTION_MAX = 500;
 const PLUGIN_ROOT = 'plugins/prompt-master';
 const PLUGIN_SKILL = 'plugins/prompt-master/skills/prompt-master';
 const CODEX_MANIFEST = 'plugins/prompt-master/.codex-plugin/plugin.json';
+// Root manifest of the ChatGPT/Codex plugin ZIP (Plugin Creator upload, v1.79.2).
+const OPENAI_PLUGIN_MANIFEST = 'packaging/openai-plugin/plugin.json';
+const AGENT_PLUGINS_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
+// developers.openai.com/plugins/deploy/submission, Listing metadata: displayName
+// and shortDescription at most 30 characters.
+const OPENAI_LISTING_TEXT_MAX = 30;
+const SHARED_MANIFEST_FIELDS = ['name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords'];
 const RUNTIME_MANIFEST = 'plugins/prompt-master/runtime-manifest.json';
 const PACKAGE_SCRIPT = 'scripts/package-skill.ps1';
 const TRIGGER_VERBS = ['write', 'fix', 'improve', 'adapt', 'break down', 'analyze', 'simplify', 'split'];
@@ -194,6 +201,30 @@ function validateCodexManifest(repoRoot, errors, pluginRoot = path.join(repoRoot
   }
 }
 
+// The plugin ZIP's manifest repeats the Codex manifest, so the two cannot drift:
+// the shared fields and the whole interface must be equal, and the listing text
+// must fit the 30-character limit in both.
+function validateOpenAiPluginManifest(repoRoot, errors) {
+  const codex = readJson(path.join(repoRoot, CODEX_MANIFEST), 'Codex plugin manifest', []);
+  const portable = readJson(path.join(repoRoot, OPENAI_PLUGIN_MANIFEST), 'OpenAI plugin package manifest', errors);
+  if (!codex || !portable) return;
+  const label = `OpenAI plugin package manifest (${OPENAI_PLUGIN_MANIFEST})`;
+  if (portable.$schema !== AGENT_PLUGINS_SCHEMA) errors.push(`${label}: $schema must be ${AGENT_PLUGINS_SCHEMA}`);
+  for (const field of SHARED_MANIFEST_FIELDS) {
+    if (JSON.stringify(portable[field]) !== JSON.stringify(codex[field])) errors.push(`${label}: ${field} differs from ${CODEX_MANIFEST}`);
+  }
+  const ui = portable.extensions && portable.extensions['com.openai'] && portable.extensions['com.openai'].interface;
+  if (!ui || JSON.stringify(ui) !== JSON.stringify(codex.interface)) {
+    errors.push(`${label}: extensions["com.openai"].interface must equal the interface of ${CODEX_MANIFEST}`);
+  }
+  for (const key of ['displayName', 'shortDescription']) {
+    const value = ui && ui[key];
+    if (typeof value !== 'string' || !value || [...value].length > OPENAI_LISTING_TEXT_MAX) {
+      errors.push(`${label}: interface.${key} must be 1-${OPENAI_LISTING_TEXT_MAX} characters`);
+    }
+  }
+}
+
 function runtimeFiles(repoRoot, errors) {
   const manifest = readJson(path.join(repoRoot, RUNTIME_MANIFEST), 'Runtime manifest', errors);
   if (!manifest || !Array.isArray(manifest.files) || manifest.root !== PLUGIN_SKILL) {
@@ -225,7 +256,9 @@ function validatePackageSource(repoRoot, errors) {
     ['canonical skill tree', /\$skillDir\s*=\s*Join-Path \$repoRoot 'plugins\/prompt-master\/skills\/prompt-master'/],
     ['tracked runtime manifest', /\$runtimeManifest\s*=\s*Join-Path \$repoRoot 'plugins\/prompt-master\/runtime-manifest\.json'/],
     ['standalone loader manifest', /\$archiveSources\.Add\('references\/runtime-manifest\.json', \$runtimeManifest\)/],
-    ['ZIP entries under the skill folder', /foreach \(\$relativePath in \$archiveSources\.Keys\)[\s\S]*?CreateEntry\("\$skillFolder\/\$relativePath",/],
+    ['ZIP entries under the skill folder', /foreach \(\$relativePath in \$archiveSources\.Keys\) \{ \$skillEntries\.Add\("\$skillFolder\/\$relativePath",/],
+    ['plugin ZIP entries under skills/', /foreach \(\$relativePath in \$archiveSources\.Keys\) \{\s*\$pluginSources\.Add\("skills\/\$skillFolder\/\$relativePath",/],
+    ['plugin ZIP root manifest', /\$pluginSources\s*=\s*\[ordered\]@\{ 'plugin\.json' = \$openaiManifest \}/],
     ['ZIP/source byte hashing', /ComputeHash\(\$entryStream\)[\s\S]{0,300}ComputeHash\(\$sourceStream\)/],
     ['versioned artifact name', /\$zipName\s*=\s*"prompt-master-\$version\.zip"/],
     ['versioned .skill twin name', /\$skillName\s*=\s*"prompt-master-\$version\.skill"/],
@@ -242,6 +275,7 @@ function validateLayout(options = {}) {
   const locatorTarget = validateLocator(repoRoot, errors);
 
   validateCodexManifest(repoRoot, errors);
+  validateOpenAiPluginManifest(repoRoot, errors);
   validateCodexSkill(canonical, errors);
   validateDescriptionParity(repoRoot, errors);
   const files = runtimeFiles(repoRoot, errors);
@@ -290,8 +324,14 @@ function makeFixture() {
   fs.writeFileSync(path.join(repoRoot, RUNTIME_MANIFEST), `${JSON.stringify({
     schema_version: '1.0.0', root: PLUGIN_SKILL, files: ['SKILL.md', 'references/test.md'],
   }, null, 2)}\n`);
+  const fixtureInterface = { displayName: 'Prompt Master', shortDescription: 'Write and refine AI prompts' };
   fs.writeFileSync(path.join(repoRoot, CODEX_MANIFEST), `${JSON.stringify({
-    name: 'prompt-master', version: '1.34.0', description: 'Prompt skill.', skills: './skills/',
+    name: 'prompt-master', version: '1.34.0', description: 'Prompt skill.', skills: './skills/', interface: fixtureInterface,
+  }, null, 2)}\n`);
+  fs.mkdirSync(path.join(repoRoot, path.dirname(OPENAI_PLUGIN_MANIFEST)), { recursive: true });
+  fs.writeFileSync(path.join(repoRoot, OPENAI_PLUGIN_MANIFEST), `${JSON.stringify({
+    $schema: AGENT_PLUGINS_SCHEMA, name: 'prompt-master', version: '1.34.0', description: 'Prompt skill.',
+    extensions: { 'com.openai': { interface: fixtureInterface } },
   }, null, 2)}\n`);
   fs.writeFileSync(path.join(repoRoot, PACKAGE_SCRIPT), [
     "$runtimeManifest = Join-Path $repoRoot 'plugins/prompt-master/runtime-manifest.json'",
@@ -299,7 +339,11 @@ function makeFixture() {
     '$zipName = "prompt-master-$version.zip"',
     '$skillName = "prompt-master-$version.skill"',
     "$archiveSources.Add('references/runtime-manifest.json', $runtimeManifest)",
-    'foreach ($relativePath in $archiveSources.Keys) { $entry = $archive.CreateEntry("$skillFolder/$relativePath", 1) }',
+    'foreach ($relativePath in $archiveSources.Keys) { $skillEntries.Add("$skillFolder/$relativePath", $archiveSources[$relativePath]) }',
+    "$pluginSources = [ordered]@{ 'plugin.json' = $openaiManifest }",
+    'foreach ($relativePath in $archiveSources.Keys) {',
+    '    $pluginSources.Add("skills/$skillFolder/$relativePath", $archiveSources[$relativePath])',
+    '}',
     '$entryHash = $h.ComputeHash($entryStream); $sourceHash = $h.ComputeHash($sourceStream)',
   ].join('\n'));
   fs.writeFileSync(path.join(repoRoot, REPO_LOCATOR), [
@@ -358,6 +402,29 @@ function runAdversarialTests() {
       manifest.skills = '../skills/';
       fs.writeFileSync(file, `${JSON.stringify(manifest)}\n`);
     }, /skills must be exactly/],
+    ...[
+      ['openai-plugin-version-drift', (m) => { m.version = '1.34.1'; }, /version differs/],
+      ['openai-plugin-interface-drift', (m) => { m.extensions['com.openai'].interface.displayName = 'Other'; }, /interface must equal/],
+      ['openai-plugin-without-schema', (m) => { delete m.$schema; }, /\$schema must be/],
+    ].map(([name, edit, expected]) => [name, (root) => {
+      const file = path.join(root, OPENAI_PLUGIN_MANIFEST);
+      const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+      edit(manifest);
+      fs.writeFileSync(file, `${JSON.stringify(manifest)}\n`);
+    }, expected]),
+    ['openai-plugin-manifest-missing', (root) => fs.rmSync(path.join(root, OPENAI_PLUGIN_MANIFEST)), /OpenAI plugin package manifest/],
+    ['listing-text-over-thirty', (root) => {
+      for (const [rel, pick] of [[CODEX_MANIFEST, (m) => m.interface], [OPENAI_PLUGIN_MANIFEST, (m) => m.extensions['com.openai'].interface]]) {
+        const file = path.join(root, rel);
+        const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+        pick(manifest).shortDescription = 'Generate and refine paste-ready AI prompts';
+        fs.writeFileSync(file, `${JSON.stringify(manifest)}\n`);
+      }
+    }, /shortDescription must be 1-30/],
+    ['plugin-zip-skill-prefix-missing', (root) => {
+      const file = path.join(root, PACKAGE_SCRIPT);
+      fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('"skills/$skillFolder/$relativePath"', '"$skillFolder/$relativePath"'));
+    }, /plugin ZIP entries under skills\//],
   ];
   let failed = 0;
   const clean = validateLayout({ repoRoot: makeFixture() });

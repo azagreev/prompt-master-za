@@ -230,7 +230,17 @@ const MANIFEST_BYTES = `${JSON.stringify({
 const MANIFEST_ENTRY = 'prompt-master/references/runtime-manifest.json';
 const PACKAGED_ENTRIES = [...FOLDER_ENTRIES, [MANIFEST_ENTRY, MANIFEST_BYTES, 8]];
 
-function tagFixture(label, tag) {
+function pluginManifestText(tag, edit = (manifest) => manifest) {
+  return `${JSON.stringify(edit({
+    $schema: 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
+    name: 'prompt-master',
+    version: tag.slice(1),
+    description: 'fixture',
+    extensions: { 'com.openai': { interface: { displayName: 'Prompt Master', shortDescription: 'Write and refine AI prompts' } } },
+  }), null, 2)}\n`;
+}
+
+function tagFixture(label, tag, pluginEdit) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `prompt-master-folder-${label}-`));
   const gitRun = (args) => {
     const result = spawnSync(resolveGitCommand(), ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', ...args], { encoding: 'utf8' });
@@ -243,6 +253,8 @@ function tagFixture(label, tag) {
   }
   const manifestPath = path.join(dir, 'plugins/prompt-master/runtime-manifest.json');
   fs.writeFileSync(manifestPath, MANIFEST_BYTES);
+  fs.mkdirSync(path.join(dir, 'packaging/openai-plugin'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'packaging/openai-plugin/plugin.json'), pluginManifestText(tag, pluginEdit));
   gitRun(['init', '--quiet']);
   gitRun(['add', '.']);
   gitRun(['commit', '--quiet', '-m', 'fixture']);
@@ -394,6 +406,79 @@ rejectsTwin('rejectsSkillTwinWithOneFlippedByte',
   /differ/);
 rejectsTwin('rejectsSkillTwinWithAnotherName', { name: 'prompt-master-9.9.8.skill' }, /prompt-master-9\.9\.9\.skill/);
 rejectsTwin('rejectsTwinThatIsNotASkillFile', { name: 'prompt-master-9.9.9.zip.bak' }, /\.skill/);
+
+// v1.79.2: the ChatGPT/Codex plugin ZIP (Plugin Creator upload). plugin.json at
+// the root, the skill ZIP's entries under skills/, byte for byte; -Upload
+// passes it to the tag check as --plugin-asset.
+const PLUGIN_ZIP = 'prompt-master-9.9.9-openai-plugin.zip';
+const PLUGIN_ENTRIES = [
+  ['plugin.json', pluginManifestText('v9.9.9'), 8],
+  ...PACKAGED_ENTRIES.map(([name, body, method]) => [`skills/${name}`, body, method]),
+];
+
+function verifyWithPlugin(label, entries, name = PLUGIN_ZIP, pluginEdit) {
+  const fixture = tagFixture(label, 'v9.9.9', pluginEdit);
+  try {
+    const assetPath = path.join(fixture.dir, TWIN_ZIP);
+    fs.writeFileSync(assetPath, buildZip(PACKAGED_ENTRIES));
+    const pluginPath = path.join(fixture.dir, name);
+    if (entries) fs.writeFileSync(pluginPath, buildZip(entries));
+    return provenance.verifyAssetAgainstTag({
+      tag: 'v9.9.9', assetPath, pluginPath, repoRoot: fixture.dir, manifestPath: fixture.manifestPath,
+    });
+  } finally {
+    fs.rmSync(fixture.dir, { recursive: true, force: true });
+  }
+}
+
+function rejectsPlugin(name, entries, expected, zipName, pluginEdit) {
+  run(name, () => {
+    let message = '';
+    try { verifyWithPlugin(name, entries, zipName, pluginEdit); } catch (error) { message = error.message; }
+    assert(message, `${name}: the plugin ZIP must be refused`);
+    assert(expected.test(message), `${name}: wrong refusal: ${message}`);
+  });
+}
+
+const replacePluginManifest = (text) => PLUGIN_ENTRIES.map((entry) => (entry[0] === 'plugin.json' ? ['plugin.json', text, 8] : entry));
+
+run('pluginZipWithSkillBytesAndTagManifestIsAccepted', () => {
+  const result = verifyWithPlugin('plugin-control', PLUGIN_ENTRIES);
+  assert(result.plugin && result.plugin.name === PLUGIN_ZIP, `control: the result must name the plugin ZIP, got ${JSON.stringify(result.plugin)}`);
+  assert(result.plugin.entryCount === PLUGIN_ENTRIES.length, `control: plugin entry count ${result.plugin.entryCount}`);
+});
+
+run('cliTakesPluginAssetPath', () => {
+  const options = provenance.parseArgs(['--tag', 'v9.9.9', '--asset', 'a.zip', '--plugin-asset', 'p.zip']);
+  assert(options.pluginPath === path.resolve('p.zip'), `--plugin-asset must set pluginPath, got ${options.pluginPath}`);
+});
+
+rejectsPlugin('rejectsMissingPluginZip', null, /missing/);
+rejectsPlugin('rejectsPluginZipWithAnotherName', PLUGIN_ENTRIES, /prompt-master-9\.9\.9-openai-plugin\.zip/, 'prompt-master-9.9.9-plugin.zip');
+rejectsPlugin('rejectsPluginZipWithoutManifest', PLUGIN_ENTRIES.slice(1), /-plugin\.json/);
+rejectsPlugin('rejectsSkillZipLayoutAsPlugin', PACKAGED_ENTRIES, /\+prompt-master\/SKILL\.md/);
+rejectsPlugin('rejectsPluginZipMissingASkillFile',
+  PLUGIN_ENTRIES.filter(([name]) => name !== 'skills/prompt-master/SKILL.md'), /-skills\/prompt-master\/SKILL\.md/);
+rejectsPlugin('rejectsPluginZipWithAnExtraFile',
+  [...PLUGIN_ENTRIES, ['hooks/hooks.json', '{}\n', 8]], /\+hooks\/hooks\.json/);
+rejectsPlugin('rejectsPluginSkillBytesThatDiffer',
+  PLUGIN_ENTRIES.map(([name, body, method]) => [name, name === 'skills/prompt-master/SKILL.md' ? `${body}x` : body, method]),
+  /differ from the skill ZIP: prompt-master\/SKILL\.md/);
+rejectsPlugin('rejectsPluginManifestThatDiffersFromTag',
+  replacePluginManifest(pluginManifestText('v9.9.9', (m) => ({ ...m, description: 'other' }))), /plugin\.json differs from v9\.9\.9/);
+
+// The tag's own manifest is checked too: a plugin.json equal to a bad tag blob is still refused.
+for (const [name, edit, expected] of [
+  ['rejectsTaggedManifestWithAnotherVersion', (m) => ({ ...m, version: '9.9.8' }), /version is 9\.9\.8/],
+  ['rejectsTaggedManifestWithoutAgentPluginsSchema', (m) => { const { $schema, ...rest } = m; return rest; }, /\$schema/],
+  ['rejectsTaggedManifestWithAnotherName', (m) => ({ ...m, name: 'other' }), /name is other/],
+  ['rejectsTaggedManifestWithoutOpenAiInterface', (m) => ({ ...m, extensions: {} }), /interface/],
+  ['rejectsShortDescriptionOverThirtyCharacters', (m) => ({
+    ...m, extensions: { 'com.openai': { interface: { displayName: 'Prompt Master', shortDescription: 'Generate and refine paste-ready AI prompts' } } },
+  }), /shortDescription must be 1-30/],
+]) {
+  rejectsPlugin(name, replacePluginManifest(pluginManifestText('v9.9.9', edit)), expected, undefined, edit);
+}
 
 if (failed) {
   console.error(`\n${failed}/${passed + failed} provenance tests failed`);

@@ -10,6 +10,7 @@ Prompt Master изначально написан как Claude-скилл. На
 - [Claude Code и Cowork — маркетплейс плагинов](#claude-code-и-cowork--маркетплейс-плагинов)
 - [claude.ai — загрузка ZIP](#claudeai--загрузка-zip)
 - [Claude Code — ручная установка в директорию скиллов](#claude-code--ручная-установка-в-директорию-скиллов)
+- [ChatGPT и Codex — загрузка ZIP плагина](#chatgpt-и-codex--загрузка-zip-плагина)
 - [Codex — выбери ровно один режим](#codex--выбери-ровно-один-режим)
 - [Как поддерживать актуальность](#как-поддерживать-актуальность)
 - [Когда версия «застряла»](#когда-версия-застряла)
@@ -85,6 +86,19 @@ cp -r prompt-master-za/plugins/prompt-master/skills/prompt-master ~/.claude/skil
 
 ---
 
+## ChatGPT и Codex — загрузка ZIP плагина
+
+С v1.79.2 в каждом релизе есть ещё `prompt-master-<версия>-openai-plugin.zip` (+ `.sha256`). Это пакет плагина для ChatGPT и Codex, а не архив скилла. В корне лежит `plugin.json` (переносимый манифест Agent Plugins, в репозитории это `packaging/openai-plugin/plugin.json`), скилл — в `skills/prompt-master/`. Так устроен плагин по разделу OpenAI [Plugin structure](https://developers.openai.com/plugins/build/plugins#plugin-structure). Файлы скилла побайтно те же, что в `prompt-master-<версия>.zip`: иначе `package-skill.ps1 -Upload` не публикует релиз.
+
+В архиве скилла и его копии `.skill` манифеста плагина нет, поэтому для ChatGPT это не пакет плагина. 2026-12-11 владелец отдал Plugin Creator в ChatGPT пакет такой структуры, собранный вручную из 1.79.0. Пакет принят как приватный плагин (`scope=USER`, `discoverability=PRIVATE`), в настройках плагинов ChatGPT он включён, Codex Desktop зарегистрировал `prompt-master:prompt-master`. Этот путь подтверждён только таким прогоном: пошаговой загрузки личного ZIP в справке OpenAI нет.
+
+- Передайте `prompt-master-<версия>-openai-plugin.zip` в Plugin Creator и попросите создать из него приватный плагин.
+- В пакете нет `hooks/`: необязательный хук мультиагентности есть только в плагине, установленном из Git. OpenAI пишет, что при установке плагина через веб скрипты хуков не разворачиваются ([Plugins](https://learn.chatgpt.com/docs/plugins)).
+- Не держите одновременно этот плагин и установку из [Git-маркетплейса Codex](#режим-b--установленный-codex-plugin): Codex покажет два скилла `prompt-master`.
+- В прогоне владельца `codex plugin list --marketplace created-by-me-remote` (Codex CLI 0.172.0) ничего не показал, а `codex plugin add prompt-master@created-by-me-remote` упал с `not found`, хотя плагин был установлен. Проверяйте результат в настройках плагинов ChatGPT и в Codex Desktop, а не этой командой CLI.
+
+---
+
 ## Codex — выбери ровно один режим
 
 Codex не объединяет одноимённые скиллы. Если одновременно активны repository entry и установленный плагин, в selector появятся две отдельные записи `prompt-master`. Выбери один из двух режимов ниже.
@@ -121,7 +135,7 @@ codex plugin add prompt-master@prompt-master
 codex plugin list
 ```
 
-Плагин использует `.codex-plugin/plugin.json`; существующий `.claude-plugin/marketplace.json` служит совместимым каталогом. **ZIP из Releases не является способом установки в Codex.**
+Плагин использует `.codex-plugin/plugin.json`; существующий `.claude-plugin/marketplace.json` служит совместимым каталогом. **ZIP / `.skill` скилла из Releases не является способом установки в Codex;** пакет плагина для загрузки — `prompt-master-<версия>-openai-plugin.zip` ([выше](#chatgpt-и-codex--загрузка-zip-плагина)).
 
 ### Как убрать дубликат
 

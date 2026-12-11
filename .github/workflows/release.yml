@@ -21,6 +21,9 @@ name: release
 #      under prompt-master/ (the skill folder is the ZIP root, #149) and equals
 #      the tag's tree (validate-provenance.js), and with it prompt-master-X.Y.Z.skill,
 #      the same bytes (--twin; claude.ai's "Update" form took .skill, not .zip),
+#      and prompt-master-X.Y.Z-openai-plugin.zip, the ChatGPT/Codex plugin
+#      package (plugin.json + skills/prompt-master/, --plugin-asset: the skill
+#      ZIP's bytes plus the tag's packaging/openai-plugin/plugin.json),
 #      each with its .sha256.
 # A tag pushed with GITHUB_TOKEN does not start ci.yml, so the tag/version
 # check that the tag-push run would do is step 2 here.

@@ -11,6 +11,11 @@
 //     prompt-master/references/runtime-manifest.json.
 //     With `--twin <prompt-master-X.Y.Z.skill>` the .skill asset must be the
 //     ZIP's exact bytes (#149 follow-up).
+//     With `--plugin-asset <prompt-master-X.Y.Z-openai-plugin.zip>` the ChatGPT/
+//     Codex plugin ZIP must hold the skill ZIP's entries under skills/, byte for
+//     byte, plus plugin.json equal to the tag's packaging/openai-plugin/plugin.json
+//     (from v1.79.2: the skill ZIP has no plugin manifest, so ChatGPT's Plugin
+//     Creator could not take it).
 //     This is the generalisation of the hardcoded record: the same comparison,
 //     for whatever release is being packaged (plan §3.1, RC-1).
 
@@ -34,6 +39,11 @@ const SAFE_GIT_ENV = releaseState.SAFE_GIT_ENV;
 const RUNTIME_MANIFEST_PATH = 'plugins/prompt-master/runtime-manifest.json';
 const EMBEDDED_MANIFEST_PATH = 'references/runtime-manifest.json';
 const RELEASE_TAG_RX = /^v\d+\.\d+\.\d+$/;
+const OPENAI_PLUGIN_MANIFEST_PATH = 'packaging/openai-plugin/plugin.json';
+const AGENT_PLUGINS_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
+// Public-listing limit for displayName and shortDescription
+// (developers.openai.com/plugins/deploy/submission, Listing metadata).
+const OPENAI_LISTING_TEXT_MAX = 30;
 const CANONICAL_REPOSITORY = 'azagreev/prompt-master-za';
 const CANONICAL_RELEASE = 'v1.29.0';
 const CANONICAL_PUBLISHED_AT = '2026-07-08T22:10:12Z';
@@ -398,6 +408,51 @@ function assertSkillTwin(assetPath, twinPath) {
 }
 
 /**
+ * The ChatGPT/Codex plugin ZIP in the portable Agent Plugins layout
+ * (developers.openai.com/plugins/build/plugins, Plugin structure): plugin.json
+ * at the root, the skill under skills/<folder>/. It is not a second build of
+ * the skill: every skills/ entry must be the skill ZIP's entry, byte for byte,
+ * and plugin.json must be the tag's blob.
+ */
+function assertPluginAsset({ pluginPath, skillEntries, folder, tag, tree }) {
+  const expectedName = `prompt-master-${tag.slice(1)}-openai-plugin.zip`;
+  assert(path.basename(pluginPath) === expectedName, `the plugin ZIP must be named ${expectedName}, got ${path.basename(pluginPath)}`);
+  assert(fs.existsSync(pluginPath) && fs.statSync(pluginPath).isFile(), `the plugin ZIP ${expectedName} is missing`);
+  const entries = parseZipEntries(fs.readFileSync(pluginPath));
+
+  const expected = ['plugin.json', ...[...skillEntries.keys()].map((name) => `skills/${name}`)].sort();
+  const actual = [...entries.keys()].sort();
+  const extra = actual.filter((name) => !expected.includes(name));
+  const missing = expected.filter((name) => !actual.includes(name));
+  assert(
+    extra.length === 0 && missing.length === 0,
+    `plugin ZIP inventory differs from the skill ZIP plus plugin.json: ${[
+      ...extra.map((name) => `+${name}`), ...missing.map((name) => `-${name}`),
+    ].join(', ')}`,
+  );
+  const differing = [...skillEntries.keys()].filter((name) => !entries.get(`skills/${name}`).equals(skillEntries.get(name)));
+  assert(differing.length === 0, `plugin ZIP skill files differ from the skill ZIP: ${differing.join(', ')}`);
+
+  const manifestBytes = entries.get('plugin.json');
+  const oid = tree.get(OPENAI_PLUGIN_MANIFEST_PATH);
+  assert(oid, `${tag} carries no ${OPENAI_PLUGIN_MANIFEST_PATH}`);
+  assert(blobOid(manifestBytes) === oid, `plugin.json differs from ${tag}:${OPENAI_PLUGIN_MANIFEST_PATH}`);
+  const manifest = JSON.parse(manifestBytes.toString('utf8').replace(/^\uFEFF/, ''));
+  assert(manifest.$schema === AGENT_PLUGINS_SCHEMA, `plugin.json $schema must be ${AGENT_PLUGINS_SCHEMA}`);
+  assert(manifest.name === folder, `plugin.json name is ${manifest.name}; it must be ${folder}`);
+  assert(manifest.version === tag.slice(1), `plugin.json version is ${manifest.version}; ${tag} needs ${tag.slice(1)}`);
+  const ui = manifest.extensions && manifest.extensions['com.openai'] && manifest.extensions['com.openai'].interface;
+  assert(ui && typeof ui === 'object', 'plugin.json has no extensions["com.openai"].interface');
+  for (const key of ['displayName', 'shortDescription']) {
+    assert(
+      typeof ui[key] === 'string' && ui[key].length > 0 && [...ui[key]].length <= OPENAI_LISTING_TEXT_MAX,
+      `plugin.json interface.${key} must be 1-${OPENAI_LISTING_TEXT_MAX} characters`,
+    );
+  }
+  return { name: expectedName, entryCount: expected.length };
+}
+
+/**
  * The requested tag supplies both the inventory and the expected blob IDs.
  * From v1.77.2 the plugin-level manifest is also shipped under references/.
  */
@@ -458,14 +513,17 @@ function verifyAssetAgainstTag(options = {}) {
   );
 
   const twin = options.twinPath ? assertSkillTwin(options.assetPath, options.twinPath) : null;
+  const plugin = options.pluginPath
+    ? assertPluginAsset({ pluginPath: options.pluginPath, skillEntries: entries, folder, tag, tree })
+    : null;
 
-  return { tag, commit, entryCount: expected.length, twin };
+  return { tag, commit, entryCount: expected.length, twin, plugin };
 }
 
 function parseArgs(argv) {
   const options = {
     recordPath: DEFAULT_RECORD, assetPath: null, verifyGit: true,
-    tag: null, manifestPath: null, repoRoot: REPO_ROOT, twinPath: null,
+    tag: null, manifestPath: null, repoRoot: REPO_ROOT, twinPath: null, pluginPath: null,
   };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
@@ -475,6 +533,9 @@ function parseArgs(argv) {
     } else if (arg === '--twin') {
       assert(argv[index + 1], '--twin requires a path');
       options.twinPath = path.resolve(argv[++index]);
+    } else if (arg === '--plugin-asset') {
+      assert(argv[index + 1], '--plugin-asset requires a path');
+      options.pluginPath = path.resolve(argv[++index]);
     } else if (arg === '--manifest' || arg === '--repo-root') {
       assert(argv[index + 1], `${arg} requires a path`);
       options[arg === '--manifest' ? 'manifestPath' : 'repoRoot'] = path.resolve(argv[++index]);
@@ -492,7 +553,7 @@ function main(argv = process.argv.slice(2)) {
     const options = parseArgs(argv);
     if (options.tag) {
       const result = verifyAssetAgainstTag(options);
-      console.log(`OK provenance: ${result.tag} commit=${result.commit} entries=${result.entryCount} asset=matches-tag-tree${result.twin ? ` twin=${result.twin}:same-bytes` : ''}`);
+      console.log(`OK provenance: ${result.tag} commit=${result.commit} entries=${result.entryCount} asset=matches-tag-tree${result.twin ? ` twin=${result.twin}:same-bytes` : ''}${result.plugin ? ` plugin=${result.plugin.name}:skill-bytes+tag-manifest` : ''}`);
       return 0;
     }
     const record = JSON.parse(fs.readFileSync(options.recordPath, 'utf8'));
@@ -508,6 +569,7 @@ function main(argv = process.argv.slice(2)) {
 if (require.main === module) process.exitCode = main();
 
 module.exports = {
+  assertPluginAsset,
   assertSkillFolderLayout,
   assertSkillTwin,
   CANONICAL_ASSET,

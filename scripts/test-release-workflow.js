@@ -147,6 +147,16 @@ check('workflow: the release also carries the .skill twin, checked against the Z
   assert(/\.skill/.test(steps[stepIndex('Build and attach the ZIP')] + workflow.split('\non:')[0]), 'release.yml must name the .skill asset');
 });
 
+check('workflow: the release also carries the ChatGPT/Codex plugin ZIP, checked against the skill ZIP and the tag (v1.79.2)', () => {
+  const provenance = fs.readFileSync(path.join(ROOT, 'scripts/validate-provenance.js'), 'utf8');
+  const packager = fs.readFileSync(path.join(ROOT, 'scripts/package-skill.ps1'), 'utf8');
+  const gate = /function verifyAssetAgainstTag[\s\S]*?\n}\n/.exec(provenance);
+  assert(gate && /assertPluginAsset\(/.test(gate[0]), 'the tag check behind -Upload must verify the plugin ZIP');
+  assert(/--plugin-asset \$pluginZipPath/.test(packager), '-Upload must hand the plugin ZIP to the tag check');
+  assert(/gh release upload \$tag [^\n]*\$pluginZipPath \$pluginShaPath/.test(packager), '-Upload must attach the plugin ZIP and its sidecar');
+  assert(/openai-plugin\.zip/.test(workflow.split('\non:')[0]), 'release.yml must name the plugin ZIP asset');
+});
+
 check('workflow: runs where pwsh exists and checks out full history with tags', () => {
   assert(/runs-on:\s*windows-2025/.test(workflow) && /shell:\s*pwsh/.test(workflow), 'pwsh runner expected');
   assert(/fetch-depth:\s*0/.test(workflow) && /fetch-tags:\s*true/.test(workflow), 'preflight needs history and tags');

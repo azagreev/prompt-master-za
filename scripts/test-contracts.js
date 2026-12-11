@@ -1683,7 +1683,7 @@ const cases = [
     requireMatch(sources.packagePs1, /foreach \(\$relativePath in \$runtimeFiles\)/i, 'ZIP entries must be created from the exact allowlist');
     // #149: claude.ai takes the skill folder as the ZIP root, named as the skill.
     requireMatch(sources.packagePs1, /\$skillFolder\s*=\s*Split-Path -Leaf \$manifest\.root/, 'ZIP skill folder must be the runtime manifest root folder (prompt-master)');
-    requireMatch(sources.packagePs1, /CreateEntry\("\$skillFolder\/\$relativePath"/, 'every ZIP entry must sit under the skill folder, not at the ZIP root');
+    requireMatch(sources.packagePs1, /\$skillEntries\.Add\("\$skillFolder\/\$relativePath"/, 'every ZIP entry must sit under the skill folder, not at the ZIP root');
     assert(!/CreateEntry\(\$relativePath\b/.test(sources.packagePs1), 'ZIP entries must not be written at the ZIP root (#149)');
     requireMatch(sources.packagePs1, /git -C \$repoRoot status --porcelain=v1 --untracked-files=all/i, 'package must inspect runtime dirty state');
     requireMatch(sources.packagePs1, /\$dirtyLines\.Count -gt 0 -and -not \$AllowDirty/i, 'dirty runtime must fail by default');
@@ -1691,7 +1691,7 @@ const cases = [
     requireMatch(sources.packagePs1, /\.sha256/i, 'package must create a SHA-256 sidecar');
     requireMatch(
       sources.packagePs1,
-      /System\.Security\.Cryptography\.SHA256[\s\S]{0,200}OpenRead\(\$zipPath\)[\s\S]{0,200}ComputeHash\(\$shaStream\)/i,
+      /function Write-Sha256File[\s\S]{0,200}System\.Security\.Cryptography\.SHA256[\s\S]{0,200}OpenRead\(\$Path\)[\s\S]{0,200}ComputeHash\(\$stream\)[\s\S]*\$sha256 = Write-Sha256File \$zipPath /i,
       'package must hash the ZIP stream with SHA-256'
     );
     requireMatch(sources.packagePs1, /LastWriteTime\s*=\s*\[DateTimeOffset\]::new\(1980,/i, 'ZIP timestamps must be deterministic');
