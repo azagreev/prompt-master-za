@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `sonnet` through `claude -p`: tool offered — asks through it within the 3-question ceiling 3/3;
   `no questions` 3/3 and an agent caller 3/3 — no question, a prompt; Grok target — the surface
   chooser first 3/3. The «else as text» half has no passing live evidence: without a tool the model
-  asked in text 5/10 (1.77.3: 3/10); kept as an info case, #178. Not in the skill package.
+  asked in text 5/10 (1.77.3: 3/10); kept as an info case, #178 (closed in 1.77.5). Not in the skill package.
 
 - Golden (#160): the `deck-chatgpt-no-questions` rule_clauses witness accepts `Assumed surface:`
   anywhere (the rule does not place it), its two passing synthetic samples put it below the fence
@@ -104,15 +104,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.77.5] - 2026-12-11
 
-- Questions without a host tool (#178): SKILL.md:19 now says that while you may ask, the reply is
-  the questions only, no prompt, «even if expected ("write a prompt for X" does not waive them)»;
-  «never stall … deliver best effort» binds only where you may not ask. SKILL.md:18 counts the
-  3-question ceiling across all turns. «Zero re-prompts needed» and «The user sees only the finished
-  prompt» are dropped (both pushed toward a prompt at once; bytes for the new text). Body 23 993 of
-  24 000 bytes. Live, «Напиши промпт для Grok: проанализировать отзывы…», no question tool:
-  questions only — `sonnet` 5/10 → 9/10, DeepSeek `deepseek-v4-pro` 1/10 → 9/10 (the misses are
-  tool calls printed as text); scripts/host-question/live.js 12/12 and its `no-tool-text` case 3/3,
-  now required. Guard [INT-50a–c], prover scripts/w1-harness/int50-prove-ask-before-prompt-bites.js.
+- Questions without a host tool (#178): SKILL.md:19 now says that while you may ask a required
+  target, surface, or format, the reply is the questions only, no prompt, «even if expected ("write
+  a prompt for X" waives none)»; «never stall … deliver best effort» binds only where you may not
+  ask, and the format fallback names the same cases as the target one («forbidden, capped, or
+  unanswered»). SKILL.md:18 counts the 3-question ceiling across all turns. «Zero re-prompts
+  needed» and «The user sees only the finished prompt» are dropped (both pushed toward a prompt at
+  once; bytes for the new text) and [INT-50d] keeps them out. Body 23 995 of 24 000 bytes. Live,
+  «Напиши промпт для Grok: проанализировать отзывы…», no question tool, questions only: `sonnet`
+  5/10 → 9/10, DeepSeek `deepseek-v4-pro` 1/10 → 9/10 (each miss: tool calls printed as text).
+  `node scripts/host-question/live.js --runs 3` before the Fable review: 4 required cases 12/12 and
+  `no-tool-text` 3/3; that case is now required, beside a new control `all-known-prompt` (all
+  given → the prompt at once). Guard [INT-50a–d], prover
+  scripts/w1-harness/int50-prove-ask-before-prompt-bites.js.
 
 ## [1.77.4] - 2026-12-11
 

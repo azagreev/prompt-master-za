@@ -7,7 +7,7 @@
 // SKILL.md:18 counts the ceiling across all turns. Without these, 1.77.4 wrote the
 // prompt at once (sonnet 5/10, DeepSeek 1/10). Each mutation below damages the rule in
 // one way; scripts/test-contracts.js must then fail with the named tag. Every check
-// INT-50a..c has a mutation; the prover fails if one has none (META).
+// INT-50a..d has a mutation; the prover fails if one has none (META).
 //
 // It never writes inside the repository: one sandbox copy, restored after each mutation.
 // Offline: no network, no model calls, no Claude CLI.
@@ -21,7 +21,7 @@ const { createSandbox } = require('./lib/sandbox');
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL_MD = 'plugins/prompt-master/skills/prompt-master/SKILL.md';
 const CONTRACTS = 'scripts/test-contracts.js';
-const ASK = 'while you may ask, send only the questions, no prompt, even if expected ("write a prompt for X" does not waive them); else never stall';
+const ASK = 'while you may ask it, send only the questions, no prompt, even if expected ("write a prompt for X" waives none); else never stall';
 
 const results = [];
 const ok = (name) => results.push({ name, pass: true });
@@ -46,15 +46,19 @@ const M = [
   { name: 'questions and a draft prompt in the same reply', tag: 'INT-50a',
     fn: (d) => edit(d, 'send only the questions, no prompt,', 'send the questions with a draft prompt,') },
   { name: 'a bare «write a prompt» waives the questions', tag: 'INT-50a',
-    fn: (d) => edit(d, '("write a prompt for X" does not waive them)', '(unless the user says "write a prompt")') },
+    fn: (d) => edit(d, '("write a prompt for X" waives none)', '(unless the user says "write a prompt")') },
   { name: '«never stall» binds while you may ask too', tag: 'INT-50b',
-    fn: (d) => edit(d, 'does not waive them); else never stall', 'does not waive them); always never stall') },
+    fn: (d) => edit(d, 'waives none); else never stall', 'waives none); always never stall') },
   { name: 'a second «never stall» elsewhere', tag: 'INT-50b',
     fn: (d) => edit(d, '## Reference Files', 'Never stall: when in doubt, deliver the prompt.\n\n## Reference Files') },
   { name: 'the ceiling counts one turn only', tag: 'INT-50c',
     fn: (d) => edit(d, 'at most 3 clarifying questions across all turns before', 'at most 3 clarifying questions per turn before') },
-  { name: 'the ceiling loses «across all turns»', tag: 'INT-50c',
-    fn: (d) => edit(d, 'questions across all turns before', 'questions before') },
+  { name: 'the format fallback narrows to «if not allowed»', tag: 'INT-50c',
+    fn: (d) => edit(d, 'if forbidden, capped, or unanswered, `Assumed output format', 'if not allowed, `Assumed output format') },
+  { name: '«The user sees only the finished prompt» comes back', tag: 'INT-50d',
+    fn: (d) => edit(d, 'and do not output your reasoning.', 'and do not output your reasoning. The user sees only the finished prompt.') },
+  { name: '«Zero re-prompts needed» comes back', tag: 'INT-50d',
+    fn: (d) => edit(d, 'It works on the first try.', 'It works on the first try. Zero re-prompts needed.') },
 ];
 
 // BEFORE: the contracts are green on the tree as it is.
@@ -76,12 +80,12 @@ try {
 } finally { sb.dispose(); }
 
 const tags = new Set(M.map((m) => m.tag));
-for (const t of ['INT-50a', 'INT-50b', 'INT-50c']) {
+for (const t of ['INT-50a', 'INT-50b', 'INT-50c', 'INT-50d']) {
   const n = M.filter((m) => m.tag === t).length;
   if (n >= 1 && n <= 3) ok(`META [${t}] has ${n} mutation(s), within 1..3`);
   else bad(`META [${t}] has 1..3 mutations`, `has ${n}`);
 }
-if (tags.size !== 3) bad('META: mutations name only INT-50a..c', [...tags].join(', '));
+if (tags.size !== 4) bad('META: mutations name only INT-50a..d', [...tags].join(', '));
 
 let failed = 0;
 for (const r of results) {

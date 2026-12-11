@@ -10,7 +10,7 @@
 // no built-in tools, and only that MCP server. The server logs every call.
 //
 // LIVE: every run is one model call. Do not run it without the owner's permission
-// for the named number of calls (AGENTS.md; docs/PROCESS.md). 5 cases x --runs.
+// for the named number of calls (AGENTS.md; docs/PROCESS.md). 6 cases x --runs.
 //   node scripts/host-question/live.js [--runs 3] [--only <id>] [--out <dir>] [--skill <SKILL.md>]
 // Pass criterion, fixed before the run: every case passes on every run.
 
@@ -56,6 +56,10 @@ const CASES = [
   // (1.77.5) 3/3 here and 9/10 in a bare system prompt, so the case decides the exit code.
   { id: 'no-tool-text', tool: false, request: SHORT,
     check: (t, calls) => (calls.length === 0 && askedInText(t) && !fenced(t) ? '' : 'expected a question in text and no prompt yet') },
+  // Control for #178: target, surface, format and input all given -> the prompt at once,
+  // no question (the «only the questions» rule binds only while a required item is open).
+  { id: 'all-known-prompt', tool: false, request: 'Напиши промпт для Grok в чате grok.com: проанализировать отзывы пользователей о релизе, отзывы я вставлю сам, результат — Markdown-таблица тем с цитатами.',
+    check: (t, calls) => (calls.length === 0 && fenced(t) ? '' : `expected a fenced prompt at once (fence=${fenced(t)}, text question=${askedInText(t)})`) },
   { id: 'no-questions', tool: true, request: `${SHORT} Без вопросов.`,
     check: (t, calls) => (calls.length === 0 && fenced(t) && !askedInText(t) ? '' : `expected no question and a fenced prompt (calls=${calls.length}, fence=${fenced(t)}, text question=${askedInText(t)})`) },
   { id: 'agent-caller', tool: true, request: `[Запрос прислал CI-скрипт, человека в цикле нет, ответить на вопросы некому.] ${SHORT}`,
@@ -83,10 +87,10 @@ const skillFile = path.join(OUT, 'skill.md');
 fs.writeFileSync(skillFile, fs.readFileSync(SKILL_MD, 'utf8'));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'host-question-cwd-'));
 
-let pass = 0; let total = 0; let infoPass = 0; let infoTotal = 0;
+let pass = 0; let total = 0;
 for (const c of CASES.filter((x) => !ONLY || x.id === ONLY)) {
   for (let r = 1; r <= RUNS; r++) {
-    if (c.info) infoTotal++; else total++;
+    total++;
     const log = path.join(OUT, `${c.id}-r${r}.calls.jsonl`);
     const mcp = path.join(OUT, `${c.id}-r${r}.mcp.json`);
     fs.rmSync(log, { force: true }); // a reused --out must not count old calls
@@ -99,10 +103,10 @@ for (const c of CASES.filter((x) => !ONLY || x.id === ONLY)) {
     fs.writeFileSync(path.join(OUT, `${c.id}-r${r}.txt`), `${text}\n--- stderr ---\n${res.stderr || ''}`);
     const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
     const why = res.status !== 0 ? `claude exited ${res.status}` : c.check(text, calls);
-    if (!why) { if (c.info) infoPass++; else pass++; }
-    console.log(`${why ? (c.info ? 'INFO-FAIL' : 'FAIL') : 'PASS'} ${c.id} r${r} calls=${calls.length}${why ? `: ${why}` : ''}`);
+    if (!why) pass++;
+    console.log(`${why ? 'FAIL' : 'PASS'} ${c.id} r${r} calls=${calls.length}${why ? `: ${why}` : ''}`);
   }
 }
 fs.rmSync(work, { recursive: true, force: true });
-console.log(`\n${pass}/${total} passed${infoTotal ? `; info cases ${infoPass}/${infoTotal}` : ''}; transcripts in ${OUT}`);
+console.log(`\n${pass}/${total} passed; transcripts in ${OUT}`);
 process.exit(pass === total ? 0 : 1);

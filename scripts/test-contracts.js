@@ -589,10 +589,12 @@ const cases = [
     // only (docs/PROCESS.md section 4). Proved by
     // scripts/w1-harness/int50-prove-ask-before-prompt-bites.js.
     const order = (sources.skill.match(/^- \*\*Deterministic question\/fallback order:\*\*.*$/m) || [''])[0];
-    requireMatch(order, /Never silently infer a required target or format: while you may ask, send only the questions, no prompt, even if expected \("write a prompt for X" does not waive them\);/, '[INT-50a] question order: while you may ask, the reply is the questions only, and a bare «write a prompt» does not waive them');
-    requireMatch(order, /does not waive them\); else never stall or hide a fallback: deliver best effort/, '[INT-50b] question order: «never stall … deliver best effort» binds only where you may not ask');
+    requireMatch(order, /Never silently infer a required target or format: while you may ask it, send only the questions, no prompt, even if expected \("write a prompt for X" waives none\);/, '[INT-50a] question order: while you may ask, the reply is the questions only, and a bare «write a prompt» does not waive them');
+    requireMatch(order, /waives none\); else never stall or hide a fallback: deliver best effort/, '[INT-50b] question order: «never stall … deliver best effort» binds only where you may not ask');
     assert(!/never stall/i.test(sources.skill.replace(order, '')), '[INT-50b] SKILL.md says «never stall» only in the question order line');
     requireMatch(sources.skill, /Default ceiling: at most 3 clarifying questions across all turns before producing a prompt\./, '[INT-50c] the default ceiling counts questions across all turns');
+    requireMatch(order, /Then format: for research\/report or any Grok chat\/API prompt ask it after target; if forbidden, capped, or unanswered, `Assumed output format/, '[INT-50c] the format fallback names the same three cases as the target fallback');
+    assert(!/Zero re-prompts|sees only the finished prompt/i.test(sources.skill), '[INT-50d] SKILL.md does not bring back «Zero re-prompts needed» or «The user sees only the finished prompt» (both pushed toward a prompt at once, #178)');
   },
 
   // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,
