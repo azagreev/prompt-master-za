@@ -161,6 +161,7 @@ const DEFAULT_CHECKS = [
   { command: process.execPath, args: ['scripts/test-questions.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/w1-harness/k7-prove-questions-bites.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/w1-harness/int49-prove-host-question-bites.js'], group: 'fast' },
+  { command: process.execPath, args: ['scripts/w1-harness/int50-prove-ask-before-prompt-bites.js'], group: 'fast' },
   // Added for K11 visuals (spec 0003, row K11 — the Visuals slice, owner decision
   // 2026-12-09): the pinned «## Visuals» section, its statuses, the method rows
   // with the scenario layer S (<scenario>:<item>) of PRS-19, the K11 golden and the
