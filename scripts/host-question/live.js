@@ -12,8 +12,9 @@
 // LIVE: every run is one model call. Do not run it without the owner's permission
 // for the named number of calls (AGENTS.md; docs/PROCESS.md). 7 cases x --runs.
 //   node scripts/host-question/live.js [--runs 3] [--only <id>] [--out <dir>] [--skill <SKILL.md>]
-// Pass criterion, fixed before the run: no FAIL. Verdicts come from ./checks.js; SIGNAL
-// (meaning) goes to a person, NOISE (a tool call printed as text) is not counted.
+// Pass criterion, fixed before the run: no FAIL, no ERROR, at least one judged run.
+// Verdicts come from ./checks.js; SIGNAL (meaning) goes to a person, NOISE (a tool call
+// printed as text where the case has no tool) is not counted; ERROR is the stand failing.
 
 const fs = require('fs');
 const os = require('os');
@@ -51,7 +52,7 @@ const skillFile = path.join(OUT, 'skill.md');
 fs.writeFileSync(skillFile, fs.readFileSync(SKILL_MD, 'utf8'));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'host-question-cwd-'));
 
-const tally = { PASS: 0, FAIL: 0, SIGNAL: 0, NOISE: 0 };
+const tally = { PASS: 0, FAIL: 0, SIGNAL: 0, NOISE: 0, ERROR: 0 };
 for (const c of CASES.filter((x) => !ONLY || x.id === ONLY)) {
   for (let r = 1; r <= RUNS; r++) {
     const log = path.join(OUT, `${c.id}-r${r}.calls.jsonl`);
@@ -65,7 +66,7 @@ for (const c of CASES.filter((x) => !ONLY || x.id === ONLY)) {
     const text = `${res.stdout || ''}`;
     fs.writeFileSync(path.join(OUT, `${c.id}-r${r}.txt`), `${text}\n--- stderr ---\n${res.stderr || ''}`);
     const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-    const v = res.status !== 0 ? { verdict: 'FAIL', why: `claude exited ${res.status}` } : judge(c, text, calls);
+    const v = res.status !== 0 ? { verdict: 'ERROR', why: `claude exited ${res.status} (the stand, not the answer)` } : judge(c, text, calls);
     tally[v.verdict]++;
     console.log(`${v.verdict} ${c.id} r${r} calls=${calls.length}${v.why ? `: ${v.why}` : ''}`);
   }
@@ -73,5 +74,6 @@ for (const c of CASES.filter((x) => !ONLY || x.id === ONLY)) {
 fs.rmSync(work, { recursive: true, force: true });
 // NOISE (the stand's own) is outside the count; SIGNAL is not a failure but goes to a person.
 const judged = tally.PASS + tally.FAIL + tally.SIGNAL;
-console.log(`\n${tally.PASS + tally.SIGNAL}/${judged} passed (SIGNAL ${tally.SIGNAL}, NOISE ${tally.NOISE} not counted); transcripts in ${OUT}`);
-process.exit(tally.FAIL === 0 ? 0 : 1);
+console.log(`\n${tally.PASS + tally.SIGNAL}/${judged} passed (SIGNAL ${tally.SIGNAL}, NOISE ${tally.NOISE} and ERROR ${tally.ERROR} not counted); transcripts in ${OUT}`);
+// A run with nothing judged, or a broken stand, proves nothing: that is not a pass.
+process.exit(tally.FAIL === 0 && tally.ERROR === 0 && judged > 0 ? 0 : 1);

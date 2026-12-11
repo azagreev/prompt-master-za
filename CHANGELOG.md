@@ -122,14 +122,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contradiction), `tool-asks` 6/6 (no catch-all), four other cases 3/3, `grok-surface-first` 2/3 —
   the miss was the stand's own word list, not the model («В какой Grok пойдёт промпт?»).
 - Stand checks judge by structure (docs/PROCESS.md section 7, class C): the verdicts moved to
-  `scripts/host-question/checks.js`. FAIL rests only on structure (a fence, `?`, the number of
-  questions, tool calls, a literal from the scripted answer); the surface chooser is a question
-  whose options include an API one and a non-API one; the catch-all wording list gives SIGNAL only;
-  a tool call printed as text is NOISE and is not counted. Exit code 1 only on FAIL.
-  `tests/host-question/fixtures.json` holds recorded live answers with hand-checked labels plus
-  synthetic negatives; `scripts/test-host-question-checks.js` (group fast) replays them [HQC-1],
-  flags any word list outside the meaning list [HQC-2], and needs a live and a failing fixture per
-  case [HQC-3].
+  `scripts/host-question/checks.js`. FAIL rests only on structure: a fence, `?` before the first
+  fence, the number of questions in the first round, whether the tool was called and with
+  questions, whether a later round exists, whether the first question offers a choice. Meaning
+  gives SIGNAL: the catch-all wording list; a surface question without an API option next to a
+  non-API one; a later round whose question and options never name JSON. A tool call printed as
+  text is NOISE only in cases without the tool; with the tool it is judged as a missed call. A
+  `claude` exit other than 0 is ERROR. Exit code 1 on FAIL, ERROR, or no judged run.
+  `tests/host-question/fixtures.json` holds recorded live answers with hand-checked labels (text
+  before and after the prompt) plus synthetic negatives; `scripts/test-host-question-checks.js`
+  (group fast) replays them [HQC-1]; allows a regex word list only once, in MEANING, and no
+  `RegExp()`, in every .js of scripts/host-question/ [HQC-2]; needs a live and a FAIL fixture per
+  case [HQC-3]; and makes every MEANING list match everything to show no fixture turns into FAIL
+  [HQC-4].
 
 ## [1.77.5] - 2026-12-11
 

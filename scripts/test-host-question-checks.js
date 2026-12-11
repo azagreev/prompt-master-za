@@ -9,11 +9,14 @@
 //         real answers of live runs (source: live) and synthetic negatives that prove each
 //         FAIL check bites. A check that misreads a real answer is red here, before a run.
 // [HQC-2] docs/PROCESS.md section 7 for this stand: a list of wordings (isWordList) may
-//         stand only in MEANING, whose verdict is SIGNAL; no other regex in checks.js or
-//         live.js is a word list. Before this test the stand judged the surface question
-//         by a word list and failed a correct «В какой Grok пойдёт промпт?».
-// [HQC-3] every case has at least one live fixture and at least one fixture that does
-//         not pass, so each check is shown on a real answer and shown to bite.
+//         stand only in MEANING, once, and no regex is built at run time (RegExp()), in
+//         any .js of scripts/host-question/. Before this test the stand judged the surface
+//         question by a word list and failed a correct «В какой Grok пойдёт промпт?».
+//         Not covered: wordings as plain strings (.includes); review catches those.
+// [HQC-3] every case has at least one live fixture and at least one FAIL fixture, so
+//         each check is shown on a real answer and shown to bite.
+// [HQC-4] MEANING gives SIGNAL only: with every MEANING list matching everything, no
+//         fixture turns into FAIL.
 
 const fs = require('fs');
 const path = require('path');
@@ -22,20 +25,22 @@ const { CASES, MEANING, judge } = require('./host-question/checks');
 
 const ROOT = path.resolve(__dirname, '..');
 const FIXTURES = path.join(ROOT, 'tests/host-question/fixtures.json');
-const SOURCES = ['scripts/host-question/checks.js', 'scripts/host-question/live.js'];
+const DIR = 'scripts/host-question';
+const SOURCES = fs.readdirSync(path.join(ROOT, DIR)).filter((n) => n.endsWith('.js')).map((n) => `${DIR}/${n}`);
 
 let failed = 0;
 const fail = (tag, msg) => { failed++; console.error(`FAIL [${tag}] ${msg}`); };
 const ok = (tag, msg) => console.log(`PASS [${tag}] ${msg}`);
 
 // [HQC-1]
+// rest = text outside fences after the prompt (open points), kept from the transcript.
+const textOf = (f) => `${f.head}${f.fence ? '\n```\n[prompt]\n```\n' : ''}${f.rest || ''}`;
 const { fixtures } = JSON.parse(fs.readFileSync(FIXTURES, 'utf8'));
 const byCase = new Map(CASES.map((c) => [c.id, c]));
 for (const f of fixtures) {
   const c = byCase.get(f.case);
   if (!c) { fail('HQC-1', `${f.id}: unknown case ${f.case}`); continue; }
-  const text = `${f.head}${f.fence ? '\n```\n[prompt]\n```\n' : ''}`;
-  const v = judge(c, text, f.calls || []);
+  const v = judge(c, textOf(f), f.calls || []);
   if (v.verdict === f.expect) ok('HQC-1', `${f.id} -> ${v.verdict}`);
   else fail('HQC-1', `${f.id}: expected ${f.expect}, got ${v.verdict}${v.why ? ` (${v.why})` : ''}`);
 }
@@ -44,14 +49,15 @@ for (const f of fixtures) {
 const meaning = new Set(Object.values(MEANING).map((r) => r.source));
 for (const rel of SOURCES) {
   const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-  const re = /\/((?:\\\/|\\.|\[[^\]\n]*\]|[^/\n\\[])+)\/[gimsuy]*(?=[.;,)\s])/g;
-  let m; let n = 0;
+  if (/\bRegExp\s*\(/.test(src)) fail('HQC-2', `${rel}: a regex built at run time cannot be checked for a word list`);
+  const re = /\/((?:\\\/|\\.|\[[^\]\n]*\]|[^/\n\\[])+)\/[a-z]*(?=[.;,)\]}\s])/g;
+  let m; let n = 0; const seen = new Set();
   while ((m = re.exec(src))) {
     let wordList = false;
     try { wordList = isWordList(m[1]); } catch { wordList = false; }
     if (!wordList) continue;
     n++;
-    if (rel.endsWith('checks.js') && meaning.has(m[1])) continue;
+    if (rel.endsWith('checks.js') && meaning.has(m[1]) && !seen.has(m[1])) { seen.add(m[1]); continue; }
     fail('HQC-2', `${rel}: a list of wordings outside MEANING judges a model answer: /${m[1].slice(0, 80)}/ (docs/PROCESS.md section 7: FAIL only on structure)`);
   }
   ok('HQC-2', `${rel}: ${n} word list(s) checked`);
@@ -63,8 +69,19 @@ if (!signalOnly) fail('HQC-2', 'no fixture shows a MEANING list giving SIGNAL');
 for (const c of CASES) {
   const mine = fixtures.filter((f) => f.case === c.id);
   if (!mine.some((f) => f.source === 'live')) fail('HQC-3', `${c.id}: no live fixture`);
-  if (!mine.some((f) => f.expect !== 'PASS')) fail('HQC-3', `${c.id}: no fixture that does not pass, so the check is not shown to bite`);
+  if (!mine.some((f) => f.expect === 'FAIL')) fail('HQC-3', `${c.id}: no FAIL fixture, so the check is not shown to bite`);
 }
+
+// [HQC-4]
+const saved = { ...MEANING };
+for (const k of Object.keys(MEANING)) MEANING[k] = /[\s\S]/;
+let turned = 0;
+for (const f of fixtures) {
+  const c = byCase.get(f.case);
+  if (c && f.expect !== 'FAIL' && judge(c, textOf(f), f.calls || []).verdict === 'FAIL') { turned++; fail('HQC-4', `${f.id}: a MEANING match turns it into FAIL`); }
+}
+Object.assign(MEANING, saved);
+if (!turned) ok('HQC-4', 'MEANING matching everything turns no fixture into FAIL');
 
 console.log(failed ? `\n${failed} failed` : `\nOK: ${fixtures.length} fixtures, ${CASES.length} cases`);
 process.exit(failed ? 1 : 0);
