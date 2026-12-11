@@ -111,11 +111,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   unanswered»). SKILL.md:18 counts the 3-question ceiling across all turns. «Zero re-prompts
   needed» and «The user sees only the finished prompt» are dropped (both pushed toward a prompt at
   once; bytes for the new text) and [INT-50d] keeps them out. Body 23 999 of 24 000 bytes. Live,
-  «Напиши промпт для Grok: проанализировать отзывы…», no question tool, questions only: `sonnet`
-  5/10 → 9/10, DeepSeek `deepseek-v4-pro` 1/10 → 9/10 (each miss: tool calls printed as text).
-  `node scripts/host-question/live.js --runs 3` before the Fable review: 4 required cases 12/12 and
-  `no-tool-text` 3/3; that case is now required, beside a new control `all-known-prompt` (all
-  given → the prompt at once). Guard [INT-50a–d], prover
+  «Напиши промпт для Grok: проанализировать отзывы…», no question tool, questions only, on the
+  final text: `sonnet` 5/10 → 10/10, DeepSeek `deepseek-v4-pro` 1/10 → 9/10 (the miss: a tool call
+  printed as text). An interim «while you may ask it» gave DeepSeek 6/10 (read as permission), so
+  the rule is a condition. `node scripts/host-question/live.js --runs 3` on the final text: 15/18;
+  two misses are tool calls printed as text (no question, no prompt), one `tool-asks` run asked a
+  4th question through the tool; `--only tool-asks --runs 6`: 6/6 on this text and 6/6 on 1.77.4.
+  `no-tool-text` is now required, beside a new control `all-known-prompt` (all given → the prompt
+  at once). Guard [INT-50a–d], prover
   scripts/w1-harness/int50-prove-ask-before-prompt-bites.js.
 
 ## [1.77.4] - 2026-12-11
