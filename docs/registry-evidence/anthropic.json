@@ -548,113 +548,113 @@
   "verified_on": {
     "records": {
       "anthropic.claude-fable-5.app": {
-        "https://www.anthropic.com/news/redeploying-fable-5": "2026-12-08",
-        "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan": "2026-12-08"
+        "https://www.anthropic.com/news/redeploying-fable-5": "2026-12-11",
+        "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan": "2026-12-11"
       },
       "anthropic.claude-mythos-5.app": {
-        "https://www.anthropic.com/news/redeploying-fable-5": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/mythos-5/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5": "2026-12-08"
+        "https://www.anthropic.com/news/redeploying-fable-5": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/mythos-5/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5": "2026-12-11"
       },
       "anthropic.claude-fable-5-1.api": {
-        "https://platform.claude.com/docs/en/models/fable-5-1/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/release-notes/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1": "2026-12-08"
+        "https://platform.claude.com/docs/en/models/fable-5-1/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/release-notes/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-1": "2026-12-11"
       },
       "anthropic.claude-fable-5-1.app": {
-        "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan": "2026-12-08"
+        "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan": "2026-12-11"
       },
       "anthropic.claude-mythos-5-1.app": {
-        "https://platform.claude.com/docs/en/models/mythos-5-1/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/release-notes/overview": "2026-12-08"
+        "https://platform.claude.com/docs/en/models/mythos-5-1/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/release-notes/overview": "2026-12-11"
       },
       "anthropic.claude-opus-5-5.api": {
-        "https://platform.claude.com/docs/en/models/opus-5-5/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/effort-per-message": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/task-budgets": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/fast-mode": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/batch-processing": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-08"
+        "https://platform.claude.com/docs/en/models/opus-5-5/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/effort-per-message": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/task-budgets": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/fast-mode": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/batch-processing": "2026-12-11",
+        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-11"
       },
       "anthropic.claude-opus-5.app": {
-        "https://www.anthropic.com/news/claude-opus-5": "2026-12-08",
-        "https://claude.com/pricing": "2026-12-08",
-        "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings": "2026-12-08",
-        "https://code.claude.com/docs/en/model-config": "2026-12-08",
-        "https://code.claude.com/docs/en/fast-mode": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/fast-mode": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/task-budgets": "2026-12-08"
+        "https://www.anthropic.com/news/claude-opus-5": "2026-12-11",
+        "https://claude.com/pricing": "2026-12-11",
+        "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings": "2026-12-11",
+        "https://code.claude.com/docs/en/model-config": "2026-12-11",
+        "https://code.claude.com/docs/en/fast-mode": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/fast-mode": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/task-budgets": "2026-12-11"
       },
       "anthropic.claude-haiku-4-5-20251001.api": {
-        "https://platform.claude.com/docs/en/models/haiku-4-5/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/model-deprecations": "2026-12-08"
+        "https://platform.claude.com/docs/en/models/haiku-4-5/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/about-claude/model-deprecations": "2026-12-11"
       },
       "anthropic.advisor-tool-2026-03-01.api": {
-        "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool": "2026-12-08"
+        "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool": "2026-12-11"
       },
       "anthropic.managed-agents-2026-04-01.api": {
-        "https://platform.claude.com/docs/en/managed-agents/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration": "2026-12-08",
-        "https://platform.claude.com/docs/en/release-notes/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": "2026-12-08"
+        "https://platform.claude.com/docs/en/managed-agents/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/managed-agents/multiagent-orchestration": "2026-12-11",
+        "https://platform.claude.com/docs/en/release-notes/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": "2026-12-11"
       },
       "anthropic.claude-code-memory.claude-code": {
-        "https://code.claude.com/docs/en/memory": "2026-12-08"
+        "https://code.claude.com/docs/en/memory": "2026-12-11"
       },
       "anthropic.claude-code-model-effort.claude-code": {
         "https://code.claude.com/docs/en/model-config": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-08",
-        "https://code.claude.com/docs/en/sub-agents": "2026-12-08",
-        "https://code.claude.com/docs/en/workflows": "2026-12-08"
+        "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-11",
+        "https://code.claude.com/docs/en/sub-agents": "2026-12-11",
+        "https://code.claude.com/docs/en/workflows": "2026-12-11"
       },
       "anthropic.claude-fable-5-2.api": {
-        "https://platform.claude.com/docs/en/models/fable-5-2/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/task-budgets": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/effort-per-message": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2": "2026-12-08"
+        "https://platform.claude.com/docs/en/models/fable-5-2/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/fable-5-2/migration-guide": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/task-budgets": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/effort-per-message": "2026-12-11",
+        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2": "2026-12-11"
       },
       "anthropic.claude-sonnet-5-5.api": {
         "https://platform.claude.com/docs/en/models/sonnet-5-5/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-08",
+        "https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-11",
         "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": "2026-12-08"
+        "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": "2026-12-11"
       },
       "anthropic.claude-haiku-5-5.api": {
-        "https://platform.claude.com/docs/en/models/haiku-5-5/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/haiku-5-5/whats-new-haiku-5-5": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5": "2026-12-08",
-        "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": "2026-12-08"
+        "https://platform.claude.com/docs/en/models/haiku-5-5/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/haiku-5-5/whats-new-haiku-5-5": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/haiku-5-5/migration-guide": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5": "2026-12-11",
+        "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-11",
+        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-11",
+        "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": "2026-12-11"
       },
       "anthropic.claude-mythos-5-2.api": {
-        "https://platform.claude.com/docs/en/models/mythos-5-2/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-08"
+        "https://platform.claude.com/docs/en/models/mythos-5-2/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2": "2026-12-11",
+        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-11"
       },
       "anthropic.claude-fable-5-2.app": {
-        "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/fable-5-2/overview": "2026-12-08",
-        "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2": "2026-12-08",
-        "https://code.claude.com/docs/en/model-config": "2026-12-08"
+        "https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/fable-5-2/overview": "2026-12-11",
+        "https://platform.claude.com/docs/en/models/fable-5-2/whats-new-fable-5-2": "2026-12-11",
+        "https://code.claude.com/docs/en/model-config": "2026-12-11"
       }
     },
     "reference": {
       "presentations.claude": {
-        "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude": "2026-12-09",
-        "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them": "2026-12-09",
-        "https://support.claude.com/en/articles/8241126-upload-files-to-claude": "2026-12-09"
+        "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude": "2026-12-11",
+        "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them": "2026-12-11",
+        "https://support.claude.com/en/articles/8241126-upload-files-to-claude": "2026-12-11"
       }
     }
   },

@@ -57,16 +57,16 @@
   "verified_on": {
     "records": {
       "luma-ai.ray-3-2.video-api": {
-        "https://docs.agents.lumalabs.ai/guides/videos/generation/": "2026-12-08",
-        "https://docs.agents.lumalabs.ai/guides/videos/editing/": "2026-12-08"
+        "https://docs.agents.lumalabs.ai/guides/videos/generation/": "2026-12-11",
+        "https://docs.agents.lumalabs.ai/guides/videos/editing/": "2026-12-11"
       },
       "luma-ai.uni-1.images-api": {
-        "https://docs.agents.lumalabs.ai/guides/model/": "2026-12-08",
-        "https://docs.agents.lumalabs.ai/guides/images/generation/": "2026-12-08"
+        "https://docs.agents.lumalabs.ai/guides/model/": "2026-12-11",
+        "https://docs.agents.lumalabs.ai/guides/images/generation/": "2026-12-11"
       },
       "luma-ai.uni-1-max.images-api": {
-        "https://docs.agents.lumalabs.ai/guides/model/": "2026-12-08",
-        "https://docs.agents.lumalabs.ai/guides/images/generation/": "2026-12-08"
+        "https://docs.agents.lumalabs.ai/guides/model/": "2026-12-11",
+        "https://docs.agents.lumalabs.ai/guides/images/generation/": "2026-12-11"
       }
     }
   }

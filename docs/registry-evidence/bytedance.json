@@ -137,41 +137,41 @@
   "verified_on": {
     "records": {
       "bytedance.seedream-5-0-260128.modelark-api": {
-        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-08",
-        "https://docs.byteplus.com/en/docs/modelark/image-generation-api": "2026-12-08"
+        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/image-generation-api": "2026-12-11"
       },
       "bytedance.seedream-5-0-lite.modelark-api": {
-        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-08",
-        "https://docs.byteplus.com/en/docs/modelark/model-pricing": "2026-12-08",
-        "https://docs.byteplus.com/en/docs/modelark/image-generation-api": "2026-12-08"
+        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/model-pricing": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/image-generation-api": "2026-12-11"
       },
       "bytedance.dreamina-seedance-2-0-260128.modelark-api": {
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-11"
       },
       "bytedance.doubao-seedance-2-0-260128.modelark-api": {
-        "https://docs.volcengine.com/docs/ark/model-list": "2026-12-08"
+        "https://docs.volcengine.com/docs/ark/model-list": "2026-12-11"
       },
       "bytedance.dreamina-seedance-2-0-fast-260128.modelark-api": {
-        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/model-pricing": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
+        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/model-pricing": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-11"
       },
       "bytedance.dreamina-seedance-2-0-mini-260615.modelark-api": {
-        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/model-pricing": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
+        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/model-pricing": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-11"
       },
       "bytedance.dreamina-seedance-2-5-260628.modelark-api": {
-        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
+        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-11"
       },
       "bytedance.dreamina-seedance-2-5-flash-261115.modelark-api": {
-        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-04",
-        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-09"
+        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/create-video-generation-task-api": "2026-12-11"
       },
       "bytedance.dola-seedream-5-5-261028.modelark-api": {
-        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-08",
-        "https://docs.byteplus.com/en/docs/modelark/image-generation-api": "2026-12-08"
+        "https://docs.byteplus.com/en/docs/modelark/model-list": "2026-12-11",
+        "https://docs.byteplus.com/en/docs/modelark/image-generation-api": "2026-12-11"
       }
     }
   }
