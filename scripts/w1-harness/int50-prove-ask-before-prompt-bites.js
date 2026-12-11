@@ -21,7 +21,7 @@ const { createSandbox } = require('./lib/sandbox');
 const ROOT = path.resolve(__dirname, '..', '..');
 const SKILL_MD = 'plugins/prompt-master/skills/prompt-master/SKILL.md';
 const CONTRACTS = 'scripts/test-contracts.js';
-const ASK = 'while you may ask it, send only the questions, no prompt, even if expected ("write a prompt for X" waives none); else never stall';
+const ASK = 'if questions are allowed and it is open, send only the questions, no prompt, even if expected ("write a prompt for X" waives none); else never stall';
 
 const results = [];
 const ok = (name) => results.push({ name, pass: true });
@@ -43,8 +43,8 @@ function run(dir) {
 const M = [
   { name: 'back to 1.77.4: «never stall» for every case, no «only the questions»', tag: 'INT-50a',
     fn: (d) => edit(d, `: ${ASK}`, ', and never stall') },
-  { name: 'questions and a draft prompt in the same reply', tag: 'INT-50a',
-    fn: (d) => edit(d, 'send only the questions, no prompt,', 'send the questions with a draft prompt,') },
+  { name: 'the condition goes back to the modal «while you may ask it» (DeepSeek read it as permission, 6/10)', tag: 'INT-50a',
+    fn: (d) => edit(d, 'if questions are allowed and it is open, send', 'while you may ask it, send') },
   { name: 'a bare «write a prompt» waives the questions', tag: 'INT-50a',
     fn: (d) => edit(d, '("write a prompt for X" waives none)', '(unless the user says "write a prompt")') },
   { name: '«never stall» binds while you may ask too', tag: 'INT-50b',

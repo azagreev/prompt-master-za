@@ -104,13 +104,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.77.5] - 2026-12-11
 
-- Questions without a host tool (#178): SKILL.md:19 now says that while you may ask a required
-  target, surface, or format, the reply is the questions only, no prompt, «even if expected ("write
+- Questions without a host tool (#178): SKILL.md:19 now says that if questions are allowed and a
+  required target, surface, or format is open, the reply is the questions only, no prompt, «even if expected ("write
   a prompt for X" waives none)»; «never stall … deliver best effort» binds only where you may not
   ask, and the format fallback names the same cases as the target one («forbidden, capped, or
   unanswered»). SKILL.md:18 counts the 3-question ceiling across all turns. «Zero re-prompts
   needed» and «The user sees only the finished prompt» are dropped (both pushed toward a prompt at
-  once; bytes for the new text) and [INT-50d] keeps them out. Body 23 995 of 24 000 bytes. Live,
+  once; bytes for the new text) and [INT-50d] keeps them out. Body 23 999 of 24 000 bytes. Live,
   «Напиши промпт для Grok: проанализировать отзывы…», no question tool, questions only: `sonnet`
   5/10 → 9/10, DeepSeek `deepseek-v4-pro` 1/10 → 9/10 (each miss: tool calls printed as text).
   `node scripts/host-question/live.js --runs 3` before the Fable review: 4 required cases 12/12 and
