@@ -139,6 +139,19 @@ try {
     const next = inspect(repo, 'base-main');
     assert(next.ok, next.message);
   });
+
+  check('git: a base without a carrier added later still yields its version (PR 186)', () => {
+    // main before packaging/openai-plugin/plugin.json existed; the PR branches from it and adds it.
+    git(repo, 'checkout', '-q', '-b', 'old-base');
+    fs.rmSync(path.join(repo, 'packaging'), { recursive: true, force: true });
+    commit(repo, 'base before the new carrier');
+    git(repo, 'checkout', '-q', '-b', 'adds-carrier');
+    setVersion(repo, '1.13.0');
+    write(repo, `${skill}/SKILL.md`, 'v4\n');
+    commit(repo, 'feature that adds the carrier');
+    const r = inspect(repo, 'old-base');
+    assert(r.ok, r.message);
+  });
 } finally {
   fs.rmSync(repo, { recursive: true, force: true });
 }

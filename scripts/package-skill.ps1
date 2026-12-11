@@ -257,7 +257,7 @@ function Assert-ArchiveParity([string]$Path, $Sources, [string]$Label) {
     try {
         $names = @($zipFile.Entries.FullName | Sort-Object)
         $expectedNames = @($Sources.Keys | Sort-Object)
-        if (@(Compare-Object -ReferenceObject $expectedNames -DifferenceObject $names).Count -gt 0) {
+        if (@(Compare-Object -ReferenceObject $expectedNames -DifferenceObject $names -CaseSensitive).Count -gt 0) {
             Fail "Содержимое $Label не совпадает с ожидаемым списком файлов"
         }
         foreach ($entryName in $Sources.Keys) {
@@ -305,7 +305,9 @@ Write-Host "  ok $zipPath" -ForegroundColor Green
 # ZipArchive закрывается внутри Assert-ArchiveParity, иначе открытый handle живёт
 # до конца сессии и повторный запуск падает на Remove-Item ("file in use").
 Assert-ArchiveParity $zipPath $skillEntries $zipName
-$outside = @($skillEntries.Keys | Where-Object { -not $_.StartsWith("$skillFolder/", [System.StringComparison]::Ordinal) })
+$zipCheck = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+try { $writtenNames = @($zipCheck.Entries.FullName) } finally { $zipCheck.Dispose() }
+$outside = @($writtenNames | Where-Object { -not $_.StartsWith("$skillFolder/", [System.StringComparison]::Ordinal) })
 if ($outside.Count -gt 0) { Fail "Записи ZIP вне папки $skillFolder/: $($outside -join ', ')" }
 Write-Host "  корень архива: $skillFolder/" -ForegroundColor DarkGray
 

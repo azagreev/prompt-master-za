@@ -88,7 +88,7 @@ The skill directory must contain `SKILL.md` and `references/` at its root — co
 
 ## ChatGPT and Codex — plugin ZIP upload
 
-From v1.79.2 each release also carries `prompt-master-<version>-openai-plugin.zip` (+ `.sha256`): a ChatGPT/Codex plugin package, not a skill archive. Its root holds `plugin.json` (the portable Agent Plugins manifest, tracked as `packaging/openai-plugin/plugin.json`) and the skill sits under `skills/prompt-master/`, the layout OpenAI's [Plugin structure](https://developers.openai.com/plugins/build/plugins#plugin-structure) describes. The skill files are byte for byte the ones in `prompt-master-<version>.zip`; `package-skill.ps1 -Upload` refuses to publish otherwise.
+From v1.79.2 each release also carries `prompt-master-<version>-openai-plugin.zip` (+ `.sha256`): a ChatGPT/Codex plugin package, not a skill archive. Its root holds `plugin.json` (the portable Agent Plugins manifest, tracked as `packaging/openai-plugin/plugin.json`) and the skill sits under `skills/prompt-master/`, the layout OpenAI's [Plugin structure](https://developers.openai.com/plugins/build/plugins#plugin-structure) describes. The skill files are byte for byte the ones in the skill archive; `package-skill.ps1 -Upload` refuses to publish otherwise.
 
 The skill archive and its `.skill` twin have no plugin manifest, so they are not a plugin package for ChatGPT. On 2026-12-11 the owner gave ChatGPT's Plugin Creator a package of this layout, built by hand from 1.79.0: it was accepted as a private plugin (`scope=USER`, `discoverability=PRIVATE`), showed up enabled in ChatGPT's plugin settings, and Codex Desktop registered `prompt-master:prompt-master`. That is the evidence for this path; OpenAI's help does not describe a personal ZIP upload step by step.
 
@@ -238,12 +238,14 @@ dist/prompt-master-<version>.zip
 dist/prompt-master-<version>.zip.sha256
 dist/prompt-master-<version>.skill
 dist/prompt-master-<version>.skill.sha256
+dist/prompt-master-<version>-openai-plugin.zip
+dist/prompt-master-<version>-openai-plugin.zip.sha256
 ```
 
-The `.skill` is a byte-for-byte copy of the ZIP. The build checks both digests. Git ignores `dist/`. The archive contains the files listed in `plugins/prompt-master/runtime-manifest.json` and a copy of that manifest at `prompt-master/references/runtime-manifest.json`. The standalone loader uses this copy after extraction. Wildcards are rejected.
+The `.skill` is a byte-for-byte copy of the ZIP. The build checks both digests. Git ignores `dist/`. The archive contains the files listed in `plugins/prompt-master/runtime-manifest.json` and a copy of that manifest at `prompt-master/references/runtime-manifest.json`. The standalone loader uses this copy after extraction. Wildcards are rejected. The plugin package holds `packaging/openai-plugin/plugin.json` as `plugin.json` and the same files under `skills/prompt-master/` ([ChatGPT and Codex](#chatgpt-and-codex--plugin-zip-upload)).
 
 | Flag | Effect |
 |---|---|
 | `-DryRun` | Show what would happen, write nothing |
 | `-AllowDirty` | Allow building an uncommitted runtime tree for local checks. Not compatible with `-Upload` |
-| `-Upload` | Attach the ZIP, the `.skill` and both checksums to the existing GitHub release `vX.Y.Z` via `gh release upload`. Always requires a clean tree |
+| `-Upload` | Attach the ZIP, the `.skill`, the plugin package and their checksums to the existing GitHub release `vX.Y.Z` via `gh release upload`. Always requires a clean tree |

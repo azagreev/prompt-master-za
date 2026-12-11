@@ -711,8 +711,8 @@ for (const [name, text] of publicDocs) {
   for (const line of text.split('\n')) {
     // v1.79.2: the plugin package prompt-master-<version>-openai-plugin.zip is the
     // one ZIP that installs as a ChatGPT/Codex plugin; a line naming it may say so.
-    if (/codex/i.test(line) && /\.zip\b/i.test(line) && /(?:install|upload|import|установ|загруз)/i.test(line) &&
-        !/-openai-plugin\.zip\b/i.test(line)) {
+    const rest = line.replace(/prompt-master-<(?:version|версия)>-openai-plugin\.zip\b/gi, '');
+    if (/codex/i.test(rest) && /\.zip\b/i.test(rest) && /(?:install|upload|import|установ|загруз)/i.test(rest)) {
       errors.push(`${name}: unsupported Codex ZIP installation claim: ${line.trim()}`);
     }
   }

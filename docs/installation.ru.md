@@ -88,7 +88,7 @@ cp -r prompt-master-za/plugins/prompt-master/skills/prompt-master ~/.claude/skil
 
 ## ChatGPT и Codex — загрузка ZIP плагина
 
-С v1.79.2 в каждом релизе есть ещё `prompt-master-<версия>-openai-plugin.zip` (+ `.sha256`). Это пакет плагина для ChatGPT и Codex, а не архив скилла. В корне лежит `plugin.json` (переносимый манифест Agent Plugins, в репозитории это `packaging/openai-plugin/plugin.json`), скилл — в `skills/prompt-master/`. Так устроен плагин по разделу OpenAI [Plugin structure](https://developers.openai.com/plugins/build/plugins#plugin-structure). Файлы скилла побайтно те же, что в `prompt-master-<версия>.zip`: иначе `package-skill.ps1 -Upload` не публикует релиз.
+С v1.79.2 в каждом релизе есть ещё `prompt-master-<версия>-openai-plugin.zip` (+ `.sha256`). Это пакет плагина для ChatGPT и Codex, а не архив скилла. В корне лежит `plugin.json` (переносимый манифест Agent Plugins, в репозитории это `packaging/openai-plugin/plugin.json`), скилл — в `skills/prompt-master/`. Так устроен плагин по разделу OpenAI [Plugin structure](https://developers.openai.com/plugins/build/plugins#plugin-structure). Файлы скилла побайтно те же, что в архиве скилла: иначе `package-skill.ps1 -Upload` не публикует релиз.
 
 В архиве скилла и его копии `.skill` манифеста плагина нет, поэтому для ChatGPT это не пакет плагина. 2026-12-11 владелец отдал Plugin Creator в ChatGPT пакет такой структуры, собранный вручную из 1.79.0. Пакет принят как приватный плагин (`scope=USER`, `discoverability=PRIVATE`), в настройках плагинов ChatGPT он включён, Codex Desktop зарегистрировал `prompt-master:prompt-master`. Этот путь подтверждён только таким прогоном: пошаговой загрузки личного ZIP в справке OpenAI нет.
 
@@ -238,12 +238,14 @@ dist/prompt-master-<version>.zip
 dist/prompt-master-<version>.zip.sha256
 dist/prompt-master-<version>.skill
 dist/prompt-master-<version>.skill.sha256
+dist/prompt-master-<version>-openai-plugin.zip
+dist/prompt-master-<version>-openai-plugin.zip.sha256
 ```
 
-`.skill` побайтово совпадает с ZIP. При сборке скрипт сверяет их контрольные суммы. Git игнорирует `dist/`. В архив входят файлы из списка `plugins/prompt-master/runtime-manifest.json` и копия самого манифеста по пути `prompt-master/references/runtime-manifest.json`. После распаковки загрузчик читает эту копию. Подстановочные символы в путях запрещены.
+`.skill` побайтово совпадает с ZIP. При сборке скрипт сверяет их контрольные суммы. Git игнорирует `dist/`. В архив входят файлы из списка `plugins/prompt-master/runtime-manifest.json` и копия самого манифеста по пути `prompt-master/references/runtime-manifest.json`. После распаковки загрузчик читает эту копию. Подстановочные символы в путях запрещены. В пакете плагина `packaging/openai-plugin/plugin.json` лежит как `plugin.json`, а те же файлы — в `skills/prompt-master/` ([ChatGPT и Codex](#chatgpt-и-codex--загрузка-zip-плагина)).
 
 | Флаг | Что делает |
 |---|---|
 | `-DryRun` | Показать, что произойдёт, ничего не записывая |
 | `-AllowDirty` | Разрешить сборку незакоммиченного runtime-дерева для локальной проверки. Несовместим с `-Upload` |
-| `-Upload` | Приложить ZIP, `.skill` и обе контрольные суммы к существующему GitHub-релизу `vX.Y.Z` через `gh release upload`. Всегда требует чистого дерева |
+| `-Upload` | Приложить ZIP, `.skill`, пакет плагина и их контрольные суммы к существующему GitHub-релизу `vX.Y.Z` через `gh release upload`. Всегда требует чистого дерева |
