@@ -569,6 +569,13 @@ const cases = [
     requireMatch(sources.skill, /A person's explicit instruction to ask \*more\*/, '[INT-48e] SKILL.md: only a person\'s own request to ask more overrides the ceiling');
     requireMatch(caller, /This is SKILL\.md's own rule, not a local exception: SKILL\.md lets only a person's own request lift the ceiling/, '[INT-48f] Caller is the core rule, not a local override');
     requireMatch(caller, /It holds even when the caller says its person is on the line or quotes that person's request to ask\. A relay that would hold your draft until its person answers is not supported/, '[INT-48g] relaying or quoting a person does not reopen questions');
+    // [INT-49] #176: the core asks its forks through the host's question tool when the
+    // host has one (grok.com ask_user_question, Claude AskUserQuestion) and as text
+    // otherwise; before 1.77.4 it named text only and grok.com asked in plain text.
+    // Proved by scripts/w1-harness/int49-prove-host-question-bites.js.
+    const revise = (sources.skill.match(/^- \*\*NEEDS REVISION\*\*[^\n]*/m) || [''])[0];
+    assert(revise, '[INT-49a] SKILL.md keeps the NEEDS REVISION line');
+    requireMatch(revise, /Ask concrete A\/B forks with a free-text escape via the host's question tool if any, else as text\./, '[INT-49b] SKILL.md NEEDS REVISION: forks go through the host question tool if any, else as text');
   },
 
   // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,
