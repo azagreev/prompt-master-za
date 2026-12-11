@@ -21,9 +21,10 @@ name: release
 #      under prompt-master/ (the skill folder is the ZIP root, #149) and equals
 #      the tag's tree (validate-provenance.js), and with it prompt-master-X.Y.Z.skill,
 #      the same bytes (--twin; claude.ai's "Update" form took .skill, not .zip),
-#      and prompt-master-X.Y.Z-openai-plugin.zip, the ChatGPT/Codex plugin
-#      package (plugin.json + skills/prompt-master/, --plugin-asset: the skill
-#      ZIP's bytes plus the tag's packaging/openai-plugin/plugin.json),
+#      and prompt-master-X.Y.Z-plugin.zip, the plugin package for claude.ai,
+#      ChatGPT and Codex (plugin.json + .claude-plugin/plugin.json +
+#      skills/prompt-master/, --plugin-asset: the skill ZIP's bytes plus the
+#      tag's packaging/openai-plugin/plugin.json and Claude plugin.json),
 #      each with its .sha256.
 # A tag pushed with GITHUB_TOKEN does not start ci.yml, so the tag/version
 # check that the tag-push run would do is step 2 here.
@@ -173,7 +174,7 @@ jobs:
           gh release create "v$env:RELEASE_VERSION" --title "v$env:RELEASE_VERSION" --notes-file "$env:RUNNER_TEMP/notes.md" --verify-tag
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Build and attach the ZIP and the .skill (verified against the tag tree)
+      - name: Build and attach the ZIP, the .skill and the plugin ZIP (verified against the tag tree)
         run: |
           ./scripts/package-skill.ps1 -Upload
           if ($LASTEXITCODE -ne 0) { exit 1 }

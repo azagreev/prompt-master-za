@@ -12,8 +12,9 @@
     последний сегмент root из runtime manifest = name из SKILL.md.
 
     Артефакты: dist/prompt-master-<version>.zip и dist/prompt-master-<version>.skill,
-    плюс dist/prompt-master-<version>-openai-plugin.zip (плагин для ChatGPT/Codex:
-    packaging/openai-plugin/plugin.json в корне и навык в skills/prompt-master/),
+    плюс dist/prompt-master-<version>-plugin.zip (один плагин для claude.ai,
+    ChatGPT и Codex: packaging/openai-plugin/plugin.json в корне,
+    .claude-plugin/plugin.json для claude.ai и навык в skills/prompt-master/),
     каждый с .sha256 (dist/ в .gitignore — в репо не коммитим). .skill — те же байты,
     что ZIP: у владельца форма «Обновить» скилла в claude.ai приняла .skill и
     отклонила .zip; справка для нового скилла называет оба ("You can also add a
@@ -88,12 +89,17 @@ $skillPath    = Join-Path $distDir $skillName
 $skillShaName = "$skillName.sha256"
 $skillShaPath = Join-Path $distDir $skillShaName
 $tag     = "v$version"
-# ChatGPT/Codex plugin (Plugin Creator upload): a separate ZIP in the portable
-# Agent Plugins layout — plugin.json at the root, the skill under
-# skills/prompt-master/ (developers.openai.com/plugins/build/plugins, Plugin
-# structure). The skill ZIP above has no plugin manifest, so it is not a plugin.
+# Plugin ZIP for claude.ai (Add > Upload plugin), ChatGPT (Plugin Creator) and
+# Codex: plugin.json at the root in the portable Agent Plugins layout
+# (developers.openai.com/plugins/build/plugins, Plugin structure), plus
+# .claude-plugin/plugin.json — claude.ai needs exactly one in the archive
+# (claude.com/docs/plugins/overview, Find and add a plugin). Codex reads the root
+# plugin.json first when it declares the Agent Plugins $schema (openai/codex,
+# plugin_namespace.rs), so the Claude manifest does not shadow it. Both hosts
+# took this layout, built from 1.79.2, in the owner's test of 2026-12-11. The skill ZIP
+# above has no plugin manifest, so it is not a plugin.
 $openaiManifest = Join-Path $repoRoot 'packaging/openai-plugin/plugin.json'
-$pluginZipName  = "prompt-master-$version-openai-plugin.zip"
+$pluginZipName  = "prompt-master-$version-plugin.zip"
 $pluginZipPath  = Join-Path $distDir $pluginZipName
 $pluginShaName  = "$pluginZipName.sha256"
 $pluginShaPath  = Join-Path $distDir $pluginShaName
@@ -156,13 +162,16 @@ foreach ($relativePath in $runtimeFiles) {
 }
 $archiveSources.Add('references/runtime-manifest.json', $runtimeManifest)
 
-# Plugin ZIP: the same skill bytes under skills/<folder>/, plus plugin.json.
+# Plugin ZIP: the same skill bytes under skills/<folder>/, plus both manifests.
 if (-not (Test-Path -LiteralPath $openaiManifest -PathType Leaf)) { Fail "Не найден манифест плагина OpenAI: $openaiManifest" }
 try { $openaiPlugin = Get-Content -Raw -LiteralPath $openaiManifest -Encoding UTF8 | ConvertFrom-Json }
 catch { Fail "packaging/openai-plugin/plugin.json не является валидным JSON: $($_.Exception.Message)" }
 if ($openaiPlugin.name -cne $skillFolder) { Fail "name в packaging/openai-plugin/plugin.json ('$($openaiPlugin.name)') должен быть '$skillFolder'" }
 if ($openaiPlugin.version -cne $version) { Fail "version в packaging/openai-plugin/plugin.json ($($openaiPlugin.version)) не равна $version" }
-$pluginSources = [ordered]@{ 'plugin.json' = $openaiManifest }
+try { $claudePlugin = $pluginText | ConvertFrom-Json }
+catch { Fail "plugins/prompt-master/.claude-plugin/plugin.json не является валидным JSON: $($_.Exception.Message)" }
+if ($claudePlugin.name -cne $skillFolder) { Fail "name в .claude-plugin/plugin.json ('$($claudePlugin.name)') должен быть '$skillFolder'" }
+$pluginSources = [ordered]@{ 'plugin.json' = $openaiManifest; '.claude-plugin/plugin.json' = $pluginJson }
 foreach ($relativePath in $archiveSources.Keys) {
     $pluginSources.Add("skills/$skillFolder/$relativePath", $archiveSources[$relativePath])
 }
@@ -210,7 +219,7 @@ if ($DryRun) {
     Write-Host "`n[DryRun] Файлов в архиве с манифестом: $($archiveSources.Count) ($zipPath)"
     Write-Host "[DryRun] Будет записана сумма: $shaPath"
     Write-Host "[DryRun] Копия ZIP как .skill: $skillPath (+ $skillShaName)"
-    Write-Host "[DryRun] Плагин ChatGPT/Codex: $pluginZipPath (+ $pluginShaName), файлов: $($pluginSources.Count)"
+    Write-Host "[DryRun] Плагин claude.ai/ChatGPT/Codex: $pluginZipPath (+ $pluginShaName), файлов: $($pluginSources.Count)"
     if ($dirtyLines.Count -gt 0) { Write-Host "[DryRun] Runtime-дерево dirty; разрешено явным -AllowDirty" -ForegroundColor DarkYellow }
     if ($Upload) { Write-Host "[DryRun] ZIP, .skill, ZIP плагина и их SHA-256 будут приложены к релизу $tag" }
     exit 0
@@ -320,7 +329,7 @@ $skillSha256 = Write-Sha256File $skillPath $skillName $skillShaPath
 if ($skillSha256 -ne $sha256) { Fail "$skillName отличается от $zipName ($skillSha256 vs $sha256)" }
 Write-Host "  ok $skillPath (= ZIP)" -ForegroundColor Green
 
-# --- ZIP плагина ChatGPT/Codex: plugin.json + skills/<folder>/ (те же байты навыка) ---
+# --- ZIP плагина: plugin.json + .claude-plugin/plugin.json + skills/<folder>/ (те же байты навыка) ---
 Write-Archive $pluginZipPath $pluginSources
 Assert-ArchiveParity $pluginZipPath $pluginSources $pluginZipName
 $pluginSha256 = Write-Sha256File $pluginZipPath $pluginZipName $pluginShaPath
