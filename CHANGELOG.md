@@ -102,6 +102,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.77.6] - 2026-12-11
+
+- Second question round (owner, 2026-12-11): SKILL.md:18 keeps the default ceiling of 3
+  questions across all turns, «plus one round only for forks the answers opened or contradicted
+  that change target, surface, or prompt shape (never "anything else?")». Before, such a fork went
+  to an assumption. Bytes: the framework list in SKILL.md now points to its catalogue in
+  `references/quality-gate.md` instead of naming the five, and the credential rule drops its
+  example. Body 23 995 of 24 000 bytes. Guard [INT-51a–b] (proved in
+  scripts/w1-harness/int50-prove-ask-before-prompt-bites.js); `tests/contract/decision-table.json`
+  quotes the new sentence. scripts/host-question/: the stand-in host can script its first answer
+  (`HOST_QUESTION_REPLY`); new case `answers-contradict`; `tool-asks` checks the first round against
+  the ceiling and forbids a catch-all second round; `all-known-prompt` now also requires no question
+  (#181).
+
 ## [1.77.5] - 2026-12-11
 
 - Questions without a host tool (#178): SKILL.md:19 now says that if questions are allowed and a
@@ -3052,6 +3066,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.77.6]: https://github.com/azagreev/prompt-master-za/compare/v1.77.5...v1.77.6
 [1.77.5]: https://github.com/azagreev/prompt-master-za/compare/v1.77.4...v1.77.5
 [1.77.4]: https://github.com/azagreev/prompt-master-za/compare/v1.77.3...v1.77.4
 [1.77.3]: https://github.com/azagreev/prompt-master-za/compare/v1.77.2...v1.77.3

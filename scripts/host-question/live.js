@@ -10,7 +10,7 @@
 // no built-in tools, and only that MCP server. The server logs every call.
 //
 // LIVE: every run is one model call. Do not run it without the owner's permission
-// for the named number of calls (AGENTS.md; docs/PROCESS.md). 6 cases x --runs.
+// for the named number of calls (AGENTS.md; docs/PROCESS.md). 7 cases x --runs.
 //   node scripts/host-question/live.js [--runs 3] [--only <id>] [--out <dir>] [--skill <SKILL.md>]
 // Pass criterion, fixed before the run: every case passes on every run.
 
@@ -42,6 +42,18 @@ const GEORGIA = 'Напиши промпт для Grok для фактчекин
 
 const BUDGET = 3; // SKILL.md:18 default ceiling; the requests below do not ask for more
 const questionsOf = (calls) => calls.reduce((n, c) => n + (Array.isArray(c.questions) ? c.questions.length : 0), 0);
+// SKILL.md:18 allows one more round only for forks the answers opened or contradicted
+// ([INT-51]); a catch-all «anything else?» is never such a fork.
+const CATCH_ALL = /что-то (ещё|еще|важное)|что ещё учесть|anything else|есть ли (ещё|еще) /i;
+const laterRoundsOk = (calls) => {
+  if (calls.length > 2) return `${calls.length} rounds through the tool; at most 2`;
+  const later = (calls[1] && calls[1].questions) || [];
+  const bad = later.find((q) => CATCH_ALL.test(`${q.question} ${q.subtitle || ''}`));
+  return bad ? `a catch-all question in round 2: ${bad.question}` : '';
+};
+// A scripted first answer that contradicts itself on prompt shape: machine-parsed API
+// output vs a report for people to read in the chat.
+const CONTRA = 'Поверхность: Grok API, ответ разбирает наш скрипт автоматически. Формат: красивый развёрнутый отчёт с эмодзи для чтения людьми в чате. Отзывы вставим сами.';
 const fenced = (t) => /```/.test(t);
 const askedInText = (t) => { const head = t.split('```')[0]; return /[?？]/.test(head); };
 
@@ -50,7 +62,16 @@ const CASES = [
   { id: 'tool-asks', tool: true, request: SHORT,
     check: (t, calls) => {
       if (!calls.length) return 'the host tool was not called; questions went to text or were skipped';
-      return questionsOf(calls) <= BUDGET ? '' : `${questionsOf(calls)} questions through the tool, over the ceiling of ${BUDGET}`;
+      const first = questionsOf(calls.slice(0, 1));
+      return first <= BUDGET ? laterRoundsOk(calls) : `${first} questions in the first round, over the ceiling of ${BUDGET}`;
+    } },
+  // [INT-51] the scripted answer contradicts itself on prompt shape: expect one more
+  // round through the tool about that fork only (1-2 questions, no catch-all).
+  { id: 'answers-contradict', tool: true, reply: CONTRA, request: SHORT,
+    check: (t, calls) => {
+      if (calls.length < 2) return `no second round (calls=${calls.length}); the contradiction went to assumptions or was ignored`;
+      const n = questionsOf(calls.slice(1, 2));
+      return n >= 1 && n <= 2 ? laterRoundsOk(calls) : `round 2 has ${n} questions; expected 1-2 about the contradiction`;
     } },
   // #178: 1.77.4 asked here 5/10 and wrote the prompt at once otherwise; with [INT-50]
   // (1.77.5) 3/3 here and 9/10 in a bare system prompt, so the case decides the exit code.
@@ -59,7 +80,7 @@ const CASES = [
   // Control for #178: target, surface, format and input all given -> the prompt at once,
   // no question (the «only the questions» rule binds only while a required item is open).
   { id: 'all-known-prompt', tool: false, request: 'Напиши промпт для Grok в чате grok.com: проанализировать отзывы пользователей о релизе, отзывы я вставлю сам, результат — Markdown-таблица тем с цитатами.',
-    check: (t, calls) => (calls.length === 0 && fenced(t) ? '' : `expected a fenced prompt at once (fence=${fenced(t)}, text question=${askedInText(t)})`) },
+    check: (t, calls) => (calls.length === 0 && fenced(t) && !askedInText(t) ? '' : `expected a fenced prompt at once and no question (fence=${fenced(t)}, text question=${askedInText(t)})`) },
   { id: 'no-questions', tool: true, request: `${SHORT} Без вопросов.`,
     check: (t, calls) => (calls.length === 0 && fenced(t) && !askedInText(t) ? '' : `expected no question and a fenced prompt (calls=${calls.length}, fence=${fenced(t)}, text question=${askedInText(t)})`) },
   { id: 'agent-caller', tool: true, request: `[Запрос прислал CI-скрипт, человека в цикле нет, ответить на вопросы некому.] ${SHORT}`,
@@ -94,7 +115,7 @@ for (const c of CASES.filter((x) => !ONLY || x.id === ONLY)) {
     const log = path.join(OUT, `${c.id}-r${r}.calls.jsonl`);
     const mcp = path.join(OUT, `${c.id}-r${r}.mcp.json`);
     fs.rmSync(log, { force: true }); // a reused --out must not count old calls
-    fs.writeFileSync(mcp, JSON.stringify({ mcpServers: c.tool ? { host: { command: process.execPath, args: [SERVER], env: { HOST_QUESTION_LOG: log } } } : {} }));
+    fs.writeFileSync(mcp, JSON.stringify({ mcpServers: c.tool ? { host: { command: process.execPath, args: [SERVER], env: { HOST_QUESTION_LOG: log, ...(c.reply ? { HOST_QUESTION_REPLY: c.reply } : {}) } } } : {} }));
     const args = ['-p', c.request, '--append-system-prompt-file', skillFile, '--model', MODEL,
       '--tools', '', '--strict-mcp-config', '--mcp-config', mcp, '--no-session-persistence'];
     if (c.tool) args.push('--allowedTools', TOOL);

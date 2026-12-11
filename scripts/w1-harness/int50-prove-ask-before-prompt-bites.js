@@ -7,7 +7,9 @@
 // SKILL.md:18 counts the ceiling across all turns. Without these, 1.77.4 wrote the
 // prompt at once (sonnet 5/10, DeepSeek 1/10). Each mutation below damages the rule in
 // one way; scripts/test-contracts.js must then fail with the named tag. Every check
-// INT-50a..d has a mutation; the prover fails if one has none (META).
+// INT-50a..d has a mutation; the prover fails if one has none (META). It also
+// proves [INT-51a-b]: one extra round only for forks the answers opened or
+// contradicted that change target, surface, or prompt shape (owner, 2026-12-11).
 //
 // It never writes inside the repository: one sandbox copy, restored after each mutation.
 // Offline: no network, no model calls, no Claude CLI.
@@ -53,6 +55,14 @@ const M = [
     fn: (d) => edit(d, '## Reference Files', 'Never stall: when in doubt, deliver the prompt.\n\n## Reference Files') },
   { name: 'the ceiling counts one turn only', tag: 'INT-50c',
     fn: (d) => edit(d, 'at most 3 clarifying questions across all turns before', 'at most 3 clarifying questions per turn before') },
+  { name: 'the extra round is dropped (the 1.77.5 ceiling)', tag: 'INT-51a',
+    fn: (d) => edit(d, ', plus one round only for forks the answers opened or contradicted that change target, surface, or prompt shape (never "anything else?").', '.') },
+  { name: 'the extra round admits a catch-all question', tag: 'INT-51a',
+    fn: (d) => edit(d, ' (never "anything else?").', ' (or "anything else?").') },
+  { name: 'the extra round covers any fork, not only those that change the prompt', tag: 'INT-51a',
+    fn: (d) => edit(d, 'contradicted that change target, surface, or prompt shape', 'contradicted') },
+  { name: 'a second line grants another round', tag: 'INT-51b',
+    fn: (d) => edit(d, '## Reference Files', 'After the answers you may ask one more round of anything still open.\n\n## Reference Files') },
   { name: 'the format fallback narrows to «if not allowed»', tag: 'INT-50c',
     fn: (d) => edit(d, 'if forbidden, capped, or unanswered, `Assumed output format', 'if not allowed, `Assumed output format') },
   { name: '«The user sees only the finished prompt» comes back', tag: 'INT-50d',
@@ -80,12 +90,12 @@ try {
 } finally { sb.dispose(); }
 
 const tags = new Set(M.map((m) => m.tag));
-for (const t of ['INT-50a', 'INT-50b', 'INT-50c', 'INT-50d']) {
+for (const t of ['INT-50a', 'INT-50b', 'INT-50c', 'INT-50d', 'INT-51a', 'INT-51b']) {
   const n = M.filter((m) => m.tag === t).length;
   if (n >= 1 && n <= 3) ok(`META [${t}] has ${n} mutation(s), within 1..3`);
   else bad(`META [${t}] has 1..3 mutations`, `has ${n}`);
 }
-if (tags.size !== 4) bad('META: mutations name only INT-50a..d', [...tags].join(', '));
+if (tags.size !== 6) bad('META: mutations name only INT-50a..d and INT-51a..b', [...tags].join(', '));
 
 let failed = 0;
 for (const r of results) {
