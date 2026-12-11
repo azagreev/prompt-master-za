@@ -109,6 +109,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.79.2] - 2026-12-11
+
+- ChatGPT/Codex plugin ZIP in the release (owner, 2026-12-11): the release ZIP and `.skill` are a
+  claude.ai skill (`prompt-master/SKILL.md`), with no plugin manifest, so ChatGPT's Plugin Creator
+  could not take them; the owner repacked 1.79.0 by hand. `scripts/package-skill.ps1` now also
+  builds `prompt-master-X.Y.Z-openai-plugin.zip` (+ `.sha256`) in the portable Agent Plugins
+  layout: `plugin.json` at the root (the tracked `packaging/openai-plugin/plugin.json`) and the same
+  skill bytes under `skills/prompt-master/` — the shape the owner's upload passed. `-Upload` attaches
+  it; `scripts/validate-provenance.js --plugin-asset` refuses it unless every `skills/` entry is the
+  skill ZIP's entry byte for byte and `plugin.json` is the tag's blob with the Agent Plugins
+  `$schema`, the tag's version and listing text of at most 30 characters. The new manifest is a
+  version carrier (`scripts/lib/release-state.js`); `scripts/test-codex-layout.js` keeps its shared
+  fields and `interface` equal to `.codex-plugin/plugin.json`. The Codex manifest's
+  `shortDescription` is shortened to 27 characters (OpenAI listing limit 30). The Git marketplace
+  install and the skill ZIP are unchanged (the skill ZIP is byte-identical to a build without this
+  change). docs/installation.md: a section for the plugin upload.
+
 ## [1.79.1] - 2026-12-11
 
 - Second question round (owner, 2026-12-11): SKILL.md:18 keeps the default ceiling of 3
@@ -3114,6 +3131,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.79.2]: https://github.com/azagreev/prompt-master-za/compare/v1.79.1...v1.79.2
 [1.79.1]: https://github.com/azagreev/prompt-master-za/compare/v1.79.0...v1.79.1
 [1.79.0]: https://github.com/azagreev/prompt-master-za/compare/v1.78.0...v1.79.0
 [1.78.0]: https://github.com/azagreev/prompt-master-za/compare/v1.77.5...v1.78.0

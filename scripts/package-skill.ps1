@@ -12,6 +12,8 @@
     последний сегмент root из runtime manifest = name из SKILL.md.
 
     Артефакты: dist/prompt-master-<version>.zip и dist/prompt-master-<version>.skill,
+    плюс dist/prompt-master-<version>-openai-plugin.zip (плагин для ChatGPT/Codex:
+    packaging/openai-plugin/plugin.json в корне и навык в skills/prompt-master/),
     каждый с .sha256 (dist/ в .gitignore — в репо не коммитим). .skill — те же байты,
     что ZIP: у владельца форма «Обновить» скилла в claude.ai приняла .skill и
     отклонила .zip; справка для нового скилла называет оба ("You can also add a
@@ -86,6 +88,15 @@ $skillPath    = Join-Path $distDir $skillName
 $skillShaName = "$skillName.sha256"
 $skillShaPath = Join-Path $distDir $skillShaName
 $tag     = "v$version"
+# ChatGPT/Codex plugin (Plugin Creator upload): a separate ZIP in the portable
+# Agent Plugins layout — plugin.json at the root, the skill under
+# skills/prompt-master/ (developers.openai.com/plugins/build/plugins, Plugin
+# structure). The skill ZIP above has no plugin manifest, so it is not a plugin.
+$openaiManifest = Join-Path $repoRoot 'packaging/openai-plugin/plugin.json'
+$pluginZipName  = "prompt-master-$version-openai-plugin.zip"
+$pluginZipPath  = Join-Path $distDir $pluginZipName
+$pluginShaName  = "$pluginZipName.sha256"
+$pluginShaPath  = Join-Path $distDir $pluginShaName
 
 # The tracked manifest lists the skill's source files. The archive also ships
 # that manifest at the path pm-load.js reads in a standalone installation.
@@ -145,6 +156,17 @@ foreach ($relativePath in $runtimeFiles) {
 }
 $archiveSources.Add('references/runtime-manifest.json', $runtimeManifest)
 
+# Plugin ZIP: the same skill bytes under skills/<folder>/, plus plugin.json.
+if (-not (Test-Path -LiteralPath $openaiManifest -PathType Leaf)) { Fail "Не найден манифест плагина OpenAI: $openaiManifest" }
+try { $openaiPlugin = Get-Content -Raw -LiteralPath $openaiManifest -Encoding UTF8 | ConvertFrom-Json }
+catch { Fail "packaging/openai-plugin/plugin.json не является валидным JSON: $($_.Exception.Message)" }
+if ($openaiPlugin.name -cne $skillFolder) { Fail "name в packaging/openai-plugin/plugin.json ('$($openaiPlugin.name)') должен быть '$skillFolder'" }
+if ($openaiPlugin.version -cne $version) { Fail "version в packaging/openai-plugin/plugin.json ($($openaiPlugin.version)) не равна $version" }
+$pluginSources = [ordered]@{ 'plugin.json' = $openaiManifest }
+foreach ($relativePath in $archiveSources.Keys) {
+    $pluginSources.Add("skills/$skillFolder/$relativePath", $archiveSources[$relativePath])
+}
+
 # Release inputs = упакованные байты И все копии версии. Раньше проверялось
 # только дерево навыка, и незакоммиченный bump уезжал в релиз незамеченным.
 $versionFilesRaw = & node $releaseStateJs --list --root $repoRoot 2>&1
@@ -188,8 +210,9 @@ if ($DryRun) {
     Write-Host "`n[DryRun] Файлов в архиве с манифестом: $($archiveSources.Count) ($zipPath)"
     Write-Host "[DryRun] Будет записана сумма: $shaPath"
     Write-Host "[DryRun] Копия ZIP как .skill: $skillPath (+ $skillShaName)"
+    Write-Host "[DryRun] Плагин ChatGPT/Codex: $pluginZipPath (+ $pluginShaName), файлов: $($pluginSources.Count)"
     if ($dirtyLines.Count -gt 0) { Write-Host "[DryRun] Runtime-дерево dirty; разрешено явным -AllowDirty" -ForegroundColor DarkYellow }
-    if ($Upload) { Write-Host "[DryRun] ZIP, .skill и их SHA-256 будут приложены к релизу $tag" }
+    if ($Upload) { Write-Host "[DryRun] ZIP, .skill, ZIP плагина и их SHA-256 будут приложены к релизу $tag" }
     exit 0
 }
 
@@ -199,102 +222,116 @@ if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 if (Test-Path $shaPath) { Remove-Item $shaPath -Force }
 if (Test-Path $skillPath) { Remove-Item $skillPath -Force }
 if (Test-Path $skillShaPath) { Remove-Item $skillShaPath -Force }
+if (Test-Path $pluginZipPath) { Remove-Item $pluginZipPath -Force }
+if (Test-Path $pluginShaPath) { Remove-Item $pluginShaPath -Force }
 
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zipStream = [System.IO.File]::Open($zipPath, [System.IO.FileMode]::CreateNew)
-$archive = [System.IO.Compression.ZipArchive]::new(
-    $zipStream,
-    [System.IO.Compression.ZipArchiveMode]::Create,
-    $false
-)
-try {
-    foreach ($relativePath in $archiveSources.Keys) {
-        $sourcePath = $archiveSources[$relativePath]
-        $entry = $archive.CreateEntry("$skillFolder/$relativePath", [System.IO.Compression.CompressionLevel]::Optimal)
-        $entry.LastWriteTime = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
-        $source = [System.IO.File]::OpenRead($sourcePath)
-        $destination = $entry.Open()
-        try { $source.CopyTo($destination) }
-        finally {
-            $destination.Dispose()
-            $source.Dispose()
+
+# One writer and one checker for both archives: fixed timestamps, the entry
+# order of $Sources, and every entry byte-identical to its source.
+function Write-Archive([string]$Path, $Sources) {
+    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::CreateNew)
+    $zipArchive = [System.IO.Compression.ZipArchive]::new($stream, [System.IO.Compression.ZipArchiveMode]::Create, $false)
+    try {
+        foreach ($entryName in $Sources.Keys) {
+            $entry = $zipArchive.CreateEntry($entryName, [System.IO.Compression.CompressionLevel]::Optimal)
+            $entry.LastWriteTime = [DateTimeOffset]::new(1980, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+            $source = [System.IO.File]::OpenRead($Sources[$entryName])
+            $destination = $entry.Open()
+            try { $source.CopyTo($destination) }
+            finally {
+                $destination.Dispose()
+                $source.Dispose()
+            }
         }
     }
+    finally {
+        $zipArchive.Dispose()
+        $stream.Dispose()
+    }
 }
-finally {
-    $archive.Dispose()
-    $zipStream.Dispose()
+
+function Assert-ArchiveParity([string]$Path, $Sources, [string]$Label) {
+    $zipFile = [System.IO.Compression.ZipFile]::OpenRead($Path)
+    try {
+        $names = @($zipFile.Entries.FullName | Sort-Object)
+        $expectedNames = @($Sources.Keys | Sort-Object)
+        if (@(Compare-Object -ReferenceObject $expectedNames -DifferenceObject $names -CaseSensitive).Count -gt 0) {
+            Fail "Содержимое $Label не совпадает с ожидаемым списком файлов"
+        }
+        foreach ($entryName in $Sources.Keys) {
+            $entry = $zipFile.GetEntry($entryName)
+            if ($null -eq $entry) { Fail "$Label`: нет записи $entryName" }
+            $entryStream = $entry.Open()
+            $sourceStream = [System.IO.File]::OpenRead($Sources[$entryName])
+            $entryHasher = [System.Security.Cryptography.SHA256]::Create()
+            $sourceHasher = [System.Security.Cryptography.SHA256]::Create()
+            try {
+                $entryHash = -join ($entryHasher.ComputeHash($entryStream) | ForEach-Object { $_.ToString('x2') })
+                $sourceHash = -join ($sourceHasher.ComputeHash($sourceStream) | ForEach-Object { $_.ToString('x2') })
+                if ($entryHash -ne $sourceHash) { Fail "$Label`: ZIP/source parity mismatch: $entryName" }
+            } finally {
+                $entryHasher.Dispose()
+                $sourceHasher.Dispose()
+                $entryStream.Dispose()
+                $sourceStream.Dispose()
+            }
+        }
+    } finally {
+        $zipFile.Dispose()
+    }
 }
+
+function Write-Sha256File([string]$Path, [string]$Name, [string]$ShaPath) {
+    $algorithm = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [System.IO.File]::OpenRead($Path)
+    try { $bytes = $algorithm.ComputeHash($stream) }
+    finally {
+        $stream.Dispose()
+        $algorithm.Dispose()
+    }
+    $hex = -join ($bytes | ForEach-Object { $_.ToString('x2') })
+    [System.IO.File]::WriteAllText($ShaPath, "$hex  $Name`n", [System.Text.Encoding]::ASCII)
+    return $hex
+}
+
+$skillEntries = [ordered]@{}
+foreach ($relativePath in $archiveSources.Keys) { $skillEntries.Add("$skillFolder/$relativePath", $archiveSources[$relativePath]) }
+Write-Archive $zipPath $skillEntries
 Write-Host "  ok $zipPath" -ForegroundColor Green
 
 # --- Санити-проверка: ZIP содержит ровно manifest под $skillFolder/ и byte-identical sources ---
-# ZipArchive обязательно закрываем, иначе открытый handle живёт до конца
-# сессии и повторный запуск падает на Remove-Item ("file in use").
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
-try {
-    $entries = @($zip.Entries.FullName | Sort-Object)
-    $outside = @($entries | Where-Object { -not $_.StartsWith("$skillFolder/", [System.StringComparison]::Ordinal) })
-    if ($outside.Count -gt 0) { Fail "Записи ZIP вне папки $skillFolder/: $($outside -join ', ')" }
-    $expectedEntries = @($archiveSources.Keys | ForEach-Object { "$skillFolder/$_" })
-    if (@(Compare-Object -ReferenceObject $expectedEntries -DifferenceObject $entries).Count -gt 0) {
-        Fail "Содержимое ZIP не совпадает с runtime manifest"
-    }
-    foreach ($relativePath in $archiveSources.Keys) {
-        $entry = $zip.GetEntry("$skillFolder/$relativePath")
-        if ($null -eq $entry) { Fail "ZIP entry не найден для parity check: $relativePath" }
-        $entryStream = $entry.Open()
-        $sourceStream = [System.IO.File]::OpenRead($archiveSources[$relativePath])
-        $entryHasher = [System.Security.Cryptography.SHA256]::Create()
-        $sourceHasher = [System.Security.Cryptography.SHA256]::Create()
-        try {
-            $entryHash = -join ($entryHasher.ComputeHash($entryStream) | ForEach-Object { $_.ToString('x2') })
-            $sourceHash = -join ($sourceHasher.ComputeHash($sourceStream) | ForEach-Object { $_.ToString('x2') })
-            if ($entryHash -ne $sourceHash) { Fail "ZIP/source parity mismatch: $relativePath" }
-        } finally {
-            $entryHasher.Dispose()
-            $sourceHasher.Dispose()
-            $entryStream.Dispose()
-            $sourceStream.Dispose()
-        }
-    }
-} finally {
-    $zip.Dispose()
-}
-Write-Host "  корень архива: $(( $entries | ForEach-Object { ($_ -split '/')[0] + '/' } | Sort-Object -Unique ) -join ', ')" -ForegroundColor DarkGray
+# ZipArchive закрывается внутри Assert-ArchiveParity, иначе открытый handle живёт
+# до конца сессии и повторный запуск падает на Remove-Item ("file in use").
+Assert-ArchiveParity $zipPath $skillEntries $zipName
+$zipCheck = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+try { $writtenNames = @($zipCheck.Entries.FullName) } finally { $zipCheck.Dispose() }
+$outside = @($writtenNames | Where-Object { -not $_.StartsWith("$skillFolder/", [System.StringComparison]::Ordinal) })
+if ($outside.Count -gt 0) { Fail "Записи ZIP вне папки $skillFolder/: $($outside -join ', ')" }
+Write-Host "  корень архива: $skillFolder/" -ForegroundColor DarkGray
 
-$shaAlgorithm = [System.Security.Cryptography.SHA256]::Create()
-$shaStream = [System.IO.File]::OpenRead($zipPath)
-try { $shaBytes = $shaAlgorithm.ComputeHash($shaStream) }
-finally {
-    $shaStream.Dispose()
-    $shaAlgorithm.Dispose()
-}
-$sha256 = -join ($shaBytes | ForEach-Object { $_.ToString('x2') })
-[System.IO.File]::WriteAllText($shaPath, "$sha256  $zipName`n", [System.Text.Encoding]::ASCII)
+$sha256 = Write-Sha256File $zipPath $zipName $shaPath
 Write-Host "  sha256 $sha256" -ForegroundColor Green
 
 # --- .skill: те же байты, что ZIP, под другим именем (#149) ---
 [System.IO.File]::Copy($zipPath, $skillPath, $true)
-$skillAlgorithm = [System.Security.Cryptography.SHA256]::Create()
-$skillStream = [System.IO.File]::OpenRead($skillPath)
-try { $skillShaBytes = $skillAlgorithm.ComputeHash($skillStream) }
-finally {
-    $skillStream.Dispose()
-    $skillAlgorithm.Dispose()
-}
-$skillSha256 = -join ($skillShaBytes | ForEach-Object { $_.ToString('x2') })
+$skillSha256 = Write-Sha256File $skillPath $skillName $skillShaPath
 if ($skillSha256 -ne $sha256) { Fail "$skillName отличается от $zipName ($skillSha256 vs $sha256)" }
-[System.IO.File]::WriteAllText($skillShaPath, "$skillSha256  $skillName`n", [System.Text.Encoding]::ASCII)
 Write-Host "  ok $skillPath (= ZIP)" -ForegroundColor Green
+
+# --- ZIP плагина ChatGPT/Codex: plugin.json + skills/<folder>/ (те же байты навыка) ---
+Write-Archive $pluginZipPath $pluginSources
+Assert-ArchiveParity $pluginZipPath $pluginSources $pluginZipName
+$pluginSha256 = Write-Sha256File $pluginZipPath $pluginZipName $pluginShaPath
+Write-Host "  ok $pluginZipPath (sha256 $pluginSha256)" -ForegroundColor Green
 
 # --- Опциональная заливка в релиз ---
 if ($Upload) {
     # Обобщённая проверка провенанса: каждая запись ZIP — блоб дерева тега.
     # Тот же алгоритм, что зафиксировал исторический ассет v1.29.0, только
     # тег теперь параметр, а не константа.
-    $parity = & node $provenanceJs --tag $tag --asset $zipPath --twin $skillPath --repo-root $repoRoot 2>&1
+    $parity = & node $provenanceJs --tag $tag --asset $zipPath --twin $skillPath --plugin-asset $pluginZipPath --repo-root $repoRoot 2>&1
     if ($LASTEXITCODE -ne 0) {
         Fail "ZIP не совпадает с деревом тега $tag`: $(($parity | Out-String).Trim())"
     }
@@ -302,7 +339,7 @@ if ($Upload) {
 
     & gh release view $tag *> $null
     if ($LASTEXITCODE -ne 0) { Fail "Релиз $tag не найден — сначала создай его (gh release create $tag)" }
-    & gh release upload $tag $zipPath $shaPath $skillPath $skillShaPath --clobber
+    & gh release upload $tag $zipPath $shaPath $skillPath $skillShaPath $pluginZipPath $pluginShaPath --clobber
     if ($LASTEXITCODE -ne 0) { Fail "gh release upload завершился с ошибкой" }
     Write-Host "  ok приложено к релизу $tag" -ForegroundColor Green
 }
@@ -310,4 +347,5 @@ if ($Upload) {
 Write-Host "`nГотово: $zipPath" -ForegroundColor Cyan
 Write-Host "SHA-256: $shaPath" -ForegroundColor Cyan
 Write-Host ".skill:  $skillPath (+ $skillShaName)" -ForegroundColor Cyan
+Write-Host "Плагин:  $pluginZipPath (+ $pluginShaName)" -ForegroundColor Cyan
 if (-not $Upload) { Write-Host "  Приложить к релизу: ./scripts/package-skill.ps1 -Upload" }

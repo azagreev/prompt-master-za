@@ -102,7 +102,7 @@ function baseState(root, ref) {
   const mergeBase = git(root, ['merge-base', ref, 'HEAD']);
   if (mergeBase.status !== 0) throw new Error(`no merge base with ${ref}: ${(mergeBase.stderr || '').trim()}`);
   const sha = mergeBase.stdout.trim();
-  return { ref, version: readVersionsAt(root, sha)[CANONICAL_VERSION_FILE], payloadChanged: payloadChangedSince(root, sha) };
+  return { ref, version: readVersionsAt(root, sha, [CANONICAL_VERSION_FILE])[CANONICAL_VERSION_FILE], payloadChanged: payloadChangedSince(root, sha) };
 }
 
 function isTagged(root, version) {

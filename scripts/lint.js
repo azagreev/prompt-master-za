@@ -191,7 +191,7 @@ if (pluginVersion) {
   }
   // #149: claude.ai wants the skill folder as the ZIP root ("not a subfolder",
   // folder name = skill name); files directly in the ZIP root are refused.
-  if (!/CreateEntry\("\$skillFolder\/\$relativePath"/.test(packageText) || /CreateEntry\(\$relativePath\b/.test(packageText)) {
+  if (!/\$skillEntries\.Add\("\$skillFolder\/\$relativePath"/.test(packageText) || /CreateEntry\(\$relativePath\b/.test(packageText)) {
     errors.push('scripts/package-skill.ps1: every ZIP entry must sit under the skill folder prompt-master/ (#149)');
   }
   // #149 follow-up: the release also carries the ZIP's bytes as .skill (the
@@ -709,7 +709,10 @@ for (const [name, text] of publicDocs) {
     errors.push(`${name}: 'codex plugin add' must be documented with the locally verified CLI version`);
   }
   for (const line of text.split('\n')) {
-    if (/codex/i.test(line) && /\.zip\b/i.test(line) && /(?:install|upload|import|установ|загруз)/i.test(line)) {
+    // v1.79.2: the plugin package prompt-master-<version>-openai-plugin.zip is the
+    // one ZIP that installs as a ChatGPT/Codex plugin; a line naming it may say so.
+    const rest = line.replace(/prompt-master-<(?:version|версия)>-openai-plugin\.zip\b/gi, '');
+    if (/codex/i.test(rest) && /\.zip\b/i.test(rest) && /(?:install|upload|import|установ|загруз)/i.test(rest)) {
       errors.push(`${name}: unsupported Codex ZIP installation claim: ${line.trim()}`);
     }
   }

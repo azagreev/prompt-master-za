@@ -110,6 +110,17 @@ const VERSION_FILES = Object.freeze([
     write: writeTopLevelVersion,
   }),
   Object.freeze({
+    // The root manifest of the ChatGPT/Codex plugin ZIP (Plugin Creator upload):
+    // package-skill.ps1 ships it as plugin.json next to skills/prompt-master/.
+    path: 'packaging/openai-plugin/plugin.json',
+    kind: 'json',
+    key: 'version',
+    label: 'OpenAI plugin package plugin.json',
+    writable: true,
+    read: topLevelVersionOf,
+    write: writeTopLevelVersion,
+  }),
+  Object.freeze({
     path: '.claude-plugin/marketplace.json',
     kind: 'json',
     key: `plugins[name=${MARKETPLACE_PLUGIN}].version`,
@@ -149,10 +160,15 @@ function readVersions(repoRoot = REPO_ROOT) {
   return versions;
 }
 
-/** Same, but for the tree of a commit or tag rather than the working copy. */
-function readVersionsAt(repoRoot, rev) {
+/**
+ * Same, but for the tree of a commit or tag rather than the working copy.
+ * `paths` limits the read to those carriers: a base commit older than a new
+ * carrier (packaging/openai-plugin/plugin.json from v1.79.2) does not have it.
+ */
+function readVersionsAt(repoRoot, rev, paths = null) {
   const versions = {};
   for (const entry of VERSION_FILES) {
+    if (paths && !paths.includes(entry.path)) continue;
     const spec = `${rev}:${entry.path}`;
     const result = runGit(repoRoot, ['show', spec]);
     if (result.error || result.status !== 0) {

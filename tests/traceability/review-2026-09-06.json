@@ -180,7 +180,7 @@
           },
           {
             "file": "scripts/package-skill.ps1",
-            "find": "    $parity = & node $provenanceJs --tag $tag --asset $zipPath --twin $skillPath --repo-root $repoRoot 2>&1",
+            "find": "    $parity = & node $provenanceJs --tag $tag --asset $zipPath --twin $skillPath --plugin-asset $pluginZipPath --repo-root $repoRoot 2>&1",
             "replace": "    $parity = ''; $global:LASTEXITCODE = 0"
           }
         ]

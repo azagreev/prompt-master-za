@@ -607,7 +607,16 @@ const tests = [
       const cleanSkill = cleanZip.replace(/\.zip$/, '.skill');
       check(fs.existsSync(cleanSkill) && fs.existsSync(cleanZip) && fs.readFileSync(cleanSkill).equals(fs.readFileSync(cleanZip)),
         `control: ${path.basename(cleanSkill)} must exist and equal the ZIP byte for byte`);
-      for (const asset of [`prompt-master-${cleanVersion}.zip`, `prompt-master-${cleanVersion}.zip.sha256`, `prompt-master-${cleanVersion}.skill`, `prompt-master-${cleanVersion}.skill.sha256`]) {
+      // v1.79.2: the ChatGPT/Codex plugin package: plugin.json at the root, the skill under skills/prompt-master/.
+      const cleanPlugin = path.join(clean, 'dist', `prompt-master-${cleanVersion}-openai-plugin.zip`);
+      if (fs.existsSync(cleanPlugin)) {
+        const pluginNames = [...parseZipEntries(fs.readFileSync(cleanPlugin)).keys()];
+        check(pluginNames.includes('plugin.json') && pluginNames.includes('skills/prompt-master/SKILL.md') &&
+          pluginNames.every((name) => name === 'plugin.json' || name.startsWith('skills/prompt-master/')),
+          `control: the plugin ZIP must hold plugin.json and skills/prompt-master/, got: ${pluginNames.join(', ')}`);
+      } else check(false, `control: ${cleanPlugin} was not built`);
+      for (const asset of [`prompt-master-${cleanVersion}.zip`, `prompt-master-${cleanVersion}.zip.sha256`, `prompt-master-${cleanVersion}.skill`, `prompt-master-${cleanVersion}.skill.sha256`,
+        `prompt-master-${cleanVersion}-openai-plugin.zip`, `prompt-master-${cleanVersion}-openai-plugin.zip.sha256`]) {
         check(cleanUploads.some((line) => line.includes(asset)), `control: the release upload must attach ${asset}, gh log: ${cleanUploads.join(' | ')}`);
       }
       gh.reset();
