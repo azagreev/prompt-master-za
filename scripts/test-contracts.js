@@ -572,10 +572,15 @@ const cases = [
     // [INT-49] #176: the core asks its forks through the host's question tool when the
     // host has one (grok.com ask_user_question, Claude AskUserQuestion) and as text
     // otherwise; before 1.77.4 it named text only and grok.com asked in plain text.
-    // Proved by scripts/w1-harness/int49-prove-host-question-bites.js.
-    const revise = (sources.skill.match(/^- \*\*NEEDS REVISION\*\*[^\n]*/m) || [''])[0];
-    assert(revise, '[INT-49a] SKILL.md keeps the NEEDS REVISION line');
-    requireMatch(revise, /Ask concrete A\/B forks with a free-text escape via the host's question tool if any, else as text\./, '[INT-49b] SKILL.md NEEDS REVISION: forks go through the host question tool if any, else as text');
+    // Key phrases only (docs/PROCESS.md section 4). Proved by
+    // scripts/w1-harness/int49-prove-host-question-bites.js.
+    const reviseLines = sources.skill.match(/^- \*\*NEEDS REVISION\*\*.*$/gm) || [];
+    assert(reviseLines.length === 1 && reviseLines[0].startsWith('- **NEEDS REVISION** → if questions are allowed, '), `[INT-49a] SKILL.md has exactly one NEEDS REVISION line and it opens with "if questions are allowed" (found ${reviseLines.length})`);
+    const revise = reviseLines[0] || '';
+    requireMatch(revise, /order above\. Ask concrete A\/B forks with a free-text escape via the host's question tool if any/, '[INT-49b] NEEDS REVISION: the forks go through the host question tool if the host has one');
+    requireMatch(revise, /question tool if any, else as text\./, '[INT-49c] NEEDS REVISION: without a host question tool the forks are asked as text');
+    const toolNames = sources.skill.match(/question tool|question card|ask_?user_?question|plain text/gi) || [];
+    assert(toolNames.length === 1, `[INT-49d] SKILL.md names the host question tool only in the NEEDS REVISION rule (found ${toolNames.length}: ${toolNames.join(', ')})`);
   },
 
   // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,

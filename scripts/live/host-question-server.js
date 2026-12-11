@@ -43,12 +43,15 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   if (req.id === undefined) return; // a notification
   if (req.method === 'initialize') {
     send({ jsonrpc: '2.0', id: req.id, result: { protocolVersion: req.params && req.params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'host', version: '1.0.0' } } });
+  } else if (req.method === 'ping') {
+    send({ jsonrpc: '2.0', id: req.id, result: {} });
   } else if (req.method === 'tools/list') {
     send({ jsonrpc: '2.0', id: req.id, result: { tools: [TOOL] } });
   } else if (req.method === 'tools/call') {
     const args = (req.params && req.params.arguments) || {};
     if (LOG) fs.appendFileSync(LOG, `${JSON.stringify(args)}\n`);
-    const picks = (args.questions || []).map((q, i) => `${i + 1}. ${q.question} -> ${(q.options && q.options[0] && q.options[0].label) || 'use your judgment'}`);
+    const qs = Array.isArray(args.questions) ? args.questions.filter((q) => q && typeof q === 'object') : [];
+    const picks = qs.map((q, i) => `${i + 1}. ${q.question} -> ${(Array.isArray(q.options) && q.options[0] && q.options[0].label) || 'use your judgment'}`);
     send({ jsonrpc: '2.0', id: req.id, result: { content: [{ type: 'text', text: `The user answered:\n${picks.join('\n')}` }] } });
   } else {
     send({ jsonrpc: '2.0', id: req.id, error: { code: -32601, message: `unknown method ${req.method}` } });
