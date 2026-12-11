@@ -1611,7 +1611,7 @@ read 2026-12-09 by Firecrawl scrape (maxAge 0); quotes in `docs/registry-evidenc
   ("Dreamina-Seedance-2.0 series", "Seedance-2.5-flash"); values unchanged. Gemini 3 Pro Image:
   "Nano Banana image models generate 1K images by default and support 2K and 4K output."
 
-## GPT-6.3 Astra — 2026-12-11 (v1.78.0)
+## GPT-6.3 Astra — 2026-12-11 (v1.79.0)
 
 Records `openai.gpt-6-3-astra.api`, `.app`, `.codex`. Pages read 2026-12-11 through the OpenAI docs
 MCP and Firecrawl (maxAge 0); quotes in `docs/registry-evidence/openai.json`.
