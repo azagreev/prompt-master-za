@@ -109,6 +109,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.79.1] - 2026-12-11
+
+- Second question round (owner, 2026-12-11): SKILL.md:18 keeps the default ceiling of 3
+  questions across all turns, «plus one round only for the forks the answers newly opened
+  or contradicted that change target, surface, or prompt shape; the rest are assumptions, never
+  "anything else?"». The round is bounded by meaning, not a number
+  (owner: no unexplained numbers); only three axes qualify. Before, such a fork went to an assumption. Bytes: the framework list in
+  SKILL.md names two and points to its catalogue in `references/quality-gate.md`, the credential
+  rule drops its example, the unquantifiable-threshold sentence is shorter. Body 23 981 of 24 000
+  bytes (scripts/lib/skill-body-budget.js). Guard [INT-51a–b] (proved in
+  scripts/w1-harness/int50-prove-ask-before-prompt-bites.js); `tests/contract/decision-table.json`
+  quotes the new sentence. scripts/host-question/: the stand-in host can script its first answer
+  (`HOST_QUESTION_REPLY`); new case `answers-contradict`; `tool-asks` (neutral answers) keeps 3 questions
+  over all calls, however many, and forbids a catch-all; `answers-contradict` needs a later question
+  about the contradiction; `all-known-prompt` now also requires no question
+  (#181).
+  Live, `sonnet`, 27 calls: `answers-contradict` 6/6 (one second-round question, about the
+  contradiction), `tool-asks` 6/6 (no catch-all), four other cases 3/3, `grok-surface-first` 2/3 —
+  the miss was the stand's own word list, not the model («В какой Grok пойдёт промпт?»).
+- Stand checks judge by structure (docs/PROCESS.md section 7, class C): the verdicts moved to
+  `scripts/host-question/checks.js`. FAIL rests only on structure: a fence, `?` before the first
+  fence, the number of questions (in the first round; over all calls when the answers are
+  neutral), whether the tool was called and with
+  questions, whether a later round exists, whether the first question offers a choice. Meaning
+  gives SIGNAL: the catch-all wording list; a surface question without an API option next to a
+  non-API one; a later round whose question and options never name JSON. A tool call printed as
+  text is NOISE only in cases without the tool; with the tool it is judged as a missed call. A
+  `claude` exit other than 0 is ERROR. Exit code 1 on FAIL, ERROR, or no judged run.
+  `tests/host-question/fixtures.json` holds recorded live answers with hand-checked labels (text
+  before and after the prompt) plus synthetic negatives; `scripts/test-host-question-checks.js`
+  (group fast) replays them [HQC-1]; allows a regex word list only once, in MEANING, and no
+  `RegExp()`, in every .js of scripts/host-question/ [HQC-2]; needs a live and a FAIL fixture per
+  case [HQC-3]; and makes every MEANING list match everything to show no fixture turns into FAIL
+  [HQC-4].
+
 ## [1.79.0] - 2026-12-11
 
 - Registry: GPT-6.3 Astra (released 2026-12-11) — records for the API, ChatGPT Work and Codex,
@@ -3079,6 +3114,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.79.1]: https://github.com/azagreev/prompt-master-za/compare/v1.79.0...v1.79.1
 [1.79.0]: https://github.com/azagreev/prompt-master-za/compare/v1.78.0...v1.79.0
 [1.78.0]: https://github.com/azagreev/prompt-master-za/compare/v1.77.5...v1.78.0
 [1.77.5]: https://github.com/azagreev/prompt-master-za/compare/v1.77.4...v1.77.5

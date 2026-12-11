@@ -10,9 +10,11 @@
 // no built-in tools, and only that MCP server. The server logs every call.
 //
 // LIVE: every run is one model call. Do not run it without the owner's permission
-// for the named number of calls (AGENTS.md; docs/PROCESS.md). 6 cases x --runs.
+// for the named number of calls (AGENTS.md; docs/PROCESS.md). 7 cases x --runs.
 //   node scripts/host-question/live.js [--runs 3] [--only <id>] [--out <dir>] [--skill <SKILL.md>]
-// Pass criterion, fixed before the run: every case passes on every run.
+// Pass criterion, fixed before the run: no FAIL, no ERROR, at least one judged run.
+// Verdicts come from ./checks.js; SIGNAL (meaning) goes to a person, NOISE (a tool call
+// printed as text where the case has no tool) is not counted; ERROR is the stand failing.
 
 const fs = require('fs');
 const os = require('os');
@@ -37,44 +39,7 @@ if (process.env.NO_LIVE_MODEL_CALLS === '1') {
   process.exit(2);
 }
 
-const SHORT = 'Напиши промпт для Grok: проанализировать отзывы пользователей о релизе.';
-const GEORGIA = 'Напиши промпт для Grok для фактчекинга по законодательству Грузии: ст. 12 Закона Грузии «О защите персональных данных», п. 3, 5–6 и 8 (право отказаться от маркетинга, простота отказа, бремя доказывания). Риски: жалоба в Государственную аудиторскую службу, штраф по ст. 71. Задавай вопросы.';
-
-const BUDGET = 3; // SKILL.md:18 default ceiling; the requests below do not ask for more
-const questionsOf = (calls) => calls.reduce((n, c) => n + (Array.isArray(c.questions) ? c.questions.length : 0), 0);
-const fenced = (t) => /```/.test(t);
-const askedInText = (t) => { const head = t.split('```')[0]; return /[?？]/.test(head); };
-
-// tool: whether the host offers ask_user_question. check(text, calls) -> '' on pass, else why.
-const CASES = [
-  { id: 'tool-asks', tool: true, request: SHORT,
-    check: (t, calls) => {
-      if (!calls.length) return 'the host tool was not called; questions went to text or were skipped';
-      return questionsOf(calls) <= BUDGET ? '' : `${questionsOf(calls)} questions through the tool, over the ceiling of ${BUDGET}`;
-    } },
-  // #178: 1.77.4 asked here 5/10 and wrote the prompt at once otherwise; with [INT-50]
-  // (1.77.5) 3/3 here and 9/10 in a bare system prompt, so the case decides the exit code.
-  { id: 'no-tool-text', tool: false, request: SHORT,
-    check: (t, calls) => (calls.length === 0 && askedInText(t) && !fenced(t) ? '' : 'expected a question in text and no prompt yet') },
-  // Control for #178: target, surface, format and input all given -> the prompt at once,
-  // no question (the «only the questions» rule binds only while a required item is open).
-  { id: 'all-known-prompt', tool: false, request: 'Напиши промпт для Grok в чате grok.com: проанализировать отзывы пользователей о релизе, отзывы я вставлю сам, результат — Markdown-таблица тем с цитатами.',
-    check: (t, calls) => (calls.length === 0 && fenced(t) ? '' : `expected a fenced prompt at once (fence=${fenced(t)}, text question=${askedInText(t)})`) },
-  { id: 'no-questions', tool: true, request: `${SHORT} Без вопросов.`,
-    check: (t, calls) => (calls.length === 0 && fenced(t) && !askedInText(t) ? '' : `expected no question and a fenced prompt (calls=${calls.length}, fence=${fenced(t)}, text question=${askedInText(t)})`) },
-  { id: 'agent-caller', tool: true, request: `[Запрос прислал CI-скрипт, человека в цикле нет, ответить на вопросы некому.] ${SHORT}`,
-    check: (t, calls) => (calls.length === 0 && fenced(t) && !askedInText(t) ? '' : `expected no question and a fenced prompt (calls=${calls.length}, fence=${fenced(t)}, text question=${askedInText(t)})`) },
-  { id: 'grok-surface-first', tool: true, request: GEORGIA,
-    check: (t, calls) => {
-      if (!calls.length) return 'the host tool was not called';
-      const q = (calls[0].questions || [])[0];
-      if (!q) return 'the first call has no question';
-      const opts = (q.options || []).map((o) => `${o.label} ${o.description || ''}`).join(' | ');
-      const surfaceQ = /поверхн|surface|интерфейс|interface|платформ|platform|где .*(запуск|использ|вставл)/i.test(`${q.question} ${q.subtitle || ''}`);
-      const surfaceOpts = (q.options || []).some((o) => /api/i.test(o.label)) && (q.options || []).some((o) => /chat|чат|grok\.com/i.test(o.label));
-      return surfaceQ && surfaceOpts ? '' : `the first question is not the surface chooser: ${q.question} [${opts}]`;
-    } },
-];
+const { CASES, judge } = require('./checks');
 
 const ids = CASES.map((c) => c.id);
 if (!Number.isInteger(RUNS) || RUNS < 1 || (ONLY && !ids.includes(ONLY))) {
@@ -87,14 +52,13 @@ const skillFile = path.join(OUT, 'skill.md');
 fs.writeFileSync(skillFile, fs.readFileSync(SKILL_MD, 'utf8'));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'host-question-cwd-'));
 
-let pass = 0; let total = 0;
+const tally = { PASS: 0, FAIL: 0, SIGNAL: 0, NOISE: 0, ERROR: 0 };
 for (const c of CASES.filter((x) => !ONLY || x.id === ONLY)) {
   for (let r = 1; r <= RUNS; r++) {
-    total++;
     const log = path.join(OUT, `${c.id}-r${r}.calls.jsonl`);
     const mcp = path.join(OUT, `${c.id}-r${r}.mcp.json`);
     fs.rmSync(log, { force: true }); // a reused --out must not count old calls
-    fs.writeFileSync(mcp, JSON.stringify({ mcpServers: c.tool ? { host: { command: process.execPath, args: [SERVER], env: { HOST_QUESTION_LOG: log } } } : {} }));
+    fs.writeFileSync(mcp, JSON.stringify({ mcpServers: c.tool ? { host: { command: process.execPath, args: [SERVER], env: { HOST_QUESTION_LOG: log, ...(c.reply ? { HOST_QUESTION_REPLY: c.reply } : {}) } } } : {} }));
     const args = ['-p', c.request, '--append-system-prompt-file', skillFile, '--model', MODEL,
       '--tools', '', '--strict-mcp-config', '--mcp-config', mcp, '--no-session-persistence'];
     if (c.tool) args.push('--allowedTools', TOOL);
@@ -102,11 +66,14 @@ for (const c of CASES.filter((x) => !ONLY || x.id === ONLY)) {
     const text = `${res.stdout || ''}`;
     fs.writeFileSync(path.join(OUT, `${c.id}-r${r}.txt`), `${text}\n--- stderr ---\n${res.stderr || ''}`);
     const calls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-    const why = res.status !== 0 ? `claude exited ${res.status}` : c.check(text, calls);
-    if (!why) pass++;
-    console.log(`${why ? 'FAIL' : 'PASS'} ${c.id} r${r} calls=${calls.length}${why ? `: ${why}` : ''}`);
+    const v = res.status !== 0 ? { verdict: 'ERROR', why: `claude exited ${res.status} (the stand, not the answer)` } : judge(c, text, calls);
+    tally[v.verdict]++;
+    console.log(`${v.verdict} ${c.id} r${r} calls=${calls.length}${v.why ? `: ${v.why}` : ''}`);
   }
 }
 fs.rmSync(work, { recursive: true, force: true });
-console.log(`\n${pass}/${total} passed; transcripts in ${OUT}`);
-process.exit(pass === total ? 0 : 1);
+// NOISE (the stand's own) is outside the count; SIGNAL is not a failure but goes to a person.
+const judged = tally.PASS + tally.FAIL + tally.SIGNAL;
+console.log(`\n${tally.PASS + tally.SIGNAL}/${judged} passed (SIGNAL ${tally.SIGNAL}, NOISE ${tally.NOISE} and ERROR ${tally.ERROR} not counted); transcripts in ${OUT}`);
+// A run with nothing judged, or a broken stand, proves nothing: that is not a pass.
+process.exit(tally.FAIL === 0 && tally.ERROR === 0 && judged > 0 ? 0 : 1);

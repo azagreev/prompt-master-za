@@ -592,7 +592,16 @@ const cases = [
     requireMatch(order, /Never silently infer a required target or format: if questions are allowed and it is open, send only the questions, no prompt, even if expected \("write a prompt for X" waives none\);/, '[INT-50a] question order: while you may ask, the reply is the questions only, and a bare «write a prompt» does not waive them');
     requireMatch(order, /waives none\); else never stall or hide a fallback: deliver best effort/, '[INT-50b] question order: «never stall … deliver best effort» binds only where you may not ask');
     assert(!/never stall/i.test(sources.skill.replace(order, '')), '[INT-50b] SKILL.md says «never stall» only in the question order line');
-    requireMatch(sources.skill, /Default ceiling: at most 3 clarifying questions across all turns before producing a prompt\./, '[INT-50c] the default ceiling counts questions across all turns');
+    requireMatch(sources.skill, /Default ceiling: at most 3 clarifying questions across all turns before producing a prompt[,.]/, '[INT-50c] the default ceiling counts questions across all turns');
+    // [INT-51] owner 2026-12-11: answers can open or contradict a fork that changes the
+    // prompt; one more round is allowed for exactly those forks, never a catch-all.
+    requireMatch(sources.skill, /plus one round only for the forks the answers newly opened or contradicted that change target, surface, or prompt shape; the rest are assumptions, never "anything else\?"\./, '[INT-51a] one extra round only for the forks the answers newly opened or contradicted that change target, surface, or prompt shape; the rest are assumptions');
+    // [INT-51b] the grant clause is the only place that grants a round: with it and the
+    // ban «Never manufacture extra rounds» (SKILL.md:54) removed, no other round phrase remains.
+    const GRANT = 'plus one round only for the forks the answers newly opened or contradicted';
+    const rest = sources.skill.split(GRANT).join('').split('Never manufacture extra rounds.').join('');
+    const grants = rest.match(/\b(one|extra|another|further|second|follow-up|more|new|additional) (question )?rounds?\b|\bround two\b|\bask again\b/gi) || [];
+    assert(sources.skill.split(GRANT).length === 2 && grants.length === 0, `[INT-51b] SKILL.md grants the extra question round in one place only (grant clauses: ${sources.skill.split(GRANT).length - 1}; other round phrases: ${grants.join(', ')})`);
     requireMatch(order, /Then format: for research\/report or any Grok chat\/API prompt ask it after target; if forbidden, capped, or unanswered, `Assumed output format/, '[INT-50c] the format fallback names the same three cases as the target fallback');
     assert(!/Zero re-prompts|sees only the finished prompt/i.test(sources.skill), '[INT-50d] SKILL.md does not bring back «Zero re-prompts needed» or «The user sees only the finished prompt» (both pushed toward a prompt at once, #178)');
   },
