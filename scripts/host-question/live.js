@@ -52,10 +52,9 @@ const CASES = [
       if (!calls.length) return 'the host tool was not called; questions went to text or were skipped';
       return questionsOf(calls) <= BUDGET ? '' : `${questionsOf(calls)} questions through the tool, over the ceiling of ${BUDGET}`;
     } },
-  // info: in this harness the model often answers with a prompt instead of asking at all,
-  // with the 1.77.3 line as with the new one (base 3/10, new 5/10, 2026-12-11, #176);
-  // so this case is reported and does not decide the exit code. See #178.
-  { id: 'no-tool-text', tool: false, info: true, request: SHORT,
+  // #178: 1.77.4 asked here 5/10 and wrote the prompt at once otherwise; with [INT-50]
+  // (1.77.5) 3/3 here and 9/10 in a bare system prompt, so the case decides the exit code.
+  { id: 'no-tool-text', tool: false, request: SHORT,
     check: (t, calls) => (calls.length === 0 && askedInText(t) && !fenced(t) ? '' : 'expected a question in text and no prompt yet') },
   { id: 'no-questions', tool: true, request: `${SHORT} Без вопросов.`,
     check: (t, calls) => (calls.length === 0 && fenced(t) && !askedInText(t) ? '' : `expected no question and a fenced prompt (calls=${calls.length}, fence=${fenced(t)}, text question=${askedInText(t)})`) },

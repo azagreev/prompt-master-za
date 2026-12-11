@@ -3,7 +3,7 @@
   "question_budget": {
     "default_ceiling": 3,
     "source": "plugins/prompt-master/skills/prompt-master/SKILL.md:18",
-    "quote": "Default ceiling: at most 3 clarifying questions before producing a prompt."
+    "quote": "Default ceiling: at most 3 clarifying questions across all turns before producing a prompt."
   },
   "fields": [
     "target_named",

@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+'use strict';
+
+// [INT-50] (#178) — prove that the contract «ask before the prompt» bites.
+// SKILL.md:19 says that while you may ask, the reply is the questions only, even when a
+// prompt seems expected, and that «never stall» binds only where you may not ask;
+// SKILL.md:18 counts the ceiling across all turns. Without these, 1.77.4 wrote the
+// prompt at once (sonnet 5/10, DeepSeek 1/10). Each mutation below damages the rule in
+// one way; scripts/test-contracts.js must then fail with the named tag. Every check
+// INT-50a..c has a mutation; the prover fails if one has none (META).
+//
+// It never writes inside the repository: one sandbox copy, restored after each mutation.
+// Offline: no network, no model calls, no Claude CLI.
+//   node scripts/w1-harness/int50-prove-ask-before-prompt-bites.js
+
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { createSandbox } = require('./lib/sandbox');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const SKILL_MD = 'plugins/prompt-master/skills/prompt-master/SKILL.md';
+const CONTRACTS = 'scripts/test-contracts.js';
+const ASK = 'while you may ask, send only the questions, no prompt, even if expected ("write a prompt for X" does not waive them); else never stall';
+
+const results = [];
+const ok = (name) => results.push({ name, pass: true });
+const bad = (name, why) => results.push({ name, pass: false, why });
+
+function edit(dir, from, to) {
+  const file = path.join(dir, SKILL_MD);
+  const text = fs.readFileSync(file, 'utf8');
+  if (text.split(from).length !== 2) throw new Error(`"${from.slice(0, 60)}" is not in SKILL.md exactly once`);
+  fs.writeFileSync(file, text.replace(from, to));
+}
+
+function run(dir) {
+  const r = spawnSync(process.execPath, [CONTRACTS], { cwd: dir, encoding: 'utf8' });
+  return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
+}
+
+// At most 3 mutations per check (docs/PROCESS.md section 3).
+const M = [
+  { name: 'back to 1.77.4: «never stall» for every case, no «only the questions»', tag: 'INT-50a',
+    fn: (d) => edit(d, `: ${ASK}`, ', and never stall') },
+  { name: 'questions and a draft prompt in the same reply', tag: 'INT-50a',
+    fn: (d) => edit(d, 'send only the questions, no prompt,', 'send the questions with a draft prompt,') },
+  { name: 'a bare «write a prompt» waives the questions', tag: 'INT-50a',
+    fn: (d) => edit(d, '("write a prompt for X" does not waive them)', '(unless the user says "write a prompt")') },
+  { name: '«never stall» binds while you may ask too', tag: 'INT-50b',
+    fn: (d) => edit(d, 'does not waive them); else never stall', 'does not waive them); always never stall') },
+  { name: 'a second «never stall» elsewhere', tag: 'INT-50b',
+    fn: (d) => edit(d, '## Reference Files', 'Never stall: when in doubt, deliver the prompt.\n\n## Reference Files') },
+  { name: 'the ceiling counts one turn only', tag: 'INT-50c',
+    fn: (d) => edit(d, 'at most 3 clarifying questions across all turns before', 'at most 3 clarifying questions per turn before') },
+  { name: 'the ceiling loses «across all turns»', tag: 'INT-50c',
+    fn: (d) => edit(d, 'questions across all turns before', 'questions before') },
+];
+
+// BEFORE: the contracts are green on the tree as it is.
+const base = run(ROOT);
+if (base.code === 0) ok('BEFORE: test-contracts.js is green on the tree');
+else bad('BEFORE: test-contracts.js is green on the tree', base.out.split('\n').filter((l) => /FAIL|INT-/.test(l)).slice(0, 3).join(' | '));
+
+const sb = createSandbox(ROOT, { prefix: 'int50-prove-sb-' });
+try {
+  for (const m of M) {
+    try { m.fn(sb.dir); } catch (e) { bad(`MUTATE [${m.tag}] ${m.name}`, `not applied: ${e.message}`); sb.restore(); continue; }
+    const r = run(sb.dir);
+    if (r.code !== 0 && r.out.includes(`[${m.tag}]`)) ok(`MUTATE [${m.tag}] ${m.name}`);
+    else bad(`MUTATE [${m.tag}] ${m.name}`, r.code === 0 ? 'the contracts stayed green' : 'failed without the tag');
+    sb.restore();
+  }
+} catch (e) {
+  bad('MUTATE loop: every mutation runs and the tree is restored after it', e.message);
+} finally { sb.dispose(); }
+
+const tags = new Set(M.map((m) => m.tag));
+for (const t of ['INT-50a', 'INT-50b', 'INT-50c']) {
+  const n = M.filter((m) => m.tag === t).length;
+  if (n >= 1 && n <= 3) ok(`META [${t}] has ${n} mutation(s), within 1..3`);
+  else bad(`META [${t}] has 1..3 mutations`, `has ${n}`);
+}
+if (tags.size !== 3) bad('META: mutations name only INT-50a..c', [...tags].join(', '));
+
+let failed = 0;
+for (const r of results) {
+  if (r.pass) console.log(`PASS ${r.name}`);
+  else { failed++; console.error(`FAIL ${r.name}: ${r.why}`); }
+}
+console.log(`\n${results.length - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

@@ -581,6 +581,18 @@ const cases = [
     requireMatch(revise, /question tool if any, else as text\./, '[INT-49c] NEEDS REVISION: without a host question tool the forks are asked as text');
     const toolNames = sources.skill.match(/question tool|question card|ask_?user_?question|plain text/gi) || [];
     assert(toolNames.length === 1, `[INT-49d] SKILL.md names the host question tool only in the NEEDS REVISION rule (found ${toolNames.length}: ${toolNames.join(', ')})`);
+    // [INT-50] #178: with no question tool the model often wrote the prompt at once
+    // (sonnet 5/10, DeepSeek 1/10, 1.77.4), reasoning that the user expects a prompt
+    // and the core says «never stall». While questions are allowed and a required
+    // target/surface/format is open, the reply is the questions alone; «never stall»
+    // binds only where you may not ask; the ceiling counts every turn. Key phrases
+    // only (docs/PROCESS.md section 4). Proved by
+    // scripts/w1-harness/int50-prove-ask-before-prompt-bites.js.
+    const order = (sources.skill.match(/^- \*\*Deterministic question\/fallback order:\*\*.*$/m) || [''])[0];
+    requireMatch(order, /Never silently infer a required target or format: while you may ask, send only the questions, no prompt, even if expected \("write a prompt for X" does not waive them\);/, '[INT-50a] question order: while you may ask, the reply is the questions only, and a bare «write a prompt» does not waive them');
+    requireMatch(order, /does not waive them\); else never stall or hide a fallback: deliver best effort/, '[INT-50b] question order: «never stall … deliver best effort» binds only where you may not ask');
+    assert(!/never stall/i.test(sources.skill.replace(order, '')), '[INT-50b] SKILL.md says «never stall» only in the question order line');
+    requireMatch(sources.skill, /Default ceiling: at most 3 clarifying questions across all turns before producing a prompt\./, '[INT-50c] the default ceiling counts questions across all turns');
   },
 
   // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,

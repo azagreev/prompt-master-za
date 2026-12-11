@@ -102,6 +102,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.77.5] - 2026-12-11
+
+- Questions without a host tool (#178): SKILL.md:19 now says that while you may ask, the reply is
+  the questions only, no prompt, «even if expected ("write a prompt for X" does not waive them)»;
+  «never stall … deliver best effort» binds only where you may not ask. SKILL.md:18 counts the
+  3-question ceiling across all turns. «Zero re-prompts needed» and «The user sees only the finished
+  prompt» are dropped (both pushed toward a prompt at once; bytes for the new text). Body 23 993 of
+  24 000 bytes. Live, «Напиши промпт для Grok: проанализировать отзывы…», no question tool:
+  questions only — `sonnet` 5/10 → 9/10, DeepSeek `deepseek-v4-pro` 1/10 → 9/10 (the misses are
+  tool calls printed as text); scripts/host-question/live.js 12/12 and its `no-tool-text` case 3/3,
+  now required. Guard [INT-50a–c], prover scripts/w1-harness/int50-prove-ask-before-prompt-bites.js.
+
 ## [1.77.4] - 2026-12-11
 
 - Questions (#176): SKILL.md:54 now asks the A/B forks «via the host's question tool if any, else
@@ -3033,6 +3045,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.77.5]: https://github.com/azagreev/prompt-master-za/compare/v1.77.4...v1.77.5
 [1.77.4]: https://github.com/azagreev/prompt-master-za/compare/v1.77.3...v1.77.4
 [1.77.3]: https://github.com/azagreev/prompt-master-za/compare/v1.77.2...v1.77.3
 [1.77.2]: https://github.com/azagreev/prompt-master-za/compare/v1.77.1...v1.77.2
