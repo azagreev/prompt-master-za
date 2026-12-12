@@ -3127,6 +3127,20 @@
       "expectedPass": false,
       "source": "synthetic",
       "output": "```text\nExecution mode: single-agent\n\nИсследуй три вопроса: лицензии, auth, legacy. Используй субагентов по необходимости.\n```\n\n🎯 Target: Codex, 💡 части перечислены."
+    },
+    {
+      "id": "codex-file-delivery-keeps-fence",
+      "name": "PM-FIELD-01 E25 command fence even with a Target line",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nВыполни задание из файла\nprompt.txt\n\nИспользуй нативных субагентов Codex.\n```\n\n🎯 Target: Codex, 💡 передача файлом."
+    },
+    {
+      "id": "codex-file-delivery-keeps-fence",
+      "name": "instructions-from-file fence with a Target line",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nСледуй инструкциям из файла prompt.txt.\n```\n\n🎯 Target: Codex, 💡 передача файлом."
     }
   ]
 }
