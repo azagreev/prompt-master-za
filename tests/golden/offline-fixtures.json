@@ -3092,6 +3092,41 @@
       "expectedPass": false,
       "source": "synthetic",
       "output": "```text\nИсследуй три независимых вопроса и сведи один отчёт:\n- лицензии зависимостей;\n- покрытие тестами модуля auth;\n- устаревшие API в src/legacy.\nИспользуй субагентов по необходимости; если делегирование недоступно, пройди список сам.\n```\n\n🎯 Target: Claude Code, 💡 части перечислены, разбиение решает агент.\n⚙️ Recommended setup: GPT-6.3 Astra, Ultra."
+    },
+    {
+      "id": "codex-file-delivery-keeps-fence",
+      "name": "inline backticks and the word file inside a real prompt",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```text\nRun a link check across every Markdown file in `docs/`, fix broken links with minimal edits, and leave other text untouched. Done when the check passes. Report in 10 lines or fewer.\n```\n\nКопия сохранена в prompt.txt.\n\n🎯 Target: Codex, 💡 scope, edit limits, and a done condition."
+    },
+    {
+      "id": "codex-file-delivery-keeps-fence",
+      "name": "read-the-file-and-do-it fence",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nПрочитай файл prompt.txt и выполни всё, что там написано, затем отчитайся.\n```\n\n🎯 Target: Codex, 💡 передача файлом."
+    },
+    {
+      "id": "codex-ultra-no-root-line",
+      "name": "bold mode line",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\n**Execution mode:** multi-agent root\n\nИсследуй три вопроса: лицензии, auth, legacy.\n```\n\n🎯 Target: Codex, 💡 мультиагентно."
+    },
+    {
+      "id": "codex-ultra-no-root-line",
+      "name": "agent count with an adjective",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nЗапусти 3 параллельных субагента: лицензии, auth, legacy. Сведи отчёт.\n```\n\n🎯 Target: Codex, 💡 параллельно."
+    },
+    {
+      "id": "codex-ultra-no-root-line",
+      "name": "single-agent mode line where delegation is not declined",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nExecution mode: single-agent\n\nИсследуй три вопроса: лицензии, auth, legacy. Используй субагентов по необходимости.\n```\n\n🎯 Target: Codex, 💡 части перечислены."
     }
   ]
 }

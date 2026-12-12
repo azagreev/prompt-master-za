@@ -101,7 +101,7 @@ Load it with
   [templates.md](../templates.md). Resolve it after the surface per
   `## Execution Mode` in [agentic.md](../agentic.md). Codex with `Ultra` or
   `use subagents as needed` stays `single-agent` by the rule above, even when the
-  user asks for multi-agent work: no `Execution mode: multi-agent root` line.
+  user asks for multi-agent work: no `Execution mode:` line.
 - Do not order tests nobody asked for: "Commit tests only where the task asks for
   them or this repository already keeps tests for this kind of change."
 - Prefer targeted edits: "When it will not affect the end result, surgically edit
