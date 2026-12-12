@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- README and installation guide (review 2026-12-12): ChatGPT is listed as a host (the plugin
+  package since v1.79.2/1.79.3); the question rule says «at most three» plus one round for forks the
+  answers open or contradict (v1.79.1); the re-routing example targets the Grok Build Agents Window
+  instead of Cursor and follows its profile; the presentations line no longer says «New»; README.ru.md
+  names three nightly Windows provers like README.md. Not in the skill package.
 - Live harness and judge record the effort (unhobbling recheck 2026-12-11): the gate norm in
   `scripts/live/routes.json` gains `effort: medium` (the default of Sonnet 5.5), `meta.json`
   records `effort` (`--effort` for a reconnaissance, else null), `gateCheck` names a different
