@@ -513,6 +513,7 @@ const cases = [
     const refs = 'plugins/prompt-master/skills/prompt-master/';
     const owners = [refs + 'SKILL.md', ...fs.readdirSync(refs + 'references', { recursive: true }).filter((f) => /\.md$/.test(f)).map((f) => refs + 'references/' + f)].filter((f) => /contradiction:/i.test(read(f)));
     assert(owners.length === 1 && owners[0].endsWith('references/intent.md'), `[INT-46f] only references/intent.md may define the Contradiction: line, found in ${JSON.stringify(owners)}`);
+    requireMatch(sources.skill, /^1\. One copyable fenced code block holding the deliverable itself[^\n]*; a saved file never replaces it or the Target line\./m, '[PM-FIELD-01] Output format item 1: a saved file never replaces the fenced prompt or the Target line');
     requireMatch(sources.skill, /^5\. Never resolve a conflict with an explicit user instruction silently\. If anything the user explicitly asked for was capped, deferred, reinterpreted, or left unapplied, say so in one line with the reason[^\n]*a suppressed instruction is neither an assumption nor an open fork/m, '[INT-46g] SKILL.md Output format item 5 is the one-line notice intent.md points to');
     requireMatch(clash, /A requirement is each explicit MUST or MUST NOT the user states on the result or on how it is produced \(content, format, length, tone, scope, method\), counted one per requirement\./, '[INT-47a] what counts as a requirement');
     requireMatch(clash, /More than 5 requirements: keep every one in the deliverable, grouped under at least 2 named groups inside the prompt \(subheadings inside a template's constraints block count; the template's own sections stay\), and check the list for conflicts; a conflict is a contradiction, handled above\./, '[INT-47b] over 5 requirements: keep all, grouped, checked for conflicts');
@@ -1567,6 +1568,19 @@ const cases = [
     assert(collapse(executionMode).includes('Resolve the execution mode after the surface and before the template: `chat` when the prompt is delivered to a human-facing conversation with no tools, files, or delegation; `single-agent` when one loop uses tools or edits state; `multi-agent root` only when at least two independent bounded workstreams exist. The mode never consumes a question slot: derive it from the resolved surface and the requested work, and with `no questions` state `Assumed execution mode: [mode]` and list the unresolved fork.'), 'agentic.md must carry the R-016 resolution rule verbatim');
     assert(countOf(hostedText, 'When the record forbids forced tool use, state in the prompt when the tool applies (for example, "Use the `get_weather` tool to answer") instead of relying on a request-side control.') === 1, 'hosted-text.md must state the R-020 tool-applicability rule exactly once');
     assert(!chatgpt.includes('Execution mode:'), 'the mode line belongs to Template P, not to the ChatGPT profile section');
+    // PM-FIELD-01 (1.79.0 in Codex): the agent read both Codex Ultra rules and
+    // still opened the prompt on the Template P mode line, because the general
+    // workstream-count rule named no exception. Pin the precedence in both owners.
+    assert(collapse(executionMode).includes("A surface profile's model-decided delegation rule (Codex with Ultra or `use subagents as needed`) outranks the workstream count: the mode stays `single-agent`, with no mode line."), 'agentic.md Execution Mode must rank the model-decided delegation rule above the workstream count');
+    assert(collapse(codex).includes('stays `single-agent` by the rule above, even when the user asks for multi-agent work: no `Execution mode: multi-agent root` line.'), 'the Codex profile mode rule must keep Ultra and subagents-as-needed single-agent');
+    assert(!collapse(codex).includes('(Template P, model-decided rule)'), 'the Codex Ultra rule must not read as an instruction to use Template P');
+    // Template P points at bold items that are not headings; name the section
+    // pm-load can load, and keep both items inside it.
+    const fragments = markdownSection(sources.templates, 'Agentic Prompt Fragments');
+    for (const item of ['**#24 Evidence-required review clause**', '**#29 HITL gates**']) {
+      assert(fragments.includes(item), `${item} must stay inside ## Agentic Prompt Fragments`);
+    }
+    assert(templateP.includes('Use **#24 Evidence-required review clause** (a bold item in `## Agentic Prompt Fragments`, not a heading).'), 'Template P must name the section that holds #24');
     assert(!/gpt-6-astra|claude-fable-5-1|claude-mythos-5-1/i.test(`${sources.skill}\n${sources.profiles}\n${sources.templates}\n${sources.agentic}`), 'model IDs must remain registry-owned');
 
     // Template P is a shape for a confirmed native root runtime, while the

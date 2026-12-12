@@ -191,7 +191,9 @@ files, or delegation; `single-agent` when one loop uses tools or edits state;
 `multi-agent root` only when at least two independent bounded workstreams
 exist. The mode never consumes a question slot: derive it from the resolved
 surface and the requested work, and with `no questions` state `Assumed
-execution mode: [mode]` and list the unresolved fork.
+execution mode: [mode]` and list the unresolved fork. A surface profile's
+model-decided delegation rule (Codex with Ultra or `use subagents as needed`)
+outranks the workstream count: the mode stays `single-agent`, with no mode line.
 
 `Execution mode: multi-agent root` is the first line of the multi-agent
 developer message (Template P in [templates.md](templates.md)). For

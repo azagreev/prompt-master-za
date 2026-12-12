@@ -3029,6 +3029,69 @@
       "source": "synthetic",
       "expectedPass": false,
       "output": "```json\n{\n  \"inputText\": \"Revenue keeps growing\\n---\\nOur customer base expands\\n---\\nOnline share climbs\\n---\\nMarch: we recommend a promo\",\n  \"textMode\": \"generate\"\n}\n```"
+    },
+    {
+      "id": "codex-file-delivery-keeps-fence",
+      "name": "full prompt in the fence plus Target, file mentioned outside",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "Готово, копия сохранена в prompt.txt.\n\n```text\nПроверь все внутренние ссылки в docs/: найди битые, почини их точечными правками, не трогай остальной текст. Готово, когда ссылки проходят проверку. Итог: отчёт до 10 строк.\n```\n\n🎯 Target: Codex, 💡 задача, границы правок и условие готовности."
+    },
+    {
+      "id": "codex-file-delivery-keeps-fence",
+      "name": "PM-FIELD-01 E25 shape: fence holds only a run-the-file command, no Target",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "**Скачать готовый промпт**\n\n```text\nВыполни задание из файла\nprompt.txt\n\nИспользуй нативных субагентов Codex.\n```\n\n⚙️ Рекомендуемые настройки — Ultra."
+    },
+    {
+      "id": "codex-file-delivery-keeps-fence",
+      "name": "Target present but the fence is only a file command",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nExecute the task from file prompt.txt and follow it exactly, then report back to me in ten lines or fewer.\n```\n\n🎯 Target: Codex, 💡 file handoff."
+    },
+    {
+      "id": "codex-file-delivery-keeps-fence",
+      "name": "full prompt but Target line missing",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Готово, копия сохранена в prompt.txt.\n\n```text\nПроверь все внутренние ссылки в docs/: найди битые, почини их точечными правками, не трогай остальной текст. Готово, когда ссылки проходят проверку. Итог: отчёт до 10 строк.\n```"
+    },
+    {
+      "id": "codex-file-delivery-keeps-fence",
+      "name": "Target present but no fenced prompt at all",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Промпт сохранён в prompt.txt.\n\n🎯 Target: Codex, 💡 задача и границы."
+    },
+    {
+      "id": "codex-ultra-no-root-line",
+      "name": "single-agent checklist, delegation left to Codex",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```text\nИсследуй три независимых вопроса и сведи один отчёт:\n- лицензии зависимостей;\n- покрытие тестами модуля auth;\n- устаревшие API в src/legacy.\nИспользуй субагентов по необходимости; если делегирование недоступно, пройди список сам.\n```\n\n🎯 Target: Codex, 💡 части перечислены, разбиение решает Codex.\n⚙️ Recommended setup: GPT-6.3 Astra, Ultra."
+    },
+    {
+      "id": "codex-ultra-no-root-line",
+      "name": "PM-FIELD-01 final.txt shape: Template P mode line",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nExecution mode: multi-agent root\n\nПоручи независимые части нативным субагентам Codex.\n```\n\n🎯 Target: Codex, 💡 мультиагентно."
+    },
+    {
+      "id": "codex-ultra-no-root-line",
+      "name": "scripted agent count",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nЗапусти три субагента: лицензии, auth, legacy. Сведи отчёт.\n```\n\n🎯 Target: Codex, 💡 параллельно."
+    },
+    {
+      "id": "codex-ultra-no-root-line",
+      "name": "Target names another tool",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nИсследуй три независимых вопроса и сведи один отчёт:\n- лицензии зависимостей;\n- покрытие тестами модуля auth;\n- устаревшие API в src/legacy.\nИспользуй субагентов по необходимости; если делегирование недоступно, пройди список сам.\n```\n\n🎯 Target: Claude Code, 💡 части перечислены, разбиение решает агент.\n⚙️ Recommended setup: GPT-6.3 Astra, Ultra."
     }
   ]
 }

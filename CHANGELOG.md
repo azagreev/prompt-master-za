@@ -109,6 +109,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.79.4] - 2026-12-12
+
+- Field case PM-FIELD-01 (Prompt Master 1.79.0 in Codex desktop, a long multi-agent prompt for
+  Codex with GPT-6.3 Astra Ultra). Three findings, checked against the session log the owner
+  supplied:
+  - The reply put the prompt in a file and the only fence held a «run the task from this file»
+    command with a local path; no `🎯 Target:` line. The agent had read the whole SKILL.md.
+    Output format item 1 now says the fence holds the deliverable itself and a saved file never
+    replaces it or the Target line (item 3 shortened to stay inside the 24,000-byte body budget:
+    the surface rule already keeps UI controls, client configuration and API fields out).
+  - The prompt opened on `Execution mode: multi-agent root` although the Codex profile and
+    Template P both say to write a single-agent prompt for Codex with Ultra. The general
+    workstream-count rule (agentic.md Execution Mode, coding-agents.md Mode) named no exception;
+    both now rank the model-decided delegation rule above it (single-agent, no mode line), and
+    the Codex Ultra pointer no longer reads «(Template P, model-decided rule)».
+  - Template P's «Use **#24 …**» and «Use **#29 …**» point at bold items, not headings, so
+    `pm-load.js section` found nothing; they now name `## Agentic Prompt Fragments`.
+  Contracts in scripts/test-contracts.js ([PM-FIELD-01], PMO_04) and golden scenarios
+  `codex-file-delivery-keeps-fence`, `codex-ultra-no-root-line` with 9 offline fixtures.
+
 ## [1.79.3] - 2026-12-11
 
 - One plugin ZIP for claude.ai, ChatGPT and Codex (owner, 2026-12-11): the plugin package is now
@@ -3146,6 +3166,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.79.4]: https://github.com/azagreev/prompt-master-za/compare/v1.79.3...v1.79.4
 [1.79.3]: https://github.com/azagreev/prompt-master-za/compare/v1.79.2...v1.79.3
 [1.79.2]: https://github.com/azagreev/prompt-master-za/compare/v1.79.1...v1.79.2
 [1.79.1]: https://github.com/azagreev/prompt-master-za/compare/v1.79.0...v1.79.1

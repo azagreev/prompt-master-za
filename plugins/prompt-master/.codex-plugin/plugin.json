@@ -1,6 +1,6 @@
 {
   "name": "prompt-master",
-  "version": "1.79.3",
+  "version": "1.79.4",
   "description": "Generates, improves, adapts, decompiles, simplifies, and splits paste-ready prompts for AI tools.",
   "author": {
     "name": "Andrey Zagreev",
