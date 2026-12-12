@@ -16,11 +16,11 @@
 
 You know what you want. The model does not — and you usually find that out on the third attempt. Prompt Master closes the gap before anything is generated: it asks what actually changes the output, resolves which tool will receive the prompt, and hands back one block you paste. Nothing outside that block is part of the prompt.
 
-**Run the skill in:** Claude Code, Cowork, claude.ai or Codex.
+**Run the skill in:** Claude Code, Cowork, claude.ai, ChatGPT or Codex.
 **Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Grok Build (Cursor),
 Perplexity, Midjourney and other text, coding, research and media tools.
 
-**New:** briefs for presentations and decks — key message, claim titles,
+**Presentations too:** briefs for presentations and decks — key message, claim titles,
 density for a live talk or a deck read on its own, and a check list for the
 generated slides. See [Presentations](#presentations); every release is in the
 [changelog](CHANGELOG.md).
@@ -210,7 +210,7 @@ End with the single question a reader should ask before building their first age
 **You write**
 
 ```
-Take my Claude Code prompt and make it work in Cursor
+Take my Claude Code prompt and make it work in the Grok Build Agents Window
 ```
 
 **You get**
@@ -232,11 +232,11 @@ Replace the localStorage token store with httpOnly cookies.
 Keep:
 Exported function names and signatures. No renames.
 
-Verify:
+Done when:
 `npm run typecheck` passes and no file outside the scope list has been modified.
 ```
 
-🎯 **Target:** Cursor · 💡 the Claude Code version was a ReAct loop with stop conditions and permission to walk the repository. Cursor does not work that way — it edits what you put in front of it — so the same task is rewritten as a hard file list, an explicit do-not-touch boundary, and one command that proves it worked.
+🎯 **Target:** Grok Build (Agents Window, formerly Cursor) · 💡 the Claude Code version let the agent walk the repository and decide the scope itself. For Grok Build the skill anchors every edit to a path, so the same task is rewritten as a hard file list, an explicit do-not-touch boundary, and a Done when with one command that proves it worked. The model is picked in the Agents Window, not in the prompt.
 
 ### 5. It splits work that is too big for one prompt
 
@@ -323,7 +323,7 @@ In the Claude Code terminal:
 
 In Cowork, the same through the interface: **Customize → Browse plugins → Personal → + → Add marketplace from GitHub →** `azagreev/prompt-master-za`, then install **prompt-master**.
 
-Codex, the claude.ai ZIP upload, manual installation and how to keep any of them current: **[Installation guide](docs/installation.md)**.
+Codex, the claude.ai skill upload, the plugin package for claude.ai, ChatGPT and Codex, manual installation and how to keep any of them current: **[Installation guide](docs/installation.md)**.
 
 Then ask in your own words — it triggers on intent, not on a command:
 
@@ -342,12 +342,12 @@ Or call it explicitly: `$prompt-master` in Codex, `/prompt-master:prompt-master`
 
 <p align="center">
   <img src="./assets/readme/routing.svg" width="100%"
-       alt="A request naming a tool goes into SKILL.md, which resolves the receiving surface before the model, extracts ten intent dimensions and asks three questions by default. It loads one evergreen profile bundle and one record from the fact registries, and returns one fenced prompt with a target and strategy line. A missing or stale record is marked unverified and falls back to verified capabilities.">
+       alt="A request naming a tool goes into SKILL.md, which resolves the receiving surface before the model, extracts ten intent dimensions and asks at most three questions by default, plus one round for forks its answers open. It loads one evergreen profile bundle and one record from the fact registries, and returns one fenced prompt with a target and strategy line. A missing or stale record is marked unverified and falls back to verified capabilities.">
 </p>
 
 1. **The target surface is resolved first.** A model family spread across several products is not yet an answer — ChatGPT Chat, ChatGPT Work, Codex and the Responses API each need a different prompt.
 2. **Ten dimensions of intent get extracted** — goal, task, target surface, output format, constraints, success criteria, input, context, audience, examples. The goal is the outcome the task serves, so a request that names only a step still gets a prompt aimed at the result.
-3. **The gaps are closed deterministically.** Three questions by default, and only the ones whose answers change the output. Tell it to keep asking until it is sure and it will; say `no questions` and it asks none. When an agent or a script calls it, it asks none either: it returns the prompt with the open forks listed. Delegating to it, pass the goal and the target tool, say how you want the result back if a program reads it, and hand the forks to your person if you have one. The skill cannot ask your person before it writes the prompt: the forks come back with the prompt, and a revised request gets a revised prompt.
+3. **The gaps are closed deterministically.** At most three questions by default, and only the ones whose answers change the output. If your answers open or contradict a fork that changes the tool, the surface or the shape of the prompt, it asks one more round about those forks only; everything else becomes a written assumption. Tell it to keep asking until it is sure and it will; say `no questions` and it asks none. When an agent or a script calls it, it asks none either: it returns the prompt with the open forks listed. Delegating to it, pass the goal and the target tool, say how you want the result back if a program reads it, and hand the forks to your person if you have one. The skill cannot ask your person before it writes the prompt: the forks come back with the prompt, and a revised request gets a revised prompt.
 4. **One architecture is chosen, silently.** One template, one tool profile. You never see a framework name.
 5. **Techniques are applied only where they earn it.** A role only when expertise or voice changes the result; examples only when format consistency beats instructions.
 6. **The result is audited for dead weight** and everything that would not change the output is deleted.

@@ -2,7 +2,7 @@
 
 **English** · [Русский](installation.ru.md) · [← back to README](../README.md)
 
-Prompt Master was written as a Claude skill. Since v1.34 the same canonical runtime is reachable through separate host-specific entry points: the Claude Code / Cowork plugin, a claude.ai ZIP upload, a Codex repository skill, and a Codex plugin. `SKILL.md` and `references/` are never copied into a separate Codex implementation — every entry point resolves to the same files under `plugins/prompt-master/skills/prompt-master/`.
+Prompt Master was written as a Claude skill. Since v1.34 the same canonical runtime is reachable through separate host-specific entry points: the Claude Code / Cowork plugin, a claude.ai ZIP upload, a Codex repository skill, a Codex plugin, and since v1.79.3 one plugin package for claude.ai, ChatGPT and Codex. `SKILL.md` and `references/` are never copied into a separate Codex implementation — every entry point resolves to the same files under `plugins/prompt-master/skills/prompt-master/`.
 
 ## Contents
 
@@ -20,7 +20,7 @@ Prompt Master was written as a Claude skill. Since v1.34 the same canonical runt
 
 ## Requirements
 
-Using the skill needs nothing beyond your host: Claude Code, Cowork, claude.ai, or Codex.
+Using the skill needs nothing beyond your host: Claude Code, Cowork, claude.ai, ChatGPT, or Codex.
 
 Extra tooling is only needed if you build or test the repository yourself:
 

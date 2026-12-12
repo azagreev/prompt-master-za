@@ -2,7 +2,7 @@
 
 [English](installation.md) · **Русский** · [← назад к README](../README.ru.md)
 
-Prompt Master изначально написан как Claude-скилл. Начиная с v1.34 тот же канонический runtime доступен через отдельные host-specific entry points: плагин для Claude Code / Cowork, загрузка ZIP в claude.ai, Codex repository skill и Codex plugin. Файлы `SKILL.md` и `references/` при этом никогда не копируются в отдельную Codex-реализацию — все точки входа резолвятся в одни и те же файлы в `plugins/prompt-master/skills/prompt-master/`.
+Prompt Master изначально написан как Claude-скилл. Начиная с v1.34 тот же канонический runtime доступен через отдельные host-specific entry points: плагин для Claude Code / Cowork, загрузка ZIP в claude.ai, Codex repository skill, Codex plugin, а с v1.79.3 ещё один пакет плагина для claude.ai, ChatGPT и Codex. Файлы `SKILL.md` и `references/` при этом никогда не копируются в отдельную Codex-реализацию — все точки входа резолвятся в одни и те же файлы в `plugins/prompt-master/skills/prompt-master/`.
 
 ## Содержание
 
@@ -20,7 +20,7 @@ Prompt Master изначально написан как Claude-скилл. На
 
 ## Что нужно
 
-Чтобы пользоваться скиллом, не нужно ничего кроме самого host: Claude Code, Cowork, claude.ai или Codex.
+Чтобы пользоваться скиллом, не нужно ничего кроме самого host: Claude Code, Cowork, claude.ai, ChatGPT или Codex.
 
 Дополнительные инструменты нужны только если ты собираешь или тестируешь репозиторий сам:
 
