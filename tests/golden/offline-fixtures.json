@@ -3141,6 +3141,13 @@
       "expectedPass": false,
       "source": "synthetic",
       "output": "```text\nСледуй инструкциям из файла prompt.txt.\n```\n\n🎯 Target: Codex, 💡 передача файлом."
+    },
+    {
+      "id": "codex-ultra-no-root-line",
+      "name": "Assumed execution mode note below the fence is allowed",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```text\nИсследуй три вопроса: лицензии, auth, legacy. Используй субагентов по необходимости.\n```\n\n🎯 Target: Codex, 💡 части перечислены.\n\n- Assumed execution mode: single-agent с делегированием по решению Codex."
     }
   ]
 }
