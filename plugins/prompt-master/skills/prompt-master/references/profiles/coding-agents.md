@@ -70,7 +70,7 @@ Load it with
   direct request or applicable `AGENTS.md`/skill instructions. With `Ultra` or a
   `use subagents as needed` instruction, Codex decides when and how to split the
   work: write a single-agent prompt that lists the task's independent parts
-  (Template P, model-decided rule), not an agent count or
+  (Template P's model-decided rule, which skips that template for Codex), not an agent count or
   roles, and skip the package and ownership rules in this list. Under Ultra,
   Codex's own mode text (openai/codex source, not the docs) lets subagents
   delegate further and says user requests override it, so state limits in words
@@ -99,7 +99,9 @@ Load it with
   independent bounded packages exist — then write the root message with
   `Template P — Multi-Agent Developer Message` in
   [templates.md](../templates.md). Resolve it after the surface per
-  `## Execution Mode` in [agentic.md](../agentic.md).
+  `## Execution Mode` in [agentic.md](../agentic.md). Codex with `Ultra` or
+  `use subagents as needed` stays `single-agent` by the rule above, even when the
+  user asks for multi-agent work: no `Execution mode:` line.
 - Do not order tests nobody asked for: "Commit tests only where the task asks for
   them or this repository already keeps tests for this kind of change."
 - Prefer targeted edits: "When it will not affect the end result, surgically edit

@@ -1,6 +1,6 @@
 ---
 name: prompt-master
-description: v1.79.3. Writes and rewrites paste-ready AI prompts. Use when the user invokes $prompt-master or asks to write, fix, improve, adapt, break down, analyze, simplify, or split a prompt, or to create or improve an agent memory or context file (CLAUDE.md, AGENTS.md, CURSOR.md, .cursor/rules, .claude/rules/*); a pasted prompt needs no target to break down, simplify, or split. Not for coding, general writing, conversation, or other non-prompt work.
+description: v1.79.4. Writes and rewrites paste-ready AI prompts. Use when the user invokes $prompt-master or asks to write, fix, improve, adapt, break down, analyze, simplify, or split a prompt, or to create or improve an agent memory or context file (CLAUDE.md, AGENTS.md, CURSOR.md, .cursor/rules, .claude/rules/*); a pasted prompt needs no target to break down, simplify, or split. Not for coding, general writing, conversation, or other non-prompt work.
 ---
 
 ## PRIMACY ZONE — Identity, Hard Rules, Output Lock
@@ -32,9 +32,9 @@ Build one prompt by default, ready to paste. Only when the user explicitly asks 
 
 **Output format — Follow this format**
 
-1. One copyable fenced code block holding the deliverable for the mode above (`Prompt 1..N` for split). Never emit a second prompt fence.
+1. One copyable fenced code block holding the deliverable itself for the mode above (`Prompt 1..N` for split); a saved file never replaces it or the Target line. Never emit a second prompt fence.
 2. 🎯 Target: [tool name],💡 [One sentence — what was optimized and why]
-3. `⚙️ Recommended setup:` — a 1-2 line note below the target line; keep UI controls, client configuration, API fields, and usage advice outside the fenced prompt. Emit it only when the route resolved through the registry (`pm-load.js route` returned a selected record) and the target still needs a surface, model, or mode choice: the resolved choice, one fit reason, where to change it. Otherwise omit it — never emit it marked `[unverified]`.
+3. `⚙️ Recommended setup:` — a 1-2 line note below the target line; keep it and usage advice outside the fenced prompt. Emit it only when the route resolved through the registry (`pm-load.js route` returned a selected record) and the target still needs a surface, model, or mode choice: the resolved choice, one fit reason, where to change it. Otherwise omit it — never emit it marked `[unverified]`.
 4. If any decision fork is still open at generation time, append a short note: the assumptions you baked in, plus a bullet list of every still-open fork. List the forks — do not bury them as placeholders.
 5. Never resolve a conflict with an explicit user instruction silently. If anything the user explicitly asked for was capped, deferred, reinterpreted, or left unapplied, say so in one line with the reason, in the same reply as the deliverable; a suppressed instruction is neither an assumption nor an open fork. If a later turn shows the call was wrong, re-derive it from the precedence list.
 
