@@ -405,7 +405,7 @@ Output structure: [named sections; tables where comparative; length; attribution
   - Cap lists (top-N, not "all"); for Sonar API, follow the Sonar contract below.
 Source contract (omit for Sonar API): [provider-supported attribution; for tools with prompt-controlled citations, cite retrieved sources only and mark unsourced claims [uncertain]]
 Source priorities + freshness: [domain-appropriate hierarchy; prefer primary only when authoritative; source quality/authority; date horizon]
-Search queries: [no numbers, names, or conclusions in a query that are not in the task or in a retrieved source; start with short broad queries; on a contested question open at least one source per side; end with a "Queries run" list of every query verbatim, where the tool shows its queries; omit for Sonar API]
+Search queries: [no numbers, names, or conclusions in a query that are not in the task or in a retrieved source; start with short broad queries; on a contested question open at least one source per side; end with a "Queries run" list of every query verbatim, where the tool shows its queries; no such list for Sonar API]
 Data gaps & confidence: [REQUIRED compatibility label — what could not be found; claim-to-source traceability; evidence authority/quality/agreement or conflict/coverage/freshness; explicit inference; never model self-confidence]
 ```
 

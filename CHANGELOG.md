@@ -128,8 +128,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   options: the skill's own queries follow the same rule; research-browser.md, Shared research
   contract: one line to the same rule. Source: Dan Shapiro, «Search Smuggling» (danshapiro.com,
   2026-12-08). Step 0 on main a00a2bf: no query rule and no query list in 6 of 6. Live run: query
-  rule plus list 0/10 on main against 8/10 with the first wording; 11/13 against 0/13 with the
-  wording before review fixes (spec 0010, «Живой прогон»). Golden `research-queries-fast-domain`,
+  rule plus list 8/10 with the first wording against 0/10 on main; 11/13 with the wording before
+  review fixes against 0/13 on main (spec 0010, «Живой прогон»). Golden `research-queries-fast-domain`,
   `research-queries-numeric-estimate` (meaning) and the regression guard
   `research-consumer-agent-format` (JSON when an agent reads the report; main already 3/3).
 
