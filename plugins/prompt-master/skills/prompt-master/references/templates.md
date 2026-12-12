@@ -401,7 +401,7 @@ with a better prompt; /btw for side questions that shouldn't enter context.
 Role + Goal: [expert role + what decision this report informs]
 Specific aspects: [enumerate the exact angles — market size, key players, regulatory, risks… NOT "about X"]
 Scope: [time horizon, geography, exclusions, data types]
-Output structure: [named sections; tables where comparative; length; attribution style only when prompt-controlled; shape by who consumes the report: a person reads Markdown with tables, an agent or script gets JSON with named fields or the format it names]
+Output structure: [named sections; tables where comparative; length; attribution style only when prompt-controlled]
   - Cap lists (top-N, not "all"); for Sonar API, follow the Sonar contract below.
 Source contract (omit for Sonar API): [provider-supported attribution; for tools with prompt-controlled citations, cite retrieved sources only and mark unsourced claims [uncertain]]
 Source priorities + freshness: [domain-appropriate hierarchy; prefer primary only when authoritative; source quality/authority; date horizon]

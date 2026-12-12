@@ -120,12 +120,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Search queries:` field (no numbers, names, or conclusions in a query that are not in the task or
   in a retrieved source; short broad queries first; on a contested question at least one source per
   side; a closing «Queries run» list, omitted for Sonar API). For a fast-changing area (product, API,
-  price, model) the skill reads 2-3 overview pages with neutral queries before writing the aspects,
-  also under `no questions`, and tags an aspect from memory alone `[uncertain]`. intent.md, Grounded
+  price, model) the skill works in order, also under `no questions`: first the area (2-3 overview
+  pages, queried as the product name plus docs, changelog, or pricing, with no feature, endpoint, or
+  mode name from memory), then the details (aspects from what it read; an aspect from memory alone
+  is tagged `[uncertain]`), then the user's real goal (the decision the report serves, as an
+  assumption line when the request does not say it). intent.md, Grounded
   options: the skill's own queries follow the same rule; research-browser.md, Shared research
   contract: one line to the same rule. Source: Dan Shapiro, «Search Smuggling» (danshapiro.com,
-  2026-12-08). Step 0 on main a00a2bf: no query rule and no query list in 6 of 6. Golden
-  `research-queries-fast-domain`, `research-queries-numeric-estimate` (meaning).
+  2026-12-08). Step 0 on main a00a2bf: no query rule and no query list in 6 of 6. Live run: query
+  rule plus list 0/10 on main, 23/27 with the change. Golden `research-queries-fast-domain`,
+  `research-queries-numeric-estimate` (meaning) and the regression guard
+  `research-consumer-agent-format` (JSON when an agent reads the report; main already 3/3).
 
 ## [1.79.4] - 2026-12-12
 
