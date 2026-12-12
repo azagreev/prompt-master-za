@@ -20,7 +20,7 @@ You know what you want. The model does not — and you usually find that out on 
 **Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Grok Build (Cursor),
 Perplexity, Midjourney and other text, coding, research and media tools.
 
-**Presentations too:** briefs for presentations and decks — key message, claim titles,
+**Also:** briefs for presentations and decks — key message, claim titles,
 density for a live talk or a deck read on its own, and a check list for the
 generated slides. See [Presentations](#presentations); every release is in the
 [changelog](CHANGELOG.md).
@@ -342,7 +342,7 @@ Or call it explicitly: `$prompt-master` in Codex, `/prompt-master:prompt-master`
 
 <p align="center">
   <img src="./assets/readme/routing.svg" width="100%"
-       alt="A request naming a tool goes into SKILL.md, which resolves the receiving surface before the model, extracts ten intent dimensions and asks at most three questions by default, plus one round for forks its answers open. It loads one evergreen profile bundle and one record from the fact registries, and returns one fenced prompt with a target and strategy line. A missing or stale record is marked unverified and falls back to verified capabilities.">
+       alt="A request naming a tool goes into SKILL.md, which resolves the receiving surface before the model, extracts ten intent dimensions and asks at most three questions by default, plus one round for forks the answers open. It loads one evergreen profile bundle and one record from the fact registries, and returns one fenced prompt with a target and strategy line. A missing or stale record is marked unverified and falls back to verified capabilities.">
 </p>
 
 1. **The target surface is resolved first.** A model family spread across several products is not yet an answer — ChatGPT Chat, ChatGPT Work, Codex and the Responses API each need a different prompt.
