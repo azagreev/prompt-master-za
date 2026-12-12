@@ -114,6 +114,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.80.0] - 2026-12-12
+
+- Search queries in research prompts (spec 0010, search smuggling): Template N gets a
+  `Search queries:` field (no numbers, names, or conclusions in a query that are not in the task or
+  in a retrieved source; short broad queries first; on a contested question at least one source per
+  side; a closing «Queries run» list, omitted for Sonar API). For a fast-changing area (product, API,
+  price, model) the skill reads 2-3 overview pages with neutral queries before writing the aspects,
+  also under `no questions`, and tags an aspect from memory alone `[uncertain]`. intent.md, Grounded
+  options: the skill's own queries follow the same rule; research-browser.md, Shared research
+  contract: one line to the same rule. Source: Dan Shapiro, «Search Smuggling» (danshapiro.com,
+  2026-12-08). Step 0 on main a00a2bf: no query rule and no query list in 6 of 6. Golden
+  `research-queries-fast-domain`, `research-queries-numeric-estimate` (meaning).
+
 ## [1.79.4] - 2026-12-12
 
 - Field case PM-FIELD-01 (Prompt Master 1.79.0 in Codex desktop, a long multi-agent prompt for
@@ -3171,6 +3184,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.80.0]: https://github.com/azagreev/prompt-master-za/compare/v1.79.4...v1.80.0
 [1.79.4]: https://github.com/azagreev/prompt-master-za/compare/v1.79.3...v1.79.4
 [1.79.3]: https://github.com/azagreev/prompt-master-za/compare/v1.79.2...v1.79.3
 [1.79.2]: https://github.com/azagreev/prompt-master-za/compare/v1.79.1...v1.79.2

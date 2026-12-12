@@ -405,10 +405,13 @@ Output structure: [named sections; tables where comparative; length; attribution
   - Cap lists (top-N, not "all"); for Sonar API, follow the Sonar contract below.
 Source contract (omit for Sonar API): [provider-supported attribution; for tools with prompt-controlled citations, cite retrieved sources only and mark unsourced claims [uncertain]]
 Source priorities + freshness: [domain-appropriate hierarchy; prefer primary only when authoritative; source quality/authority; date horizon]
+Search queries: [no numbers, names, or conclusions in a query that are not in the task or in a retrieved source; start with short broad queries; on a contested question open at least one source per side; end with a "Queries run" list of every query verbatim]
 Data gaps & confidence: [REQUIRED compatibility label — what could not be found; claim-to-source traceability; evidence authority/quality/agreement or conflict/coverage/freshness; explicit inference; never model self-confidence]
 ```
 
-**Tool-aware:** load the matching research profile and selected fact record. <!-- rule:R-014 -->For Sonar API, do not request inline URLs or a prose sources list; the client consumes top-level `citations` and `search_results`.<!-- /rule --> The prompt still retains Data gaps & confidence. Put provider-supported filters and search controls in request parameters rather than prose. For every supported search knob the user did not set, deliver an `Assumed settings:` note line with the chosen value and parameter location; never spend an extra question on it.
+**Fast-changing area** (a product, API, price, or model): before writing Specific aspects, if you can search, read 2-3 overview pages (changelog, deprecations, API reference, pricing) with neutral queries by the Grounded options rule in [intent.md](intent.md), also under `no questions`; take the aspects from what you read and tag an aspect from memory alone `[uncertain]`. Without search, tag such aspects `[uncertain]`.
+
+**Tool-aware:** load the matching research profile and selected fact record. <!-- rule:R-014 -->For Sonar API, do not request inline URLs or a prose sources list; the client consumes top-level `citations` and `search_results`.<!-- /rule --> The prompt still retains Data gaps & confidence; omit the Queries run list for Sonar API, where the API runs retrieval itself. Put provider-supported filters and search controls in request parameters rather than prose. For every supported search knob the user did not set, deliver an `Assumed settings:` note line with the chosen value and parameter location; never spend an extra question on it.
 
 ---
 
