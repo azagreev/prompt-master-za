@@ -132,7 +132,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (spec 0013). Found in step 1 of the environment-checks research: on main 91cb7d4 three smoke
   researches made one search each and opened no page; one wrote that it had read the changelog and
   versioning pages, another cited a page it had not opened, the third called the excerpt an overview
-  page. Not run live yet: the spec 0013 run (10 + 10 answers) is pending. Contracts [INT-53] (four
+  page. Live run 1 (spec 0013, Sonnet 5.5, 10 + 10): PASS 9/10 with the rule against 6/10 on main
+  8c1abe0, no unopened page presented as read 10/10 against 6/10; the intervals overlap, the top-up
+  of 10 per arm is pending. Contracts [INT-53] (four
   key phrases, a meaning-flipping mutation each) and [INT-54] (Template N, Fast-changing area, keeps
   its link to the Grounded options rule) in scripts/test-contracts.js.
 
