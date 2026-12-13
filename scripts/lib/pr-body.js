@@ -7,11 +7,14 @@
 //
 // Scope: a PR whose changed files touch plugins/ (the skill, its hooks and manifests),
 // except the fact registry (references/facts/), which the scheduled registry bot refreshes
-// and which ships with the next release (scripts/check-version-bump.js does the same).
-// Bot authors and registry/* branches are skipped: they are not written by hand.
+// and which ships with the next release (scripts/check-version-bump.js does the same). The
+// bot's PRs (#38, #42) change only references/facts/, so the file scope covers them; no
+// skip by author or branch name, which would let any change through under that name.
 //
 // It checks presence, not truth: a «Ревью» section does not prove a review happened. It
 // makes the author state level, evidence and gaps where the owner sees them before merge.
+// HTML comments (the template's hints) are cut first, and a section must hold text, so
+// the unfilled template with «R1» does not pass.
 
 const FACTS = 'plugins/prompt-master/skills/prompt-master/references/facts/';
 
@@ -19,28 +22,61 @@ function inScope(changedFiles) {
   return changedFiles.some((f) => f.startsWith('plugins/') && !f.startsWith(FACTS));
 }
 
-function section(body, name) {
-  // A heading («## Ревью») or a line that opens with the name and a colon («Ревью: …»).
-  // \b is ASCII-only in JS, so the end of a Cyrillic word is a lookahead for a non-letter.
-  return new RegExp(`^(?:#{1,6}\\s*${name}(?!\\p{L})|\\s*(?:[-*]\\s+)?\\*{0,2}${name}\\*{0,2}\\s*:)`, 'imu').test(body);
+const HEADING = /^\s{0,3}#{1,6}\s/;
+// Decoration a writer puts before a name: list marker, quote, number, bold, code.
+const LEAD = '[-*>#\\s]*(?:\\d+[.)]\\s*)?[*_`]*';
+
+function sectionText(lines, pattern) {
+  // pattern is regex source (callers pass e.g. '(?:Что )?не проверено'), not display text.
+  // A heading («## Ревью», «## 1. **Ревью**») or a line that opens with the name and a
+  // colon («Ревью: …», «- **Ревью:** …»). Returns the text that belongs to it: the rest
+  // of the line and the lines below it. \b is ASCII-only in JS, so the
+  // end of a Cyrillic word is a lookahead for a non-letter.
+  const head = new RegExp(`^${LEAD}${pattern}(?!\\p{L})[*_\`]*\\s*:?[*_\`]*\\s*(.*)$`, 'iu');
+  for (let i = 0; i < lines.length; i++) {
+    const isHeading = HEADING.test(lines[i]);
+    const m = lines[i].match(head);
+    if (!m) continue;
+    if (!isHeading && !new RegExp(`${pattern}(?!\\p{L})[*_\`]*\\s*:`, 'iu').test(lines[i])) continue;
+    // A heading owns the lines up to the next heading; a «Name:» line owns its paragraph
+    // (up to a blank line), so an empty «- **Ревью:**» does not borrow the next item.
+    const parts = [m[1]];
+    for (let j = i + 1; j < lines.length && !HEADING.test(lines[j]); j++) {
+      if (!isHeading && (!lines[j].trim() || /^\s*[-*]\s/.test(lines[j]))) break;
+      parts.push(lines[j]);
+    }
+    return parts.join('\n');
+  }
+  return null;
+}
+
+function hasSection(lines, pattern) {
+  const t = sectionText(lines, pattern);
+  return t !== null && /[\p{L}\p{N}]/u.test(t);
 }
 
 /**
  * @returns {{skip: string|null, level: number|null, problems: string[]}}
  */
-function prBodyProblems({ body, changedFiles, author = '', headRef = '' }) {
-  if (/\[bot\]$/.test(author)) return { skip: `author ${author} is a bot`, level: null, problems: [] };
-  if (headRef.startsWith('registry/')) return { skip: `branch ${headRef} is a registry refresh`, level: null, problems: [] };
+function prBodyProblems({ body, changedFiles }) {
   if (!inScope(changedFiles)) return { skip: 'the PR does not change plugins/ outside the fact registry', level: null, problems: [] };
-  const text = (body || '').replace(/\r\n?/g, '\n');
+  const text = (body || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  const lines = text.split('\n');
   const problems = [];
-  const levels = [...text.matchAll(/^\s*Уровень:\s*R([0-3])\b/gmu)].map((m) => Number(m[1]));
+  // «Уровень: R1», «**Уровень:** R2», «- Уровень: `R1`», Cyrillic «Р». A range «R1–R2»
+  // counts as its upper end: a reviewer may raise a level, never lower it.
+  const levels = [];
+  for (const l of lines) {
+    const m = l.match(/^[-*>#\s`]*[*_]*Уровень[*_]*\s*:[*_`\s]*(.*)$/iu);
+    if (!m || !/^[*_`]*[RР][0-3](?![0-9])/iu.test(m[1])) continue;
+    for (const d of m[1].matchAll(/[RР]([0-3])(?![0-9])/giu)) levels.push(Number(d[1]));
+  }
   const level = levels.length ? Math.max(...levels) : null;
-  if (level === null) problems.push('no «Уровень: R0|R1|R2|R3» line (docs/PROCESS.md section 1)');
+  if (level === null) problems.push('no «Уровень: R0|R1|R2|R3» line at the start of a line (docs/PROCESS.md section 1)');
   if (level !== null && level >= 1) {
-    if (!section(text, 'Чем проверено')) problems.push(`R${level}: no «Чем проверено» section (model, host, number of runs)`);
-    if (!section(text, '(?:Что )?не проверено')) problems.push(`R${level}: no «Что не проверено» section (hosts and behaviour nobody measured)`);
-    if (!section(text, 'Ревью')) problems.push(`R${level}: no «Ревью» section (rounds, effort, what was found)`);
+    if (!hasSection(lines, 'Чем проверено')) problems.push(`R${level}: no filled «Чем проверено» section (model, host, number of runs)`);
+    if (!hasSection(lines, '(?:Что )?не проверено')) problems.push(`R${level}: no filled «Что не проверено» section (hosts and behaviour nobody measured)`);
+    if (!hasSection(lines, 'Ревью')) problems.push(`R${level}: no filled «Ревью» section (rounds, effort, what was found)`);
   }
   return { skip: null, level, problems };
 }

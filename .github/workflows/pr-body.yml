@@ -33,5 +33,15 @@ jobs:
         with:
           node-version: 22.17.0
 
+      # The checker comes from the base commit, so a PR cannot relax the rule it is checked
+      # by. A PR that first adds the checker has none on its base and runs its own copy.
       - name: Check the PR description
-        run: node scripts/check-pr-body.js
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git cat-file -e "$BASE_SHA:scripts/check-pr-body.js" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+            node "$RUNNER_TEMP/base/scripts/check-pr-body.js"
+          else
+            node scripts/check-pr-body.js
+          fi
