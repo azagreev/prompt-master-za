@@ -19,6 +19,9 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 
 ## Claude (claude.ai and Claude API)
 
+- Claude Research takes [research-browser.md](research-browser.md) as the
+  add-on and a Template N brief (Research-mode tie-break in
+  [tool-profiles.md](../tool-profiles.md)).
 - Be explicit: state intent, relevant context, constraints, acceptance criteria,
   and output format up front; literal execution makes omitted scope important.
 - Prevent overreach with “Only make changes directly requested; do not add

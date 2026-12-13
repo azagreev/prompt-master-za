@@ -257,27 +257,55 @@ function profileRouteAliases() {
 // The hint is best effort: any failure while building it, or a shard that cannot
 // be read, leaves the plain unknown-alias error.
 // A product name with its research mode ("ChatGPT deep research", "Claude
-// Research", "deep research в ChatGPT") is no alias either: the mode words are
-// a research task on that product's row. When the string minus the mode words
-// and filler is a route alias, say so: route that alias (or a narrower alias of
-// the same product chosen by surface), add research-browser, use Template N.
-// The row and surface stay the caller's choice (tool-profiles.md). A string that
-// names a registry record ("kimi-researcher") keeps the record hint above.
-const RESEARCH_MODE_WORDS = /deep[\s_-]*research|deep[\s_-]*search|research(?:er)?|глубок\S*\s+(?:исследовани\S*|ресёрч\S*|ресерч\S*|поиск\S*)|ресёрч\S*|ресерч\S*|исследовани\S*/g;
+// Research", "deep research в ChatGPT") is no alias either: it is a research
+// task on that product's text row. When the string minus the mode words is the
+// Fact lookup alias of a hosted-text or research-browser row in tool-profiles.md
+// (or a surface alias of that product named by research_alias), say so: the
+// route to retry (the row's research_alias in index.json when it has one, as
+// ChatGPT deep research runs in Work), research-browser as the add-on, and
+// Template N. Media, coding, builder and workflow rows never get the hint. A
+// string that names a registry record ("kimi-researcher") keeps the record hint
+// below.
+const RESEARCH_MODE_WORDS = /(?<![\p{L}\p{N}])(?:deep[\s_-]*research(?:er)?|deep[\s_-]*search|research(?:er)?|дип[\s_-]*р[еи]с[её]рч\p{L}*|глубок\p{L}*\s+(?:исследовани\p{L}*|поиск\p{L}*|р[еи]с[её]рч\p{L}*)|исследовани\p{L}*|р[еи]с[её]рч\p{L}*)(?![\p{L}\p{N}])/gu;
 const RESEARCH_MODE_FILLER = new Set(['in', 'on', 'via', 'with', 'for', 'the', 'a', 'mode',
   'в', 'во', 'на', 'через', 'с', 'для', 'режим', 'режиме', 'режима']);
 const RESEARCH_ADD_ON = 'references/profiles/research-browser.md';
+const RESEARCH_PROFILES = new Set(['hosted-text.md', 'research-browser.md']);
+
+// Fact lookup aliases of the routing table whose row's primary profile is a
+// text or research one.
+function researchRowAliases() {
+  const text = new Set();
+  for (const line of readRuntimeText(TOOL_PROFILES).split('\n')) {
+    if (!line.startsWith('| **')) continue;
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (cells.length < 4) continue;
+    const profile = (cells[2].match(/profiles\/([^)\s]+)/) || [])[1];
+    const alias = (cells[3].match(/`([^`]+)`/) || [])[1];
+    if (!profile || !alias) continue;
+    if (RESEARCH_PROFILES.has(profile)) text.add(alias.trim().toLowerCase());
+  }
+  return { text };
+}
 
 function researchModeRoute(index, raw) {
   const stripped = raw.replace(RESEARCH_MODE_WORDS, ' ');
   if (stripped === raw) return null;
-  // Dots stay inside a word (z.ai, gpt-6.2-astra); only a trailing one is punctuation.
-  const rest = stripped.split(/[\s,:;()«»"'`]+/).map((word) => word.replace(/\.+$/, ''))
+  // Dots and hyphens stay inside a word (z.ai, gpt-6.2-astra); at its edges they are punctuation.
+  const rest = stripped.split(/[^\p{L}\p{N}._+/-]+/u).map((word) => word.replace(/^[._+/-]+|[._+/-]+$/g, ''))
     .filter((word) => word && !RESEARCH_MODE_FILLER.has(word)).join(' ');
   if (!rest) return null;
-  const row = (Array.isArray(index.routing) ? index.routing : [])
-    .find((entry) => entry && String(entry.alias).toLowerCase() === rest);
-  return row ? String(row.alias) : null;
+  const routing = Array.isArray(index.routing) ? index.routing : [];
+  const row = routing.find((entry) => entry && String(entry.alias).toLowerCase() === rest);
+  if (!row) return null;
+  const { text } = researchRowAliases();
+  // A row's own Fact lookup alias, a surface alias that carries research_alias
+  // (chatgpt chat), or the research alias itself (chatgpt work).
+  const surface = typeof row.research_alias === 'string'
+    || routing.some((entry) => entry && text.has(String(entry.alias).toLowerCase()) && entry.research_alias === row.alias);
+  if (!text.has(rest) && !surface) return null;
+  const target = typeof row.research_alias === 'string' ? row.research_alias : String(row.alias);
+  return routing.some((entry) => entry && entry.alias === target) ? target : null;
 }
 
 function unknownAliasError(index, alias) {
@@ -313,9 +341,9 @@ function unknownAliasError(index, alias) {
     if (!matches.length) {
       const research = researchModeRoute(index, shown.toLowerCase());
       if (research) {
-        const fallback = `${shown} names a product's research mode, not a route alias: run route ${research}, or a narrower `
-          + `alias of the same product chosen by the target surface (references/tool-profiles.md, Research-mode tie-break); `
-          + `load ${RESEARCH_ADD_ON} as the row's one add-on (on a research-browser row it is already the primary) and template N.`;
+        const fallback = `${shown} names a research request on a product, not a route alias: run route ${research} `
+          + `(references/tool-profiles.md, Research-mode tie-break), load ${RESEARCH_ADD_ON} as the row's one add-on `
+          + `(on a research-browser row it is already the primary), and use template N.`;
         const error = new LoadError(`unknown route alias: ${alias}`, fallback);
         error.researchMode = { route: research, add_on: RESEARCH_ADD_ON, template: 'N' };
         return error;

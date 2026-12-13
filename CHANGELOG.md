@@ -125,17 +125,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.83.0] - 2026-12-13
 
-- Research mode of a chat product routes to the research brief (live run of spec 0011: all
-  10 answers for «deep research в ChatGPT» called `route "ChatGPT deep research"` or a plain
-  ChatGPT alias, got an unknown alias or the Chat row, and none loaded research-browser.md).
-  tool-profiles.md gains `## Research-mode tie-break`: a product's research mode (ChatGPT deep
-  research, Claude Research, Kimi Researcher, «deep research в …») keeps the product's row,
-  passes `route` only its alias, loads research-browser.md as the one add-on and uses Template N;
-  ChatGPT deep research runs in Work (`chatgpt work`, learn.chatgpt.com/docs/web-search). The
-  ChatGPT Chat / Work and Claude rows name research-browser in the add-on column; hosted-text.md
-  (ChatGPT) and research-browser.md point to the same rule. `pm-load.js route` with a route alias
-  plus research-mode words prints `research_mode: {route, add_on, template}` next to the
-  unknown-alias error; a string that names a registry record keeps the `matches` hint.
+- Research mode of a chat product routes to the research brief (spec 0012; live run of spec
+  0011: none of 10 answers for «deep research в ChatGPT» read research-browser.md, 7 called
+  `route "ChatGPT deep research"` and fell back to `chatgpt chat`). tool-profiles.md gains
+  `## Research-mode tie-break`: a research mode of a chat product (ChatGPT deep research, Claude
+  Research, «deep research в …» on a hosted-text row) keeps the product's row, passes `route` only
+  its alias, loads research-browser.md as the one add-on and uses Template N; ChatGPT deep research
+  runs in Work (learn.chatgpt.com/docs/web-search), so it resolves to `chatgpt work` with no
+  Chat-or-Work question; Claude Research names the app surface. The ChatGPT Chat / Work and Claude
+  rows name research-browser in the add-on column; hosted-text.md (Claude, ChatGPT), research-browser.md
+  and the OpenAI surface tie-break point to the rule. Registry: optional route field
+  `research_alias` (`chatgpt`, `chatgpt chat` → `chatgpt work`), validated to name another alias.
+  `pm-load.js route` with a text/research row's alias plus research-mode words prints
+  `research_mode: {route, add_on, template}` (route = `research_alias` when set); media, coding,
+  builder and workflow rows get no hint; a string that names a registry record keeps `matches`.
 
 ## [1.82.0] - 2026-12-13
 

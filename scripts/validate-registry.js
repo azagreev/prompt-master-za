@@ -693,6 +693,10 @@ function validateRegistry(options = {}) {
       if (!records.has(id)) errors.push(`${location}: orphan capability record ${id}`);
       else reachableRecords.add(id);
     }
+    if (route.research_alias !== undefined
+      && !(index.routing || []).some((other) => other.alias === route.research_alias && other.alias !== route.alias)) {
+      errors.push(`${location}: research_alias ${route.research_alias} must name another route alias`);
+    }
     if (route.default_record_id !== undefined) {
       if (!(route.candidate_record_ids || []).includes(route.default_record_id)) errors.push(`${location}: default must be a candidate`);
       const selected = records.get(route.default_record_id)?.record;

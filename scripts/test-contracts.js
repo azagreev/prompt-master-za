@@ -1603,22 +1603,32 @@ const cases = [
     requireMatch(sources.profileIndex, /\| \*\*Codex\*\*[\s\S]{0,240}coding-agents[\s\S]{0,120}route: `codex`/i, 'profile index missing Codex route');
     // Route alias hint (PR 198): all 6 live runs naming Opus 5.5 first passed the model to route.
     requireMatch(sources.profileIndex, /`pm-load\.js route` takes a registry alias[\s\S]{0,160}model\s+name that is not an alias goes to\s+`--record <record id>`/, '[ROUTE-ALIAS] tool-profiles.md must say that route takes a registry alias and a model name goes to --record');
-    // Research-mode tie-break: a product's research mode keeps the product row,
-    // route gets only the alias, research-browser is the one add-on, Template N.
+  },
+
+  function researchModeTieBreakContract() {
+    // [RESEARCH-MODE] spec 0012: a product's research mode keeps the product row,
+    // route gets only the alias (research_alias resolves the surface), research-
+    // browser is the one add-on, Template N.
     const researchMode = markdownSection(sources.profileIndex, 'Research-mode tie-break');
-    assert(researchMode.trim().length > 0, '[RESEARCH-MODE] tool-profiles.md needs a "## Research-mode tie-break" section');
     requireMatch(researchMode, /Keep the product's row/i, '[RESEARCH-MODE] tie-break must keep the product row');
     requireMatch(researchMode, /pass\s+`route`\s+only its alias,\s+without the mode words/i, '[RESEARCH-MODE] tie-break must pass route only the alias, without mode words');
     requireMatch(researchMode, /\[research-browser\]\(profiles\/research-browser\.md\)\s+as the\s+row's one add-on/i, '[RESEARCH-MODE] tie-break must name research-browser as the one add-on');
     requireMatch(researchMode, /Template N/, '[RESEARCH-MODE] tie-break must name Template N');
-    requireMatch(researchMode, /ChatGPT deep research[\s\S]{0,120}`chatgpt work`/i, '[RESEARCH-MODE] tie-break must route ChatGPT deep research to chatgpt work');
+    requireMatch(researchMode, /`research_alias`/, '[RESEARCH-MODE] tie-break must name the research_alias field');
+    requireMatch(researchMode, /ChatGPT deep research[\s\S]{0,160}`chatgpt work`/i, '[RESEARCH-MODE] tie-break must route ChatGPT deep research to chatgpt work');
+    requireMatch(researchMode, /no\s+Chat-or-Work\s+question/i, '[RESEARCH-MODE] tie-break must say there is no Chat-or-Work question');
+    requireMatch(researchMode, /Claude Research[\s\S]{0,200}names\s+the\s+app,\s+not\s+the\s+API/i, '[RESEARCH-MODE] tie-break must say Claude Research is an app feature');
+    assert((factsIndex.routing || []).some((row) => row.alias === 'chatgpt work'), '[RESEARCH-MODE] index.json routing must have the chatgpt work alias');
     for (const [row, alias] of [['ChatGPT Chat / Work', 'chatgpt'], ['Claude / Anthropic text', 'claude']]) {
       const line = sources.profileIndex.split('\n').find((text) => text.startsWith(`| **${row}** |`));
       assert(line, `[RESEARCH-MODE] Routing index has no ${row} row`);
-      const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+      // Same escaped-pipe cell split as the docs/sources.md claim table.
+      const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((c) => c.trim().replace(/\\\|/g, '|'));
       assert(cells.length === 5, `[RESEARCH-MODE] ${row} row must have 5 cells, got ${cells.length}`);
       assert(cells[3].includes(`route: \`${alias}\``), `[RESEARCH-MODE] ${row} row must keep route ${alias}`);
-      requireMatch(cells[4], /\[research-browser\]\(profiles\/research-browser\.md\)/, `[RESEARCH-MODE] ${row} add-on column must name research-browser`);
+      const links = [...cells[4].matchAll(/\(profiles\/([^)]+)\)/g)].map((m) => m[1]);
+      assert(links.length === 1 && links[0] === 'research-browser.md',
+        `[RESEARCH-MODE] ${row} add-on column must link research-browser as its only profile, got ${JSON.stringify(links)}`);
     }
   },
 

@@ -246,6 +246,11 @@
             "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*\\.[a-z0-9]+(?:-[a-z0-9]+)*\\.[a-z0-9]+(?:-[a-z0-9]+)*$"
           }
         },
+        "research_alias": {
+          "description": "Optional alias of the same product that serves its research mode (ChatGPT deep research runs in Work); pm-load.js returns it in research_mode.route.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:[ .+/_-][a-z0-9]+)*$"
+        },
         "capability_record_ids": {
           "description": "Optional lifecycle-independent capabilities loaded with the selected model from this same route.",
           "type": "array",

@@ -26,6 +26,7 @@ The execution mode is resolved after the surface, not with it: see
 `## Execution Mode` in [agentic.md](agentic.md).
 After resolving Chat versus Work, use `chatgpt chat` or `chatgpt work` from
 the registry; `chatgpt` remains the unresolved-family compatibility alias.
+ChatGPT deep research is already resolved to Work (`## Research-mode tie-break`).
 
 ### Presentation tie-break
 
@@ -119,12 +120,16 @@ multi-step autonomous **mission** (decompose and deliver) routes to
 
 ## Research-mode tie-break
 
-A product's research mode (ChatGPT deep research, Claude Research, Kimi
-Researcher, or «deep research в …» on any other row) is a research task on that
+A research mode of a chat product (ChatGPT deep research, Claude Research, or
+«deep research в …» on another hosted-text row) is a research task on that
 product, not a separate tool and not a route alias. Keep the product's row and
 pass `route` only its alias, without the mode words. The mode is the explicit
 research composite: load [research-browser](profiles/research-browser.md) as the
 row's one add-on (on a research-browser row it is already the primary) and use
-Template N. ChatGPT deep research runs in ChatGPT Work, so its alias is
-`chatgpt work`. When `route` gets a route alias plus mode words, its error
-carries `research_mode` with the alias to retry, the add-on, and the template.
+Template N. A row's `research_alias` in the index names the surface alias that
+serves the mode: ChatGPT deep research runs in Work, so it resolves to
+`chatgpt work` with no Chat-or-Work question. Claude Research is a claude.ai
+feature on paid plans, so the setup line names the app, not the API. When
+`route` gets such an alias plus mode words, its error carries `research_mode`
+with the alias to retry, the add-on, and the template. Media, coding, builder,
+and workflow rows have no research mode here.
