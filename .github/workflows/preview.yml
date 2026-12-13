@@ -1,0 +1,81 @@
+name: Preview build
+
+# Тестовая сборка из ветки PR для проверки в средах (ChatGPT, claude.ai, Codex) до мержа.
+# Метка `preview` на PR -> pre-release `preview-X.Y.Z-prN` с ZIP плагина и ZIP скилла из
+# головы PR; новый push в PR с меткой пересобирает его. Не трогает latest, тег без префикса
+# v, поэтому ci.yml (tags: v*) на него не запускается. Релиз создаёт GITHUB_TOKEN этого
+# workflow: облачная сессия Claude релизы создавать не может (403, 2026-12-13).
+# PR из форка пропускается: там токен только на чтение (GitHub docs, «Workflows in forked
+# repositories»), и чужой код не должен выпускать файлы от имени репо.
+# Раскладка ZIP — как у release.yml: плагин = plugin.json (packaging/openai-plugin) +
+# .claude-plugin/plugin.json + skills/prompt-master/; скилл = папка prompt-master/ в корне;
+# в обоих references/runtime-manifest.json, без него pm-load.js не работает.
+# Это не релизный артефакт: проверки провенанса release.yml здесь нет.
+
+on:
+  pull_request:
+    types: [labeled, synchronize]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    if: >-
+      contains(github.event.pull_request.labels.*.name, 'preview') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'labeled' || github.event.label.name == 'preview')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the PR head
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Build the plugin and skill ZIPs
+        id: build
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version plugins/prompt-master/.claude-plugin/plugin.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "bad version: $version"; exit 1; }
+          out="$RUNNER_TEMP/out"; stage="$RUNNER_TEMP/plugin"
+          mkdir -p "$out" "$stage/.claude-plugin" "$stage/skills"
+          cp packaging/openai-plugin/plugin.json "$stage/plugin.json"
+          cp plugins/prompt-master/.claude-plugin/plugin.json "$stage/.claude-plugin/plugin.json"
+          cp -r plugins/prompt-master/skills/prompt-master "$stage/skills/"
+          # The loader needs the runtime manifest inside the skill (package-skill.ps1 adds it the same way).
+          skillstage="$RUNNER_TEMP/skill"; mkdir -p "$skillstage"
+          cp -r plugins/prompt-master/skills/prompt-master "$skillstage/"
+          cp plugins/prompt-master/runtime-manifest.json "$stage/skills/prompt-master/references/runtime-manifest.json"
+          cp plugins/prompt-master/runtime-manifest.json "$skillstage/prompt-master/references/runtime-manifest.json"
+          name="prompt-master-$version-pr${PR}"
+          (cd "$stage" && zip -qr "$out/$name-plugin.zip" plugin.json .claude-plugin skills)
+          (cd "$skillstage" && zip -qr "$out/$name-skill.zip" prompt-master)
+          (cd "$out" && sha256sum *.zip > SHA256SUMS)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+        env:
+          PR: ${{ github.event.pull_request.number }}
+
+      - name: Publish the pre-release
+        run: |
+          set -euo pipefail
+          tag="preview-${VERSION}-pr${PR}"
+          gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$tag" "$OUT"/*.zip "$OUT/SHA256SUMS" \
+            --repo "$GITHUB_REPOSITORY" --target "$HEAD_SHA" \
+            --prerelease --latest=false \
+            --title "Preview $VERSION (PR #$PR)" \
+            --notes "Тестовая сборка из PR #$PR, коммит $HEAD_SHA. Не релиз: для проверки в средах до мержа. Удаляется вручную после мержа."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+          OUT: ${{ steps.build.outputs.out }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
