@@ -12,7 +12,7 @@ const { prBodyProblems } = require('./lib/pr-body');
 
 const ROOT = path.resolve(__dirname, '..');
 const SKILL = ['plugins/prompt-master/skills/prompt-master/SKILL.md'];
-const FULL = 'Уровень: R1\n\n## Чем проверено\nfast 59/59\n\n## Что не проверено\ngrok.com\n\n## Ревью\nFable р.1';
+const FULL = 'Уровень: R1\n\n## Чем проверено\nfast 59/59\n\n## Что не проверено\ngrok.com\n\n## Документация\nне нужно: README не описывает загрузчик\n\n## Ревью\nFable р.1';
 let failed = 0;
 const check = (name, ok, why = '') => { if (ok) console.log(`PASS ${name}`); else { failed++; console.error(`FAIL ${name}${why ? `: ${why}` : ''}`); } };
 const run = (o) => prBodyProblems({ changedFiles: SKILL, ...o });
@@ -40,19 +40,21 @@ check('PB-19 «Уровень: R0 (не R1)» reads R0', run({ body: 'Урове
 
 // Sections for R1 and above.
 check('PB-20 R1 with all sections passes', run({ body: FULL }).problems.length === 0);
-for (const [id, name] of [['PB-21', 'Чем проверено'], ['PB-22', 'Что не проверено'], ['PB-23', 'Ревью']]) {
+for (const [id, name] of [['PB-21', 'Чем проверено'], ['PB-22', 'Что не проверено'], ['PB-23', 'Ревью'], ['PB-23b', 'Документация']]) {
   const body = FULL.replace(new RegExp(`## ${name}\\n[^\\n]*`), '');
   check(`${id} R1 without «${name}» fails`, run({ body }).problems.length === 1, JSON.stringify(run({ body }).problems));
 }
-check('PB-24 «Ревью:» as a line counts', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\nРевью: Fable р.1' }).problems.length === 0);
-check('PB-27 a list item «- **Не проверено:** …» counts', run({ body: 'Уровень: R1\n## Чем проверено\nfast\n- **Не проверено:** grok.com\n## Ревью\nFable' }).problems.length === 0);
-check('PB-28 the template with R1 and empty sections fails', run({ body: fs.readFileSync(path.join(ROOT, '.github/pull_request_template.md'), 'utf8').replace('Уровень: R?', 'Уровень: R1') }).problems.length === 3);
+check('PB-24 «Ревью:» as a line counts', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\nДокументация: не нужно\nРевью: Fable р.1' }).problems.length === 0);
+check('PB-27 a list item «- **Не проверено:** …» counts', run({ body: 'Уровень: R1\n## Чем проверено\nfast\n- **Не проверено:** grok.com\n- **Документация:** README обновлён\n## Ревью\nFable' }).problems.length === 0);
+check('PB-28 the template with R1 and empty sections fails', run({ body: fs.readFileSync(path.join(ROOT, '.github/pull_request_template.md'), 'utf8').replace('Уровень: R?', 'Уровень: R1') }).problems.length === 4);
 check('PB-29 «## 1. **Ревью**» is a heading', run({ body: FULL.replace('## Ревью', '## 1. **Ревью**') }).problems.length === 0);
-check('PB-27b an empty «- **Чем проверено:**» does not borrow the next item', run({ body: 'Уровень: R1\n- **Чем проверено:**\n- **Не проверено:** grok.com\n- **Ревью:** Fable' }).problems.length === 1);
-check('PB-27c «**Ревью:**» owns the list below it', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\n**Ревью:**\n- Fable р.1: 2 важных\n- ocr: 1' }).problems.length === 0);
-check('PB-27d «Ревью:» owns a paragraph after a blank line', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\nРевью:\n\nFable р.1, замечаний нет' }).problems.length === 0);
+check('PB-27b an empty «- **Чем проверено:**» does not borrow the next item', run({ body: 'Уровень: R1\n- **Чем проверено:**\n- **Не проверено:** grok.com\n- **Документация:** не нужно\n- **Ревью:** Fable' }).problems.length === 1);
+check('PB-27c «**Ревью:**» owns the list below it', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\nДокументация: не нужно\n**Ревью:**\n- Fable р.1: 2 важных\n- ocr: 1' }).problems.length === 0);
+check('PB-27d «Ревью:» owns a paragraph after a blank line', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\nДокументация: не нужно\nРевью:\n\nFable р.1, замечаний нет' }).problems.length === 0);
+check('PB-26b «Документация не нужна: причина» counts', run({ body: FULL.replace('## Документация\nне нужно: README не описывает загрузчик', 'Документация не нужна: README не описывает загрузчик') }).problems.length === 0);
+check('PB-26c «Документация не нужна, …» inside a sentence is not a section', run({ body: FULL.replace('## Документация\nне нужно: README не описывает загрузчик', 'Документация не нужна, README не описывает загрузчик') }).problems.length === 1);
 check('PB-25 CRLF bodies pass', run({ body: FULL.replace(/\n/g, '\r\n') }).problems.length === 0);
-check('PB-26 the word inside a sentence is not a section', run({ body: 'Уровень: R1\nРевью Fable прошло, чем проверено — fast, не проверено ничего' }).problems.length === 3);
+check('PB-26 the word inside a sentence is not a section', run({ body: 'Уровень: R1\nРевью Fable прошло, чем проверено — fast, не проверено ничего, документация не нужна' }).problems.length === 4);
 
 // CLI.
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pr-body-'));
