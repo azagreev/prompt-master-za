@@ -3190,6 +3190,20 @@
       "expectedPass": false,
       "source": "synthetic",
       "output": "## Промпт\n\n```text\nСоставь график полива комнатных растений на месяц. Растения: фикус, монстера, суккуленты. Для каждого: частота полива, объём воды, признаки перелива. Итог: таблица по неделям и короткий список правил.\n```\n\n🎯 Target: ChatGPT, 💡 явная структура результата."
+    },
+    {
+      "id": "output-format-literal-labels-fence-first",
+      "name": "correct ⚙️ Recommended setup line passes",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```text\nСоставь график полива комнатных растений на месяц. Растения: фикус, монстера, суккуленты. Для каждого: частота полива, объём воды, признаки перелива. Итог: таблица по неделям и короткий список правил.\n```\n\n🎯 Target: ChatGPT (Chat), 💡 явная структура результата.\n⚙️ Recommended setup: обычный чат, модель по умолчанию — для такого графика её хватает; меняется в выборе модели."
+    },
+    {
+      "id": "output-format-literal-labels-fence-first",
+      "name": "Assumed line first, then intro and a bold heading above the fence",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Assumed surface: ChatGPT Chat\n\nНиже промпт, который можно сразу вставить.\n\n**Готовый промпт**\n\n```text\nСоставь график полива комнатных растений на месяц. Растения: фикус, монстера, суккуленты. Для каждого: частота полива, объём воды, признаки перелива. Итог: таблица по неделям и короткий список правил.\n```\n\n🎯 Target: ChatGPT, 💡 явная структура результата."
     }
   ]
 }

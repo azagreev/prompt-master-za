@@ -126,15 +126,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.84.0] - 2026-12-13
 
 - Output format holds on hosts that restyle it (#206, field check in ChatGPT: 4 chats on a fresh
-  skill). Item 1: the reply opens with the fence; above it only one-line labels (`What you'll get:`,
-  `Assumed …:`) or notices, no intro or heading (the chats put an intro paragraph and a «Готовый
-  промпт» heading above it). Item 2: labels of items 2-4 stay verbatim English, values in the user's
-  language (the chats wrote «🎯 **Целевая среда — …**» without `Target:`/💡 and «⚙️ **Рекомендую**»
+  skill). Item 1: a reply with a deliverable opens with the fence; above it only one-line labels
+  (`What you'll get:`, `Assumed …:`) or notices (item 5, a saved file), no intro or heading (the chats put an intro paragraph and a «Готовый
+  промпт» heading above it). Item 2: its labels (🎯 Target:, 💡), `⚙️ Recommended setup:` and `Assumed …:` stay verbatim
+  English, values in the user's language (the chats wrote «🎯 **Целевая среда — …**» without `Target:`/💡 and «⚙️ **Рекомендую**»
   for `⚙️ Recommended setup:`). NEEDS REVISION: one fork per question, no sub-questions (one card
-  asked about 4–5 subjects). To stay within the 24 000-byte body, the Load-on-demand line drops the
-  sentence that repeated «routing and diagnosis above say when to open» the routing files.
+  asked about 4–5 subjects). To stay within the 24 000-byte body: the Load-on-demand line drops the
+  sentence that repeated «routing and diagnosis above say when to open» the routing files, the
+  routing line drops «it defines the one-shard load, so never widen it by hand» (the same line
+  already says not to load unrelated bundles or shards), the agent-memory line drops its example.
   Checks: [#206a–c] in scripts/test-contracts.js; golden scenario
-  `output-format-literal-labels-fence-first` with 6 offline fixtures (2 pass, 4 field shapes fail).
+  `output-format-literal-labels-fence-first` with 8 offline fixtures (3 pass, 5 fail: field shapes and a heading
+  after an `Assumed …:` line).
   No live run in ChatGPT yet: acceptance is the owner's repeat of the 4 chats.
 
 ## [1.83.0] - 2026-12-13
