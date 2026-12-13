@@ -114,6 +114,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.81.0] - 2026-12-13
+
+- Subagent return contract (spec 0011; ideas from Firecrawl's open web-agent and the /agent
+  status API): Template N, `Data gaps & confidence` — when the user listed fields or gave a
+  schema, every field gets a value with its source or `null` with one line on where it was
+  searched. Managed Agents worker contract: `Deliverable` opens with `status: done | partial |
+  failed` and `stop_reason`, a partial result lists what is collected and what is missing; new
+  `Large output` item (only with a shared filesystem or store: write to a path the coordinator
+  sets, return the path, record count and a short summary). #28 Degraded output opens with the
+  same status line. When to orchestrate: dependent targets (each page or step reached from the
+  previous one) are not fanned out; a sub-task that needs a tool the workers lack stays with the
+  coordinator.
+
 ## [1.80.0] - 2026-12-12
 
 - Search queries in research prompts (spec 0010, search smuggling): Template N gets a
@@ -3190,6 +3203,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.81.0]: https://github.com/azagreev/prompt-master-za/compare/v1.80.0...v1.81.0
 [1.80.0]: https://github.com/azagreev/prompt-master-za/compare/v1.79.4...v1.80.0
 [1.79.4]: https://github.com/azagreev/prompt-master-za/compare/v1.79.3...v1.79.4
 [1.79.3]: https://github.com/azagreev/prompt-master-za/compare/v1.79.2...v1.79.3

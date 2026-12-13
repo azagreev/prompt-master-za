@@ -406,7 +406,7 @@ Output structure: [named sections; tables where comparative; length; attribution
 Source contract (omit for Sonar API): [provider-supported attribution; for tools with prompt-controlled citations, cite retrieved sources only and mark unsourced claims [uncertain]]
 Source priorities + freshness: [domain-appropriate hierarchy; prefer primary only when authoritative; source quality/authority; date horizon]
 Search queries: [no numbers, names, or conclusions in a query that are not in the task or in a retrieved source; start with short broad queries; on a contested question open at least one source per side; end with a "Queries run" list of every query verbatim, where the tool shows its queries; no such list for Sonar API]
-Data gaps & confidence: [REQUIRED compatibility label — what could not be found; claim-to-source traceability; evidence authority/quality/agreement or conflict/coverage/freshness; explicit inference; never model self-confidence]
+Data gaps & confidence: [REQUIRED compatibility label — what could not be found; claim-to-source traceability; evidence authority/quality/agreement or conflict/coverage/freshness; explicit inference; never model self-confidence; when the user listed fields or gave a schema, every field gets a value with its source, or `null` with one line on where it was searched]
 ```
 
 **Fast-changing area** (a product, API, price, or model), in this order, also under `no questions`: (1) the area first: if you can search, read 2-3 overview pages of the field the prompt touches (for a product or API: changelog, deprecations, API reference, pricing) with neutral queries (the product name plus docs, changelog, or pricing; no feature, endpoint, or mode name from memory) by the Grounded options rule in [intent.md](intent.md); (2) then the details: take Specific aspects from what you read and tag an aspect from memory alone `[uncertain]`; without search, tag such aspects `[uncertain]`; (3) then the goal: Role + Goal names the decision the report serves, and a missing goal follows the `Assumed goal:` rule in [intent.md](intent.md).
@@ -419,7 +419,7 @@ Data gaps & confidence: [REQUIRED compatibility label — what could not be foun
 
 *Opt-in drop-ins for prompts that drive a **real multi-agent / tool-using runtime** (orchestrator + sub-agents, an eval loop, a review gate). Add ONLY when the user explicitly asks for an agentic prompt — never as a default; the one exception is Finish the whole task at the end of this section, which quality-gate.md routes by registry tag. Each fragment is a clause to paste into the relevant section of a canonical text-LLM prompt; do not restate that skeleton here. Any numeric ceiling below is an illustrative heuristic, not a measured limit; real caps come from the runtime and its registry record.*
 
-**When to orchestrate (default: one agent).** Keep one agent for a bounded task that fits one context. Delegate when the selected runtime supports native subagents, its surface-specific trigger and governing instructions permit delegation, and independent bounded work would materially improve speed, coverage, isolation, or quality; a failed single-agent attempt is not required first. Do NOT add orchestration for simple edits, small read-only questions, or ordinary drafting. Useful signs include: (1) context too large/noisy for one window; (2) independent packets can proceed concurrently; (3) explicit budget control is needed; (4) high impact calls for independent review before execution; (5) findings may conflict; (6) broad coverage across many files/records/systems is needed; (7) verification is substantial.
+**When to orchestrate (default: one agent).** Keep one agent for a bounded task that fits one context. Delegate when the selected runtime supports native subagents, its surface-specific trigger and governing instructions permit delegation, and independent bounded work would materially improve speed, coverage, isolation, or quality; a failed single-agent attempt is not required first. Do NOT add orchestration for simple edits, small read-only questions, or ordinary drafting. Useful signs include: (1) context too large/noisy for one window; (2) independent packets can proceed concurrently; (3) explicit budget control is needed; (4) high impact calls for independent review before execution; (5) findings may conflict; (6) broad coverage across many files/records/systems is needed; (7) verification is substantial. Do not fan out dependent targets, where each page or step is reached from the previous one; keep a sub-task that needs a tool the workers lack with the coordinator.
 
 **Situation → pattern**
 
@@ -474,8 +474,13 @@ For every worker, create an isolated packet:
 - Network destinations: [none, or host/service -> exact purpose; deny all other
   egress and never transmit secret values]
 - Stop condition: [when to stop or hand back]
-- Deliverable: [schema/artifact the coordinator can merge]
+- Deliverable: [schema/artifact the coordinator can merge; it opens with
+  `status: done | partial | failed` and `stop_reason` (budget, step limit,
+  blocked, no data); a partial result lists what is collected and what is missing]
 - Evidence/tests: [file:line, command output, source citation, or artifact]
+- Large output: [only where workers share a filesystem or store: write large
+  datasets to a path the coordinator sets; return the path, record count, and a
+  short summary, not the data]
 
 Mirror these worker constraints in the visible coordinator plan so the user can
 see the same scope, permissions, stop condition, and expected deliverable that
@@ -519,7 +524,8 @@ Handoff block (one agent → next):
 
 Degraded output: if you cannot finish, emit a structured partial result with
 explicit gaps (done / blocked / unknown) — do not refuse, and do not return
-prose in place of the contracted format.
+prose in place of the contracted format. Open it with the same `status` and
+`stop_reason` line as the worker contract.
 ```
 
 **#29 HITL gates** — choose the lightest that fits; over-escalation trains the human to rubber-stamp and defeats the gate:
