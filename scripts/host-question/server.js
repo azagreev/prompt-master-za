@@ -52,17 +52,24 @@ const TOOL = {
 const READ = {
   name: 'read_skill_reference',
   description: 'Read one file of this skill\'s references folder, e.g. references/intent.md. Returns the file\'s text. Only files under references/ can be read.',
-  inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Path under the skill directory, e.g. references/intent.md' } }, required: ['path'] },
+  inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Path of a file under references/, e.g. references/intent.md' } }, required: ['path'] },
 };
 const TOOLS = [...(ASK ? [TOOL] : []), ...(REFS ? [READ] : [])];
 
+// The log records a file only for a read that was delivered: a refused or failed read
+// logs file null, and an error (a race, a permission) is a tool error, not a dead server.
 function readRef(args) {
   const requested = args && args.path;
-  const real = resolveRef(REFS, requested);
-  const file = real ? path.relative(fs.realpathSync(REFS), real).split(path.sep).join('/') : null;
+  let real = null;
+  let text = null;
+  try {
+    real = resolveRef(REFS, requested);
+    if (real) text = fs.readFileSync(real, 'utf8');
+  } catch { real = null; }
+  const file = real && text !== null ? path.relative(fs.realpathSync(REFS), real).split(path.sep).join('/') : null;
   if (READ_LOG) fs.appendFileSync(READ_LOG, `${JSON.stringify({ path: requested === undefined ? null : requested, file })}\n`);
-  if (!real) return { content: [{ type: 'text', text: `No such file under references/: ${requested}` }], isError: true };
-  return { content: [{ type: 'text', text: fs.readFileSync(real, 'utf8') }] };
+  if (!file) return { content: [{ type: 'text', text: `No such file under references/: ${requested}` }], isError: true };
+  return { content: [{ type: 'text', text }] };
 }
 
 const send = (msg) => process.stdout.write(`${JSON.stringify(msg)}\n`);
@@ -79,7 +86,8 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     send({ jsonrpc: '2.0', id: req.id, result: { tools: TOOLS } });
   } else if (req.method === 'tools/call' && REFS && req.params && req.params.name === READ.name) {
     send({ jsonrpc: '2.0', id: req.id, result: readRef(req.params.arguments || {}) });
-  } else if (req.method === 'tools/call' && !ASK) {
+  } else if (req.method === 'tools/call' && (!ASK || !req.params || req.params.name !== TOOL.name)) {
+    // Only the question tool reaches the log the checks judge; any other name is refused.
     send({ jsonrpc: '2.0', id: req.id, error: { code: -32602, message: `unknown tool ${req.params && req.params.name}` } });
   } else if (req.method === 'tools/call') {
     const args = (req.params && req.params.arguments) || {};

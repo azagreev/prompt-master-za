@@ -27,6 +27,7 @@
 //         path forms a model sends, refuses .., a path outside, a symlink out and a
 //         folder, logs every read ({path, file}, file null when refused), and hides the
 //         question tool with HOST_QUESTION_ASK=0. Runs server.js over stdio; no model.
+// [HQC-8] a needsIntent PASS without reading intent.md is SIGNAL (see the block).
 // [HQC-7] the case where the person asks for questions themselves (#192: «Задавай
 //         вопросы») is in the set, offers the host tool, and is not «no questions».
 
@@ -113,6 +114,8 @@ if (!turned) ok('HQC-4', 'MEANING matching everything turns no fixture into FAIL
     if (!skill || skill.env.HOST_SKILL_REFS !== opts.refsDir || skill.env.HOST_READ_LOG !== opts.readLog || skill.env.HOST_QUESTION_ASK !== '0') fail('HQC-5', `${c.id}: no skill server reading the references snapshot (or it offers the question tool)`);
     if (Boolean(cfg.host) !== Boolean(c.tool)) fail('HQC-5', `${c.id}: host question server ${cfg.host ? 'offered' : 'missing'} but case.tool=${c.tool}`);
     if (cfg.host && (cfg.host.env.HOST_SKILL_REFS || cfg.host.env.HOST_QUESTION_ASK === '0')) fail('HQC-5', `${c.id}: host server misconfigured`);
+    if (cfg.host && cfg.host.env.HOST_QUESTION_LOG !== opts.askLog) fail('HQC-5', `${c.id}: host server does not log calls to the ask log`);
+    if (cfg.host && c.reply && cfg.host.env.HOST_QUESTION_REPLY !== c.reply) fail('HQC-5', `${c.id}: the scripted reply does not reach the host server`);
     const args = stand.claudeArgs(c, { skillFile: '/x/skill.md', model: 'm', mcpFile: '/x/mcp.json' });
     const at = (flag) => args.indexOf(flag);
     if (at('--tools') < 0 || args[at('--tools') + 1] !== '') fail('HQC-5', `${c.id}: built-in tools are not off (--tools '')`);
@@ -124,11 +127,11 @@ if (!turned) ok('HQC-4', 'MEANING matching everything turns no fixture into FAIL
     const allowed = end < 0 ? tail : tail.slice(0, end);
     const want = [stand.READ_TOOL, ...(c.tool ? [stand.ASK_TOOL] : [])];
     if (allowed.join(',') !== want.join(',')) fail('HQC-5', `${c.id}: --allowedTools is [${allowed.join(', ')}], expected [${want.join(', ')}]`);
-    if (args.slice(at('--allowedTools')).some((a) => BUILTIN.test(a))) fail('HQC-5', `${c.id}: a built-in tool is allowed`);
+    if (allowed.some((a) => BUILTIN.test(a))) fail('HQC-5', `${c.id}: a built-in tool is allowed`);
   }
   const live = fs.readFileSync(path.join(ROOT, DIR, 'live.js'), 'utf8');
-  if (!/claudeArgs\(c,/.test(live) || !/mcpConfig\(c,/.test(live) || /'--tools'/.test(live)) fail('HQC-5', 'live.js must build the launch with stand.js claudeArgs/mcpConfig, not by hand');
-  if (!/fs\.cpSync\(path\.join\(path\.dirname\(SKILL_MD\), 'references'\)/.test(live)) fail('HQC-5', 'live.js does not snapshot the references of the skill under test');
+  if (!/claudeArgs\(/.test(live) || !/mcpConfig\(/.test(live) || /'--tools'/.test(live)) fail('HQC-5', 'live.js must build the launch with stand.js claudeArgs/mcpConfig, not by hand');
+  if (!/const refsSrc = path\.join\(path\.dirname\(SKILL_MD\), 'references'\);/.test(live) || !/fs\.cpSync\(refsSrc, refsDir/.test(live) || !/path\.join\(OUT, 'run-references'\)/.test(live)) fail('HQC-5', 'live.js does not snapshot the references of the skill under test');
   if (!/readsOf\(readLog\)/.test(live) || !/intent\.md=/.test(live)) fail('HQC-5', 'live.js does not report which references a run read');
   fs.rmSync(tmp, { recursive: true, force: true });
   ok('HQC-5', `launch of ${CASES.length} cases: references readable, built-in tools off`);
@@ -142,7 +145,9 @@ if (!turned) ok('HQC-4', 'MEANING matching everything turns no fixture into FAIL
   fs.writeFileSync(path.join(refs, 'intent.md'), 'INTENT\n');
   fs.writeFileSync(path.join(refs, 'facts', 'index.json'), '{}\n');
   fs.writeFileSync(path.join(tmp, 'secret.txt'), 'SECRET\n');
-  try { fs.symlinkSync(path.join(tmp, 'secret.txt'), path.join(refs, 'link.md')); } catch { /* no symlinks here */ }
+  let symlinked = true;
+  try { fs.symlinkSync(path.join(tmp, 'secret.txt'), path.join(refs, 'link.md')); } catch { symlinked = false; }
+  if (!symlinked) console.log('NOTE [HQC-6] no symlinks on this system: the «symlink out» read is refused as missing, not as escaping');
   const readLog = path.join(tmp, 'reads.jsonl');
   const tries = [
     ['references/intent.md', 'intent.md'], ['intent.md', 'intent.md'], ['./references/intent.md', 'intent.md'],
@@ -155,7 +160,8 @@ if (!turned) ok('HQC-4', 'MEANING matching everything turns no fixture into FAIL
     { jsonrpc: '2.0', id: 99, method: 'tools/call', params: { name: 'ask_user_question', arguments: { questions: [] } } }];
   const r = spawnSync(process.execPath, [path.join(ROOT, DIR, 'server.js')], { input: msgs.map((m) => JSON.stringify(m)).join('\n') + '\n', encoding: 'utf8', timeout: 20000,
     env: { ...process.env, HOST_QUESTION_ASK: '0', HOST_SKILL_REFS: refs, HOST_READ_LOG: readLog, HOST_QUESTION_LOG: '' } });
-  const out = new Map(`${r.stdout || ''}`.trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((m) => [m.id, m]));
+  if (r.status !== 0 || r.error) fail('HQC-6', `server.js exited ${r.status} ${r.error || ''} ${r.stderr || ''}`);
+  const out = new Map(`${r.stdout || ''}`.trim().split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return {}; } }).map((m) => [m.id, m]));
   const names = ((out.get(1) || {}).result || { tools: [] }).tools.map((t) => t.name);
   if (names.join(',') !== 'read_skill_reference') fail('HQC-6', `HOST_QUESTION_ASK=0 with references: tools are [${names.join(', ')}], expected [read_skill_reference]`);
   tries.forEach(([p, want], k) => {
@@ -169,10 +175,11 @@ if (!turned) ok('HQC-4', 'MEANING matching everything turns no fixture into FAIL
   const logged = stand.jsonl(readLog);
   if (logged.length !== tries.length || logged.some((l, k) => l.file !== tries[k][1])) fail('HQC-6', `read log does not match the reads: ${JSON.stringify(logged)}`);
   const reads = stand.readsOf(readLog);
-  if (reads.filter((f) => f === 'intent.md').length !== 4 || reads.includes(null)) fail('HQC-6', `readsOf: ${reads.join(',')}`);
+  if (reads.filter((f) => f === 'intent.md').length !== 4 || reads.length !== tries.filter(([, w]) => w).length) fail('HQC-6', `readsOf: ${reads.join(',')}`);
   // Without HOST_SKILL_REFS the server is the old host: the question tool only.
   const r2 = spawnSync(process.execPath, [path.join(ROOT, DIR, 'server.js')], { input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })}\n`, encoding: 'utf8', timeout: 20000, env: { ...process.env, HOST_SKILL_REFS: '', HOST_QUESTION_ASK: '' } });
-  const names2 = JSON.parse(`${r2.stdout}`.trim()).result.tools.map((t) => t.name);
+  let names2 = [];
+  try { names2 = JSON.parse(`${r2.stdout}`.trim()).result.tools.map((t) => t.name); } catch { fail('HQC-6', `host server tools/list: ${r2.status} ${r2.stdout} ${r2.stderr}`); }
   if (names2.join(',') !== 'ask_user_question') fail('HQC-6', `host server tools are [${names2.join(', ')}]`);
   fs.rmSync(tmp, { recursive: true, force: true });
   ok('HQC-6', `server.js: ${tries.length} reads confined and logged`);
@@ -180,10 +187,27 @@ if (!turned) ok('HQC-4', 'MEANING matching everything turns no fixture into FAIL
 
 // [HQC-7]
 {
-  const c = CASES.find((x) => /Задавай вопросы\.?$/.test(x.request) && !/Грузии/.test(x.request));
+  const c = CASES.find((x) => x.id === 'asked-to-ask');
+  if (c && !/Задавай вопросы\.?$/.test(c.request)) fail('HQC-7', `${c.id}: the request must end with «Задавай вопросы» (#192)`);
   if (!c) fail('HQC-7', 'no case where the person asks for questions themselves (#192)');
   else if (!c.tool || /Без вопросов|CI-скрипт/.test(c.request)) fail('HQC-7', `${c.id}: must offer the host tool to a person who asks for questions`);
   else ok('HQC-7', `${c.id}: the person asks for questions, the host tool is offered`);
+}
+
+// [HQC-8] a #192 case (needsIntent) that passes without reading intent.md is SIGNAL, not
+// PASS; with intent.md read, or for an old sample with no read log (reads=null), the
+// verdict stays the case's own.
+{
+  const c = CASES.find((x) => x.needsIntent);
+  const f = fixtures.find((x) => c && x.case === c.id && x.expect === 'PASS');
+  if (!c || !f) fail('HQC-8', 'no needsIntent case with a PASS fixture');
+  else {
+    const without = judge(c, textOf(f), f.calls || [], ['presentations.md']).verdict;
+    const withIt = judge(c, textOf(f), f.calls || [], ['intent.md']).verdict;
+    const old = judge(c, textOf(f), f.calls || []).verdict;
+    if (without !== 'SIGNAL' || withIt !== 'PASS' || old !== 'PASS') fail('HQC-8', `${c.id}: without intent.md ${without}, with ${withIt}, no log ${old}`);
+    else ok('HQC-8', `${c.id}: PASS without reading intent.md becomes SIGNAL`);
+  }
 }
 
 console.log(failed ? `\n${failed} failed` : `\nOK: ${fixtures.length} fixtures, ${CASES.length} cases`);

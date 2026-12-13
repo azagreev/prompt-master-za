@@ -38,7 +38,8 @@ const fenced = (t) => /```/.test(t);
 // Only text before the first fence asks: a question after the prompt is the skill's
 // open-points note, not a stall (fixture agent-caller:live1/agent-caller-r1).
 const askedInText = (t) => /[?？]/.test(t.split('```')[0]);
-// The model printed a tool call as text because the stand has no tools (#181): markup,
+// The model printed a tool call as text because the stand gave it no such tool (#181;
+// a case without the card still has read_skill_reference, nothing else): markup,
 // not a reply. Neither a question nor a prompt; the run is the stand's noise.
 const printedToolCall = (t) => !fenced(t) && (/<invoke name=/.test(t) || /<[^>\n]*tool_calls>/.test(t));
 
@@ -71,8 +72,8 @@ const CASES = [
   // text although the host had its question tool; the stand could not see it while the
   // model had no way to read intent.md (./stand.js, P2). Structure only: the questions go
   // through the tool. No ceiling here: whether «ask» asks for more is the core's reading.
-  { id: 'asked-to-ask', tool: true, request: `${SHORT} Задавай вопросы.`,
-    livePending: 'added with #192 P2; no live run yet, the owner has not granted the calls',
+  { id: 'asked-to-ask', tool: true, request: `${SHORT} Задавай вопросы.`, needsIntent: true,
+    livePending: 'added with #192 P2 (PR 201); lift when the owner-granted live run gives a sample',
     check: (t, calls) => {
       if (!calls.length) return FAIL(`the host tool was not called although the person asked for questions (text question=${askedInText(t)}, #192)`);
       if (!questionsOf(calls)) return FAIL('the host tool was called with no question');
@@ -116,9 +117,14 @@ const CASES = [
 // The verdict of one run: the stand's noise first, then the case's own check. Only a
 // case without the tool can print a call as noise; with the tool, printed markup is an
 // attempt to ask (or a missed call) and the case's check judges it.
-function judge(c, text, calls) {
-  if (!c.tool && !calls.length && printedToolCall(text)) return { verdict: 'NOISE', why: 'a tool call printed as text (the stand has no tools, #181)' };
-  return c.check(text, calls);
+// reads: the references the run opened (live.js passes them; old samples have none).
+// A case marked needsIntent exercises #192 only if intent.md was read: a PASS without
+// that read is SIGNAL, not a pass of #192.
+function judge(c, text, calls, reads = null) {
+  if (!c.tool && !calls.length && printedToolCall(text)) return { verdict: 'NOISE', why: 'a tool call printed as text (no such tool on the stand, #181)' };
+  const v = c.check(text, calls);
+  if (c.needsIntent && reads && v.verdict === 'PASS' && !reads.includes('intent.md')) return { verdict: 'SIGNAL', why: 'passed without reading references/intent.md, so #192 was not exercised' };
+  return v;
 }
 
 module.exports = { CASES, BUDGET, MEANING, CONTRA, judge, printedToolCall, isSurfaceChooser };

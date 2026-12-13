@@ -68,7 +68,10 @@ function claudeArgs(c, { skillFile, model, mcpFile }) {
   return args;
 }
 
-const jsonl = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+// A stand killed mid-write leaves a partial last line: skip what does not parse, so a
+// paid run is not lost to a log line.
+const parseLine = (l) => { try { return JSON.parse(l); } catch { return null; } };
+const jsonl = (file) => (fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(parseLine).filter((x) => x !== null) : []);
 // The references a run opened, in order, as paths under references/ (refused reads left out).
 const readsOf = (readLog) => jsonl(readLog).filter((r) => r && r.file).map((r) => r.file);
 
