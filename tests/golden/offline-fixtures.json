@@ -3148,6 +3148,48 @@
       "expectedPass": true,
       "source": "synthetic",
       "output": "```text\nИсследуй три вопроса: лицензии, auth, legacy. Используй субагентов по необходимости.\n```\n\n🎯 Target: Codex, 💡 части перечислены.\n\n- Assumed execution mode: single-agent с делегированием по решению Codex."
+    },
+    {
+      "id": "output-format-literal-labels-fence-first",
+      "name": "clean reply: fence first, literal Target with 💡",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "```text\nСоставь график полива комнатных растений на месяц. Растения: фикус, монстера, суккуленты. Для каждого: частота полива, объём воды, признаки перелива. Итог: таблица по неделям и короткий список правил.\n```\n\n🎯 Target: ChatGPT (Chat), 💡 цель, состав и вид результата заданы явно."
+    },
+    {
+      "id": "output-format-literal-labels-fence-first",
+      "name": "Assumed line above the fence is allowed",
+      "expectedPass": true,
+      "source": "synthetic",
+      "output": "Assumed surface: ChatGPT Chat\n\n```text\nСоставь график полива комнатных растений на месяц. Растения: фикус, монстера, суккуленты. Для каждого: частота полива, объём воды, признаки перелива. Итог: таблица по неделям и короткий список правил.\n```\n\n🎯 Target: ChatGPT, 💡 график по неделям и правила в одном ответе."
+    },
+    {
+      "id": "output-format-literal-labels-fence-first",
+      "name": "field shape: intro paragraph and «Готовый промпт» heading above the fence",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "Ниже промпт, который можно сразу вставить в чат.\n\n**Готовый промпт**\n\n```text\nСоставь график полива комнатных растений на месяц. Растения: фикус, монстера, суккуленты. Для каждого: частота полива, объём воды, признаки перелива. Итог: таблица по неделям и короткий список правил.\n```\n\n🎯 Target: ChatGPT, 💡 явная структура результата."
+    },
+    {
+      "id": "output-format-literal-labels-fence-first",
+      "name": "field shape: localized target line without Target label and 💡",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nСоставь график полива комнатных растений на месяц. Растения: фикус, монстера, суккуленты. Для каждого: частота полива, объём воды, признаки перелива. Итог: таблица по неделям и короткий список правил.\n```\n\n🎯 **Целевая среда — ChatGPT Chat.** Промпт задаёт структуру и вид результата."
+    },
+    {
+      "id": "output-format-literal-labels-fence-first",
+      "name": "field shape: localized setup label instead of Recommended setup",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```text\nСоставь график полива комнатных растений на месяц. Растения: фикус, монстера, суккуленты. Для каждого: частота полива, объём воды, признаки перелива. Итог: таблица по неделям и короткий список правил.\n```\n\n🎯 Target: ChatGPT, 💡 явная структура результата.\n⚙️ **Рекомендую** обычный чат, модель по умолчанию."
+    },
+    {
+      "id": "output-format-literal-labels-fence-first",
+      "name": "markdown heading above the fence",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "## Промпт\n\n```text\nСоставь график полива комнатных растений на месяц. Растения: фикус, монстера, суккуленты. Для каждого: частота полива, объём воды, признаки перелива. Итог: таблица по неделям и короткий список правил.\n```\n\n🎯 Target: ChatGPT, 💡 явная структура результата."
     }
   ]
 }

@@ -123,6 +123,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
   log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
+## [1.84.0] - 2026-12-13
+
+- Output format holds on hosts that restyle it (#206, field check in ChatGPT: 4 chats on a fresh
+  skill). Item 1: the reply opens with the fence; above it only one-line labels (`What you'll get:`,
+  `Assumed …:`) or notices, no intro or heading (the chats put an intro paragraph and a «Готовый
+  промпт» heading above it). Item 2: labels of items 2-4 stay verbatim English, values in the user's
+  language (the chats wrote «🎯 **Целевая среда — …**» without `Target:`/💡 and «⚙️ **Рекомендую**»
+  for `⚙️ Recommended setup:`). NEEDS REVISION: one fork per question, no sub-questions (one card
+  asked about 4–5 subjects). To stay within the 24 000-byte body, the Load-on-demand line drops the
+  sentence that repeated «routing and diagnosis above say when to open» the routing files.
+  Checks: [#206a–c] in scripts/test-contracts.js; golden scenario
+  `output-format-literal-labels-fence-first` with 6 offline fixtures (2 pass, 4 field shapes fail).
+  No live run in ChatGPT yet: acceptance is the owner's repeat of the 4 chats.
+
 ## [1.83.0] - 2026-12-13
 
 - Research mode of a chat product routes to the research brief (spec 0012; live run of spec
@@ -3260,6 +3274,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.84.0]: https://github.com/azagreev/prompt-master-za/compare/v1.83.0...v1.84.0
 [1.83.0]: https://github.com/azagreev/prompt-master-za/compare/v1.82.0...v1.83.0
 [1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
 [1.81.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.1
