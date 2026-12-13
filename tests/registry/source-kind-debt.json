@@ -54,7 +54,6 @@
     {"id": "anthropic.claude-opus-5.api", "claim": "version_released_on", "problem": "quote"},
     {"id": "anthropic.claude-opus-5.app", "claim": "app_modes", "problem": "kind"},
     {"id": "anthropic.claude-opus-5.app", "claim": "default_reasoning_effort", "problem": "kind"},
-    {"id": "anthropic.claude-opus-5.app", "claim": "effort_levels", "problem": "retrieval"},
     {"id": "anthropic.claude-opus-5.app", "claim": "eligibility", "problem": "kind"},
     {"id": "anthropic.claude-opus-5.app", "claim": "platforms_unsupported", "problem": "kind"},
     {"id": "black-forest-labs.flux-2-dev.api", "claim": "max_megapixels", "problem": "quote"},

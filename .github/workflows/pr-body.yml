@@ -1,0 +1,47 @@
+name: PR description
+
+# docs/PROCESS.md section 1: a PR that changes plugins/ states its level, what checked
+# it, what nobody checked, and its review (scripts/lib/pr-body.js). A separate workflow,
+# so an edit of the description reruns only this check, not CI. `edited` is not a default
+# activity type of pull_request and must be listed (GitHub docs, «Events that trigger
+# workflows», pull_request).
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-body-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-description:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.17.0
+
+      # The checker comes from the base commit, so a PR cannot relax the rule it is checked
+      # by. A PR that first adds the checker has none on its base and runs its own copy.
+      - name: Check the PR description
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git cat-file -e "$BASE_SHA:scripts/check-pr-body.js" 2>/dev/null; then
+            git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+            node "$RUNNER_TEMP/base/scripts/check-pr-body.js"
+          else
+            node scripts/check-pr-body.js
+          fi
