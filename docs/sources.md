@@ -1634,6 +1634,23 @@ MCP and Firecrawl (maxAge 0); quotes in `docs/registry-evidence/openai.json`.
   Plus/Pro can be GPT-6.3 Astra; `/persistent` and `/goal` start Persistent mode; subagent roles
   list GPT-6.3 Astra.
 
+## Claude Opus 5.5 and Sonnet 5.5 in the Claude apps — 2026-12-13
+
+Records `anthropic.claude-opus-5-5.app`, `anthropic.claude-sonnet-5-5.app` (claude.ai, Claude Code,
+Cowork). Pages read 2026-12-13 with curl (`direct`); quotes in `docs/registry-evidence/anthropic.json`.
+
+- Release and GA: claude.com/changelog/claude-opus-5-5 (Sep 22, 2026; products Claude, Claude Platform,
+  Claude Code), claude.com/changelog/claude-sonnet-5-5 (Sep 28, 2026; Claude, Claude Code, Claude
+  Platform), and the announcements anthropic.com/claude-opus-5-5, anthropic.com/claude-sonnet-5-5.
+- Surfaces: support 16049681 and 17161993 ("everywhere you can use" each model: web, Mobile, Desktop,
+  Cowork, Code); support 8606394 (1M context in chat, Claude Code and Cowork on paid plans); support
+  11940350 (Claude Code model IDs). Effort and thinking in the app: support 8664678.
+- Not asserted: the claude.ai default effort for either model (support 8664678 says only that each
+  model's recommended level is marked "Default"). Claude Code's `medium` default (code.claude.com
+  model-config) and Sonnet's "In Claude Code and our apps, the default effort is set to Medium"
+  (announcement) are not app claims: the app surface needs an `official_support` source. Sonnet 5.5
+  on the Free plan: no page says it either way, so the Sonnet record carries no `eligibility`.
+
 ## registry-sources CI job — root-cause fix (2026-12-04)
 
 The refresh PR step gated on the full `validate-registry.js`, which fails whenever any record is
