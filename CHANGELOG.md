@@ -123,6 +123,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
   log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
+## [1.84.0] - 2026-12-13
+
+- intent.md, Grounded options: a source counts as read only once the page itself is opened; a
+  search result's excerpt, however long, is not a read source, and an empty, blocked or login page
+  stays unread; the skill never writes that it read a page it did not open (spec 0013). Found in
+  step 1 of the environment-checks research: on main 91cb7d4 three smoke researches made one search
+  each, opened no page, and two of the three wrote that they had read the changelog. Contract
+  [INT-53] in scripts/test-contracts.js.
+
 ## [1.83.2] - 2026-12-13
 
 - Loader: `pm-load.js route chatgpt work` without quotes no longer fails with `unexpected argument`;
