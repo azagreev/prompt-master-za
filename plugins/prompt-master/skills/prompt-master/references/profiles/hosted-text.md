@@ -159,6 +159,10 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 - Resolve Chat versus Work before model selection. Use Chat for conversation,
   brainstorming, answers, or short drafts; use Work for a substantial non-code
   deliverable using multiple sources, tools, files, or steps.
+- Deep research runs in Work: use `chatgpt work`, load
+  [research-browser.md](research-browser.md) as the add-on, and write a
+  Template N brief (Research-mode tie-break in
+  [tool-profiles.md](../tool-profiles.md)).
 - Use the matching `chatgpt chat` or `chatgpt work` registry alias. Check the
   selected record's supported surfaces and access requirements before suggesting
   a model; an app record does not establish availability in every app mode.

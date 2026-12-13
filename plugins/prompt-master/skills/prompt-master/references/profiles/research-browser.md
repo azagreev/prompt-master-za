@@ -2,7 +2,8 @@
 
 Load this bundle as the primary profile for Perplexity, Manus, or browser-agent
 routes. It may be the single add-on for an explicitly research-heavy hosted-text
-composite. It is self-contained: state the research question or browser outcome,
+composite, including a product's research mode such as ChatGPT deep research or
+Claude Research. It is self-contained: state the research question or browser outcome,
 scope, evidence boundary, output contract, approval limits, stopping rule, and
 data-gap policy. Use [templates.md](../templates.md) Template N for a research
 brief and [agentic.md](../agentic.md) for autonomous execution controls.

@@ -123,6 +123,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
   log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
+## [1.83.0] - 2026-12-13
+
+- Research mode of a chat product routes to the research brief (live run of spec 0011: all
+  10 answers for «deep research в ChatGPT» called `route "ChatGPT deep research"` or a plain
+  ChatGPT alias, got an unknown alias or the Chat row, and none loaded research-browser.md).
+  tool-profiles.md gains `## Research-mode tie-break`: a product's research mode (ChatGPT deep
+  research, Claude Research, Kimi Researcher, «deep research в …») keeps the product's row,
+  passes `route` only its alias, loads research-browser.md as the one add-on and uses Template N;
+  ChatGPT deep research runs in Work (`chatgpt work`, learn.chatgpt.com/docs/web-search). The
+  ChatGPT Chat / Work and Claude rows name research-browser in the add-on column; hosted-text.md
+  (ChatGPT) and research-browser.md point to the same rule. `pm-load.js route` with a route alias
+  plus research-mode words prints `research_mode: {route, add_on, template}` next to the
+  unknown-alias error; a string that names a registry record keeps the `matches` hint.
+
 ## [1.82.0] - 2026-12-13
 
 - Subagent return contract (spec 0011; ideas from Firecrawl's open web-agent and the /agent
@@ -3242,6 +3256,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.83.0]: https://github.com/azagreev/prompt-master-za/compare/v1.82.0...v1.83.0
 [1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
 [1.81.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.1
 [1.80.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.0...v1.80.1

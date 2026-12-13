@@ -256,6 +256,30 @@ function profileRouteAliases() {
 // "pro", "slides") names no record: a suffix match needs a letter and a digit.
 // The hint is best effort: any failure while building it, or a shard that cannot
 // be read, leaves the plain unknown-alias error.
+// A product name with its research mode ("ChatGPT deep research", "Claude
+// Research", "deep research в ChatGPT") is no alias either: the mode words are
+// a research task on that product's row. When the string minus the mode words
+// and filler is a route alias, say so: route that alias (or a narrower alias of
+// the same product chosen by surface), add research-browser, use Template N.
+// The row and surface stay the caller's choice (tool-profiles.md). A string that
+// names a registry record ("kimi-researcher") keeps the record hint above.
+const RESEARCH_MODE_WORDS = /deep[\s_-]*research|deep[\s_-]*search|research(?:er)?|глубок\S*\s+(?:исследовани\S*|ресёрч\S*|ресерч\S*|поиск\S*)|ресёрч\S*|ресерч\S*|исследовани\S*/g;
+const RESEARCH_MODE_FILLER = new Set(['in', 'on', 'via', 'with', 'for', 'the', 'a', 'mode',
+  'в', 'во', 'на', 'через', 'с', 'для', 'режим', 'режиме', 'режима']);
+const RESEARCH_ADD_ON = 'references/profiles/research-browser.md';
+
+function researchModeRoute(index, raw) {
+  const stripped = raw.replace(RESEARCH_MODE_WORDS, ' ');
+  if (stripped === raw) return null;
+  // Dots stay inside a word (z.ai, gpt-6.2-astra); only a trailing one is punctuation.
+  const rest = stripped.split(/[\s,:;()«»"'`]+/).map((word) => word.replace(/\.+$/, ''))
+    .filter((word) => word && !RESEARCH_MODE_FILLER.has(word)).join(' ');
+  if (!rest) return null;
+  const row = (Array.isArray(index.routing) ? index.routing : [])
+    .find((entry) => entry && String(entry.alias).toLowerCase() === rest);
+  return row ? String(row.alias) : null;
+}
+
 function unknownAliasError(index, alias) {
   const shown = alias.trim();
   const plain = () => new LoadError(`unknown route alias: ${alias}`, FACTS_FALLBACK);
@@ -286,7 +310,18 @@ function unknownAliasError(index, alias) {
         if (routes.length) matches.push({ record: record.id, routes });
       }
     }
-    if (!matches.length) return plain();
+    if (!matches.length) {
+      const research = researchModeRoute(index, shown.toLowerCase());
+      if (research) {
+        const fallback = `${shown} names a product's research mode, not a route alias: run route ${research}, or a narrower `
+          + `alias of the same product chosen by the target surface (references/tool-profiles.md, Research-mode tie-break); `
+          + `load ${RESEARCH_ADD_ON} as the row's one add-on (on a research-browser row it is already the primary) and template N.`;
+        const error = new LoadError(`unknown route alias: ${alias}`, fallback);
+        error.researchMode = { route: research, add_on: RESEARCH_ADD_ON, template: 'N' };
+        return error;
+      }
+      return plain();
+    }
     const listing = matches.map((match) => `${match.record} (routes: ${match.routes.join(', ')})`).join('; ');
     const fallback = `${shown} names a registry record, not a route alias: run route <alias> --record <id> with one of its `
       + `routes as <alias>, chosen by the target surface (references/tool-profiles.md). Matching records: ${listing}`;
@@ -388,7 +423,9 @@ const USAGE = [
   'Files resolve under the skill root and must be listed in runtime-manifest.json.',
   'Set PM_LOAD_TODAY=YYYY-MM-DD to pin the staleness clock.',
   'Errors print {"status":"error","reason","fallback"} and still exit 0; an unknown',
-  'alias that names a registry record also prints "matches": [{record, routes}].',
+  'alias that names a registry record also prints "matches": [{record, routes}];',
+  'one that is a route alias plus research-mode words ("ChatGPT deep research")',
+  'prints "research_mode": {route, add_on, template}.',
 ].join('\n');
 
 function main(argv) {
@@ -421,6 +458,7 @@ function main(argv) {
     const fallback = error instanceof LoadError && error.fallback ? error.fallback : FACTS_FALLBACK;
     const payload = { status: 'error', reason, fallback };
     if (error instanceof LoadError && error.matches) payload.matches = error.matches;
+    if (error instanceof LoadError && error.researchMode) payload.research_mode = error.researchMode;
     process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   }
   return 0;
