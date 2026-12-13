@@ -337,7 +337,7 @@
         "Each chat keeps its own context, messages, results, and goal.",
         "Starting a goal doesn't grant ChatGPT broader access.",
         "On supported models, `/persistent` and `/goal` both turn on Persistent mode.",
-        "In the ChatGPT desktop app, open the model picker below the prompt and select **GPT-6.3 Astra**."
+        "open the model picker below the prompt, and select **GPT-6.3 Astra**."
       ]
     },
     "openai.work-runtime.app": {
@@ -352,7 +352,7 @@
         "Starting a goal doesn't grant ChatGPT broader access. It keeps the same sandbox and approval policy and pauses when it needs a decision.",
         "On supported models, `/persistent` and `/goal` both turn on Persistent mode.",
         "If Persistent mode isn't available, enter `/goal` to start Goal mode.",
-        "In the ChatGPT desktop app, open the model picker below the prompt and select **GPT-6.3 Astra**.",
+        "open the model picker below the prompt, and select **GPT-6.3 Astra**.",
         "Type `/goal` in the ChatGPT desktop app, Codex CLI, or the IDE extension."
       ]
     },
@@ -1199,11 +1199,11 @@
       "openai.codex-runtime.codex": {
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-11",
         "https://learn.chatgpt.com/docs/agent-configuration/agents-md": "2026-12-08",
-        "https://learn.chatgpt.com/docs/long-running-work": "2026-12-11"
+        "https://learn.chatgpt.com/docs/long-running-work": "2026-12-13"
       },
       "openai.work-runtime.app": {
         "https://learn.chatgpt.com/docs/agent-configuration/subagents": "2026-12-08",
-        "https://learn.chatgpt.com/docs/long-running-work": "2026-12-11"
+        "https://learn.chatgpt.com/docs/long-running-work": "2026-12-13"
       },
       "openai.gpt-6-luna.codex": {
         "https://learn.chatgpt.com/docs/models": "2026-12-11",

@@ -27,7 +27,6 @@
         "4k: Output video with a resolution of 4K.",
         "Whether to generate multi-shot video",
         "Up to 3 Elements can be specified.",
-        "Voice reference material attribute, fixed value: refer",
         "native: The generated video includes native audio matching the visuals."
       ]
     },
@@ -71,8 +70,8 @@
         "https://kling.ai/document-api/api/video/3-0-omni/image-to-video": "2026-12-08"
       },
       "kling-ai.kling-v3-omni.video-api": {
-        "https://kling.ai/document-api/guides/capability-map/video": "2026-12-08",
-        "https://kling.ai/document-api/api/video/3-0-omni/image-to-video": "2026-12-08"
+        "https://kling.ai/document-api/guides/capability-map/video": "2026-12-13",
+        "https://kling.ai/document-api/api/video/3-0-omni/image-to-video": "2026-12-13"
       },
       "kling-ai.kling-4-0.video-api": {
         "https://kling.ai/document-api/guides/capability-map/video": "2026-12-08",

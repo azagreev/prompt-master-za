@@ -335,8 +335,8 @@
         "In your user settings file, Claude Code ignores a top-level `effortLevel` key for Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2, and newer models.",
         "The effort scale is calibrated per model, so the same level name does not represent the same underlying value across models.",
         "for your hardest and longest-running tasks |",
-        "| **`sonnet`** | Uses the latest Sonnet model for daily coding tasks |",
-        "| **`opus`** | Uses the latest Opus model for complex reasoning tasks |",
+        "| **`sonnet`** | Uses Sonnet, which suits lighter, well-scoped tasks |",
+        "| **`opus`** | Uses Opus, the recommended starting point for most coding and other complex, multi-step work |",
         "| **`haiku`** | Uses the fast and efficient Haiku model for simple tasks |",
         "| **`opusplan`** | Special mode that uses `opus` during plan mode, then switches to `sonnet` for execution |",
         "are the most capable models in Claude Code, suited to tasks larger than a single sitting.",
@@ -435,7 +435,7 @@
         "Model ID: claude-sonnet-5-5",
         "| Claude API | claude-sonnet-5-5 |",
         "| Status | Active (latest) |",
-        "It’s built for everyday coding, agent, and enterprise workloads, such as code generation, data analysis, content creation, visual understanding, and agentic tool use.",
+        "Claude Sonnet 5.5 is built for well-scoped coding, agent, and enterprise workloads.",
         "| Context window | 1M tokens |",
         "| Max output | 128K tokens |",
         "| Default effort | high |",
@@ -477,7 +477,7 @@
         "Claude Sonnet 5.5 supports all five effort levels, and high is the default on the Claude API."
       ],
       "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": [
-        "| Speed and capability for everyday coding, agent, and enterprise workloads | Claude Sonnet 5.5 | Code generation, data analysis, content creation, visual understanding, agentic tool use |"
+        "| Speed and capability for well-scoped coding, agent, and enterprise workloads | Claude Sonnet 5.5 | Bug fixes, targeted code generation, data analysis, content creation, visual understanding, agentic tool use |"
       ],
       "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": [
         "Claude Opus 5.5 with Claude Sonnet 5.5 subagents cost about a third less than one Claude Opus 5.5 session per part at its default effort, and scored about the same."
@@ -724,7 +724,7 @@
         "https://code.claude.com/docs/en/memory": "2026-12-08"
       },
       "anthropic.claude-code-model-effort.claude-code": {
-        "https://code.claude.com/docs/en/model-config": "2026-12-08",
+        "https://code.claude.com/docs/en/model-config": "2026-12-13",
         "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-08",
         "https://code.claude.com/docs/en/sub-agents": "2026-12-08",
         "https://code.claude.com/docs/en/workflows": "2026-12-08"
@@ -739,12 +739,12 @@
         "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2": "2026-12-08"
       },
       "anthropic.claude-sonnet-5-5.api": {
-        "https://platform.claude.com/docs/en/models/sonnet-5-5/overview": "2026-12-08",
+        "https://platform.claude.com/docs/en/models/sonnet-5-5/overview": "2026-12-13",
         "https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5": "2026-12-08",
         "https://platform.claude.com/docs/en/models/sonnet-5-5/migration-guide": "2026-12-08",
         "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5": "2026-12-08",
         "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-08",
-        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-08",
+        "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-13",
         "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": "2026-12-08"
       },
       "anthropic.claude-sonnet-5-5.app": {
