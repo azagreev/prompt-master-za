@@ -127,7 +127,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Route alias hint, review follow-up to 1.81.1: a suffix match on a model_id now needs at least two
   parts besides a letter and a digit, so a one-part fragment (`4b`, `8k`, `k3`) no longer lists a
-  record; the full name (`Kimi K3`, `opus 5.5`) still does. Section (f) of scripts/test-loader.js
+  record; the full name (`Kimi K3`, `opus 5.5`, `klein 4b`) still does. Edge punctuation no longer
+  hides a name (`Opus 5.5.` lists the record). Section (f) of scripts/test-loader.js
   proves that the matches comparison catches a changed route list and an extra record.
 
 ## [1.82.0] - 2026-12-13

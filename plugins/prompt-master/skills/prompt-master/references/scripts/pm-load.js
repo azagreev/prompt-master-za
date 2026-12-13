@@ -262,7 +262,7 @@ function unknownAliasError(index, alias) {
   const plain = () => new LoadError(`unknown route alias: ${alias}`, FACTS_FALLBACK);
   try {
     const raw = shown.toLowerCase();
-    const slug = raw.replace(/[\s._]+/g, '-');
+    const slug = raw.replace(/[\s._]+/g, '-').replace(/^-+|-+$/g, '');
     const versioned = /[a-z]/.test(slug) && /[0-9]/.test(slug) && slug.split('-').filter(Boolean).length > 1;
     const named = (record) => {
       if (!record || typeof record !== 'object') return false;

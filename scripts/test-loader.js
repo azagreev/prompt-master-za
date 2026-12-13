@@ -345,7 +345,8 @@ for (const file of profileFiles) {
 
 function recordNamedBy(record, query) {
   const lower = query.trim().toLowerCase();
-  const slug = lower.split(/[\s._]+/).join('-');
+  // Edge punctuation ("Opus 5.5.") is not part of the name.
+  const slug = lower.split(/[\s._]+/).join('-').split('-').filter((part) => part.length > 0).join('-');
   if (String(record.id || '').toLowerCase() === lower) return true;
   // Both sides normalised: a model_id such as gemini-3.7-flash is named by
   // itself and by "Gemini 3.7 Flash".
@@ -395,7 +396,9 @@ const recordQueries = [
   // Production records, so a refresh that prunes deprecated ones keeps the fixture.
   ['GPT 6.1 Terra', 'gpt-6.1-terra'], ['gpt 6.1 terra', 'gpt-6.1-terra'], ['gpt-5.5', 'gpt-5.5'],
   // A one-part tail names nothing alone, but the full name still does.
-  ['Kimi K3', 'kimi-k3'],
+  ['Kimi K3', 'kimi-k3'], ['klein 4b', 'flux-2-klein-4b'], ['v1 8k', 'moonshot-v1-8k'],
+  // Edge punctuation does not break the name.
+  ['Opus 5.5.', 'claude-opus-5-5'], ['kimi-k3-', 'kimi-k3'],
 ].concat(opusRecord ? [[opusRecord.id, 'claude-opus-5-5'], [`  ${opusRecord.id.toUpperCase()}  `, 'claude-opus-5-5']] : []);
 
 // Each route must appear in the fallback as a whole list item, not as a substring
@@ -519,7 +522,7 @@ check('record-name alias: every model_id in the registry yields the oracle match
 // One-part fragments with a letter and a digit (sizes, context windows, version
 // tails) end some model_ids but name no record on their own.
 for (const query of ['no-such-alias', 'exa', '5.5', 'flash', 'pro', 'api', 'slides', 'code', 'sol', 'chat', 'family', 'preview',
-  '4b', '8k', '32k', 'k3', 'v3', '6v']) {
+  '4b', '8k', '32k', 'k3', 'v3', '6v', '-k3', 'k3-', '.k3']) {
   check(`non-record alias: ${JSON.stringify(query)} keeps the plain fallback`, () => {
     assert(!isAlias(query), `${query} is a real alias; fixture is wrong`);
     assert(expectedMatches(query).length === 0, `oracle says ${query} names a record`);
