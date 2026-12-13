@@ -630,7 +630,7 @@ const cases = [
         ['references/presentations.md', /^After the target question, ask at most two meaning questions by default/],
       ],
       // templates.md Spec-by-interview: a prompt that tells the target agent to use its own tool.
-      tool: [['SKILL.md', /question tool if any, else as text\./], ['references/templates.md', /AskUserQuestion/]],
+      tool: [['SKILL.md', /question tool if any, else as text\./], ['references/templates.md', /^\*\*Spec-by-interview\*\* \*\(Claude Code \/ any AskUserQuestion-capable agent|^Interview me in detail using the AskUserQuestion tool\.$/]],
     };
     const NUM = '(?:one|two|three|four|five|six|seven|eight|nine|ten|\\d+)';
     const QUESTION = /\b(clarifying questions?|answer options|forks?|questions?)\b/i;
@@ -655,10 +655,10 @@ const cases = [
         }
       }
     }
-    const hint = 'Move the rule to its home in SKILL.md or refer to it. If the sentence is about questions inside a target prompt, not the skill\'s own clarifying questions, add its file and phrase to homes in oneSubjectOneHomeContracts.';
+    const hint = 'Move the rule to its home or refer to it. If the sentence is about questions inside a target prompt, not the skill\'s own clarifying questions, add its file and phrase to homes in oneSubjectOneHomeContracts.';
     assert(strays.form.length === 0, `[INT-52a] a sentence on how a clarifying question is delivered stands outside SKILL.md NEEDS REVISION: ${JSON.stringify(strays.form)}. ${hint}`);
     assert(strays.count.length === 0, `[INT-52b] a number on questions stands outside its homes (SKILL.md budget and NEEDS REVISION lines, presentations.md default): ${JSON.stringify(strays.count)}. ${hint}`);
-    assert(strays.tool.length === 0, `[INT-52c] the host question tool is named outside SKILL.md NEEDS REVISION: ${JSON.stringify(strays.tool)}. ${hint}`);
+    assert(strays.tool.length === 0, `[INT-52c] the host question tool is named outside its homes (SKILL.md NEEDS REVISION, the templates.md Spec-by-interview template): ${JSON.stringify(strays.tool)}. ${hint}`);
   },
 
   // K3 `presentations-ref` (docs/specs/0002 AC-1, «Триггеры и загрузка»,
