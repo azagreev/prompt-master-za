@@ -123,6 +123,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
   log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
+## [1.84.1] - 2026-12-13
+
+- Core cleanup by the core audit (research 2026-12-13, ten owner-approved criteria; draft until the
+  ChatGPT output-form experiment): the SKILL.md body goes from 23,995 to 23,018 bytes with no new
+  rule. Removed as repeats inside the core: «a knob never consumes one» (the knob line says it),
+  the Gamma default sentence (same line), «Never silently default or bury a fork as a placeholder»
+  (Output format item 4), the role sentence and «the Primacy Zone contract decides» in the Format
+  trigger (the simpler-techniques rule and the contract say it). Removed as meta: «Never promote a
+  fact-record value into this core file» (a maintainer rule). Shortened: the blindspot branch now
+  points to its template, the staleness sentence names only the loader verdict, the refactor +
+  migrate example stays in the coding template (templates.md, «Refactor / migration safety net»).
+  Moved: the Extended Self-Critique pointer (Reference Files already loads quality-gate.md for the
+  same prompts) and the copywriting placeholders, now in profiles/hosted-text.md.
+
 ## [1.83.2] - 2026-12-13
 
 - Loader: `pm-load.js route chatgpt work` without quotes no longer fails with `unexpected argument`;
@@ -3289,6 +3303,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.84.1]: https://github.com/azagreev/prompt-master-za/compare/v1.83.2...v1.84.1
 [1.83.1]: https://github.com/azagreev/prompt-master-za/compare/v1.83.0...v1.83.1
 [1.83.0]: https://github.com/azagreev/prompt-master-za/compare/v1.82.0...v1.83.0
 [1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
