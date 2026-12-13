@@ -119,11 +119,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Subagent return contract (spec 0011; ideas from Firecrawl's open web-agent and the /agent
   status API): Template N, `Data gaps & confidence` — when the user listed fields or gave a
   schema, every field gets a value with its source or `null` with one line on where it was
-  searched. Managed Agents worker contract: `Deliverable` opens with `status: done | partial |
-  failed` and `stop_reason`, a partial result lists what is collected and what is missing.
-  #28 Degraded output opens with the same status line. Two other candidates (return a file
-  path instead of large data; do not fan out dependent targets) were dropped: the skill on main
-  already wrote both in 3 of 3 step-0 answers.
+  searched; `null` only for a value not found (a found non-numeric answer is a value, an
+  indirect source stays tagged `[uncertain]`); for Sonar API a value or `null` only. Managed
+  Agents worker contract: `Deliverable` opens with `status: done | partial | failed`, plus
+  `stop_reason` when not `done`. #28 Degraded output opens with `status: partial | failed` and
+  `stop_reason`. hosted-text.md (Managed Agents) points to the same line instead of
+  `done`/`blocked`; research-browser.md points to the per-field rule. Golden
+  `research-fields-null`, `orchestrator-worker-status` (meaning). Step 0 on main 056fd59: 0/3
+  and 0/3. Live run: 4/5 vs 1/5 (not proven at n=5) and 5/5 vs 0/5. Two other candidates
+  (return a file path instead of large data; do not fan out dependent targets) were dropped:
+  the skill on main already wrote both in 3 of 3 step-0 answers.
 
 ## [1.80.1] - 2026-12-13
 

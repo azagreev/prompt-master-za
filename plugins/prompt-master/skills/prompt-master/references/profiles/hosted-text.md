@@ -120,7 +120,8 @@ For an explicitly research-heavy composite, add at most [research-browser.md](re
 - Run independent work in parallel and sequential dependencies centrally. Limit
   fan-out to what can be synthesized reliably.
 - Worker results include findings, artifacts, commands, evidence, risks, and
-  `done`/`blocked`; important claims are rechecked before integration.
+  the `status` / `stop_reason` line of the worker contract
+  ([templates.md](../templates.md)); important claims are rechecked before integration.
 - Reserve a late correctness/diagnostic review for risky work. Treat hosted
   session topology and built-in tool names as registry-owned facts.
 - The prompt is the `system` prompt of the agent the session runs. The agent
