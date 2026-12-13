@@ -14,7 +14,10 @@
 //
 // LIVE: every run is one model call. Do not run it without the owner's permission
 // for the named number of calls (AGENTS.md; docs/PROCESS.md). 8 cases x --runs.
-//   node scripts/host-question/live.js [--runs 3] [--only <id>] [--out <dir>] [--skill <SKILL.md>]
+//   PROMPT_MASTER_ALLOW_CLAUDE_RUNNER=1 node scripts/host-question/live.js [--runs 3] [--only <id>] [--out <dir>] [--skill <SKILL.md>]
+// The opt-in is the one scripts/run-golden.js asks for. Without it, or when the file is
+// require()d rather than run, nothing starts: a require() to "check that it loads" once
+// launched 5 live runs (PR 201, retrospective 2026-12-13, R4). Syntax: node --check.
 // Pass criterion, fixed before the run: no FAIL, no ERROR, at least one judged run.
 // Verdicts come from ./checks.js; SIGNAL (meaning) goes to a person, NOISE (a tool call
 // printed as text where the case has no tool) is not counted; ERROR is the stand failing.
@@ -23,6 +26,18 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
+
+// Loaded, not run: export nothing and start nothing (top-level return ends a CommonJS module).
+if (require.main !== module) return;
+if (process.env.PROMPT_MASTER_ALLOW_CLAUDE_RUNNER !== '1') {
+  console.error('HOST_QUESTION_NOT_ALLOWED: this script makes live model calls. With the owner\'s permission for the number of calls, run:');
+  console.error('  PROMPT_MASTER_ALLOW_CLAUDE_RUNNER=1 node scripts/host-question/live.js --runs <n>');
+  process.exit(2);
+}
+if (process.env.NO_LIVE_MODEL_CALLS === '1') {
+  console.error('NO_LIVE_MODEL_CALLS=1: this script makes live model calls; refusing.');
+  process.exit(2);
+}
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_SKILL = path.join(ROOT, 'plugins/prompt-master/skills/prompt-master/SKILL.md');
@@ -36,11 +51,6 @@ const OUT = arg('--out') ? path.resolve(arg('--out')) : fs.mkdtempSync(path.join
 fs.mkdirSync(OUT, { recursive: true });
 const MODEL = process.env.GOLDEN_MODEL || 'sonnet';
 const SKILL_MD = path.resolve(arg('--skill') || DEFAULT_SKILL); // --skill: a base to compare with
-
-if (process.env.NO_LIVE_MODEL_CALLS === '1') {
-  console.error('NO_LIVE_MODEL_CALLS=1: this script makes live model calls; refusing.');
-  process.exit(2);
-}
 
 const { CASES, judge } = require('./checks');
 
