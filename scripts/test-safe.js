@@ -77,6 +77,8 @@ const DEFAULT_CHECKS = [
   // Version in the feature PR (2026-12-08): a PR that changes the shipped skill
   // carries a new version itself; release.yml publishes after CI on main.
   { command: process.execPath, args: ['scripts/check-version-bump.js'], group: 'fast' },
+  // PR description: level, evidence, gaps, review (docs/PROCESS.md section 1, scripts/lib/pr-body.js).
+  { command: process.execPath, args: ['scripts/test-pr-body.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-version-bump.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-plugin-eval-cases.js'], group: 'fast' },
   { command: process.execPath, args: ['scripts/test-loader.js'], group: 'fast' },
