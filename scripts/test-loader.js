@@ -8,6 +8,7 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -351,7 +352,8 @@ function recordNamedBy(record, query) {
   const model = String(record.model_id || '').toLowerCase().split(/[\s._]+/).join('-');
   if (!model) return false;
   if (model === slug) return true;
-  return /[a-z]/.test(slug) && model.endsWith(`-${slug}`);
+  // A bare word (flash, pro, api) names no record: a suffix match needs a letter and a digit.
+  return /[a-z]/.test(slug) && /[0-9]/.test(slug) && model.endsWith(`-${slug}`);
 }
 
 function routesReaching(recordId) {
@@ -388,8 +390,16 @@ const recordQueries = [
   ['Claude Opus 5.5', 'claude-opus-5-5'], ['opus 5.5', 'claude-opus-5-5'], ['claude-opus-5-5', 'claude-opus-5-5'],
   ['CLAUDE_OPUS_5_5', 'claude-opus-5-5'], ['  Claude  Opus 5.5 ', 'claude-opus-5-5'],
   // Dotted model_ids: the record is named by its own model_id and by its display name.
-  ['Gemini 3.7 Flash', 'gemini-3.7-flash'], ['gemini-3.7-flash', 'gemini-3.7-flash'], ['gpt-5.5', 'gpt-5.5'],
-].concat(opusRecord ? [[opusRecord.id, 'claude-opus-5-5']] : []);
+  // Production records, so a refresh that prunes deprecated ones keeps the fixture.
+  ['GPT 6.1 Terra', 'gpt-6.1-terra'], ['gpt 6.1 terra', 'gpt-6.1-terra'], ['gpt-5.5', 'gpt-5.5'],
+].concat(opusRecord ? [[opusRecord.id, 'claude-opus-5-5'], [`  ${opusRecord.id.toUpperCase()}  `, 'claude-opus-5-5']] : []);
+
+// Each route must appear in the fallback as a whole list item, not as a substring
+// of a longer alias (claude inside claude-code).
+function fallbackListsRoute(fallback, alias) {
+  const escaped = String(alias).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`[\\s(:,]${escaped}[,;)]`).test(fallback) || new RegExp(`[\\s(:,]${escaped}$`).test(fallback);
+}
 
 check('record-name fixture: the registry has a claude-opus-5-5 record reached by a route', () => {
   assert(opusRecord, 'no record with model_id claude-opus-5-5 in the shards listed by index.json');
@@ -417,9 +427,24 @@ for (const [query, modelId] of recordQueries) {
     assert(/not a route/i.test(payload.fallback), 'fallback must say the string names a record, not a route');
     assert(payload.fallback.includes('--record'), 'fallback must tell the caller to pass --record');
     assert(/route <alias>/.test(payload.fallback), 'fallback must show route <alias> --record <id>');
-    for (const match of expected) assert(payload.fallback.includes(match.record), `fallback must name ${match.record}`);
+    for (const match of expected) {
+      assert(payload.fallback.includes(match.record), `fallback must name ${match.record}`);
+      for (const alias of match.routes) {
+        assert(fallbackListsRoute(payload.fallback, alias), `fallback must list route ${alias} for ${match.record}`);
+      }
+    }
   });
 }
+
+// An anchor that does not reuse the oracle: if the matching rule and the oracle
+// drifted together, this fixed expectation still fails.
+check('record-name alias: fixed anchor for "Claude Opus 5.5"', () => {
+  const payload = JSON.parse(runCli(['route', 'Claude Opus 5.5']).stdout);
+  const ids = (payload.matches || []).map((match) => match.record);
+  assert(ids.length === 1 && ids[0] === 'anthropic.claude-opus-5-5.api', `matches were ${JSON.stringify(ids)}`);
+  assert(payload.matches[0].routes.includes('claude'), 'route claude must be offered for Opus 5.5');
+  assert(!JSON.parse(runCli(['route', 'claude-opus-5.5x']).stdout).matches, 'a near-miss name must not match');
+});
 
 check('record-name alias: only profile-linked routes are listed when any reach the record', () => {
   const reaching = routesReaching(opusRecord.id);
@@ -433,20 +458,35 @@ check('record-name alias: only profile-linked routes are listed when any reach t
   assert(unlinked.length === 0, `routes not linked from any profile were listed: ${unlinked.join(', ')}`);
 });
 
-// Every route the error offers must actually accept the record.
+// Every route the error offers must actually accept the record: whole registry,
+// one query per record id, in process.
 check('record-name alias: every offered route works with --record <record>', () => {
-  const payload = JSON.parse(runCli(['route', 'Claude Opus 5.5']).stdout);
-  assert(Array.isArray(payload.matches) && payload.matches.length > 0, 'no matches to verify');
-  for (const match of payload.matches) {
-    for (const alias of match.routes) {
-      const result = runCli(['route', alias, '--record', match.record]);
-      assert(result.status === 0, `route ${alias} --record ${match.record}: exit ${result.status}`);
-      const routed = JSON.parse(result.stdout);
-      assert(routed.status !== 'error', `route ${alias} --record ${match.record}: ${routed.reason}`);
-      assert(routed.selected && routed.selected.id === match.record,
-        `route ${alias} --record ${match.record} selected ${routed.selected && routed.selected.id}`);
+  let verified = 0;
+  for (const record of registryRecords) {
+    if (!record || !record.id || isAlias(record.id)) continue;
+    const expected = expectedMatches(record.id);
+    let thrown = null;
+    try { loader.route(record.id); } catch (error) { thrown = error; }
+    assert(thrown && thrown.reason === `unknown route alias: ${record.id}`, `route ${record.id}: expected unknown alias`);
+    const found = diff(canonicalMatches(thrown.matches), canonicalMatches(expected));
+    assert(!found, `route ${record.id}: ${found}`);
+    if (!expected.length) {
+      assert(thrown.fallback === PLAIN_FALLBACK, `route ${record.id}: expected the plain fallback`);
+      continue;
+    }
+    for (const match of thrown.matches) {
+      for (const alias of match.routes) {
+        let routed = null;
+        try { routed = loader.route(alias, match.record); } catch (error) {
+          throw new Error(`route ${alias} --record ${match.record}: ${error.reason || error.message}`);
+        }
+        assert(routed.selected && routed.selected.id === match.record,
+          `route ${alias} --record ${match.record} selected ${routed.selected && routed.selected.id}`);
+        verified++;
+      }
     }
   }
+  assert(verified > 0, 'no offered route was verified');
 });
 
 // The same contract across the whole registry, in process: query each model_id.
@@ -471,7 +511,7 @@ check('record-name alias: every model_id in the registry yields the oracle match
   assert(probed > 0, 'no model_id produced matches');
 });
 
-for (const query of ['no-such-alias', 'exa', '5.5']) {
+for (const query of ['no-such-alias', 'exa', '5.5', 'flash', 'pro', 'api', 'slides', 'code', 'sol', 'chat', 'family', 'preview']) {
   check(`non-record alias: ${JSON.stringify(query)} keeps the plain fallback`, () => {
     assert(!isAlias(query), `${query} is a real alias; fixture is wrong`);
     assert(expectedMatches(query).length === 0, `oracle says ${query} names a record`);
@@ -484,6 +524,86 @@ for (const query of ['no-such-alias', 'exa', '5.5']) {
     assert(!('matches' in payload), 'no matches for a string that names no record');
   });
 }
+
+// Synthetic registries on a copy of the skill tree: the copied loader finds the
+// copied runtime-manifest.json two levels above its skill root, as in the plugin.
+function withSkillCopy(mutate, body) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-load-c2-'));
+  try {
+    const copyRoot = path.join(base, 'skills', 'prompt-master');
+    fs.cpSync(skillRoot, copyRoot, { recursive: true });
+    fs.copyFileSync(path.join(skillRoot, '..', '..', 'runtime-manifest.json'), path.join(base, 'runtime-manifest.json'));
+    const factsDir = path.join(copyRoot, 'references/facts');
+    const edit = (name, change) => {
+      const file = path.join(factsDir, name);
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
+      change(parsed);
+      fs.writeFileSync(file, JSON.stringify(parsed, null, 2));
+    };
+    mutate({ factsDir, edit });
+    const cli = (args) => {
+      const result = spawnSync(process.execPath, [path.join(copyRoot, 'references/scripts/pm-load.js'), ...args], {
+        cwd: base, encoding: 'utf8', env: { ...process.env, PM_LOAD_TODAY: TODAY },
+      });
+      assert(result.status === 0, `copy: exit ${result.status}, stderr: ${(result.stderr || '').trim()}`);
+      return JSON.parse(result.stdout);
+    };
+    body(cli);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+}
+
+const shardOf = (recordId) => path.basename(recordsById.get(recordId).shard);
+
+check('synthetic: a named record no route reaches keeps the plain fallback', () => {
+  const reachedRow = factsIndex.routing.find((row) => (row.candidate_record_ids || []).length);
+  const shard = shardOf(reachedRow.candidate_record_ids[0]);
+  withSkillCopy(({ edit }) => {
+    edit(shard, (parsed) => parsed.records.push(
+      { id: 'synthetic.orphan-9-9.api', model_id: 'orphan-9-9' },
+      { id: 'synthetic.reached-9-9.api', model_id: 'reached-9-9' },
+    ));
+    edit('index.json', (parsed) => {
+      parsed.routing.find((row) => row.alias === reachedRow.alias).candidate_record_ids.push('synthetic.reached-9-9.api');
+    });
+  }, (cli) => {
+    // Positive control: the same copy does produce a hint for a reached record.
+    const reached = cli(['route', 'Reached 9.9']);
+    assert(Array.isArray(reached.matches) && reached.matches.some((m) => m.record === 'synthetic.reached-9-9.api'),
+      `control: no hint for the reached synthetic record: ${JSON.stringify(reached).slice(0, 200)}`);
+    for (const query of ['Orphan 9.9', 'orphan-9-9', 'synthetic.orphan-9-9.api']) {
+      const payload = cli(['route', query]);
+      assert(payload.status === 'error' && payload.reason === `unknown route alias: ${query}`, `${query}: ${payload.reason}`);
+      assert(payload.fallback === PLAIN_FALLBACK, `${query}: fallback was ${JSON.stringify(payload.fallback)}`);
+      assert(!('matches' in payload), `${query}: matches for a record no route reaches`);
+    }
+  });
+});
+
+check('synthetic: null records and an unparsable shard neither crash nor block the hint', () => {
+  const intact = shardOf(opusRecord.id);
+  const shards = factsIndex.shards.map((entry) => entry.path).filter((name) => name !== intact);
+  const [nullShard, brokenShard] = shards;
+  const nullRecord = registryRecords.find((record) => shardOf(record.id) === nullShard && expectedMatches(record.id).length);
+  withSkillCopy(({ factsDir, edit }) => {
+    edit(nullShard, (parsed) => { parsed.records = [null, ...parsed.records, null]; });
+    fs.writeFileSync(path.join(factsDir, brokenShard), '{ "records": [ not json');
+  }, (cli) => {
+    const nope = cli(['route', 'nope']);
+    assert(nope.status === 'error', 'route nope must be an error');
+    assert(nope.reason === 'unknown route alias: nope', `reason was ${JSON.stringify(nope.reason)}`);
+    assert(nope.fallback === PLAIN_FALLBACK, `fallback was ${JSON.stringify(nope.fallback)}`);
+    assert(!('matches' in nope), 'route nope must not carry matches');
+    const opus = cli(['route', 'Claude Opus 5.5']);
+    const found = diff(canonicalMatches(opus.matches), canonicalMatches(expectedMatches('Claude Opus 5.5')));
+    assert(!found, `hint from the intact shard ${intact}: ${found}`);
+    if (nullRecord) {
+      const hinted = cli(['route', nullRecord.id]);
+      assert((hinted.matches || []).some((m) => m.record === nullRecord.id), `hint for ${nullRecord.id} in the null-padded shard`);
+    }
+  });
+});
 
 // ---- T-16 [F09][RC-6]: the loader must expose the whole availability object
 

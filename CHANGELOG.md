@@ -120,9 +120,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `claude-opus-5-5`, a record id) still fails with `unknown route alias`, but when the string names
   a registry record the error names it and the rows that reach it (`matches: [{record, routes}]`,
   routes cited in tool-profiles first) and says to run `route <alias> --record <id>`. The loader
-  never picks the row: one model spans several surfaces. In the superposition step 0 all 6 runs
-  started with such a call and needed a second one. references/tool-profiles.md now says that
-  `route` takes the row's Fact lookup alias, never a model name.
+  never picks the row: one model spans several surfaces. A bare word (`flash`, `pro`) is not
+  matched by suffix. Seen in live runs (2026-12-12): 6 of 6 runs naming Opus 5.5 started with such
+  a call and needed a second one. references/tool-profiles.md now says that `route` takes a
+  registry alias and a model name that is not an alias goes to `--record`.
 
 ## [1.80.1] - 2026-12-13
 
