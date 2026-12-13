@@ -127,11 +127,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - intent.md, Grounded options: a source counts as read only once the page itself is opened; a
   search result's excerpt, however long, is not a read source, and an empty or blocked page stays
-  unread; what comes only from an excerpt or an unread page is tagged `[uncertain]` and never
-  presented as what a page says (spec 0013). Found in step 1 of the environment-checks research: on
-  main 91cb7d4 three smoke researches made one search each and opened no page; one wrote that it had
-  read the changelog and versioning pages, another cited a page it had not opened. Contracts
-  [INT-53] (three key phrases, a mutation each) and [INT-54] (Template N, Fast-changing area, keeps
+  unread; what comes only from an excerpt or an unread page is tagged `[uncertain]` and named as a
+  search excerpt, never as what the page says, and that is what to do when nothing can open a page
+  (spec 0013). Found in step 1 of the environment-checks research: on main 91cb7d4 three smoke
+  researches made one search each and opened no page; one wrote that it had read the changelog and
+  versioning pages, another cited a page it had not opened, the third called the excerpt an overview
+  page. Not run live yet: the spec 0013 run (10 + 10 answers) is pending. Contracts [INT-53] (four
+  key phrases, a meaning-flipping mutation each) and [INT-54] (Template N, Fast-changing area, keeps
   its link to the Grounded options rule) in scripts/test-contracts.js.
 
 ## [1.83.2] - 2026-12-13
