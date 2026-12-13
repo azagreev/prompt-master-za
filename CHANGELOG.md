@@ -123,6 +123,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
   log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
+## [1.83.2] - 2026-12-13
+
+- Loader: `pm-load.js route chatgpt work` without quotes no longer fails with `unexpected argument`;
+  the words left after `--record <id>` join into one alias, so an unquoted multi-word alias (17 of
+  91 in the index) gives the same output as the quoted one, and `route chatgpt deep research` gets
+  the `research_mode` hint. SKILL.md shows `route "<alias>"`. Three checks in scripts/test-loader.js
+  (every multi-word alias unquoted = quoted; `--record` in any position; the research hint).
+- Golden `research-format-not-silent`: the word list `(Assumed output format|output format|формат)`
+  failed a correct question «В каком виде нужен результат исследования?» (live run of 1.83.0). The
+  assertion is now structural, `([?？]|Assumed output format[ \t]*:)`, like
+  `precedence-research-format-first`; its entry leaves tests/golden/legacy-wordlists.json and
+  `LEGACY_WORDLIST_CEILING` goes 227 → 226 (docs/PROCESS.md, class C). The topic of the question is
+  held by review.
+
 ## [1.83.1] - 2026-12-13
 
 - Route alias hint, review follow-up to 1.81.1: a suffix match on a model_id now needs at least two
