@@ -126,7 +126,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `stop_reason`. hosted-text.md (Managed Agents) points to the same line instead of
   `done`/`blocked`; research-browser.md points to the per-field rule. Golden
   `research-fields-null`, `orchestrator-worker-status` (meaning). Step 0 on main 056fd59: 0/3
-  and 0/3. Live run: 4/5 vs 1/5 (not proven at n=5) and 5/5 vs 0/5. Two other candidates
+  and 0/3. Live run: per-field rule 6/10 vs 1/10 (not proven; the misses did not load Template N) and status 5/5 vs 0/5. Two other candidates
   (return a file path instead of large data; do not fan out dependent targets) were dropped:
   the skill on main already wrote both in 3 of 3 step-0 answers.
 
