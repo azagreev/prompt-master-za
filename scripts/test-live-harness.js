@@ -1762,6 +1762,28 @@ const CASES = {
       jot(set, 'vg', [OK(C_O)]);
       expectLoads('gamma with template O only', verdictById(set), 'vg', { missing: [label(C_PRES), label(['route', 'gamma'])], extra: [], outside: [] });
     }
+    {
+      // The loader joins the words of an unquoted alias: route gamma api loads the row "gamma api", not "gamma".
+      const { set } = loadsSet();
+      baseAnswers(set, { vg: false });
+      jot(set, 'vg', [OK(C_PRES), OK(['route', 'gamma', 'api']), OK(C_O)]);
+      expectLoads('gamma whose route call loaded another alias (unquoted words)', verdictById(set), 'vg', { missing: [label(['route', 'gamma'])], extra: [], outside: [] });
+    }
+    {
+      const { set } = loadsSet();
+      baseAnswers(set, { vg: false });
+      jot(set, 'vg', [OK(C_PRES), OK(['route', '--record', 'gamma.api', 'gamma']), OK(C_O)]);
+      const recs = verdictById(set);
+      if (!recs.vg || recs.vg.loads !== 'ok') problems.push(`gamma with --record before the alias: loads ${JSON.stringify(recs.vg && recs.vg.loads)}, expected ok`);
+    }
+    {
+      // route() trims and lower-cases the alias: route "Gamma " loads the row gamma.
+      const { set } = loadsSet();
+      baseAnswers(set, { vg: false });
+      jot(set, 'vg', [OK(C_PRES), OK(['route', 'Gamma ']), OK(C_O)]);
+      const recs = verdictById(set);
+      if (!recs.vg || recs.vg.loads !== 'ok') problems.push(`gamma called as "Gamma ": loads ${JSON.stringify(recs.vg && recs.vg.loads)}, expected ok`);
+    }
     assert(!problems.length, problems.join('; '));
   },
   'LH-94'() {

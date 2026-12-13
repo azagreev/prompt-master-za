@@ -442,7 +442,8 @@ function pattern(id) {
 const USAGE = [
   'pm-load.js - Prompt Master context loader (read-only, offline)',
   '',
-  '  route <alias> [--record <id>]   routing row, selected record, staleness',
+  '  route <alias> [--record <id>]   routing row, selected record, staleness;',
+  '                                  words of a multi-word alias may come unquoted',
   '  section <file> "<heading>"      one markdown section, fence-aware',
   '  template <letter|name>          a Template section of references/templates.md',
   '  pattern PM-NNN                  a pattern section, resolved through the index',
@@ -465,16 +466,22 @@ function main(argv) {
   try {
     let result;
     if (command === 'route') {
-      let alias = null;
+      // A shell splits an unquoted multi-word alias (route chatgpt work), so the
+      // words left after --record <id> are joined back into one alias. No alias
+      // starts with --, so any other option is a typo, not a word of the alias.
+      const words = [];
       let record = null;
       for (let index = 0; index < args.length; index++) {
         if (args[index] === '--record') {
           record = args[++index];
           if (!record) throw new LoadError('--record needs a record id', FACTS_FALLBACK);
-        } else if (alias === null) alias = args[index];
-        else throw new LoadError(`unexpected argument: ${args[index]}`, FACTS_FALLBACK);
+        } else if (args[index].startsWith('--')) throw new LoadError(`unknown option: ${args[index]}`, FACTS_FALLBACK);
+        else words.push(args[index]);
       }
-      result = route(alias, record);
+      // One word goes to route() as typed (its error echoes the query); several
+      // are trimmed, empty ones dropped, and joined by one space.
+      const parts = words.length > 1 ? words.map((word) => word.trim()).filter(Boolean) : words;
+      result = route(parts.length ? parts.join(' ') : null, record);
     } else if (command === 'section') result = section(args[0], args[1]);
     else if (command === 'template') result = template(args[0]);
     else if (command === 'pattern') result = pattern(args[0]);

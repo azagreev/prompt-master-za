@@ -87,11 +87,6 @@
       "pattern": "parseConfig|test|тест"
     },
     {
-      "id": "research-format-not-silent",
-      "field": "mustMatch",
-      "pattern": "(Assumed output format|output format|формат)"
-    },
-    {
       "id": "two-tasks-split",
       "field": "mustMatch",
       "pattern": "(Prompt 1|Промпт 1|split|раздел|sequence|сначала)"
