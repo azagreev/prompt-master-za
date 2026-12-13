@@ -83,6 +83,10 @@ function prBodyProblems({ body, changedFiles }) {
     if (!hasSection(lines, 'Чем проверено')) problems.push(`R${level}: no filled «Чем проверено» section (model, host, number of runs)`);
     if (!hasSection(lines, '(?:Что )?не проверено')) problems.push(`R${level}: no filled «Что не проверено» section (hosts and behaviour nobody measured)`);
     if (!hasSection(lines, 'Ревью')) problems.push(`R${level}: no filled «Ревью» section (rounds, effort, what was found)`);
+    // README and docs/reference had no keeper: after the README review of 12-12 (PR 191) the
+    // next five behaviour releases reached neither (retrospective 2026-12-13, R6). The section
+    // makes the author say what was updated or why nothing was; «не нужно» is a valid answer.
+    if (!hasSection(lines, 'Документация')) problems.push(`R${level}: no filled «Документация» section (README/reference updated, or «не нужно» and why)`);
   }
   return { skip: null, level, problems };
 }

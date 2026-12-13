@@ -28,6 +28,12 @@
 //         folder, logs every read ({path, file}, file null when refused), and hides the
 //         question tool with HOST_QUESTION_ASK=0. Runs server.js over stdio; no model.
 // [HQC-8] a needsIntent PASS without reading intent.md is SIGNAL (see the block).
+// [HQC-9] live.js starts nothing unless run directly with PROMPT_MASTER_ALLOW_CLAUDE_RUNNER=1
+//         (the opt-in of scripts/run-golden.js): require() returns at once, and a direct run
+//         without the opt-in exits 2 before any argument parsing or temp folder. Both probes
+//         run with NO_LIVE_MODEL_CALLS=1 as a second stop, so a broken gate fails the test
+//         instead of calling a model. Retrospective 2026-12-13 (R4): a require() once
+//         launched 5 live runs.
 // [HQC-7] the case where the person asks for questions themselves (#192: «Задавай
 //         вопросы») is in the set, offers the host tool, and is not «no questions».
 
@@ -208,6 +214,19 @@ if (!turned) ok('HQC-4', 'MEANING matching everything turns no fixture into FAIL
     if (without !== 'SIGNAL' || withIt !== 'PASS' || old !== 'PASS') fail('HQC-8', `${c.id}: without intent.md ${without}, with ${withIt}, no log ${old}`);
     else ok('HQC-8', `${c.id}: PASS without reading intent.md becomes SIGNAL`);
   }
+}
+
+// [HQC-9]
+{
+  const liveJs = path.join(ROOT, DIR, 'live.js');
+  const env = { ...process.env, NO_LIVE_MODEL_CALLS: '1' };
+  delete env.PROMPT_MASTER_ALLOW_CLAUDE_RUNNER;
+  const before = failed;
+  const req = spawnSync(process.execPath, ['-e', `require(${JSON.stringify(liveJs)}); console.log('LOADED')`], { encoding: 'utf8', timeout: 20000, env });
+  if (req.status !== 0 || !/LOADED/.test(req.stdout || '') || /NO_LIVE_MODEL_CALLS|HOST_QUESTION/.test(req.stderr || '')) fail('HQC-9', `require(live.js) must start nothing: exit ${req.status}, stderr ${(req.stderr || '').trim().slice(0, 200)}`);
+  const run = spawnSync(process.execPath, [liveJs, '--runs', '1'], { encoding: 'utf8', timeout: 20000, env });
+  if (run.status !== 2 || !/HOST_QUESTION_NOT_ALLOWED/.test(run.stderr || '') || /model=/.test(run.stdout || '')) fail('HQC-9', `live.js without PROMPT_MASTER_ALLOW_CLAUDE_RUNNER=1 must refuse first: exit ${run.status}, stderr ${(run.stderr || '').trim().slice(0, 200)}`);
+  if (failed === before) ok('HQC-9', 'live.js: require() starts nothing, a run without the opt-in is refused');
 }
 
 console.log(failed ? `\n${failed} failed` : `\nOK: ${fixtures.length} fixtures, ${CASES.length} cases`);
