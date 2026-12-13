@@ -467,16 +467,21 @@ function main(argv) {
     let result;
     if (command === 'route') {
       // A shell splits an unquoted multi-word alias (route chatgpt work), so the
-      // words left after --record <id> are joined back into one alias.
+      // words left after --record <id> are joined back into one alias. No alias
+      // starts with --, so any other option is a typo, not a word of the alias.
       const words = [];
       let record = null;
       for (let index = 0; index < args.length; index++) {
         if (args[index] === '--record') {
           record = args[++index];
           if (!record) throw new LoadError('--record needs a record id', FACTS_FALLBACK);
-        } else words.push(args[index]);
+        } else if (args[index].startsWith('--')) throw new LoadError(`unknown option: ${args[index]}`, FACTS_FALLBACK);
+        else words.push(args[index]);
       }
-      result = route(words.length ? words.join(' ') : null, record);
+      // One word goes to route() as typed (its error echoes the query); several
+      // are trimmed, empty ones dropped, and joined by one space.
+      const parts = words.length > 1 ? words.map((word) => word.trim()).filter(Boolean) : words;
+      result = route(parts.length ? parts.join(' ') : null, record);
     } else if (command === 'section') result = section(args[0], args[1]);
     else if (command === 'template') result = template(args[0]);
     else if (command === 'pattern') result = pattern(args[0]);

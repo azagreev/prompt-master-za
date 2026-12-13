@@ -1399,6 +1399,20 @@
       "output": "```\nResearch the vertical AI agents market in Europe over the last 12 months and summarize the findings.\n```"
     },
     {
+      "id": "research-format-not-silent",
+      "name": "Perplexity research: live answer asks the format without the word «формат» (PR 204 run)",
+      "expectedPass": true,
+      "source": "live",
+      "output": "Два вопроса, прежде чем писать промпт.\n\n1. Где именно вы будете запускать промпт в Perplexity?\n   - A. Приложение или сайт Perplexity (чат с поиском)\n   - B. Sonar API (запрос через код, ответ с отдельными полями источников)\n   - C. Agent API (агентный запуск с инструментами)\n   - D. Другое, напишите своими словами\n\n2. В каком виде нужен результат исследования?\n   - A. Аналитический отчёт с разделами (резюме, игроки, сделки и инвестиции, тренды, риски) и источниками\n   - B. Таблица компаний (название, страна, продукт, раунд, дата) с короткими выводами\n   - C. Краткая сводка на одну страницу\n   - D. Другое, напишите своими словами\n\nЕсли ответить \"на ваше усмотрение\", я выберу сам и отмечу допущения под промптом.\n"
+    },
+    {
+      "id": "research-format-not-silent",
+      "name": "Perplexity research: a question mark only inside the prompt is not a question to the user",
+      "expectedPass": false,
+      "source": "synthetic",
+      "output": "```\nResearch the vertical AI agents market in Europe over the last 12 months. Which vendors lead, and what changed?\n```"
+    },
+    {
       "id": "unknown-tool-fallback",
       "name": "unknown tool routes through an explicit closest-category fallback",
       "expectedPass": true,

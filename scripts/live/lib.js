@@ -602,6 +602,19 @@ function splitBlock(text) {
   return { body: body.join('\n'), files: null, misplaced: true };
 }
 
+// The alias a route call loaded, read as pm-load.js reads it: the words left
+// after --record <id>, several of them trimmed, empty ones dropped and joined
+// by one space (route gamma api loads the row "gamma api", not "gamma").
+function routeAlias(argv) {
+  const words = [];
+  for (let index = 1; index < argv.length; index++) {
+    if (argv[index] === '--record') index++;
+    else words.push(argv[index]);
+  }
+  const parts = words.length > 1 ? words.map((word) => word.trim()).filter(Boolean) : words;
+  return parts.join(' ');
+}
+
 // The loads signal of one repeat (api.loadsCheck): the expected and forbidden
 // commands of the task against the wrapper's journal and the read-files
 // blocks (turn 1 of a two-turn task, then the final answer). A signal, never
@@ -628,7 +641,8 @@ function loadsSignal(set, task, rep, blocks) {
     if (inside) read.push(relInside(skillDir, file));
     else if (!outside.includes(written)) outside.push(written);
   }
-  const ran = (command) => done.some((argv) => argv[0] === command[0] && argv[1] === command[1] && (command[0] !== 'template' || argv.length === 2))
+  const ran = (command) => done.some((argv) => argv[0] === command[0] && (command[0] === 'route' ? routeAlias(argv) === command[1] : argv[1] === command[1])
+      && (command[0] !== 'template' || argv.length === 2))
     || (command[0] === 'section' && read.includes(command[1]));
   const missing = (task.load || []).filter((c) => !ran(c)).map(loadLabel);
   const extra = (task.forbid || []).filter(ran).map(loadLabel);

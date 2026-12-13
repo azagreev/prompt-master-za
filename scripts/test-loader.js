@@ -342,19 +342,37 @@ check('cli: every multi-word alias resolves the same unquoted as quoted', () => 
 });
 
 check('cli: --record before, between or after the words of an unquoted alias', () => {
-  const row = factsIndex.routing.find((entry) => /\s/.test(entry.alias) && entry.default_record_id);
-  assert(row, 'no multi-word alias with a default record');
+  // A candidate that is not the default: the output differs from a call that lost --record.
+  const row = factsIndex.routing.find((entry) => /\s/.test(entry.alias)
+    && (entry.candidate_record_ids || []).some((id) => id !== entry.default_record_id));
+  assert(row, 'no multi-word alias with a non-default candidate');
+  const record = row.candidate_record_ids.find((id) => id !== row.default_record_id);
   const words = row.alias.split(/\s+/);
-  const expected = runCli(['route', row.alias, '--record', row.default_record_id]).stdout;
-  assert(JSON.parse(expected).alias === row.alias, `route "${row.alias}" --record ${row.default_record_id} failed: ${expected.slice(0, 160)}`);
+  const expected = runCli(['route', row.alias, '--record', record]).stdout;
+  const payload = JSON.parse(expected);
+  assert(payload.alias === row.alias && payload.selected && payload.selected.id === record,
+    `route "${row.alias}" --record ${record} did not select it: ${expected.slice(0, 160)}`);
+  assert(runCli(['route', row.alias]).stdout !== expected, `the default of ${row.alias} gives the same output as --record ${record}`);
   const orders = [
-    ['--record', row.default_record_id, ...words],
-    [words[0], '--record', row.default_record_id, ...words.slice(1)],
-    [...words, '--record', row.default_record_id],
+    ['--record', record, ...words],
+    [words[0], '--record', record, ...words.slice(1)],
+    [...words, '--record', record],
   ];
   for (const order of orders) {
     const found = runCli(['route', ...order]).stdout;
     assert(found === expected, `route ${order.join(' ')} differs from the quoted call: ${found.slice(0, 160)}`);
+  }
+});
+
+check('cli: words of an alias with empty or extra whitespace; an unknown option is an error', () => {
+  const quoted = runCli(['route', 'chatgpt work']).stdout;
+  for (const args of [['chatgpt', '', 'work'], ['chatgpt ', 'work'], ['', 'chatgpt', 'work']]) {
+    const found = runCli(['route', ...args]).stdout;
+    assert(found === quoted, `route ${JSON.stringify(args)} differs from route "chatgpt work": ${found.slice(0, 160)}`);
+  }
+  for (const option of ['--record=x', '--json', '--']) {
+    const payload = JSON.parse(runCli(['route', 'chatgpt', 'work', option]).stdout);
+    assert(payload.status === 'error' && payload.reason === `unknown option: ${option}`, `route chatgpt work ${option}: ${JSON.stringify(payload.reason)}`);
   }
 });
 
