@@ -769,6 +769,35 @@ for (const [name, text] of [['docs/installation.md', installText], ['docs/instal
   }
 }
 
+// [README-TARGET] SKILL.md, Output format item 2: the target line is
+// `🎯 Target: [tool name],💡 [one sentence]` — plain label, a comma right before
+// 💡. The README examples are handwritten; a bold `**Target:**` or a `·`
+// separator teaches readers a line the skill does not print. The tool name may
+// itself hold a comma ("Agents Window, formerly Cursor"), so only `*` and `·`
+// are barred before the comma that precedes 💡.
+const README_TARGET_RX = /^🎯 Target: [^*·\s][^*·\n]*,💡 \S/u;
+function badTargetLines(text) {
+  return text.split('\n').flatMap((line, i) => (line.startsWith('🎯') && !README_TARGET_RX.test(line) ? [i + 1] : []));
+}
+// The guard proves itself on fixed samples before it judges the READMEs.
+for (const [label, text, expectBad] of [
+  ['contract line', '🎯 Target: Perplexity,💡 the table shape is fixed first.', 0],
+  ['comma inside the tool name', '🎯 Target: Grok Build (Agents Window, formerly Cursor),💡 every edit has a path.', 0],
+  ['bold label with a middle dot', '🎯 **Target:** Perplexity · 💡 the table shape is fixed first.', 1],
+  ['bold label with a comma', '🎯 **Target:** Perplexity,💡 the table shape is fixed first.', 1],
+  ['middle dot separator', '🎯 Target: Perplexity · 💡 the table shape is fixed first.', 1],
+  ['no strategy sentence', '🎯 Target: Perplexity', 1],
+  ['line not starting with the emoji is ignored', 'See the 🎯 **Target:** line below.', 0],
+]) {
+  const got = badTargetLines(text).length;
+  if (got !== expectBad) errors.push(`[README-TARGET] self-check "${label}": expected ${expectBad} bad line(s), got ${got}`);
+}
+for (const [name, text] of [['README.md', readmeText], ['README.ru.md', readmeRuText]]) {
+  for (const lineNo of badTargetLines(text)) {
+    errors.push(`[README-TARGET] ${name}:${lineNo}: a line starting with 🎯 must read \`🎯 Target: <tool>,💡 <sentence>\` (SKILL.md, Output format item 2: plain label, comma right before 💡)`);
+  }
+}
+
 // v1.51.0 T-17 [F12][RC-7]: README image-generation examples are handwritten
 // and never checked against the registry's own knobs. facts/midjourney.json
 // documents the negative-prompt control as the flag `--no`
