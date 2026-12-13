@@ -8,13 +8,23 @@
 // person picked the first option of each question, so the run can finish. With
 // $HOST_QUESTION_REPLY set, the first call is answered with that text instead (a
 // scripted answer that opens or contradicts a fork); later calls get first options.
-// Used only by scripts/host-question/live.js.
+// With $HOST_QUESTION_ASK=0 the question tool is not offered.
+// With $HOST_SKILL_REFS set (a snapshot of the skill's references/), the server also
+// offers read_skill_reference: it returns one file under that folder and nothing outside
+// it, and appends {path, file} to $HOST_READ_LOG (file is null for a refused read). See
+// ./stand.js for why the stand reads references through this tool (#192, P2).
+// Used only by scripts/host-question/live.js (and replayed by its offline test).
 
 const fs = require('fs');
+const path = require('path');
 const readline = require('readline');
+const { resolveRef } = require('./stand');
 
 const LOG = process.env.HOST_QUESTION_LOG;
 const REPLY = process.env.HOST_QUESTION_REPLY;
+const ASK = process.env.HOST_QUESTION_ASK !== '0';
+const REFS = process.env.HOST_SKILL_REFS;
+const READ_LOG = process.env.HOST_READ_LOG;
 let callsSeen = 0;
 const TOOL = {
   name: 'ask_user_question',
@@ -39,6 +49,22 @@ const TOOL = {
   },
 };
 
+const READ = {
+  name: 'read_skill_reference',
+  description: 'Read one file of this skill\'s references folder, e.g. references/intent.md. Returns the file\'s text. Only files under references/ can be read.',
+  inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'Path under the skill directory, e.g. references/intent.md' } }, required: ['path'] },
+};
+const TOOLS = [...(ASK ? [TOOL] : []), ...(REFS ? [READ] : [])];
+
+function readRef(args) {
+  const requested = args && args.path;
+  const real = resolveRef(REFS, requested);
+  const file = real ? path.relative(fs.realpathSync(REFS), real).split(path.sep).join('/') : null;
+  if (READ_LOG) fs.appendFileSync(READ_LOG, `${JSON.stringify({ path: requested === undefined ? null : requested, file })}\n`);
+  if (!real) return { content: [{ type: 'text', text: `No such file under references/: ${requested}` }], isError: true };
+  return { content: [{ type: 'text', text: fs.readFileSync(real, 'utf8') }] };
+}
+
 const send = (msg) => process.stdout.write(`${JSON.stringify(msg)}\n`);
 
 readline.createInterface({ input: process.stdin }).on('line', (line) => {
@@ -50,7 +76,11 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   } else if (req.method === 'ping') {
     send({ jsonrpc: '2.0', id: req.id, result: {} });
   } else if (req.method === 'tools/list') {
-    send({ jsonrpc: '2.0', id: req.id, result: { tools: [TOOL] } });
+    send({ jsonrpc: '2.0', id: req.id, result: { tools: TOOLS } });
+  } else if (req.method === 'tools/call' && REFS && req.params && req.params.name === READ.name) {
+    send({ jsonrpc: '2.0', id: req.id, result: readRef(req.params.arguments || {}) });
+  } else if (req.method === 'tools/call' && !ASK) {
+    send({ jsonrpc: '2.0', id: req.id, error: { code: -32602, message: `unknown tool ${req.params && req.params.name}` } });
   } else if (req.method === 'tools/call') {
     const args = (req.params && req.params.arguments) || {};
     if (LOG) fs.appendFileSync(LOG, `${JSON.stringify(args)}\n`);

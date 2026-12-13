@@ -66,6 +66,18 @@ const CASES = [
       if (questionsOf(calls) > BUDGET) return FAIL(`${questionsOf(calls)} questions over all calls with neutral answers, over the ceiling of ${BUDGET}`);
       return catchAllSignal(calls);
     } },
+  // #192: the person asks for questions themselves («Задавай вопросы», as in the grok.com
+  // report). A sentence in references/intent.md («as A) B) lines») sent those questions to
+  // text although the host had its question tool; the stand could not see it while the
+  // model had no way to read intent.md (./stand.js, P2). Structure only: the questions go
+  // through the tool. No ceiling here: whether «ask» asks for more is the core's reading.
+  { id: 'asked-to-ask', tool: true, request: `${SHORT} Задавай вопросы.`,
+    livePending: 'added with #192 P2; no live run yet, the owner has not granted the calls',
+    check: (t, calls) => {
+      if (!calls.length) return FAIL(`the host tool was not called although the person asked for questions (text question=${askedInText(t)}, #192)`);
+      if (!questionsOf(calls)) return FAIL('the host tool was called with no question');
+      return catchAllSignal(calls);
+    } },
   // [INT-51] the scripted answer contradicts itself on prompt shape: expect a later
   // round through the tool. Whether that round is about the contradiction is meaning:
   // a question or its options naming the reply's literal JSON is PASS, otherwise SIGNAL; the round has

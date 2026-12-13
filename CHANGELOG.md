@@ -113,6 +113,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   list `except` (only the «K6-24 probe»; a stale entry fails); an answer without a fence is not judged. The K6 prover gains seven mutations and a green
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
+- Live host-question stand reads the references (#192, P2 of the pipeline review): the model in
+  `scripts/host-question/live.js` saw SKILL.md only and could not open `references/intent.md`, where
+  #192 lived. Every run now gets an MCP tool `read_skill_reference` (scripts/host-question/server.js)
+  over a snapshot of the tested skill's `references/`; built-in tools stay off (`--tools ''`). Each
+  run prints `intent.md=read|not read` and the references it read; the summary counts intent.md
+  reads. The launch is built in scripts/host-question/stand.js. New case `asked-to-ask` («Задавай
+  вопросы», #192), synthetic fixtures only until a permitted live run (`livePending`).
+  scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
+  log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
 ## [1.80.1] - 2026-12-13
 
