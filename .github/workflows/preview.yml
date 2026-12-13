@@ -8,7 +8,8 @@ name: Preview build
 # PR из форка пропускается: там токен только на чтение (GitHub docs, «Workflows in forked
 # repositories»), и чужой код не должен выпускать файлы от имени репо.
 # Раскладка ZIP — как у release.yml: плагин = plugin.json (packaging/openai-plugin) +
-# .claude-plugin/plugin.json + skills/prompt-master/; скилл = папка prompt-master/ в корне.
+# .claude-plugin/plugin.json + skills/prompt-master/; скилл = папка prompt-master/ в корне;
+# в обоих references/runtime-manifest.json, без него pm-load.js не работает.
 # Это не релизный артефакт: проверки провенанса release.yml здесь нет.
 
 on:
@@ -48,9 +49,14 @@ jobs:
           cp packaging/openai-plugin/plugin.json "$stage/plugin.json"
           cp plugins/prompt-master/.claude-plugin/plugin.json "$stage/.claude-plugin/plugin.json"
           cp -r plugins/prompt-master/skills/prompt-master "$stage/skills/"
+          # The loader needs the runtime manifest inside the skill (package-skill.ps1 adds it the same way).
+          skillstage="$RUNNER_TEMP/skill"; mkdir -p "$skillstage"
+          cp -r plugins/prompt-master/skills/prompt-master "$skillstage/"
+          cp plugins/prompt-master/runtime-manifest.json "$stage/skills/prompt-master/references/runtime-manifest.json"
+          cp plugins/prompt-master/runtime-manifest.json "$skillstage/prompt-master/references/runtime-manifest.json"
           name="prompt-master-$version-pr${PR}"
           (cd "$stage" && zip -qr "$out/$name-plugin.zip" plugin.json .claude-plugin skills)
-          (cd plugins/prompt-master/skills && zip -qr "$out/$name-skill.zip" prompt-master)
+          (cd "$skillstage" && zip -qr "$out/$name-skill.zip" prompt-master)
           (cd "$out" && sha256sum *.zip > SHA256SUMS)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "out=$out" >> "$GITHUB_OUTPUT"
