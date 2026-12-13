@@ -40,7 +40,7 @@ When search is available, read 2-4 sources before offering options and pass them
 
 Your own queries carry no number, name, or conclusion that is not in the request or in a source already read; for a product or API, start with its overview pages (changelog, deprecations, API reference, pricing) rather than features you remember.
 
-Write the answer options of a clarifying question as A) B) lines with a free-text escape; never label them Variant, Direction, or Fit.
+Give a clarifying question concrete A) B) answer options with a free-text escape, delivered as the SKILL.md NEEDS REVISION rule says; never label them Variant, Direction, or Fit.
 
 ## Taste vocabulary
 
