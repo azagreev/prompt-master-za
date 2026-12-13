@@ -719,6 +719,20 @@ for (const [name, text] of publicDocs) {
   }
 }
 
+// [INST-1] #193: in the repository the loader's manifest sits at
+// plugins/prompt-master/runtime-manifest.json, two levels above the skill folder;
+// a copied skill folder without it makes every pm-load.js command fail with
+// "runtime manifest not found or unreadable" (grok.com, 2026-12-12). A guide that
+// tells the reader to copy the skill folder must also copy the manifest into
+// references/, where the loader looks first.
+for (const [name, text] of [['docs/installation.md', installText], ['docs/installation.ru.md', installRuText]]) {
+  const copiesFolder = /cp -r \S*plugins\/prompt-master\/skills\/prompt-master\s/.test(text);
+  const copiesManifest = /cp \S*plugins\/prompt-master\/runtime-manifest\.json \S*\/references\/?(?:\s|$)/m.test(text);
+  if (copiesFolder && !copiesManifest) {
+    errors.push(`[INST-1] ${name}: copies the skill folder from the repository but not plugins/prompt-master/runtime-manifest.json into its references/ (#193)`);
+  }
+}
+
 // v1.51.0 T-17 [F12][RC-7]: README image-generation examples are handwritten
 // and never checked against the registry's own knobs. facts/midjourney.json
 // documents the negative-prompt control as the flag `--no`

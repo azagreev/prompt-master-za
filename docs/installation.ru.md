@@ -4,12 +4,26 @@
 
 Prompt Master изначально написан как Claude-скилл. Начиная с v1.34 тот же канонический runtime доступен через отдельные host-specific entry points: плагин для Claude Code / Cowork, загрузка ZIP в claude.ai, Codex repository skill, Codex plugin, а с v1.79.3 — ещё и единый пакет плагина для claude.ai, ChatGPT и Codex. Файлы `SKILL.md` и `references/` при этом никогда не копируются в отдельную Codex-реализацию — все точки входа резолвятся в одни и те же файлы в `plugins/prompt-master/skills/prompt-master/`.
 
+## Какой файл для какой среды
+
+Бери файл из [последнего релиза](https://github.com/azagreev/prompt-master-za/releases/latest), а не папку скилла из репозитория и не **Code → Download ZIP** на GitHub: в архивах релиза есть `references/runtime-manifest.json`, без которого не работает загрузчик скилла, а в папке из репозитория его нет.
+
+| Среда | Что взять | Куда |
+|---|---|---|
+| Claude Code, Cowork | ничего скачивать не нужно | [маркетплейс плагинов](#claude-code-и-cowork--маркетплейс-плагинов) |
+| claude.ai, новый скилл | `prompt-master-<версия>.zip` или `.skill` | [загрузка ZIP](#claudeai--загрузка-zip) |
+| claude.ai, обновление | `prompt-master-<версия>.skill` | [загрузка ZIP](#claudeai--загрузка-zip), шаг 3 |
+| grok.com | `prompt-master-<версия>.zip` | [загрузка скилла в grok.com](#grokcom--загрузка-скилла) |
+| ChatGPT | `prompt-master-<версия>-plugin.zip` | [загрузка ZIP плагина](#загрузка-zip-плагина--claudeai-chatgpt-и-codex) |
+| Codex | клон репозитория или Git-маркетплейс | [режимы Codex](#codex--выбери-ровно-один-режим) |
+
 ## Содержание
 
 - [Что нужно](#что-нужно)
 - [Claude Code и Cowork — маркетплейс плагинов](#claude-code-и-cowork--маркетплейс-плагинов)
 - [claude.ai — загрузка ZIP](#claudeai--загрузка-zip)
 - [Claude Code — ручная установка в директорию скиллов](#claude-code--ручная-установка-в-директорию-скиллов)
+- [grok.com — загрузка скилла](#grokcom--загрузка-скилла)
 - [Загрузка ZIP плагина — claude.ai, ChatGPT и Codex](#загрузка-zip-плагина--claudeai-chatgpt-и-codex)
 - [Codex — выбери ровно один режим](#codex--выбери-ровно-один-режим)
 - [Как поддерживать актуальность](#как-поддерживать-актуальность)
@@ -20,7 +34,7 @@ Prompt Master изначально написан как Claude-скилл. На
 
 ## Что нужно
 
-Чтобы пользоваться скиллом, не нужно ничего кроме самого host: Claude Code, Cowork, claude.ai, ChatGPT или Codex.
+Чтобы пользоваться скиллом, не нужно ничего кроме самого host: Claude Code, Cowork, claude.ai, grok.com, ChatGPT или Codex.
 
 Дополнительные инструменты нужны только если ты собираешь или тестируешь репозиторий сам:
 
@@ -80,9 +94,23 @@ sha256sum -c prompt-master-<version>.skill.sha256
 ```bash
 git clone https://github.com/azagreev/prompt-master-za.git
 cp -r prompt-master-za/plugins/prompt-master/skills/prompt-master ~/.claude/skills/prompt-master
+cp prompt-master-za/plugins/prompt-master/runtime-manifest.json ~/.claude/skills/prompt-master/references/
 ```
 
-В корне директории скилла должны лежать `SKILL.md` и `references/` — копирование пути выше даёт ровно это.
+В корне директории скилла должны лежать `SKILL.md` и `references/`. Второй `cp` обязателен: в репозитории манифест загрузчика лежит на два уровня выше папки скилла, и без него `references/scripts/pm-load.js` на любую команду отвечает `runtime manifest not found or unreadable`. В архиве релиза манифест уже лежит в `references/`; распаковать из него `prompt-master/` в `~/.claude/skills/` — та же установка.
+
+---
+
+## grok.com — загрузка скилла
+
+Проверено владельцем 2026-12-13 на v1.80.1; справка xAI шаги загрузки не описывает (в [анонсе Skills](https://grok.com/news/grok-skills) сказано только, что навык можно добавить загрузкой файла).
+
+1. Возьми `prompt-master-<версия>.zip` из [последнего релиза](https://github.com/azagreev/prompt-master-za/releases/latest).
+2. В grok.com: «Навыки» → «Новое» → «Загрузить файл с инструментом», перетащи ZIP в окно загрузки — оно принимает `.zip`, `.skill` и `.md`. Названия кнопок — из русского интерфейса; английские не проверялись.
+3. Скилл появится среди твоих навыков; его описание начинается с версии, например `v1.80.1.`.
+4. **Обновление:** удали prompt-master и загрузи новый ZIP. Кнопка «Изменить» у навыка открывает только его описание.
+
+В этом прогоне у установленного скилла был `references/runtime-manifest.json`, и в 5 новых чатах из 5 уточняющие вопросы пришли интерактивной карточкой до промпта. Не давай Grok подменять файлы скилла внутри чата (например, клонируя репозиторий): чат продолжает работать с инструкциями, с которыми начался, а в папке из репозитория нет манифеста.
 
 ---
 

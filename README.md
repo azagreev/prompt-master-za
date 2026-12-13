@@ -16,7 +16,7 @@
 
 You know what you want. The model does not — and you usually find that out on the third attempt. Prompt Master closes the gap before anything is generated: it asks what actually changes the output, resolves which tool will receive the prompt, and hands back one block you paste. Nothing outside that block is part of the prompt.
 
-**Run the skill in:** Claude Code, Cowork, claude.ai, ChatGPT or Codex.
+**Run the skill in:** Claude Code, Cowork, claude.ai, grok.com, ChatGPT or Codex.
 **Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Grok Build (Cursor),
 Perplexity, Midjourney and other text, coding, research and media tools.
 
@@ -323,7 +323,7 @@ In the Claude Code terminal:
 
 In Cowork, the same through the interface: **Customize → Browse plugins → Personal → + → Add marketplace from GitHub →** `azagreev/prompt-master-za`, then install **prompt-master**.
 
-Codex, the claude.ai skill upload, the plugin package for claude.ai, ChatGPT and Codex, manual installation and how to keep any of them current: **[Installation guide](docs/installation.md)**.
+Codex, the claude.ai and grok.com skill upload, the plugin package for claude.ai, ChatGPT and Codex, manual installation and how to keep any of them current: **[Installation guide](docs/installation.md)**, which opens with a table of which release file goes where. For an upload take a release file, not the skill folder from this repository: the folder lacks the loader manifest.
 
 Then ask in your own words — it triggers on intent, not on a command:
 
