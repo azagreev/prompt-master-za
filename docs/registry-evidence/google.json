@@ -165,11 +165,11 @@
         "Gemini Omni 1.2 Flash ( gemini-omni-1.2-flash ) is a multimodal model built for fast video generation, conversational editing, and cinematic control.",
         "Conversational editing and extension: Through the Interactions API , you can refine, edit, and extend videos across multiple turns using natural language.",
         "All generated videos include SynthID watermarking",
-        "gemini-omni-1.1-flash remains available during a 4-week transition window. Effective December 3, 2026 , all API requests to gemini-omni-1.1-flash automatically route to gemini-omni-1.2-flash"
+        "API requests to gemini-omni-1.1-flash route to gemini-omni-1.2-flash"
       ],
       "https://aistudio.google.com/docs/deprecations": [
         "gemini-omni-1.2-flash November 5, 2026 No shutdown date announced",
-        "gemini-omni-1.1-flash August 27, 2026 December 3, 2026 gemini-omni-1.2-flash (Effective December 3, 2026, the endpoint is automatically routing API requests to"
+        "Effective December 10, 2026, API requests to gemini-omni-1.1-flash route to gemini-omni-1.2-flash."
       ]
     },
     "google.veo-3-1-generate-preview.video-api": {
@@ -228,7 +228,7 @@
         "Supported output resolutions: 720p, 1080p, 4K Supported framerates: 24 FPS",
         "Video lengths: 4, 6, or 8 seconds; reference image to video only supports 8 seconds.",
         "Model availability United States: us-central1",
-        "Listed retirement dates refer to retirement of support in Gemini platform."
+        "Listed retirement dates refer to retirement of support in the Gemini platform."
       ]
     },
     "google.veo-3-1-fast-generate-001.video-api": {
@@ -236,7 +236,7 @@
         "Versions veo-3.1-fast-generate-001 Launch stage: GA Release date: November 17, 2025 Retirement date † : May 4, 2027 or later",
         "Supported output resolutions: 720p, 1080p Supported framerates: 24 FPS Supported MIME types: video/mp4 Prompt languages English Supported regions Model availability United States: us-central1 Quotas Regional online prediction requests per base model per minute per base model : 50 tokens per minute Versions veo-3.1-fast-generate-001",
         "Video lengths: 4, 6, or 8 seconds.",
-        "Listed retirement dates refer to retirement of support in Gemini platform."
+        "Listed retirement dates refer to retirement of support in the Gemini platform."
       ]
     },
     "google.veo-3-1-lite-generate-001.video-api": {
@@ -248,7 +248,7 @@
         "Video Output only",
         "Provisioned Throughput Supported Batch inference Not supported Pay-as-you-go Not supported Deferred tier Not supported Fixed quota Supported Technical specifications Video videocam Video lengths: 4, 6, or 8 seconds. Maximum number of output videos per prompt: 4",
         "Supported output resolutions: 720p, 1080p Supported framerates: 24 FPS Supported MIME types: video/mp4 Prompt languages English preview Preview feature",
-        "Listed retirement dates refer to retirement of support in Gemini platform."
+        "Listed retirement dates refer to retirement of support in the Gemini platform."
       ],
       "https://docs.cloud.google.com/vertex-ai/docs/release-notes": [
         "Veo 3.1 Lite Veo 3.1 Lite is available in public preview . This release is our most cost-efficient Veo on Vertex AI model."
@@ -513,8 +513,8 @@
         "https://aistudio.google.com/docs/deprecations": "2026-12-12"
       },
       "google.gemini-omni-flash-preview.interactions-api": {
-        "https://aistudio.google.com/docs/omni": "2026-12-08",
-        "https://aistudio.google.com/docs/deprecations": "2026-12-08"
+        "https://aistudio.google.com/docs/omni": "2026-12-13",
+        "https://aistudio.google.com/docs/deprecations": "2026-12-13"
       },
       "google.veo-3-1-generate-preview.video-api": {
         "https://aistudio.google.com/docs/veo": "2026-12-12",
@@ -529,13 +529,13 @@
         "https://aistudio.google.com/docs/deprecations": "2026-12-12"
       },
       "google.veo-3-1-generate-001.video-api": {
-        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate": "2026-12-08"
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate": "2026-12-13"
       },
       "google.veo-3-1-fast-generate-001.video-api": {
-        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate": "2026-12-08"
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate": "2026-12-13"
       },
       "google.veo-3-1-lite-generate-001.video-api": {
-        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate": "2026-12-08",
+        "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/veo/3-1-generate": "2026-12-13",
         "https://docs.cloud.google.com/vertex-ai/docs/release-notes": "2026-12-12"
       },
       "google.gemini-3-pro.api": {

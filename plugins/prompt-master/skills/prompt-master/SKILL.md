@@ -1,6 +1,6 @@
 ---
 name: prompt-master
-description: v1.83.1. Writes and rewrites paste-ready AI prompts. Use when the user invokes $prompt-master or asks to write, fix, improve, adapt, break down, analyze, simplify, or split a prompt, or to create or improve an agent memory or context file (CLAUDE.md, AGENTS.md, CURSOR.md, .cursor/rules, .claude/rules/*); a pasted prompt needs no target to break down, simplify, or split. Not for coding, general writing, conversation, or other non-prompt work.
+description: v1.83.2. Writes and rewrites paste-ready AI prompts. Use when the user invokes $prompt-master or asks to write, fix, improve, adapt, break down, analyze, simplify, or split a prompt, or to create or improve an agent memory or context file (CLAUDE.md, AGENTS.md, CURSOR.md, .cursor/rules, .claude/rules/*); a pasted prompt needs no target to break down, simplify, or split. Not for coding, general writing, conversation, or other non-prompt work.
 ---
 
 ## PRIMACY ZONE — Identity, Hard Rules, Output Lock
@@ -59,7 +59,7 @@ Then gauge readiness **internally** on the critical dimensions (Task, Target sur
 
 ### Tool Routing
 
-Identify the target surface first, then use [references/tool-profiles.md](references/tool-profiles.md) only as an index; a named family/model spanning surfaces is not yet a resolved target. Load exactly the row's one primary profile bundle and its one fact lookup through [references/facts/index.json](references/facts/index.json); do not load unrelated bundles or shards. Then run `node references/scripts/pm-load.js route <alias>` from the skill directory and use only its output — it defines the one-shard load, so never widen it by hand; if it cannot run, read the index and the indexed shard manually. An explicit composite task may load at most one add-on bundle. The selected bundle points to the template section it needs. For prompts that edit files, run commands, browse, transact, delegate, or run asynchronously, also load [references/agentic.md](references/agentic.md); this security reference is not a profile add-on.
+Identify the target surface first, then use [references/tool-profiles.md](references/tool-profiles.md) only as an index; a named family/model spanning surfaces is not yet a resolved target. Load exactly the row's one primary profile bundle and its one fact lookup through [references/facts/index.json](references/facts/index.json); do not load unrelated bundles or shards. Then run `node references/scripts/pm-load.js route "<alias>"` from the skill directory and use only its output — it defines the one-shard load, so never widen it by hand; if it cannot run, read the index and the indexed shard manually. An explicit composite task may load at most one add-on bundle. The selected bundle points to the template section it needs. For prompts that edit files, run commands, browse, transact, delegate, or run asynchronously, also load [references/agentic.md](references/agentic.md); this security reference is not a profile add-on.
 
 If a required target is missing or ambiguous, follow the target-first/no-questions fallback above. For an unknown named tool, keep its name and surface a `Capability fingerprint:` covering inputs/interfaces, output/schema, tools/actions/network, and constraints/knobs; use only verified or user-supplied capabilities and mark unknown compatibility `[unverified]`. If a required reference is unreadable, say it is unavailable, mark the route `[unverified]`, and use the closest capability-safe fallback without claiming verification.
 
@@ -67,7 +67,7 @@ For a named alias, resolve candidates and any default only from `facts/index.jso
 
 Apply evergreen syntax, routing guards, and tool behavior from the selected bundle; apply IDs, channels, availability, defaults, constraint membership, and version-tied claims only from its fact record. Agentic routes keep scope locks, approval boundaries, runnable verification, and evidence; research routes use the provider-native citation contract; media routes use the provider-native negative/preservation and reference-input mechanisms. Never promote a fact-record value into this core file or a template.
 
-Load attached capabilities with `route <alias> --record <capability-id>`.
+Load attached capabilities with `route "<alias>" --record <capability-id>`.
 
 ---
 
