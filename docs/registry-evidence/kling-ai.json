@@ -20,13 +20,13 @@
         "Kling 3.0 Omni kling-v3-omni All-in-one multimodal input, voice-driven characters, and native audio output with storyboards",
         "Duration 3~30s 3~20s 3~15s 3~15s 3~15s 3~10s 5s, 10s 5s, 10s"
       ],
-      "https://kling.ai/document-api/api/video/3-0-omni/image-to-video": [
+      "https://kling.ai/document-api/api/video/3-0-omni/video-omni": [
         "Kling 3.0 & 3.0 Omni",
         "720p: Output video with a resolution of 720p.",
         "1080p: Output video with a resolution of 1080p.",
         "4k: Output video with a resolution of 4K.",
         "Whether to generate multi-shot video",
-        "Up to 3 Elements can be specified.",
+        "Elements are divided into video-character Elements (customized from video) and multi-image Elements (customized from images).",
         "native: The generated video includes native audio matching the visuals."
       ]
     },
@@ -71,7 +71,7 @@
       },
       "kling-ai.kling-v3-omni.video-api": {
         "https://kling.ai/document-api/guides/capability-map/video": "2026-12-13",
-        "https://kling.ai/document-api/api/video/3-0-omni/image-to-video": "2026-12-13"
+        "https://kling.ai/document-api/api/video/3-0-omni/video-omni": "2026-12-13"
       },
       "kling-ai.kling-4-0.video-api": {
         "https://kling.ai/document-api/guides/capability-map/video": "2026-12-08",
