@@ -1655,9 +1655,9 @@ Cowork). Pages read 2026-12-13 with curl (`direct`); quotes in `docs/registry-ev
   (Free: No) together with 8606394, which lists the paid plans for Opus 5.5.
 - Inferred, not quoted per model: Sonnet 5.5 `effort_levels` in the chat app (8664678 names Sonnet
   5.5 among models with the effort selector and says xhigh is on "Opus 4.7 and newer models"; the
-  five levels per model are listed only in code.claude.com model-config), and its "toggle does not
-  appear" (the page ties that to always-on thinking, which it names only for Fable 5.2, Opus 5.5 and
-  Fable 5.1; for Sonnet 5.5 it says only that thinking cannot be turned off).
+  five levels per model are listed only in code.claude.com model-config). Its `thinking_mode` leaves
+  out "the toggle does not appear": the page ties that to always-on thinking, which it names only for
+  Fable 5.2, Opus 5.5 and Fable 5.1.
 
 ## registry-sources CI job — root-cause fix (2026-12-04)
 

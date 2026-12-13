@@ -513,7 +513,7 @@
         { "key": "version_released_on", "value": "2026-09-28" },
         { "key": "context_window_tokens", "value": 1000000 },
         { "key": "effort_levels", "value": ["low", "medium", "high", "xhigh", "max"] },
-        { "key": "thinking_mode", "value": "cannot be turned off in Claude and the thinking toggle does not appear; choose a lower effort level to make Claude think less" },
+        { "key": "thinking_mode", "value": "cannot be turned off in Claude; choose a lower effort level to make Claude think less" },
         { "key": "refusal_domains", "value": ["cybersecurity", "biology", "LLM development", "distillation"] }
       ],
       "last_verified": "2026-12-13",
