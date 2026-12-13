@@ -8,6 +8,7 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -322,6 +323,490 @@ for (const [name, args] of errorCases) {
   });
 }
 
+// ---- (c2) unknown alias that names a registry record ------------------------
+// Requirement: when route <X> misses every alias but X names a registry record
+// (its id, its model_id, or a display name normalised to the model_id), the
+// error stays an error, says it is a record and not a route, and lists
+// matches [{record, routes}] so the caller retries with --record. It never
+// selects. Every expectation below is rebuilt from index.json and the shards.
+
+const PLAIN_FALLBACK = 'read references/facts/index.json, then the shard listed there';
+
+const registryRecords = [];
+for (const shard of factsIndex.shards || []) {
+  const parsed = readJson(skillRoot, 'references/facts', shard.path);
+  for (const record of parsed.records || []) registryRecords.push(record);
+}
+
+const linkedRouteAliases = new Set();
+for (const file of profileFiles) {
+  for (const match of readText(file).matchAll(routeLink)) linkedRouteAliases.add(match[1].trim().toLowerCase());
+}
+
+function recordNamedBy(record, query) {
+  const lower = query.trim().toLowerCase();
+  // Edge punctuation ("Opus 5.5.") is not part of the name.
+  const slug = lower.split(/[\s._]+/).join('-').split('-').filter((part) => part.length > 0).join('-');
+  if (String(record.id || '').toLowerCase() === lower) return true;
+  // Both sides normalised: a model_id such as gemini-3.7-flash is named by
+  // itself and by "Gemini 3.7 Flash".
+  const model = String(record.model_id || '').toLowerCase().split(/[\s._]+/).join('-');
+  if (!model) return false;
+  if (model === slug) return true;
+  // A bare word (flash, pro, api) or a one-part fragment (4b, 8k) names no record:
+  // a suffix match needs a letter, a digit and at least two parts.
+  const parts = slug.split('-').filter((part) => part.length > 0);
+  return /[a-z]/.test(slug) && /[0-9]/.test(slug) && parts.length >= 2 && model.endsWith(`-${slug}`);
+}
+
+function routesReaching(recordId) {
+  return factsIndex.routing
+    .filter((row) => (row.candidate_record_ids || []).includes(recordId)
+      || (row.capability_record_ids || []).includes(recordId))
+    .map((row) => row.alias);
+}
+
+function expectedMatches(query) {
+  const out = [];
+  for (const record of registryRecords) {
+    if (!recordNamedBy(record, query)) continue;
+    const reaching = routesReaching(record.id);
+    const linked = reaching.filter((alias) => linkedRouteAliases.has(String(alias).toLowerCase()));
+    const routes = linked.length ? linked : reaching;
+    if (routes.length) out.push({ record: record.id, routes });
+  }
+  return out;
+}
+
+// Order-insensitive form: the requirement fixes membership, not ordering.
+function canonicalMatches(matches) {
+  return (matches || []).map((m) => ({ record: m.record, routes: [...m.routes].map(String).sort() }))
+    .sort((a, b) => (a.record < b.record ? -1 : a.record > b.record ? 1 : 0));
+}
+
+const isAlias = (query) => factsIndex.routing.some((row) => String(row.alias).toLowerCase() === query.trim().toLowerCase());
+
+const opusRecord = registryRecords.find((record) => String(record.model_id || '').toLowerCase() === 'claude-opus-5-5');
+const recordByModel = (modelId) => registryRecords.find((record) => String(record.model_id || '').toLowerCase() === modelId);
+// [query, model_id of the record it must name]; the record itself comes from the registry.
+const recordQueries = [
+  ['Claude Opus 5.5', 'claude-opus-5-5'], ['opus 5.5', 'claude-opus-5-5'], ['claude-opus-5-5', 'claude-opus-5-5'],
+  ['CLAUDE_OPUS_5_5', 'claude-opus-5-5'], ['  Claude  Opus 5.5 ', 'claude-opus-5-5'],
+  // Dotted model_ids: the record is named by its own model_id and by its display name.
+  // Production records, so a refresh that prunes deprecated ones keeps the fixture.
+  ['GPT 6.1 Terra', 'gpt-6.1-terra'], ['gpt 6.1 terra', 'gpt-6.1-terra'], ['gpt-5.5', 'gpt-5.5'],
+  // A one-part tail names nothing alone, but the full name still does.
+  ['Kimi K3', 'kimi-k3'], ['klein 4b', 'flux-2-klein-4b'], ['v1 8k', 'moonshot-v1-8k'],
+  // Edge punctuation does not break the name.
+  ['Opus 5.5.', 'claude-opus-5-5'], ['kimi-k3-', 'kimi-k3'], ['klein - 4b', 'flux-2-klein-4b'], ['opus - 5.5', 'claude-opus-5-5'],
+].concat(opusRecord ? [[opusRecord.id, 'claude-opus-5-5'], [`  ${opusRecord.id.toUpperCase()}  `, 'claude-opus-5-5']] : []);
+
+// Each route must appear in the fallback as a whole list item, not as a substring
+// of a longer alias (claude inside claude-code).
+function fallbackListsRoute(fallback, alias) {
+  const escaped = String(alias).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`[\\s(:,]${escaped}[,;)]`).test(fallback) || new RegExp(`[\\s(:,]${escaped}$`).test(fallback);
+}
+
+check('record-name fixture: the registry has a claude-opus-5-5 record reached by a route', () => {
+  assert(opusRecord, 'no record with model_id claude-opus-5-5 in the shards listed by index.json');
+  assert(routesReaching(opusRecord.id).length > 0, `${opusRecord.id} is reached by no routing row`);
+});
+
+for (const [query, modelId] of recordQueries) {
+  check(`record-name alias: ${JSON.stringify(query)} lists matches and never selects`, () => {
+    assert(!isAlias(query), `${query} is a real alias; fixture is wrong`);
+    const expected = expectedMatches(query);
+    assert(expected.length > 0, `oracle found no record for ${query}`);
+    const target = recordByModel(modelId);
+    assert(target, `no record with model_id ${modelId} in the shards listed by index.json`);
+    assert(expected.some((m) => m.record === target.id), `oracle missed ${target.id} for ${query}`);
+    const result = runCli(['route', query]);
+    assert(result.status === 0, `exit code ${result.status}, stderr: ${result.stderr.trim()}`);
+    const payload = JSON.parse(result.stdout);
+    assert(payload.status === 'error', `expected status error, got ${String(payload.status)}`);
+    assert(payload.reason === `unknown route alias: ${query}`, `reason was ${JSON.stringify(payload.reason)}`);
+    const extra = Object.keys(payload).filter((key) => !['status', 'reason', 'fallback', 'matches'].includes(key));
+    assert(extra.length === 0, `unexpected keys (the loader must not pick a row): ${extra.join(', ')}`);
+    const found = diff(canonicalMatches(payload.matches), canonicalMatches(expected));
+    assert(!found, `matches: ${found}`);
+    assert(payload.fallback !== PLAIN_FALLBACK, 'fallback must not be the generic index fallback');
+    assert(/not a route/i.test(payload.fallback), 'fallback must say the string names a record, not a route');
+    assert(payload.fallback.includes('--record'), 'fallback must tell the caller to pass --record');
+    assert(/route <alias>/.test(payload.fallback), 'fallback must show route <alias> --record <id>');
+    for (const match of expected) {
+      assert(payload.fallback.includes(match.record), `fallback must name ${match.record}`);
+      for (const alias of match.routes) {
+        assert(fallbackListsRoute(payload.fallback, alias), `fallback must list route ${alias} for ${match.record}`);
+      }
+    }
+  });
+}
+
+// An anchor that does not reuse the oracle: if the matching rule and the oracle
+// drifted together, this fixed expectation still fails.
+check('record-name alias: fixed anchor for "Claude Opus 5.5"', () => {
+  const payload = JSON.parse(runCli(['route', 'Claude Opus 5.5']).stdout);
+  const ids = (payload.matches || []).map((match) => match.record).sort();
+  const want = ['anthropic.claude-opus-5-5.api', 'anthropic.claude-opus-5-5.app'];
+  assert(JSON.stringify(ids) === JSON.stringify(want), `matches were ${JSON.stringify(ids)}`);
+  assert(payload.matches.every((match) => match.routes.includes('claude')), 'route claude must be offered for each Opus 5.5 record');
+  assert(!JSON.parse(runCli(['route', 'claude-opus-5.5x']).stdout).matches, 'a near-miss name must not match');
+});
+
+check('record-name alias: only profile-linked routes are listed when any reach the record', () => {
+  const reaching = routesReaching(opusRecord.id);
+  const linked = reaching.filter((alias) => linkedRouteAliases.has(String(alias).toLowerCase()));
+  assert(linked.length > 0 && linked.length < reaching.length,
+    `fixture must have both linked and unlinked routes (linked ${linked.length}, reaching ${reaching.length})`);
+  const payload = JSON.parse(runCli(['route', 'Claude Opus 5.5']).stdout);
+  const listed = (payload.matches || []).find((m) => m.record === opusRecord.id);
+  assert(listed, `no match for ${opusRecord.id}`);
+  const unlinked = listed.routes.filter((alias) => !linkedRouteAliases.has(String(alias).toLowerCase()));
+  assert(unlinked.length === 0, `routes not linked from any profile were listed: ${unlinked.join(', ')}`);
+});
+
+// Every route the error offers must actually accept the record: whole registry,
+// one query per record id, in process.
+check('record-name alias: every offered route works with --record <record>', () => {
+  let verified = 0;
+  for (const record of registryRecords) {
+    if (!record || !record.id || isAlias(record.id)) continue;
+    const expected = expectedMatches(record.id);
+    let thrown = null;
+    try { loader.route(record.id); } catch (error) { thrown = error; }
+    assert(thrown && thrown.reason === `unknown route alias: ${record.id}`, `route ${record.id}: expected unknown alias`);
+    const found = diff(canonicalMatches(thrown.matches), canonicalMatches(expected));
+    assert(!found, `route ${record.id}: ${found}`);
+    if (!expected.length) {
+      assert(thrown.fallback === PLAIN_FALLBACK, `route ${record.id}: expected the plain fallback`);
+      continue;
+    }
+    for (const match of thrown.matches) {
+      for (const alias of match.routes) {
+        let routed = null;
+        try { routed = loader.route(alias, match.record); } catch (error) {
+          throw new Error(`route ${alias} --record ${match.record}: ${error.reason || error.message}`);
+        }
+        assert(routed.selected && routed.selected.id === match.record,
+          `route ${alias} --record ${match.record} selected ${routed.selected && routed.selected.id}`);
+        verified++;
+      }
+    }
+  }
+  assert(verified > 0, 'no offered route was verified');
+});
+
+// The same contract across the whole registry, in process: query each model_id.
+check('record-name alias: every model_id in the registry yields the oracle matches', () => {
+  let probed = 0;
+  for (const model of new Set(registryRecords.map((record) => record.model_id).filter(Boolean))) {
+    if (isAlias(model)) continue;
+    const expected = expectedMatches(model);
+    let thrown = null;
+    try { loader.route(model); } catch (error) { thrown = error; }
+    assert(thrown, `route ${model} did not fail`);
+    assert(thrown.reason === `unknown route alias: ${model}`, `route ${model}: reason ${thrown.reason}`);
+    if (!expected.length) {
+      assert(!thrown.matches, `route ${model}: matches given for a record no route reaches`);
+      assert(thrown.fallback === PLAIN_FALLBACK, `route ${model}: expected the plain fallback`);
+      continue;
+    }
+    const found = diff(canonicalMatches(thrown.matches), canonicalMatches(expected));
+    assert(!found, `route ${model}: ${found}`);
+    probed++;
+  }
+  assert(probed > 0, 'no model_id produced matches');
+});
+
+// One-part fragments with a letter and a digit (sizes, context windows, version
+// tails) end some model_ids but name no record on their own.
+for (const query of ['no-such-alias', 'exa', '5.5', 'flash', 'pro', 'api', 'slides', 'code', 'sol', 'chat', 'family', 'preview',
+  '4b', '8k', '32k', 'k3', 'v3', '6v', '-k3', 'k3-', '.k3']) {
+  check(`non-record alias: ${JSON.stringify(query)} keeps the plain fallback`, () => {
+    assert(!isAlias(query), `${query} is a real alias; fixture is wrong`);
+    assert(expectedMatches(query).length === 0, `oracle says ${query} names a record`);
+    const result = runCli(['route', query]);
+    assert(result.status === 0, `exit code ${result.status}`);
+    const payload = JSON.parse(result.stdout);
+    assert(payload.status === 'error', 'expected status error');
+    assert(payload.reason === `unknown route alias: ${query}`, `reason was ${JSON.stringify(payload.reason)}`);
+    assert(payload.fallback === PLAIN_FALLBACK, `fallback was ${JSON.stringify(payload.fallback)}`);
+    assert(!('matches' in payload), 'no matches for a string that names no record');
+  });
+}
+
+// ---- (c3) route alias plus research-mode words ------------------------------
+// Requirement (spec 0012, round 2): route <X>, where X is no alias and names no
+// record, but X minus research-mode words (whole words only) and filler is
+//  - the Fact lookup alias of a Routing index row of tool-profiles.md that
+//    links research-browser as its primary profile or in its add-on column, or
+//  - an alias that carries research_alias in index.json, or
+//  - the alias such a row's research_alias points to,
+// prints an error with research_mode {route, add_on: research-browser, template:
+// N}, route being the matched alias's research_alias when it has one. No matches,
+// no selection. Every other row (hosted-text rows without research-browser,
+// media, coding, builders, workflows) keeps the plain fallback. Expectations below come from tool-profiles.md and index.json.
+
+const RESEARCH_ADD_ON = 'references/profiles/research-browser.md';
+
+const researchRowAliases = new Set();
+for (const line of readText('references/tool-profiles.md').split('\n')) {
+  if (!/^\| \*\*/.test(line)) continue;
+  const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim());
+  if (cells.length !== 5) continue;
+  const named = [cells[2], cells[4]].some((cell) => /\(profiles\/research-browser\.md\)/.test(cell));
+  if (!named) continue;
+  for (const match of cells[3].matchAll(/route: `([^`]+)`/g)) researchRowAliases.add(match[1].trim().toLowerCase());
+}
+const routingByAlias = new Map(factsIndex.routing.map((row) => [String(row.alias).toLowerCase(), row]));
+
+function researchEligible(alias) {
+  const row = routingByAlias.get(alias);
+  if (!row) return false;
+  if (researchRowAliases.has(alias) || typeof row.research_alias === 'string') return true;
+  return factsIndex.routing.some((other) => researchRowAliases.has(String(other.alias).toLowerCase())
+    && other.research_alias === row.alias);
+}
+const expectedResearchRoute = (alias) => {
+  const row = routingByAlias.get(alias);
+  return typeof row.research_alias === 'string' ? row.research_alias : row.alias;
+};
+
+// Minimal shell tokenizer: whitespace splits, "..." and '...' group.
+function shellWords(text) {
+  const words = [];
+  for (const match of text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)) words.push(match[1] ?? match[2] ?? match[3]);
+  return words;
+}
+
+// "run route <args> (" or up to the first comma/semicolon: the command the fallback tells the caller to run.
+function fallbackCommandArgs(fallback) {
+  const match = fallback.match(/\brun (route(?:\s+(?:"[^"]*"|'[^']*'|[^\s"'(,;]+))+)/);
+  return match ? shellWords(match[1]) : null;
+}
+
+function researchProblems(payload, query, route) {
+  const problems = [];
+  if (payload.reason !== `unknown route alias: ${query}`) problems.push(`reason ${JSON.stringify(payload.reason)}`);
+  if (payload.matches !== undefined) problems.push('matches must be absent');
+  const found = diff(payload.researchMode || payload.research_mode, { route, add_on: RESEARCH_ADD_ON, template: 'N' });
+  if (found) problems.push(`research_mode: ${found}`);
+  const fallback = String(payload.fallback || '');
+  if (!/research request/i.test(fallback)) problems.push('fallback must say it is a research request');
+  if (!/not a route alias/i.test(fallback)) problems.push('fallback must say it is not a route alias');
+  if (!fallback.includes(`route "${route}"`)) problems.push(`fallback must name route "${route}" (quoted)`);
+  // The command in the fallback, split as shell arguments, must resolve the route.
+  const args = fallbackCommandArgs(fallback);
+  if (!args || args[0] !== 'route') problems.push('fallback has no "run route ..." command');
+  else {
+    try {
+      const routed = loader.route(...args.slice(1));
+      if (!routed || routed.alias !== route) problems.push(`${args.join(' | ')} resolved ${routed && routed.alias}`);
+    } catch (error) { problems.push(`fallback command ${JSON.stringify(args)} fails: ${error.reason || error.message}`); }
+  }
+  if (!fallback.includes(RESEARCH_ADD_ON)) problems.push(`fallback must name ${RESEARCH_ADD_ON}`);
+  if (!/template N\b/i.test(fallback)) problems.push('fallback must name template N');
+  return problems;
+}
+
+check('research-mode oracle: research-browser rows found in tool-profiles.md; research_alias names a real alias', () => {
+  for (const alias of ['claude', 'chatgpt', 'grok', 'gemini', 'kimi', 'perplexity']) {
+    assert(researchRowAliases.has(alias), `${alias} is not a Fact lookup alias of a row naming research-browser`);
+  }
+  for (const alias of ['deepseek', 'qwen', 'glm', 'advisor', 'managed-agents', 'openai-api', 'image', 'video', 'codex', 'claude-code', 'gamma', 'kimi code', 'zcode']) {
+    assert(!researchRowAliases.has(alias), `${alias} must not be a research row alias`);
+  }
+  for (const row of factsIndex.routing) {
+    if (row.research_alias === undefined) continue;
+    assert(routingByAlias.has(String(row.research_alias).toLowerCase()) && row.research_alias !== row.alias,
+      `${row.alias}: research_alias ${row.research_alias} names no other alias`);
+  }
+});
+
+// Fixed anchors through the CLI. The expected route comes from index.json; the
+// one literal anchor below pins ChatGPT deep research to chatgpt work.
+check('research-mode anchor: index.json sends chatgpt research to chatgpt work', () => {
+  assert(expectedResearchRoute('chatgpt') === 'chatgpt work', `chatgpt research_alias is ${routingByAlias.get('chatgpt').research_alias}`);
+  assert(expectedResearchRoute('chatgpt chat') === 'chatgpt work', 'chatgpt chat must carry research_alias chatgpt work');
+});
+
+for (const [query, alias] of [
+  ['ChatGPT deep research', 'chatgpt'], ['deep research в ChatGPT', 'chatgpt'], ['chatgpt chat deep research', 'chatgpt chat'],
+  ['chatgpt work deep research', 'chatgpt work'], ['глубокое исследование в ChatGPT', 'chatgpt'],
+  ['chatgpt-deep-research', 'chatgpt'], ['ChatGPT deep research?', 'chatgpt'], ['дип ресёрч в ChatGPT', 'chatgpt'],
+  ['Claude Research', 'claude'], ['дип рисерч claude', 'claude'], ['Gemini Deep Research', 'gemini'],
+  ['ресёрч в gemini', 'gemini'], ['deep researcher grok', 'grok'],
+]) {
+  check(`research-mode alias: ${JSON.stringify(query)} -> research_mode for ${alias}`, () => {
+    assert(!isAlias(query) && expectedMatches(query).length === 0, `${query} is an alias or names a record; fixture is wrong`);
+    assert(researchEligible(alias), `oracle: ${alias} is not research-eligible; fixture is wrong`);
+    const route = expectedResearchRoute(alias);
+    const result = runCli(['route', query]);
+    assert(result.status === 0, `exit code ${result.status}`);
+    const payload = JSON.parse(result.stdout);
+    assert(payload.status === 'error', `expected status error, got ${String(payload.status)}`);
+    const keys = Object.keys(payload).sort().join(',');
+    assert(keys === 'fallback,reason,research_mode,status', `keys ${keys} (no matches, no selection)`);
+    const problems = researchProblems(payload, query, route);
+    assert(problems.length === 0, problems.join('; '));
+    const args = fallbackCommandArgs(payload.fallback);
+    const retry = JSON.parse(runCli(args).stdout);
+    assert(retry.status !== 'error' && retry.alias === route, `pm-load.js ${JSON.stringify(args)} must resolve ${route}, got ${JSON.stringify(retry).slice(0, 160)}`);
+  });
+}
+
+for (const query of ['deep research', 'exa research', 'Deep Research mode', 'глубокое исследование', 'researchgpt',
+  'chatgptresearch', 'midjourney deep research', 'image research', 'video deep research', 'codex research',
+  'claude-code deep research', 'claude code research', 'gamma research', 'kimi code research', 'zcode research',
+  'z.ai deep research', 'DeepSeek deep research', 'qwen research', 'deep research в glm', 'advisor research',
+  'managed-agents deep research', 'openai-api research']) {
+  check(`research-mode plain: ${JSON.stringify(query)} keeps the plain fallback`, () => {
+    assert(!isAlias(query) && expectedMatches(query).length === 0, `${query} is an alias or names a record; fixture is wrong`);
+    const payload = JSON.parse(runCli(['route', query]).stdout);
+    assert(payload.status === 'error', 'expected status error');
+    assert(payload.reason === `unknown route alias: ${query}`, `reason was ${JSON.stringify(payload.reason)}`);
+    assert(payload.fallback === PLAIN_FALLBACK, `fallback was ${JSON.stringify(payload.fallback)}`);
+    assert(!('matches' in payload) && !('research_mode' in payload), `extra keys: ${Object.keys(payload).join(', ')}`);
+  });
+}
+
+for (const query of ['kimi-researcher', 'Kimi Researcher', 'sonar-deep-research']) {
+  check(`research-mode words naming a record: ${JSON.stringify(query)} keeps matches, no research_mode`, () => {
+    const expected = expectedMatches(query);
+    assert(expected.length > 0, `oracle found no record for ${query}; fixture is wrong`);
+    const payload = JSON.parse(runCli(['route', query]).stdout);
+    assert(payload.status === 'error', 'expected status error');
+    assert(!('research_mode' in payload), 'a record name must not carry research_mode');
+    const found = diff(canonicalMatches(payload.matches), canonicalMatches(expected));
+    assert(!found, `matches: ${found}`);
+  });
+}
+
+// Whole routing table, in process (no child per query).
+const researchShapes = [
+  (alias) => `${alias} deep research`,
+  (alias) => `deep research в ${alias}`,
+  (alias) => `${alias} Research`,
+  (alias) => `глубокое исследование через ${alias}`,
+  (alias) => `${alias.toUpperCase()} DEEP RESEARCH MODE`,
+  (alias) => `${alias}-deep-research`,
+  (alias) => `${alias} — deep research?`,
+  (alias) => `дип ресёрч ${alias}`,
+  (alias) => `deep researcher ${alias}`,
+];
+
+check('research-mode sweep: every routing alias plus mode words follows the profile rule', () => {
+  const failures = [];
+  let eligible = 0;
+  let plain = 0;
+  for (const alias of routingByAlias.keys()) {
+    const wantResearch = researchEligible(alias);
+    for (const shape of researchShapes) {
+      const query = shape(alias);
+      if (isAlias(query) || expectedMatches(query).length) continue;
+      let thrown = null;
+      try { loader.route(query); } catch (error) { thrown = error; }
+      if (!thrown) { failures.push(`${JSON.stringify(query)}: resolved instead of an error`); continue; }
+      if (wantResearch) {
+        eligible++;
+        const problems = researchProblems(thrown, query, expectedResearchRoute(alias));
+        if (problems.length) failures.push(`${JSON.stringify(query)}: ${problems.join('; ')}`);
+      } else {
+        plain++;
+        if (thrown.researchMode !== undefined) failures.push(`${JSON.stringify(query)}: research_mode ${JSON.stringify(thrown.researchMode)} for a non-text row`);
+        else if (thrown.fallback !== PLAIN_FALLBACK) failures.push(`${JSON.stringify(query)}: fallback ${JSON.stringify(thrown.fallback)}`);
+      }
+    }
+    if (wantResearch) {
+      try { loader.route(expectedResearchRoute(alias)); } catch (error) { failures.push(`route ${expectedResearchRoute(alias)}: ${error.reason || error.message}`); }
+    }
+  }
+  assert(eligible > 0 && plain > 0, `sweep probed ${eligible} research and ${plain} plain queries`);
+  assert(failures.length === 0,
+    `${failures.length} research-mode failure(s):\n  ${failures.slice(0, 20).join('\n  ')}${failures.length > 20 ? `\n  ... and ${failures.length - 20} more` : ''}`);
+});
+
+// Synthetic registries on a copy of the skill tree: the copied loader finds the
+// copied runtime-manifest.json two levels above its skill root, as in the plugin.
+function withSkillCopy(mutate, body) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-load-c2-'));
+  try {
+    const copyRoot = path.join(base, 'skills', 'prompt-master');
+    fs.cpSync(skillRoot, copyRoot, { recursive: true });
+    fs.copyFileSync(path.join(skillRoot, '..', '..', 'runtime-manifest.json'), path.join(base, 'runtime-manifest.json'));
+    const factsDir = path.join(copyRoot, 'references/facts');
+    const edit = (name, change) => {
+      const file = path.join(factsDir, name);
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
+      change(parsed);
+      fs.writeFileSync(file, JSON.stringify(parsed, null, 2));
+    };
+    mutate({ factsDir, edit });
+    const cli = (args) => {
+      const result = spawnSync(process.execPath, [path.join(copyRoot, 'references/scripts/pm-load.js'), ...args], {
+        cwd: base, encoding: 'utf8', env: { ...process.env, PM_LOAD_TODAY: TODAY },
+      });
+      assert(result.status === 0, `copy: exit ${result.status}, stderr: ${(result.stderr || '').trim()}`);
+      return JSON.parse(result.stdout);
+    };
+    body(cli);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+}
+
+const shardOf = (recordId) => path.basename(recordsById.get(recordId).shard);
+
+check('synthetic: a named record no route reaches keeps the plain fallback', () => {
+  const reachedRow = factsIndex.routing.find((row) => (row.candidate_record_ids || []).length);
+  const shard = shardOf(reachedRow.candidate_record_ids[0]);
+  withSkillCopy(({ edit }) => {
+    edit(shard, (parsed) => parsed.records.push(
+      { id: 'synthetic.orphan-9-9.api', model_id: 'orphan-9-9' },
+      { id: 'synthetic.reached-9-9.api', model_id: 'reached-9-9' },
+    ));
+    edit('index.json', (parsed) => {
+      parsed.routing.find((row) => row.alias === reachedRow.alias).candidate_record_ids.push('synthetic.reached-9-9.api');
+    });
+  }, (cli) => {
+    // Positive control: the same copy does produce a hint for a reached record.
+    const reached = cli(['route', 'Reached 9.9']);
+    assert(Array.isArray(reached.matches) && reached.matches.some((m) => m.record === 'synthetic.reached-9-9.api'),
+      `control: no hint for the reached synthetic record: ${JSON.stringify(reached).slice(0, 200)}`);
+    for (const query of ['Orphan 9.9', 'orphan-9-9', 'synthetic.orphan-9-9.api']) {
+      const payload = cli(['route', query]);
+      assert(payload.status === 'error' && payload.reason === `unknown route alias: ${query}`, `${query}: ${payload.reason}`);
+      assert(payload.fallback === PLAIN_FALLBACK, `${query}: fallback was ${JSON.stringify(payload.fallback)}`);
+      assert(!('matches' in payload), `${query}: matches for a record no route reaches`);
+    }
+  });
+});
+
+check('synthetic: null records and an unparsable shard neither crash nor block the hint', () => {
+  const intact = shardOf(opusRecord.id);
+  const shards = factsIndex.shards.map((entry) => entry.path).filter((name) => name !== intact);
+  const [nullShard, brokenShard] = shards;
+  const nullRecord = registryRecords.find((record) => shardOf(record.id) === nullShard && expectedMatches(record.id).length);
+  withSkillCopy(({ factsDir, edit }) => {
+    edit(nullShard, (parsed) => { parsed.records = [null, ...parsed.records, null]; });
+    fs.writeFileSync(path.join(factsDir, brokenShard), '{ "records": [ not json');
+  }, (cli) => {
+    const nope = cli(['route', 'nope']);
+    assert(nope.status === 'error', 'route nope must be an error');
+    assert(nope.reason === 'unknown route alias: nope', `reason was ${JSON.stringify(nope.reason)}`);
+    assert(nope.fallback === PLAIN_FALLBACK, `fallback was ${JSON.stringify(nope.fallback)}`);
+    assert(!('matches' in nope), 'route nope must not carry matches');
+    const opus = cli(['route', 'Claude Opus 5.5']);
+    const found = diff(canonicalMatches(opus.matches), canonicalMatches(expectedMatches('Claude Opus 5.5')));
+    assert(!found, `hint from the intact shard ${intact}: ${found}`);
+    if (nullRecord) {
+      const hinted = cli(['route', nullRecord.id]);
+      assert((hinted.matches || []).some((m) => m.record === nullRecord.id), `hint for ${nullRecord.id} in the null-padded shard`);
+    }
+  });
+});
+
 // ---- T-16 [F09][RC-6]: the loader must expose the whole availability object
 
 function reachingRoute(recordId) {
@@ -533,6 +1018,16 @@ check('drift injection is caught', () => {
   const trimmed = sections(readText('references/templates.md')).find((entry) => /^Template M\b/.test(entry.text));
   assert(diff(loader.template('M'), { ...trimmed, file: 'references/templates.md', heading: trimmed.text, bytes: 239, text: trimmed.body }),
     'a mutated byte count must not compare equal');
+
+  const query = 'Claude Opus 5.5';
+  const thrown = (() => { try { loader.route(query); } catch (error) { return error; } return null; })();
+  assert(thrown && Array.isArray(thrown.matches) && thrown.matches.length > 0, `route ${query} gave no matches`);
+  const expected = expectedMatches(query);
+  assert(!diff(canonicalMatches(thrown.matches), canonicalMatches(expected)), 'baseline matches must compare equal');
+  const lostRoute = expected.map((m, i) => ({ record: m.record, routes: i === 0 ? m.routes.slice(1).concat('no-such-route') : m.routes }));
+  assert(diff(canonicalMatches(thrown.matches), canonicalMatches(lostRoute)), 'a mutated route list must not compare equal');
+  const extraRecord = expected.concat({ record: 'vendor.some-other-model.api', routes: ['claude'] });
+  assert(diff(canonicalMatches(thrown.matches), canonicalMatches(extraRecord)), 'an extra matched record must not compare equal');
 });
 
 if (failed) {

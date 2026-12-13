@@ -191,6 +191,19 @@ NOT_DOCUMENTED and are absent from the skill text rather than guessed.
   routes the real mechanics to `.cursor/rules`, without claiming Cursor loads
   `CURSOR.md` on its own.
 
+### 2026-12-13 — research mode of a chat product (spec 0012, v1.83.0)
+
+- ChatGPT deep research runs in Work: learn.chatgpt.com/docs/web-search, section «Research a topic
+  in Work» (web): "Use deep research in Work for a question that needs investigation across
+  multiple sources and a report you can review." and "Open the **+** menu and select **Deep
+  research**, if it's available for your account and workspace." Retrieved 2026-12-13, OpenAI docs
+  MCP fetch. Held in the registry as `research_alias: "chatgpt work"` on `chatgpt` and `chatgpt chat`.
+- Claude Research is a claude.ai feature on paid plans: support.claude.com/en/articles/11088861
+  («Use research on Claude»): "Research is available for users with paid Claude plans (Pro, Max,
+  Ultra, Team, or Enterprise) using Claude on the web, Claude Desktop, or Claude Mobile."
+  Retrieved 2026-12-13, Exa fetch of the full page. No registry record: the page gives no
+  parameter of the mode, only where it lives.
+
 ### 2026-12-09 — Grok Build (formerly Cursor)
 
 Cursor was renamed on 2026-11-30; the `### Cursor` section above became
@@ -1633,6 +1646,31 @@ MCP and Firecrawl (maxAge 0); quotes in `docs/registry-evidence/openai.json`.
   guides/latest-model/gpt-6.2-astra; GPT-6.2 Sol gained a Chat version; Work's starting model on
   Plus/Pro can be GPT-6.3 Astra; `/persistent` and `/goal` start Persistent mode; subagent roles
   list GPT-6.3 Astra.
+
+## Claude Opus 5.5 and Sonnet 5.5 in the Claude apps — 2026-12-13
+
+Records `anthropic.claude-opus-5-5.app`, `anthropic.claude-sonnet-5-5.app` (claude.ai, Claude Code,
+Cowork). Pages read 2026-12-13 with curl (`direct`); quotes in `docs/registry-evidence/anthropic.json`.
+
+- Release and GA: claude.com/changelog/claude-opus-5-5 (Sep 22, 2026; products Claude, Claude Platform,
+  Claude Code), claude.com/changelog/claude-sonnet-5-5 (Sep 28, 2026; Claude, Claude Code, Claude
+  Platform), and the announcements anthropic.com/claude-opus-5-5, anthropic.com/claude-sonnet-5-5.
+- Surfaces: support 16049681 and 17161993 ("everywhere you can use" each model: web, Mobile, Desktop,
+  Cowork, Code); support 8606394 (1M context in chat, Claude Code and Cowork on paid plans); support
+  11940350 (Claude Code model IDs). Effort and thinking in the app: support 8664678.
+- Not asserted: the claude.ai default effort for either model (support 8664678 says only that each
+  model's recommended level is marked "Default"). Claude Code's `medium` default (code.claude.com
+  model-config) and Sonnet's "In Claude Code and our apps, the default effort is set to Medium"
+  (announcement) are not app claims: the app surface needs an `official_support` source. Sonnet 5.5
+  on the Free plan: claude.com/pricing has only the family row "Sonnet" (Free: Yes) and names no
+  version, so the Sonnet record carries no `eligibility`; its 1M context window comes from support
+  8606394, which is about paid plans only. The Opus `eligibility` rests on the family row "Opus"
+  (Free: No) together with 8606394, which lists the paid plans for Opus 5.5.
+- Inferred, not quoted per model: Sonnet 5.5 `effort_levels` in the chat app (8664678 names Sonnet
+  5.5 among models with the effort selector and says xhigh is on "Opus 4.7 and newer models"; the
+  five levels per model are listed only in code.claude.com model-config). Its `thinking_mode` leaves
+  out "the toggle does not appear": the page ties that to always-on thinking, which it names only for
+  Fable 5.2, Opus 5.5 and Fable 5.1.
 
 ## registry-sources CI job — root-cause fix (2026-12-04)
 

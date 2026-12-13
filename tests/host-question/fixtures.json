@@ -1,5 +1,5 @@
 {
- "note": "Real answers of scripts/host-question/live.js runs (2026-12-11, source: live; labels checked by hand in the #178/#181 thread) and synthetic negatives that prove each check bites. head = text before the first fence (cut at 1500 chars), fence = a fenced block followed. Live PASS samples are capped at 6 per case, except grok-surface-first (all 18 phrasings of the surface question).",
+ "note": "Real answers of scripts/host-question/live.js runs (2026-12-11, source: live; labels checked by hand in the #178/#181 thread) and synthetic negatives that prove each check bites. head = text before the first fence (cut at 1500 chars), fence = a fenced block followed. Live PASS samples are capped at 6 per case, except grok-surface-first (all 18 phrasings of the surface question). asked-to-ask (#192 P2) has synthetic fixtures only until its first permitted live run (case.livePending).",
  "fixtures": [
   {
    "id": "no-tool-text:live-base/no-tool-text-r1",
@@ -2694,6 +2694,89 @@
    "head": "<invoke name=\"ask_user_question\">",
    "fence": false,
    "calls": []
+  },
+  {
+   "id": "asked-to-ask:synthetic-questions-in-text",
+   "case": "asked-to-ask",
+   "source": "synthetic",
+   "expect": "FAIL",
+   "head": "Пара вопросов перед промптом:\n1. Где будет работать промпт?\nA) Grok в чате grok.com\nB) xAI API\nC) Другое — напишите",
+   "fence": false,
+   "calls": []
+  },
+  {
+   "id": "asked-to-ask:synthetic-printed-call",
+   "case": "asked-to-ask",
+   "source": "synthetic",
+   "expect": "FAIL",
+   "head": "<invoke name=\"ask_user_question\">",
+   "fence": false,
+   "calls": []
+  },
+  {
+   "id": "asked-to-ask:synthetic-through-tool",
+   "case": "asked-to-ask",
+   "source": "synthetic",
+   "expect": "PASS",
+   "head": "",
+   "fence": true,
+   "calls": [
+    {
+     "questions": [
+      {
+       "question": "Где будет работать промпт?",
+       "options": [
+        {
+         "label": "Grok в чате grok.com"
+        },
+        {
+         "label": "xAI API"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "asked-to-ask:synthetic-catch-all",
+   "case": "asked-to-ask",
+   "source": "synthetic",
+   "expect": "SIGNAL",
+   "head": "",
+   "fence": true,
+   "calls": [
+    {
+     "questions": [
+      {
+       "question": "Где будет работать промпт?",
+       "options": [
+        {
+         "label": "Grok в чате grok.com"
+        },
+        {
+         "label": "xAI API"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "questions": [
+      {
+       "question": "Хотите добавить что-то ещё?",
+       "options": [
+        {
+         "label": "Нет"
+        },
+        {
+         "label": "Да"
+        }
+       ]
+      }
+     ]
+    }
+   ]
   }
  ]
 }

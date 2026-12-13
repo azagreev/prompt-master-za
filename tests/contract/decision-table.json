@@ -25736,6 +25736,54 @@
         "refuse_or_note": null
       }
     },
+    "research-queries-fast-domain": {
+      "row": "row-0485",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed output format: [format] — change if needed"
+        ],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "research-queries-numeric-estimate": {
+      "row": "row-0485",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed output format: [format] — change if needed"
+        ],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "research-consumer-agent-format": {
+      "row": "row-0485",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed output format: [format] — change if needed"
+        ],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
     "unattended-env-problems-report": {
       "row": "row-0417",
       "expected_output": {
@@ -25974,6 +26022,36 @@
         "questions_to_ask": 0,
         "ask_target_surface_slot": false,
         "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "research-fields-null": {
+      "row": "row-0417",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [],
+        "labels": [],
+        "tokens": [
+          "⚙️ Recommended setup:"
+        ],
+        "variants_emitted": 0,
+        "refuse_or_note": null
+      }
+    },
+    "orchestrator-worker-status": {
+      "row": "row-0485",
+      "expected_output": {
+        "questions_to_ask": 0,
+        "ask_target_surface_slot": false,
+        "assumption_lines": [
+          "Assumed output format: [format] — change if needed"
+        ],
         "labels": [],
         "tokens": [
           "⚙️ Recommended setup:"

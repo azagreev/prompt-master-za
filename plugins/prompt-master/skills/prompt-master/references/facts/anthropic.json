@@ -253,6 +253,36 @@
       ]
     },
     {
+      "id": "anthropic.claude-opus-5-5.app",
+      "vendor": "anthropic",
+      "model_id": "claude-opus-5-5",
+      "surface": "app",
+      "channel": "production",
+      "availability": {"status": "account_gated", "scope": ["app", "claude-ai", "claude-code", "cowork"], "regions": ["global"], "sunset_on": null},
+      "recommended_for": ["general", "frontier", "coding", "agentic", "long_context"],
+      "prompting_constraints": ["adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "surface_specific"],
+      "claims": [
+        {"key": "version_released_on", "value": "2026-09-22"},
+        {"key": "eligibility", "value": ["Pro", "Max", "Ultra", "Team", "Enterprise"]},
+        {"key": "context_window_tokens", "value": 1000000},
+        {"key": "effort_levels", "value": ["low", "medium", "high", "xhigh", "max"]},
+        {"key": "thinking_mode", "value": "always on at every effort level; cannot be turned off in Claude and the thinking toggle does not appear; choose a lower effort level to make Claude think less"},
+        {"key": "refusal_domains", "value": ["cybersecurity", "biology", "frontier LLM development", "cryptanalysis", "distillation"]}
+      ],
+      "last_verified": "2026-12-13",
+      "source": [
+        {"url": "https://claude.com/changelog/claude-opus-5-5", "kind": "official_announcement", "supports": ["channel", "claims.version_released_on"]},
+        {"url": "https://www.anthropic.com/claude-opus-5-5", "kind": "official_announcement", "supports": ["model_id", "recommended_for", "claims.version_released_on"]},
+        {"url": "https://support.claude.com/en/articles/16049681-why-claude-switched-models-in-your-conversation-with-opus-5-or-opus-5-5", "kind": "official_support", "supports": ["surface", "availability", "prompting_constraints", "claims.refusal_domains"]},
+        {"url": "https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans", "kind": "official_support", "supports": ["surface", "availability", "recommended_for", "claims.eligibility", "claims.context_window_tokens"]},
+        {"url": "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings", "kind": "official_support", "supports": ["availability", "prompting_constraints", "claims.effort_levels", "claims.thinking_mode"]},
+        {"url": "https://support.claude.com/en/articles/11940350-claude-code-model-configuration", "kind": "official_support", "supports": ["model_id", "surface"]},
+        {"url": "https://claude.com/pricing", "kind": "official_docs", "supports": ["availability", "claims.eligibility"]},
+        {"url": "https://code.claude.com/docs/en/model-config", "kind": "official_docs", "supports": ["prompting_constraints", "claims.effort_levels"]},
+        {"url": "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5", "kind": "official_docs", "supports": ["prompting_constraints"]}
+      ]
+    },
+    {
       "id": "anthropic.claude-opus-4-8.api",
       "vendor": "anthropic",
       "model_id": "claude-opus-4-8",
@@ -468,6 +498,34 @@
         { "url": "https://platform.claude.com/docs/en/build-with-claude/effort", "kind": "official_docs", "supports": ["claims.effort_levels", "claims.default_reasoning_effort"] },
         { "url": "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model", "kind": "official_docs", "supports": ["recommended_for"] },
         { "url": "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence", "kind": "official_docs", "supports": ["recommended_for"] }
+      ]
+    },
+    {
+      "id": "anthropic.claude-sonnet-5-5.app",
+      "vendor": "anthropic",
+      "model_id": "claude-sonnet-5-5",
+      "surface": "app",
+      "channel": "production",
+      "availability": { "status": "account_gated", "scope": ["app", "claude-ai", "claude-code", "cowork"], "regions": ["global"], "sunset_on": null },
+      "recommended_for": ["general", "coding", "fast", "economy"],
+      "prompting_constraints": ["adaptive_thinking", "fixed_thinking_budget_forbidden", "no_visible_reasoning", "surface_specific"],
+      "claims": [
+        { "key": "version_released_on", "value": "2026-09-28" },
+        { "key": "context_window_tokens", "value": 1000000 },
+        { "key": "effort_levels", "value": ["low", "medium", "high", "xhigh", "max"] },
+        { "key": "thinking_mode", "value": "cannot be turned off in Claude; choose a lower effort level to make Claude think less" },
+        { "key": "refusal_domains", "value": ["cybersecurity", "biology", "LLM development", "distillation"] }
+      ],
+      "last_verified": "2026-12-13",
+      "source": [
+        { "url": "https://claude.com/changelog/claude-sonnet-5-5", "kind": "official_announcement", "supports": ["channel", "recommended_for", "claims.version_released_on"] },
+        { "url": "https://www.anthropic.com/claude-sonnet-5-5", "kind": "official_announcement", "supports": ["model_id", "surface", "prompting_constraints", "claims.version_released_on"] },
+        { "url": "https://support.claude.com/en/articles/17161993-why-claude-switched-models-in-your-conversation-with-sonnet-5-5", "kind": "official_support", "supports": ["surface", "availability", "prompting_constraints", "claims.refusal_domains"] },
+        { "url": "https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans", "kind": "official_support", "supports": ["surface", "availability", "claims.context_window_tokens"] },
+        { "url": "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings", "kind": "official_support", "supports": ["availability", "prompting_constraints", "claims.effort_levels", "claims.thinking_mode"] },
+        { "url": "https://support.claude.com/en/articles/11940350-claude-code-model-configuration", "kind": "official_support", "supports": ["model_id", "surface"] },
+        { "url": "https://code.claude.com/docs/en/model-config", "kind": "official_docs", "supports": ["prompting_constraints", "claims.effort_levels"] },
+        { "url": "https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5", "kind": "official_docs", "supports": ["prompting_constraints"] }
       ]
     },
     {

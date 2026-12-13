@@ -113,6 +113,103 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   list `except` (only the «K6-24 probe»; a stale entry fails); an answer without a fence is not judged. The K6 prover gains seven mutations and a green
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
+- Live host-question stand reads the references (#192, P2 of the pipeline review): the model in
+  `scripts/host-question/live.js` saw SKILL.md only and could not open `references/intent.md`, where
+  #192 lived. Every run now gets an MCP tool `read_skill_reference` (scripts/host-question/server.js)
+  over a snapshot of the tested skill's `references/`; built-in tools stay off (`--tools ''`). Each
+  run prints `intent.md=read|not read` and the references it read; the summary counts intent.md
+  reads. The launch is built in scripts/host-question/stand.js. New case `asked-to-ask` («Задавай
+  вопросы», #192), synthetic fixtures only until a permitted live run (`livePending`).
+  scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
+  log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
+
+## [1.83.1] - 2026-12-13
+
+- Route alias hint, review follow-up to 1.81.1: a suffix match on a model_id now needs at least two
+  parts besides a letter and a digit, so a one-part fragment (`4b`, `8k`, `k3`) no longer lists a
+  record; the full name (`Kimi K3`, `opus 5.5`, `klein 4b`) still does. Edge punctuation no longer
+  hides a name (`Opus 5.5.` lists the record). Section (f) of scripts/test-loader.js
+  proves that the matches comparison catches a changed route list and an extra record.
+
+## [1.83.0] - 2026-12-13
+
+- Research mode of a chat product routes to the research brief (spec 0012; live run of spec
+  0011: none of 10 answers for «deep research в ChatGPT» read research-browser.md, 7 called
+  `route "ChatGPT deep research"` and fell back to `chatgpt chat`). tool-profiles.md gains
+  `## Research-mode tie-break`: a research mode of a chat product (ChatGPT deep research, Claude
+  Research, «deep research в …» on another row that names research-browser) keeps the product's row, passes `route` only
+  its alias, loads research-browser.md as the one add-on and uses Template N; ChatGPT deep research
+  runs in Work (learn.chatgpt.com/docs/web-search), so it resolves to `chatgpt work` with no
+  Chat-or-Work question; Claude Research names the app surface. The ChatGPT Chat / Work and Claude
+  rows name research-browser in the add-on column; hosted-text.md (Claude, ChatGPT), research-browser.md
+  and the OpenAI surface tie-break point to the rule. Registry: optional route field
+  `research_alias` (`chatgpt`, `chatgpt chat` → `chatgpt work`), validated to name another alias.
+  `pm-load.js route` with the alias of a row that names research-browser plus research-mode words
+  prints `research_mode: {route, add_on, template}` (route = `research_alias` when set); other rows
+  get no hint; a string that names a registry record keeps `matches`. Live run (23 calls, Sonnet 5.5):
+  Template N plus research-browser.md 10/10 against 2/10 on main 8157f15.
+
+## [1.82.0] - 2026-12-13
+
+- Subagent return contract (spec 0011; ideas from Firecrawl's open web-agent and the /agent
+  status API): Template N, `Data gaps & confidence` — when the user listed fields or gave a
+  schema, every field gets a value with its source or `null` with one line on where it was
+  searched; `null` only for a value not found (a found non-numeric answer is a value, an
+  indirect source stays tagged `[uncertain]`); for Sonar API a value or `null` only. Managed
+  Agents worker contract: `Deliverable` opens with `status: done | partial | failed`, plus
+  `stop_reason` when not `done`. #28 Degraded output opens with `status: partial | failed` and
+  `stop_reason`. hosted-text.md (Managed Agents) points to the same line instead of
+  `done`/`blocked`; research-browser.md points to the per-field rule. Golden
+  `research-fields-null`, `orchestrator-worker-status` (meaning). Step 0 on main 056fd59: 0/3
+  and 0/3. Live run: per-field rule 6/10 vs 1/10 (not proven; the misses did not load Template N) and status 5/5 vs 0/5. Two other candidates
+  (return a file path instead of large data; do not fan out dependent targets) were dropped:
+  the skill on main already wrote both in 3 of 3 step-0 answers.
+
+## [1.81.1] - 2026-12-13
+
+- Route alias hint: `pm-load.js route` with a model instead of a route alias («Claude Opus 5.5»,
+  `claude-opus-5-5`, a record id) still fails with `unknown route alias`, but when the string names
+  a registry record the error names it and the rows that reach it (`matches: [{record, routes}]`,
+  routes cited in tool-profiles first) and says to run `route <alias> --record <id>`. The loader
+  never picks the row: one model spans several surfaces. A bare word (`flash`, `pro`) is not
+  matched by suffix. Seen in live runs (2026-12-12): 6 of 6 runs naming Opus 5.5 started with such
+  a call and needed a second one. references/tool-profiles.md now says that `route` takes a
+  registry alias and a model name that is not an alias goes to `--record`.
+
+## [1.80.1] - 2026-12-13
+
+- One subject, one home (#192, repeat of #176): references/intent.md no longer says to write the
+  answer options of a clarifying question «as A) B) lines»; it gives concrete A/B options with a
+  free-text escape, «delivered as the SKILL.md NEEDS REVISION rule says» (through the host's
+  question tool if any, else as text). The core loads intent.md before any question, so the old
+  line contradicted the core rule, and [INT-31] pinned it. New contract [INT-52a–c] in
+  scripts/test-contracts.js scans every .md file of the skill sentence by sentence: a sentence on
+  how a clarifying question is delivered, a number on questions, or the host question tool by name
+  may stand only in its home (the NEEDS REVISION and budget lines of SKILL.md, the presentations.md
+  default of two meaning questions, the Spec-by-interview template). The word lists are closed lists
+  over the skill's own text: they catch the known forms and near variants, not every paraphrase.
+  scripts/w1-harness/int49-prove-host-question-bites.js proves each check with 1–2 mutations.
+  docs/PROCESS.md: a bug of one host is `Refs`, not `Closes`, until a run on that host; review briefs
+  ask for every sentence on the changed subject in all skill files. Not checked: behaviour in grok.com.
+
+## [1.80.0] - 2026-12-12
+
+- Search queries in research prompts (spec 0010, search smuggling): Template N gets a
+  `Search queries:` field (no numbers, names, or conclusions in a query that are not in the task or
+  in a retrieved source; short broad queries first; on a contested question at least one source per
+  side; a closing «Queries run» list, omitted for Sonar API). For a fast-changing area (product, API,
+  price, model) the skill works in order, also under `no questions`: first the area (2-3 overview
+  pages, queried as the product name plus docs, changelog, or pricing, with no feature, endpoint, or
+  mode name from memory), then the details (aspects from what it read; an aspect from memory alone
+  is tagged `[uncertain]`), then the goal (Role + Goal names the decision the report serves; a
+  missing goal follows the `Assumed goal:` rule in intent.md). intent.md, Grounded
+  options: the skill's own queries follow the same rule; research-browser.md, Shared research
+  contract: one line to the same rule. Source: Dan Shapiro, «Search Smuggling» (danshapiro.com,
+  2026-12-08). Step 0 on main a00a2bf: no query rule and no query list in 6 of 6. Live run: query
+  rule plus list 8/10 with the first wording against 0/10 on main; 11/13 with the wording before
+  review fixes against 0/13 on main (spec 0010, «Живой прогон»). Golden `research-queries-fast-domain`,
+  `research-queries-numeric-estimate` (meaning) and the regression guard
+  `research-consumer-agent-format` (JSON when an agent reads the report; main already 3/3).
 
 ## [1.79.4] - 2026-12-12
 
@@ -3171,6 +3268,12 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.83.1]: https://github.com/azagreev/prompt-master-za/compare/v1.83.0...v1.83.1
+[1.83.0]: https://github.com/azagreev/prompt-master-za/compare/v1.82.0...v1.83.0
+[1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
+[1.81.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.1
+[1.80.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.0...v1.80.1
+[1.80.0]: https://github.com/azagreev/prompt-master-za/compare/v1.79.4...v1.80.0
 [1.79.4]: https://github.com/azagreev/prompt-master-za/compare/v1.79.3...v1.79.4
 [1.79.3]: https://github.com/azagreev/prompt-master-za/compare/v1.79.2...v1.79.3
 [1.79.2]: https://github.com/azagreev/prompt-master-za/compare/v1.79.1...v1.79.2

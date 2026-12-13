@@ -1,9 +1,14 @@
 {
   "vendor": "anthropic",
   "retrieved_via": {
+    "https://support.claude.com/en/articles/11940350-claude-code-model-configuration": "direct",
     "https://support.claude.com/en/articles/12111783-create-and-edit-files-with-claude": "firecrawl",
+    "https://support.claude.com/en/articles/16049681-why-claude-switched-models-in-your-conversation-with-opus-5-or-opus-5-5": "direct",
     "https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them": "firecrawl",
-    "https://support.claude.com/en/articles/8241126-upload-files-to-claude": "firecrawl"
+    "https://support.claude.com/en/articles/17161993-why-claude-switched-models-in-your-conversation-with-sonnet-5-5": "direct",
+    "https://support.claude.com/en/articles/8241126-upload-files-to-claude": "firecrawl",
+    "https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans": "direct",
+    "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings": "direct"
   },
   "records": {
     "anthropic.claude-fable-5.app": {
@@ -189,6 +194,61 @@
       ],
       "https://platform.claude.com/docs/en/build-with-claude/task-budgets": [
         "Task budgets are not supported on [Claude Code](https://code.claude.com/docs/en/overview) or Cowork surfaces."
+      ]
+    },
+    "anthropic.claude-opus-5-5.app": {
+      "https://claude.com/changelog/claude-opus-5-5": [
+        "Generally available Sep 22, 2026 Claude Opus 5.5",
+        "Product Claude Claude Platform Claude Code"
+      ],
+      "https://www.anthropic.com/claude-opus-5-5": [
+        "Claude Opus 5.5\nSeptember 22, 2026",
+        "On the Claude Platform, developers can get started with claude-opus-5-5.",
+        "It performs at the level of Claude Fable 5.1 on most work and costs 40% less to run than Opus 5.",
+        "It’s the new leading model",
+        "Opus 5.5 is particularly good at long and sprawling jobs like codebase-wide migrations and audits.",
+        "Opus 5.5 delivers frontier results on agentic coding at a fraction of the cost."
+      ],
+      "https://support.claude.com/en/articles/16049681-why-claude-switched-models-in-your-conversation-with-opus-5-or-opus-5-5": [
+        "Automatic model switching works the same way everywhere you can use Claude Opus 5 or Opus 5.5:\nClaude on the web\nClaude Mobile\nClaude Desktop\nClaude Cowork\nClaude Code",
+        "Fallbacks and blocks work differently depending on the type of classifier triggered: cybersecurity, biology, frontier LLM development, cryptanalysis, or distillation.",
+        "Examples of blocked requests include prompts that ask Claude to repeat its reasoning verbatim or write its full chain of thought to an external output.",
+        "If you're using the Claude API, model switching works differently. Automatic switching isn't active by default, and API customers must opt into and configure the fallbacks."
+      ],
+      "https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans": [
+        "This article explains how large the context window is on paid Claude plans (Pro, Max, Ultra, Team, Enterprise) when you chat with Claude, or use Claude Code or Claude Cowork.",
+        "Chatting with Claude\nModel\nContext window\nClaude Fable 5.2\n1M tokens\nClaude Fable 5.1\n1M tokens\nClaude Fable 5\n500K tokens\nClaude Opus 5.5\n1M tokens",
+        "Claude Code\nModel\nContext window\nClaude Fable 5.2\n1M tokens\nClaude Fable 5.1\n1M tokens\nClaude Fable 5\n1M tokens\nClaude Opus 5.5\n1M tokens",
+        "Claude Cowork\nModel\nContext window\nClaude Fable 5.2\n1M tokens\nClaude Fable 5.1\n1M tokens\nClaude Fable 5\n1M tokens\nClaude Opus 5.5\n1M tokens"
+      ],
+      "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings": [
+        "The effort selector is available for Claude Fable 5.2, Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1, Opus 5, Sonnet 5, Fable 5, Opus 4.7, Opus 4.6, and Sonnet 4.6.",
+        "Low and Medium work well for routine tasks and stretch your usage further.",
+        "High offers the best overall balance of quality and speed.",
+        "Extra high (xhigh) is designed for long-running coding and agentic tasks, offering deeper reasoning than high without the full token cost of max. Available on Opus 4.7 and newer models.",
+        "Max is the most thorough option",
+        "If you're on an Enterprise plan and a model or effort level you expect is missing, your administrator may have turned it off for your role.",
+        "Thinking cannot be turned off in Claude when using Claude Fable 5.2, Claude Haiku 5.5, Claude Sonnet 5.5, Claude Opus 5.5, Claude Fable 5.1, or Claude Opus 5.",
+        "The thinking toggle doesn’t appear for models where thinking is always on. To make Claude think less on these models, choose a lower effort level.",
+        "On Fable 5.2, Opus 5.5 and Fable 5.1, thinking is always on at every effort level, including on the Claude API."
+      ],
+      "https://support.claude.com/en/articles/11940350-claude-code-model-configuration": [
+        "Opus 5.5, claude-opus-5-5",
+        "For Opus 5.5: claude --model claude-opus-5-5"
+      ],
+      "https://claude.com/pricing": [
+        "Free\nPro\nMax\nUltra",
+        "Opus\nNo\nYes\nYes\nYes",
+        "Team\nEnterprise (self-serve)\nEnterprise (sales-assisted)\nFable More information\n50% of weekly limits* on premium seats\nYes\nYes\nOpus\nYes\nYes\nYes"
+      ],
+      "https://code.claude.com/docs/en/model-config": [
+        "| Opus 5.5, Sonnet 5.5, Haiku 5.5, Opus 5, Sonnet 5, Opus 4.8, and Opus 4.7 | `low`, `medium`, `high`, `xhigh`, `max` |",
+        "You can't turn thinking off on Opus 5.5, Sonnet 5.5, Haiku 5.5, or the Fable models.",
+        "On these models, the model decides per step how much to think based on the effort level.",
+        "a saved `alwaysThinkingEnabled: false` or `MAX_THINKING_TOKENS=0` has no effect there"
+      ],
+      "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5": [
+        "On Claude Opus 5.5, thinking is always on: a request that sets `thinking: {\"type\": \"disabled\"}`, or one that sets a manual budget with `thinking: {\"type\": \"enabled\", \"budget_tokens\": N}`, returns a 400 `invalid_request_error`."
       ]
     },
     "anthropic.claude-haiku-4-5-20251001.api": {
@@ -423,6 +483,53 @@
         "Claude Opus 5.5 with Claude Sonnet 5.5 subagents cost about a third less than one Claude Opus 5.5 session per part at its default effort, and scored about the same."
       ]
     },
+    "anthropic.claude-sonnet-5-5.app": {
+      "https://claude.com/changelog/claude-sonnet-5-5": [
+        "Generally available Sep 28, 2026 Claude Sonnet 5.5",
+        "Product Claude Claude Code Claude Platform",
+        "Claude Sonnet 5.5, the second model in the Claude 5.5 family, is a faster, lower-cost complement to Claude Opus 5.5.",
+        "It's strongest at well-scoped everyday tasks, fixing bugs, and polished documents, slides, and spreadsheets"
+      ],
+      "https://www.anthropic.com/claude-sonnet-5-5": [
+        "September 28, 2026",
+        "Developers can get started on the Claude Platform with claude-sonnet-5-5.",
+        "In Claude Code and our apps, the default effort is set to Medium, while the Claude Platform defaults to High."
+      ],
+      "https://support.claude.com/en/articles/17161993-why-claude-switched-models-in-your-conversation-with-sonnet-5-5": [
+        "Automatic model switching works the same way everywhere you can use Claude Sonnet 5.5:\nClaude on the web\nClaude Mobile\nClaude Desktop\nClaude Cowork\nClaude Code",
+        "Fallbacks and blocks work differently depending on the type of classifier triggered: cybersecurity, biology, LLM development, or distillation.",
+        "Examples of blocked requests include prompts that ask Claude to repeat its reasoning verbatim or write its full chain of thought to an external output.",
+        "If you're using the Claude API, model switching works differently. Automatic switching isn't active by default, and API customers must opt into and configure fallbacks."
+      ],
+      "https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans": [
+        "This article explains how large the context window is on paid Claude plans (Pro, Max, Ultra, Team, Enterprise) when you chat with Claude, or use Claude Code or Claude Cowork.",
+        "Claude Opus 4.6\n500K tokens\nClaude Sonnet 5.5\n1M tokens\nClaude Sonnet 5\n1M tokens\nClaude Sonnet 4.6\n500K tokens",
+        "Claude Sonnet 5.5\n1M tokens\nClaude Sonnet 5\n1M tokens\nClaude Sonnet 4.6\n1M tokens",
+        "Claude Opus 4.6\n200K tokens\nClaude Sonnet 5.5\n1M tokens\nClaude Sonnet 5\n1M tokens\nNote: Sonnet 5 automatically compacts the conversation at 500K tokens"
+      ],
+      "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings": [
+        "The effort selector is available for Claude Fable 5.2, Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1, Opus 5, Sonnet 5, Fable 5, Opus 4.7, Opus 4.6, and Sonnet 4.6.",
+        "Low and Medium work well for routine tasks and stretch your usage further.",
+        "High offers the best overall balance of quality and speed.",
+        "Extra high (xhigh) is designed for long-running coding and agentic tasks, offering deeper reasoning than high without the full token cost of max. Available on Opus 4.7 and newer models.",
+        "Max is the most thorough option",
+        "If you're on an Enterprise plan and a model or effort level you expect is missing, your administrator may have turned it off for your role.",
+        "Thinking cannot be turned off in Claude when using Claude Fable 5.2, Claude Haiku 5.5, Claude Sonnet 5.5, Claude Opus 5.5, Claude Fable 5.1, or Claude Opus 5.",
+        "The thinking toggle doesn’t appear for models where thinking is always on. To make Claude think less on these models, choose a lower effort level."
+      ],
+      "https://support.claude.com/en/articles/11940350-claude-code-model-configuration": [
+        "Sonnet 5.5, claude-sonnet-5-5",
+        "For Sonnet 5.5: claude --model claude-sonnet-5-5"
+      ],
+      "https://code.claude.com/docs/en/model-config": [
+        "| Opus 5.5, Sonnet 5.5, Haiku 5.5, Opus 5, Sonnet 5, Opus 4.8, and Opus 4.7 | `low`, `medium`, `high`, `xhigh`, `max` |",
+        "You can't turn thinking off on Opus 5.5, Sonnet 5.5, Haiku 5.5, or the Fable models.",
+        "On these models, the model decides per step how much to think based on the effort level."
+      ],
+      "https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5": [
+        "Manual thinking budgets (thinking: {\"type\": \"enabled\", \"budget_tokens\": N}) return a 400 error."
+      ]
+    },
     "anthropic.claude-haiku-5-5.api": {
       "https://platform.claude.com/docs/en/models/haiku-5-5/overview": [
         "Released October 7, 2026.",
@@ -589,6 +696,17 @@
         "https://platform.claude.com/docs/en/build-with-claude/fast-mode": "2026-12-12",
         "https://platform.claude.com/docs/en/build-with-claude/task-budgets": "2026-12-12"
       },
+      "anthropic.claude-opus-5-5.app": {
+        "https://claude.com/changelog/claude-opus-5-5": "2026-12-13",
+        "https://www.anthropic.com/claude-opus-5-5": "2026-12-13",
+        "https://support.claude.com/en/articles/16049681-why-claude-switched-models-in-your-conversation-with-opus-5-or-opus-5-5": "2026-12-13",
+        "https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans": "2026-12-13",
+        "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings": "2026-12-13",
+        "https://support.claude.com/en/articles/11940350-claude-code-model-configuration": "2026-12-13",
+        "https://claude.com/pricing": "2026-12-13",
+        "https://code.claude.com/docs/en/model-config": "2026-12-13",
+        "https://platform.claude.com/docs/en/models/opus-5-5/whats-new-opus-5-5": "2026-12-13"
+      },
       "anthropic.claude-haiku-4-5-20251001.api": {
         "https://platform.claude.com/docs/en/models/haiku-4-5/overview": "2026-12-12",
         "https://platform.claude.com/docs/en/about-claude/model-deprecations": "2026-12-12"
@@ -628,6 +746,16 @@
         "https://platform.claude.com/docs/en/build-with-claude/effort": "2026-12-12",
         "https://platform.claude.com/docs/en/about-claude/models/choosing-a-model": "2026-12-08",
         "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence": "2026-12-12"
+      },
+      "anthropic.claude-sonnet-5-5.app": {
+        "https://claude.com/changelog/claude-sonnet-5-5": "2026-12-13",
+        "https://www.anthropic.com/claude-sonnet-5-5": "2026-12-13",
+        "https://support.claude.com/en/articles/17161993-why-claude-switched-models-in-your-conversation-with-sonnet-5-5": "2026-12-13",
+        "https://support.claude.com/en/articles/8606394-how-large-is-the-context-window-on-paid-claude-plans": "2026-12-13",
+        "https://support.claude.com/en/articles/8664678-change-the-model-effort-and-thinking-settings": "2026-12-13",
+        "https://support.claude.com/en/articles/11940350-claude-code-model-configuration": "2026-12-13",
+        "https://code.claude.com/docs/en/model-config": "2026-12-13",
+        "https://platform.claude.com/docs/en/models/sonnet-5-5/whats-new-sonnet-5-5": "2026-12-13"
       },
       "anthropic.claude-haiku-5-5.api": {
         "https://platform.claude.com/docs/en/models/haiku-5-5/overview": "2026-12-12",
