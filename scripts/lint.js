@@ -769,6 +769,62 @@ for (const [name, text] of [['docs/installation.md', installText], ['docs/instal
   }
 }
 
+// [README-TARGET] SKILL.md, Output format item 2: the target line is
+// `🎯 Target: [tool name],💡 [one sentence]` — plain label, a comma right before
+// 💡. The README examples are handwritten; a bold `**Target:**` or a `·`
+// separator teaches readers a line the skill does not print. The tool name may
+// itself hold a comma ("Agents Window, formerly Cursor"), so only `*` and `·`
+// are barred before the comma that precedes 💡. At most one space after the
+// comma, as the test fixtures write it («, 💡»). A line counts as a target line
+// when 🎯 is its first character after list, quote, emphasis or BOM marks, so
+// `**🎯 Target:**` and `> 🎯 …` are judged too; lines inside ``` blocks are not
+// output examples and are skipped. The same check bars bold `Assumed …:` and
+// `⚙️ Recommended setup:` labels, which the skill prints plain.
+const README_TARGET_RX = /^🎯 Target: [^*·\s][^*·\n]*[^\s*·],[ ]?💡 \S/u;
+const README_TARGET_LEAD = /^[﻿\s>*_-]*🎯/u;
+const README_BOLD_LABEL = /\*\*\s*(?:⚙️\s*Recommended setup|Assumed [A-Za-z ]+):?\s*\*\*/u;
+function badTargetLines(text) {
+  let inFence = false;
+  const bad = [];
+  text.split('\n').forEach((line, i) => {
+    if (/^\s*```/.test(line)) { inFence = !inFence; return; }
+    if (inFence) return;
+    if (README_TARGET_LEAD.test(line) && !README_TARGET_RX.test(line)) bad.push(i + 1);
+    else if (README_BOLD_LABEL.test(line)) bad.push(i + 1);
+  });
+  return bad;
+}
+// The guard proves itself on fixed samples before it judges the READMEs.
+for (const [label, text, expectBad] of [
+  ['contract line', '🎯 Target: Perplexity,💡 the table shape is fixed first.', 0],
+  ['one space after the comma', '🎯 Target: Perplexity, 💡 the table shape is fixed first.', 0],
+  ['comma inside the tool name', '🎯 Target: Grok Build (Agents Window, formerly Cursor),💡 every edit has a path.', 0],
+  ['bold label with a middle dot', '🎯 **Target:** Perplexity · 💡 the table shape is fixed first.', 1],
+  ['bold label with a comma', '🎯 **Target:** Perplexity,💡 the table shape is fixed first.', 1],
+  ['bold around the emoji', '**🎯 Target:** Perplexity · 💡 the table shape is fixed first.', 1],
+  ['quoted bold line', '> 🎯 **Target:** Perplexity · 💡 x', 1],
+  ['list item', '- 🎯 Target: Perplexity · 💡 x', 1],
+  ['indented line', '  🎯 **Target:** Perplexity,💡 x', 1],
+  ['BOM before the emoji', '﻿🎯 **Target:** Perplexity,💡 x', 1],
+  ['space before the comma', '🎯 Target: Perplexity ,💡 x', 1],
+  ['tab after the comma', '🎯 Target: Perplexity,\t💡 x', 1],
+  ['middle dot separator', '🎯 Target: Perplexity · 💡 the table shape is fixed first.', 1],
+  ['no strategy sentence', '🎯 Target: Perplexity', 1],
+  ['bold Assumed label', '**Assumed settings:** aspect ratio 16:9', 1],
+  ['bold Recommended setup label', '**⚙️ Recommended setup:** Research mode', 1],
+  ['plain Assumed label', 'Assumed settings: aspect ratio 16:9', 0],
+  ['line not starting with the emoji is ignored', 'See the 🎯 **Target:** line below.', 0],
+  ['inside a code block', '```\n🎯 **Target:** Perplexity · 💡 x\n```', 0],
+]) {
+  const got = badTargetLines(text).length;
+  if (got !== expectBad) errors.push(`[README-TARGET] self-check "${label}": expected ${expectBad} bad line(s), got ${got}`);
+}
+for (const [name, text] of [['README.md', readmeText], ['README.ru.md', readmeRuText]]) {
+  for (const lineNo of badTargetLines(text)) {
+    errors.push(`[README-TARGET] ${name}:${lineNo}: a target line must read \`🎯 Target: <tool>,💡 <sentence>\` and labels \`Assumed …:\` / \`⚙️ Recommended setup:\` stay plain (SKILL.md, Output format)`);
+  }
+}
+
 // v1.51.0 T-17 [F12][RC-7]: README image-generation examples are handwritten
 // and never checked against the registry's own knobs. facts/midjourney.json
 // documents the negative-prompt control as the flag `--no`

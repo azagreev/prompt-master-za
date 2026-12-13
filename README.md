@@ -17,7 +17,7 @@
 You know what you want. The model does not — and you usually find that out on the third attempt. Prompt Master closes the gap before anything is generated: it asks what actually changes the output, resolves which tool will receive the prompt, and hands back one block you paste. Nothing outside that block is part of the prompt.
 
 **Run the skill in:** Claude Code, Cowork, claude.ai, grok.com, ChatGPT or Codex.
-**Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Grok Build (Cursor),
+**Write prompts for:** ChatGPT, Claude, Gemini, Grok, Kimi, Z.AI, Grok Build (formerly Cursor),
 Perplexity, Midjourney and other text, coding, research and media tools.
 
 **Also:** briefs for presentations and decks — key message, claim titles,
@@ -44,15 +44,21 @@ help me compare coffee grinders
 **It asks**
 
 ```
-1. Where will this run — Perplexity, ChatGPT with search, or Claude with web access?
-2. Manual, electric, or both? Any price ceiling?
-3. What decides it for you — price, burr type, grind consistency, warranty?
+1. Where will this run?
+   A) Perplexity  B) ChatGPT with search  C) Claude with web access
+   Or name another tool.
+2. What should come back?
+   A) one comparison table  B) a table plus a short verdict
+   Or describe your own format.
+3. Which grinders, at what price?
+   A) electric only, under $100  B) manual and electric, under $200
+   Or give your own range.
 ```
 
 **You answer**
 
 ```
-Perplexity. Both, under $200. Grind consistency and burr type matter most.
+1A, 2B, 3B. Grind consistency and burr type matter most.
 ```
 
 **You get**
@@ -76,10 +82,19 @@ Rules
   Do not infer it from a similar model in the same product line.
 - Cite a source for every price and every espresso-range claim.
 
+Search queries
+- Start with short, broad queries. Put no model name, price or spec into a query
+  unless it is in this task or in a page you have already opened.
+- End with "Queries run": every query you ran, verbatim.
+
 Then three lines, no more: best consistency for the money, best manual, what to skip and why.
+
+Data gaps & confidence: what you could not find; for each of the three lines, what it
+rests on (hands-on test, owner reports, manufacturer spec), where sources disagree,
+and how fresh the prices are.
 ```
 
-🎯 **Target:** Perplexity · 💡 the table shape is fixed before the search starts, every price and capability claim needs a named source, and an unknown spec is written as `not stated` rather than filled in from a neighbouring model — which is exactly where comparison tables normally go wrong.
+🎯 Target: Perplexity,💡 the table shape is fixed before the search starts, every price and capability claim needs a named source, and an unknown spec is written as `not stated` rather than filled in from a neighbouring model — which is exactly where comparison tables normally go wrong.
 
 Don't want the questions? Say `no questions` and you get zero, plus every assumption written out so you can check them.
 
@@ -103,8 +118,8 @@ shallow depth of field --ar 16:9
 --no blurry, low quality, watermark, cartoon, anime, extra limbs
 ```
 
-🎯 **Target:** Midjourney · 💡 comma-separated descriptors instead of prose, lighting and mood anchored early, aspect ratio locked, banned terms in the `--no` flag the model actually reads instead of a prose negative block.
-**Assumed settings:** aspect ratio 16:9 — change it in the prompt suffix. No `--v` flag: the fact registry has no current default Midjourney version, so the skill does not pick one.
+🎯 Target: Midjourney,💡 comma-separated descriptors instead of prose, lighting and mood anchored early, aspect ratio locked, banned terms in the `--no` flag the model actually reads instead of a prose negative block.
+Assumed settings: aspect ratio 16:9 — change it in the prompt suffix. No `--v` flag: the fact registry has no current default Midjourney version, so the skill does not pick one.
 
 <details>
 <summary><b>A longer one — turning "make it look like Notion" into something buildable</b></summary>
@@ -162,7 +177,7 @@ Done When:
   navbar sticks + border appears on scroll; hover states work; zero console errors.
 ```
 
-🎯 **Target:** Claude Code · 💡 every vague cue about the "Notion aesthetic" translated into exact hex and pixel values so the agent cannot guess wrong; animations pinned to a method, a trigger and a duration; a Done When block so the agent knows when to stop.
+🎯 Target: Claude Code,💡 every vague cue about the "Notion aesthetic" translated into exact hex and pixel values so the agent cannot guess wrong; animations pinned to a method, a trigger and a duration; a Done When block so the agent knows when to stop.
 
 </details>
 
@@ -201,7 +216,7 @@ Constraints:
 End with the single question a reader should ask before building their first agent.
 ```
 
-🎯 **Target:** ChatGPT · 💡 `good and engaging` instructs nothing, so it is replaced by an audience, a fixed section order, a banned-phrase list, and one rule that does the real work: no number, no claim.
+🎯 Target: ChatGPT,💡 `good and engaging` instructs nothing, so it is replaced by an audience, a fixed section order, a banned-phrase list, and one rule that does the real work: no number, no claim.
 
 ### 4. It re-routes a prompt to a different tool
 
@@ -236,7 +251,7 @@ Done when:
 `npm run typecheck` passes and no file outside the scope list has been modified.
 ```
 
-🎯 **Target:** Grok Build (Agents Window, formerly Cursor) · 💡 the Claude Code version let the agent walk the repository and decide the scope itself. For Grok Build the skill anchors every edit to a path, so the same task is rewritten as a hard file list, an explicit do-not-touch boundary, and a Done when with one command that proves it worked. The model is picked in the Agents Window, not in the prompt.
+🎯 Target: Grok Build (Agents Window, formerly Cursor),💡 the Claude Code version let the agent walk the repository and decide the scope itself; for Grok Build the skill anchors every edit to a path, so the same task is rewritten as a hard file list, an explicit do-not-touch boundary, and a Done when with one command that proves it worked; the model is picked in the Agents Window, not in the prompt.
 
 ### 5. It splits work that is too big for one prompt
 
@@ -272,7 +287,7 @@ Done when: an integration test books a slot, fails a double-book with 409,
 cancels, and successfully rebooks the freed slot.
 ```
 
-🎯 **Target:** Claude Code · 💡 three prompts rather than one, each with its own Done when, each explicitly building on the previous without rewriting it. A single prompt for all of this would drift somewhere in the second third and quietly rebuild the schema.
+🎯 Target: Claude Code,💡 three prompts rather than one, each with its own Done when, each explicitly building on the previous without rewriting it. A single prompt for all of this would drift somewhere in the second third and quietly rebuild the schema.
 
 ### 6. It writes your project's memory file
 
@@ -308,7 +323,7 @@ Package manager is pnpm. Node 20.
 - No new dependency without stating why in the summary.
 ```
 
-🎯 **Target:** Claude Code · 💡 the **Do not** section carries more weight than the stack description. Agents rarely forget what exists — they go wrong by adding things nobody asked for.
+🎯 Target: Claude Code,💡 the **Do not** section carries more weight than the stack description. Agents rarely forget what exists — they go wrong by adding things nobody asked for.
 
 ---
 
@@ -328,7 +343,7 @@ Codex, the claude.ai and grok.com skill upload, the plugin package for claude.ai
 Then ask in your own words — it triggers on intent, not on a command:
 
 ```
-Write me a prompt for Cursor to refactor my auth module
+Write me a prompt for Grok Build (formerly Cursor) to refactor my auth module
 Here's a bad prompt I wrote, fix it: [paste it]
 Give me 3 prompt directions for Claude Code, with tradeoffs and when to use each
 I need a research prompt with citations — ask me what you need to know
@@ -347,7 +362,7 @@ Or call it explicitly: `$prompt-master` in Codex, `/prompt-master:prompt-master`
 
 1. **The target surface is resolved first.** A model family spread across several products is not yet an answer — ChatGPT Chat, ChatGPT Work, Codex and the Responses API each need a different prompt.
 2. **Ten dimensions of intent get extracted** — goal, task, target surface, output format, constraints, success criteria, input, context, audience, examples. The goal is the outcome the task serves, so a request that names only a step still gets a prompt aimed at the result.
-3. **The gaps are closed deterministically.** At most three questions by default, and only the ones whose answers change the output. If your answers open or contradict a fork that changes the tool, the surface or the shape of the prompt, it asks one more round about those forks only; everything else becomes a written assumption. Tell it to keep asking until it is sure and it will; say `no questions` and it asks none. When an agent or a script calls it, it asks none either: it returns the prompt with the open forks listed. Delegating to it, pass the goal and the target tool, say how you want the result back if a program reads it, and hand the forks to your person if you have one. The skill cannot ask your person before it writes the prompt: the forks come back with the prompt, and a revised request gets a revised prompt.
+3. **The gaps are closed deterministically.** At most three questions by default, and only the ones whose answers change the output. Each comes with concrete A/B options and room for your own answer; where the host has a question tool (for example grok.com), they arrive as a card, otherwise as text. If your answers open or contradict a fork that changes the tool, the surface or the shape of the prompt, it asks one more round about those forks only; everything else becomes a written assumption. Tell it to keep asking until it is sure and it will; say `no questions` and it asks none. When an agent or a script calls it, it asks none either: it returns the prompt with the open forks listed. Delegating to it, pass the goal and the target tool, say how you want the result back if a program reads it, and hand the forks to your person if you have one. The skill cannot ask your person before it writes the prompt: the forks come back with the prompt, and a revised request gets a revised prompt.
 4. **One architecture is chosen, silently.** One template, one tool profile. You never see a framework name.
 5. **Techniques are applied only where they earn it.** A role only when expertise or voice changes the result; examples only when format consistency beats instructions.
 6. **The result is audited for dead weight** and everything that would not change the output is deleted.
@@ -355,6 +370,14 @@ Or call it explicitly: `$prompt-master` in Codex, `/prompt-master:prompt-master`
 It routes to hosted and local text models, coding agents and IDEs, research and browser agents, presentation and workflow builders, and image, video, voice and 3D tools. The full routing table is in the [reference](docs/reference.md); anything with no profile goes through a capability-safe fallback rather than a guess.
 
 Facts and workflow guidance are kept apart on purpose. Profile bundles hold evergreen behaviour — scope, approvals, citation contracts, media grammar. The fact registries hold everything with a shelf life — model IDs, defaults, context limits, availability. When a record is missing, stale or ambiguous, the route is marked `[unverified]` and falls back to verified capabilities instead of inventing a plausible one.
+
+A few behaviours worth knowing:
+
+- **Research modes of chat products.** "Deep research in ChatGPT" or Claude Research gets a research brief, not a chat prompt. ChatGPT deep research runs in ChatGPT Work, so it does not ask Chat or Work.
+- **No smuggled guesses in search.** A research prompt keeps numbers, names and conclusions that are not in the task or in a source already read out of its search queries, starts with broad queries and ends with a "Queries run" list (not for Sonar API, which runs retrieval itself).
+- **Field-by-field returns.** When you list fields or give a schema, every field comes back with a value and its source, or `null` with where it was searched. A worker that a coordinator starts in an isolated packet opens its deliverable with `status: done | partial | failed`, plus a `stop_reason` when it is not done.
+- **Unattended runs.** A prompt for a run nobody watches, with no place to report problems, asks for a final "Problems with the task or environment" section: what still fails, what was tried, the evidence.
+- **Codex with Ultra or `use subagents as needed`.** Codex decides how to split the work itself, so the skill writes a single-agent prompt that lists the task's independent parts — no multi-agent root, no agent count or roles.
 
 ---
 
@@ -405,6 +428,12 @@ decision, gets a one-line `What you'll get:`. Under the prompt sits a short
 number against its source, and each number in its place (metric, period,
 currency, percent against percentage points). The skill does not render the deck.
 
+A deck of more than about 12 slides, or one whose whole purpose is a decision,
+gets a two-step offer among the open forks: Prompt 1 drafts the plan (claim titles
+and their evidence, no layout), Prompt 2 builds the deck from the agreed plan. If
+you gave your own slide plan or text, the plan step is already done and there is
+no offer.
+
 For the Gamma 5 API, settings such as the card count, format and theme go to the
 request and the rest goes to the prompt text; the card count is a target, not a
 guarantee. Other tools get the same brief as text. Rules and their sources:
@@ -415,7 +444,7 @@ guarantee. Other tools get the same brief as text. Rules and their sources:
 - **Multi-agent work needs a real split.** Template P requires at least two independent, bounded workstreams and an authorized native runtime. Overlapping edits and final integration stay serial; when native delegation is unavailable, use one agent. Model choice never grants extra access or permissions.
 - **It does not invent capabilities.** For a tool it has no profile for, it builds a capability fingerprint — inputs and interfaces, output and schema, tools, actions and network, constraints and knobs — and marks anything unverifiable `[unverified]` rather than borrowing it from a similar tool.
 - **It excludes unreliable techniques by default.** Mixture of Experts, Tree of Thought, Graph of Thought, Universal Self-Consistency and layered chaining are applied only on explicit request to a target that supports them.
-- **Claude Desktop on third-party platforms.** With skill scanning on, that build accepts a skill of up to 400 KB, or 1 MB when Opus 5.5 or Sonnet 5.5 is in its model list. Prompt Master is about 720 KB, so there it needs one of those two models. Every other limit of the common skill requirements (name, description, body, file size, file count) is checked by `scripts/lint.js`.
+- **Claude Desktop on third-party platforms.** With skill scanning on, that build accepts a skill of up to 400 KB, or 1 MB when Opus 5.5 or Sonnet 5.5 is in its model list. Prompt Master is about 750 KB, so there it needs one of those two models. Every other limit of the common skill requirements (name, description, body, file size, file count) is checked by `scripts/lint.js`.
 - **It is not a model.** It writes the prompt; whatever you paste it into does the work. A precise prompt to a weak model is still a weak result.
 
 ---
