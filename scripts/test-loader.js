@@ -345,15 +345,18 @@ for (const file of profileFiles) {
 
 function recordNamedBy(record, query) {
   const lower = query.trim().toLowerCase();
-  const slug = lower.split(/[\s._]+/).join('-');
+  // Edge punctuation ("Opus 5.5.") is not part of the name.
+  const slug = lower.split(/[\s._]+/).join('-').split('-').filter((part) => part.length > 0).join('-');
   if (String(record.id || '').toLowerCase() === lower) return true;
   // Both sides normalised: a model_id such as gemini-3.7-flash is named by
   // itself and by "Gemini 3.7 Flash".
   const model = String(record.model_id || '').toLowerCase().split(/[\s._]+/).join('-');
   if (!model) return false;
   if (model === slug) return true;
-  // A bare word (flash, pro, api) names no record: a suffix match needs a letter and a digit.
-  return /[a-z]/.test(slug) && /[0-9]/.test(slug) && model.endsWith(`-${slug}`);
+  // A bare word (flash, pro, api) or a one-part fragment (4b, 8k) names no record:
+  // a suffix match needs a letter, a digit and at least two parts.
+  const parts = slug.split('-').filter((part) => part.length > 0);
+  return /[a-z]/.test(slug) && /[0-9]/.test(slug) && parts.length >= 2 && model.endsWith(`-${slug}`);
 }
 
 function routesReaching(recordId) {
@@ -392,6 +395,10 @@ const recordQueries = [
   // Dotted model_ids: the record is named by its own model_id and by its display name.
   // Production records, so a refresh that prunes deprecated ones keeps the fixture.
   ['GPT 6.1 Terra', 'gpt-6.1-terra'], ['gpt 6.1 terra', 'gpt-6.1-terra'], ['gpt-5.5', 'gpt-5.5'],
+  // A one-part tail names nothing alone, but the full name still does.
+  ['Kimi K3', 'kimi-k3'], ['klein 4b', 'flux-2-klein-4b'], ['v1 8k', 'moonshot-v1-8k'],
+  // Edge punctuation does not break the name.
+  ['Opus 5.5.', 'claude-opus-5-5'], ['kimi-k3-', 'kimi-k3'], ['klein - 4b', 'flux-2-klein-4b'], ['opus - 5.5', 'claude-opus-5-5'],
 ].concat(opusRecord ? [[opusRecord.id, 'claude-opus-5-5'], [`  ${opusRecord.id.toUpperCase()}  `, 'claude-opus-5-5']] : []);
 
 // Each route must appear in the fallback as a whole list item, not as a substring
@@ -512,7 +519,10 @@ check('record-name alias: every model_id in the registry yields the oracle match
   assert(probed > 0, 'no model_id produced matches');
 });
 
-for (const query of ['no-such-alias', 'exa', '5.5', 'flash', 'pro', 'api', 'slides', 'code', 'sol', 'chat', 'family', 'preview']) {
+// One-part fragments with a letter and a digit (sizes, context windows, version
+// tails) end some model_ids but name no record on their own.
+for (const query of ['no-such-alias', 'exa', '5.5', 'flash', 'pro', 'api', 'slides', 'code', 'sol', 'chat', 'family', 'preview',
+  '4b', '8k', '32k', 'k3', 'v3', '6v', '-k3', 'k3-', '.k3']) {
   check(`non-record alias: ${JSON.stringify(query)} keeps the plain fallback`, () => {
     assert(!isAlias(query), `${query} is a real alias; fixture is wrong`);
     assert(expectedMatches(query).length === 0, `oracle says ${query} names a record`);
@@ -1008,6 +1018,16 @@ check('drift injection is caught', () => {
   const trimmed = sections(readText('references/templates.md')).find((entry) => /^Template M\b/.test(entry.text));
   assert(diff(loader.template('M'), { ...trimmed, file: 'references/templates.md', heading: trimmed.text, bytes: 239, text: trimmed.body }),
     'a mutated byte count must not compare equal');
+
+  const query = 'Claude Opus 5.5';
+  const thrown = (() => { try { loader.route(query); } catch (error) { return error; } return null; })();
+  assert(thrown && Array.isArray(thrown.matches) && thrown.matches.length > 0, `route ${query} gave no matches`);
+  const expected = expectedMatches(query);
+  assert(!diff(canonicalMatches(thrown.matches), canonicalMatches(expected)), 'baseline matches must compare equal');
+  const lostRoute = expected.map((m, i) => ({ record: m.record, routes: i === 0 ? m.routes.slice(1).concat('no-such-route') : m.routes }));
+  assert(diff(canonicalMatches(thrown.matches), canonicalMatches(lostRoute)), 'a mutated route list must not compare equal');
+  const extraRecord = expected.concat({ record: 'vendor.some-other-model.api', routes: ['claude'] });
+  assert(diff(canonicalMatches(thrown.matches), canonicalMatches(extraRecord)), 'an extra matched record must not compare equal');
 });
 
 if (failed) {

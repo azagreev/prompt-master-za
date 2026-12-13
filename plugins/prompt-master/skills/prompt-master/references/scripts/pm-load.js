@@ -253,7 +253,8 @@ function profileRouteAliases() {
 // record, say which record it is and which rows reach it, so the caller retries
 // once with route <alias> --record <id> instead of reading the whole index. It
 // never picks the row: one model spans several surfaces. A bare word ("flash",
-// "pro", "slides") names no record: a suffix match needs a letter and a digit.
+// "pro", "slides") names no record: a suffix match needs a letter, a digit and
+// at least two parts, so a fragment such as "4b" or "8k" names nothing.
 // The hint is best effort: any failure while building it, or a shard that cannot
 // be read, leaves the plain unknown-alias error.
 // A product name with its research mode ("ChatGPT deep research", "Claude
@@ -311,8 +312,8 @@ function unknownAliasError(index, alias) {
   const plain = () => new LoadError(`unknown route alias: ${alias}`, FACTS_FALLBACK);
   try {
     const raw = shown.toLowerCase();
-    const slug = raw.replace(/[\s._]+/g, '-');
-    const versioned = /[a-z]/.test(slug) && /[0-9]/.test(slug);
+    const slug = raw.replace(/[\s._-]+/g, '-').replace(/^-+|-+$/g, '');
+    const versioned = /[a-z]/.test(slug) && /[0-9]/.test(slug) && slug.split('-').filter(Boolean).length > 1;
     const named = (record) => {
       if (!record || typeof record !== 'object') return false;
       const id = String(record.id || '').toLowerCase();

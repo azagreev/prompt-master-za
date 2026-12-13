@@ -123,6 +123,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
   log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
+## [1.83.1] - 2026-12-13
+
+- Route alias hint, review follow-up to 1.81.1: a suffix match on a model_id now needs at least two
+  parts besides a letter and a digit, so a one-part fragment (`4b`, `8k`, `k3`) no longer lists a
+  record; the full name (`Kimi K3`, `opus 5.5`, `klein 4b`) still does. Edge punctuation no longer
+  hides a name (`Opus 5.5.` lists the record). Section (f) of scripts/test-loader.js
+  proves that the matches comparison catches a changed route list and an extra record.
+
 ## [1.83.0] - 2026-12-13
 
 - Research mode of a chat product routes to the research brief (spec 0012; live run of spec
@@ -3260,6 +3268,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.83.1]: https://github.com/azagreev/prompt-master-za/compare/v1.83.0...v1.83.1
 [1.83.0]: https://github.com/azagreev/prompt-master-za/compare/v1.82.0...v1.83.0
 [1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
 [1.81.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.1
