@@ -398,7 +398,7 @@ const recordQueries = [
   // A one-part tail names nothing alone, but the full name still does.
   ['Kimi K3', 'kimi-k3'], ['klein 4b', 'flux-2-klein-4b'], ['v1 8k', 'moonshot-v1-8k'],
   // Edge punctuation does not break the name.
-  ['Opus 5.5.', 'claude-opus-5-5'], ['kimi-k3-', 'kimi-k3'],
+  ['Opus 5.5.', 'claude-opus-5-5'], ['kimi-k3-', 'kimi-k3'], ['klein - 4b', 'flux-2-klein-4b'], ['opus - 5.5', 'claude-opus-5-5'],
 ].concat(opusRecord ? [[opusRecord.id, 'claude-opus-5-5'], [`  ${opusRecord.id.toUpperCase()}  `, 'claude-opus-5-5']] : []);
 
 // Each route must appear in the fallback as a whole list item, not as a substring
