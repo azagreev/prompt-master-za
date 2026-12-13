@@ -775,13 +775,16 @@ for (const [name, text] of [['docs/installation.md', installText], ['docs/instal
 // separator teaches readers a line the skill does not print. The tool name may
 // itself hold a comma ("Agents Window, formerly Cursor"), so only `*` and `·`
 // are barred before the comma that precedes 💡.
-const README_TARGET_RX = /^🎯 Target: [^*·\s][^*·\n]*,💡 \S/u;
+// Spacing after the comma is free, as in scripts/lib/output-form.js of the format fix
+// (PR 209: `🎯 Target: …,\s*💡`) and the test fixtures («, 💡»).
+const README_TARGET_RX = /^🎯 Target: [^*·\s][^*·\n]*,\s*💡\s*\S/u;
 function badTargetLines(text) {
   return text.split('\n').flatMap((line, i) => (line.startsWith('🎯') && !README_TARGET_RX.test(line) ? [i + 1] : []));
 }
 // The guard proves itself on fixed samples before it judges the READMEs.
 for (const [label, text, expectBad] of [
   ['contract line', '🎯 Target: Perplexity,💡 the table shape is fixed first.', 0],
+  ['space after the comma', '🎯 Target: Perplexity, 💡 the table shape is fixed first.', 0],
   ['comma inside the tool name', '🎯 Target: Grok Build (Agents Window, formerly Cursor),💡 every edit has a path.', 0],
   ['bold label with a middle dot', '🎯 **Target:** Perplexity · 💡 the table shape is fixed first.', 1],
   ['bold label with a comma', '🎯 **Target:** Perplexity,💡 the table shape is fixed first.', 1],
