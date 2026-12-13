@@ -251,7 +251,7 @@ Done when:
 `npm run typecheck` passes and no file outside the scope list has been modified.
 ```
 
-🎯 Target: Grok Build (Agents Window, formerly Cursor),💡 the Claude Code version let the agent walk the repository and decide the scope itself; for Grok Build the skill anchors every edit to a path, so the same task is rewritten as a hard file list, an explicit do-not-touch boundary, and a Done when with one command that proves it worked. The model is picked in the Agents Window, not in the prompt.
+🎯 Target: Grok Build (Agents Window, formerly Cursor),💡 the Claude Code version let the agent walk the repository and decide the scope itself; for Grok Build the skill anchors every edit to a path, so the same task is rewritten as a hard file list, an explicit do-not-touch boundary, and a Done when with one command that proves it worked; the model is picked in the Agents Window, not in the prompt.
 
 ### 5. It splits work that is too big for one prompt
 
