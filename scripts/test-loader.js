@@ -563,6 +563,19 @@ const expectedResearchRoute = (alias) => {
   return typeof row.research_alias === 'string' ? row.research_alias : row.alias;
 };
 
+// Minimal shell tokenizer: whitespace splits, "..." and '...' group.
+function shellWords(text) {
+  const words = [];
+  for (const match of text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)) words.push(match[1] ?? match[2] ?? match[3]);
+  return words;
+}
+
+// "run route <args> (" or up to the first comma/semicolon: the command the fallback tells the caller to run.
+function fallbackCommandArgs(fallback) {
+  const match = fallback.match(/\brun (route(?:\s+(?:"[^"]*"|'[^']*'|[^\s"'(,;]+))+)/);
+  return match ? shellWords(match[1]) : null;
+}
+
 function researchProblems(payload, query, route) {
   const problems = [];
   if (payload.reason !== `unknown route alias: ${query}`) problems.push(`reason ${JSON.stringify(payload.reason)}`);
@@ -572,7 +585,16 @@ function researchProblems(payload, query, route) {
   const fallback = String(payload.fallback || '');
   if (!/research request/i.test(fallback)) problems.push('fallback must say it is a research request');
   if (!/not a route alias/i.test(fallback)) problems.push('fallback must say it is not a route alias');
-  if (!fallback.includes(`route ${route}`)) problems.push(`fallback must name route ${route}`);
+  if (!fallback.includes(`route "${route}"`)) problems.push(`fallback must name route "${route}" (quoted)`);
+  // The command in the fallback, split as shell arguments, must resolve the route.
+  const args = fallbackCommandArgs(fallback);
+  if (!args || args[0] !== 'route') problems.push('fallback has no "run route ..." command');
+  else {
+    try {
+      const routed = loader.route(...args.slice(1));
+      if (!routed || routed.alias !== route) problems.push(`${args.join(' | ')} resolved ${routed && routed.alias}`);
+    } catch (error) { problems.push(`fallback command ${JSON.stringify(args)} fails: ${error.reason || error.message}`); }
+  }
   if (!fallback.includes(RESEARCH_ADD_ON)) problems.push(`fallback must name ${RESEARCH_ADD_ON}`);
   if (!/template N\b/i.test(fallback)) problems.push('fallback must name template N');
   return problems;
@@ -618,8 +640,9 @@ for (const [query, alias] of [
     assert(keys === 'fallback,reason,research_mode,status', `keys ${keys} (no matches, no selection)`);
     const problems = researchProblems(payload, query, route);
     assert(problems.length === 0, problems.join('; '));
-    const retry = JSON.parse(runCli(['route', route]).stdout);
-    assert(retry.status !== 'error' && retry.alias === route, `route ${route} must resolve, got ${JSON.stringify(retry).slice(0, 160)}`);
+    const args = fallbackCommandArgs(payload.fallback);
+    const retry = JSON.parse(runCli(args).stdout);
+    assert(retry.status !== 'error' && retry.alias === route, `pm-load.js ${JSON.stringify(args)} must resolve ${route}, got ${JSON.stringify(retry).slice(0, 160)}`);
   });
 }
 

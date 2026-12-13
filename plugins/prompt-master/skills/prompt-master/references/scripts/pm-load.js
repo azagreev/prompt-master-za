@@ -339,7 +339,7 @@ function unknownAliasError(index, alias) {
     if (!matches.length) {
       const research = researchModeRoute(index, shown.toLowerCase());
       if (research) {
-        const fallback = `${shown} names a research request on a product, not a route alias: run route ${research} `
+        const fallback = `${shown} names a research request on a product, not a route alias: run route "${research}" `
           + `(references/tool-profiles.md, Research-mode tie-break), load ${RESEARCH_ADD_ON} as the row's one add-on `
           + `(on a research-browser row it is already the primary), and use template N.`;
         const error = new LoadError(`unknown route alias: ${alias}`, fallback);
