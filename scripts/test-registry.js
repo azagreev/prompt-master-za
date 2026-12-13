@@ -209,7 +209,17 @@ const mutations = {
   weakenSchema(f) {
     editJson(path.join(f.facts, 'schema.json'), (v) => { v.$defs.channel.enum.push('nightly'); });
   },
+  // research_alias (spec 0012): must name another existing route alias.
+  researchAliasMissing(f) { editJson(f.index, (v) => { v.routing[0].research_alias = 'no-such-alias'; }); },
+  researchAliasSelf(f) { editJson(f.index, (v) => { v.routing[0].research_alias = v.routing[0].alias; }); },
+  researchAliasValid(f) {
+    editJson(f.index, (v) => {
+      v.routing.push({ ...v.routing[0], alias: 'test work' });
+      v.routing[0].research_alias = 'test work';
+    });
+  },
 };
+assert(!fixtureManifest.cases.some((c) => /^researchAlias/.test(c.mutation)), 'research_alias cases are defined inline below');
 
 const migrationMutations = {
   baselineSha(value) { value.sources[0].source_sha256 = '0'.repeat(64); },
@@ -262,6 +272,29 @@ for (const testCase of fixtureManifest.cases) {
   const fixture = buildFixture();
   try {
     assert(typeof mutations[testCase.mutation] === 'function', `unknown mutation ${testCase.mutation}`);
+    mutations[testCase.mutation](fixture);
+    const result = validateRegistry({ skillDir: fixture.skillDir, today: fixtureManifest.today });
+    if (testCase.pass) {
+      assert(result.ok, `expected pass; got: ${result.errors.join('; ')}`);
+    } else {
+      assert(!result.ok, 'mutation passed unexpectedly');
+      assert(result.errors.some((error) => error.includes(testCase.error)), `missing expected error '${testCase.error}'; got: ${result.errors.join('; ')}`);
+    }
+    passed++;
+  } catch (error) {
+    failed++;
+    console.error(`FAIL ${testCase.name}: ${error.message}`);
+  }
+}
+
+// [RESEARCH-ALIAS] inline cases: the fixture manifest is owned elsewhere.
+for (const testCase of [
+  { name: 'research-alias-missing', mutation: 'researchAliasMissing', error: 'research_alias' },
+  { name: 'research-alias-self', mutation: 'researchAliasSelf', error: 'research_alias' },
+  { name: 'research-alias-valid', mutation: 'researchAliasValid', pass: true },
+]) {
+  const fixture = buildFixture();
+  try {
     mutations[testCase.mutation](fixture);
     const result = validateRegistry({ skillDir: fixture.skillDir, today: fixtureManifest.today });
     if (testCase.pass) {

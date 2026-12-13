@@ -123,6 +123,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
   log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
+## [1.83.0] - 2026-12-13
+
+- Research mode of a chat product routes to the research brief (spec 0012; live run of spec
+  0011: none of 10 answers for «deep research в ChatGPT» read research-browser.md, 7 called
+  `route "ChatGPT deep research"` and fell back to `chatgpt chat`). tool-profiles.md gains
+  `## Research-mode tie-break`: a research mode of a chat product (ChatGPT deep research, Claude
+  Research, «deep research в …» on another row that names research-browser) keeps the product's row, passes `route` only
+  its alias, loads research-browser.md as the one add-on and uses Template N; ChatGPT deep research
+  runs in Work (learn.chatgpt.com/docs/web-search), so it resolves to `chatgpt work` with no
+  Chat-or-Work question; Claude Research names the app surface. The ChatGPT Chat / Work and Claude
+  rows name research-browser in the add-on column; hosted-text.md (Claude, ChatGPT), research-browser.md
+  and the OpenAI surface tie-break point to the rule. Registry: optional route field
+  `research_alias` (`chatgpt`, `chatgpt chat` → `chatgpt work`), validated to name another alias.
+  `pm-load.js route` with the alias of a row that names research-browser plus research-mode words
+  prints `research_mode: {route, add_on, template}` (route = `research_alias` when set); other rows
+  get no hint; a string that names a registry record keeps `matches`. Live run (23 calls, Sonnet 5.5):
+  Template N plus research-browser.md 10/10 against 2/10 on main 8157f15.
+
 ## [1.82.0] - 2026-12-13
 
 - Subagent return contract (spec 0011; ideas from Firecrawl's open web-agent and the /agent
@@ -3242,6 +3260,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.83.0]: https://github.com/azagreev/prompt-master-za/compare/v1.82.0...v1.83.0
 [1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
 [1.81.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.1
 [1.80.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.0...v1.80.1

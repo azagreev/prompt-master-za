@@ -256,6 +256,56 @@ function profileRouteAliases() {
 // "pro", "slides") names no record: a suffix match needs a letter and a digit.
 // The hint is best effort: any failure while building it, or a shard that cannot
 // be read, leaves the plain unknown-alias error.
+// A product name with its research mode ("ChatGPT deep research", "Claude
+// Research", "deep research в ChatGPT") is no alias either: it is a research
+// task on that product's row. When the string minus the mode words is the Fact
+// lookup alias of a row that names research-browser in tool-profiles.md
+// (or a surface alias of that product named by research_alias), say so: the
+// route to retry (the row's research_alias in index.json when it has one, as
+// ChatGPT deep research runs in Work), research-browser as the add-on, and
+// Template N. Rows without research-browser never get the hint. A
+// string that names a registry record ("kimi-researcher") keeps the record hint
+// below.
+const RESEARCH_MODE_WORDS = /(?<![\p{L}\p{N}])(?:deep[\s_-]*research(?:er)?|deep[\s_-]*search|research(?:er)?|дип[\s_-]*р[еи]с[её]рч\p{L}*|глубок\p{L}*\s+(?:исследовани\p{L}*|поиск\p{L}*|р[еи]с[её]рч\p{L}*)|исследовани\p{L}*|р[еи]с[её]рч\p{L}*)(?![\p{L}\p{N}])/gu;
+const RESEARCH_MODE_FILLER = new Set(['in', 'on', 'via', 'with', 'for', 'the', 'a', 'mode',
+  'в', 'во', 'на', 'через', 'с', 'для', 'режим', 'режиме', 'режима']);
+const RESEARCH_ADD_ON = 'references/profiles/research-browser.md';
+
+// Fact lookup aliases of the routing table whose row names research-browser,
+// as its primary profile or in its add-on column.
+function researchRowAliases() {
+  const text = new Set();
+  for (const line of readRuntimeText(TOOL_PROFILES).split('\n')) {
+    if (!line.startsWith('| **')) continue;
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (cells.length < 5) continue;
+    const alias = (cells[3].match(/`([^`]+)`/) || [])[1];
+    if (!alias || !/profiles\/research-browser\.md/.test(`${cells[2]} ${cells[4]}`)) continue;
+    text.add(alias.trim().toLowerCase());
+  }
+  return { text };
+}
+
+function researchModeRoute(index, raw) {
+  const stripped = raw.replace(RESEARCH_MODE_WORDS, ' ');
+  if (stripped === raw) return null;
+  // Dots and hyphens stay inside a word (z.ai, gpt-6.2-astra); at its edges they are punctuation.
+  const rest = stripped.split(/[^\p{L}\p{N}._+/-]+/u).map((word) => word.replace(/^[._+/-]+|[._+/-]+$/g, ''))
+    .filter((word) => word && !RESEARCH_MODE_FILLER.has(word)).join(' ');
+  if (!rest) return null;
+  const routing = Array.isArray(index.routing) ? index.routing : [];
+  const row = routing.find((entry) => entry && String(entry.alias).toLowerCase() === rest);
+  if (!row) return null;
+  const { text } = researchRowAliases();
+  // A row's own Fact lookup alias, a surface alias that carries research_alias
+  // (chatgpt chat), or the research alias itself (chatgpt work).
+  const surface = typeof row.research_alias === 'string'
+    || routing.some((entry) => entry && text.has(String(entry.alias).toLowerCase()) && entry.research_alias === row.alias);
+  if (!text.has(rest) && !surface) return null;
+  const target = typeof row.research_alias === 'string' ? row.research_alias : String(row.alias);
+  return routing.some((entry) => entry && entry.alias === target) ? target : null;
+}
+
 function unknownAliasError(index, alias) {
   const shown = alias.trim();
   const plain = () => new LoadError(`unknown route alias: ${alias}`, FACTS_FALLBACK);
@@ -286,7 +336,18 @@ function unknownAliasError(index, alias) {
         if (routes.length) matches.push({ record: record.id, routes });
       }
     }
-    if (!matches.length) return plain();
+    if (!matches.length) {
+      const research = researchModeRoute(index, shown.toLowerCase());
+      if (research) {
+        const fallback = `${shown} names a research request on a product, not a route alias: run route "${research}" `
+          + `(references/tool-profiles.md, Research-mode tie-break), load ${RESEARCH_ADD_ON} as the row's one add-on `
+          + `(on a research-browser row it is already the primary), and use template N.`;
+        const error = new LoadError(`unknown route alias: ${alias}`, fallback);
+        error.researchMode = { route: research, add_on: RESEARCH_ADD_ON, template: 'N' };
+        return error;
+      }
+      return plain();
+    }
     const listing = matches.map((match) => `${match.record} (routes: ${match.routes.join(', ')})`).join('; ');
     const fallback = `${shown} names a registry record, not a route alias: run route <alias> --record <id> with one of its `
       + `routes as <alias>, chosen by the target surface (references/tool-profiles.md). Matching records: ${listing}`;
@@ -388,7 +449,9 @@ const USAGE = [
   'Files resolve under the skill root and must be listed in runtime-manifest.json.',
   'Set PM_LOAD_TODAY=YYYY-MM-DD to pin the staleness clock.',
   'Errors print {"status":"error","reason","fallback"} and still exit 0; an unknown',
-  'alias that names a registry record also prints "matches": [{record, routes}].',
+  'alias that names a registry record also prints "matches": [{record, routes}];',
+  'one that is a route alias plus research-mode words ("ChatGPT deep research")',
+  'prints "research_mode": {route, add_on, template}.',
 ].join('\n');
 
 function main(argv) {
@@ -421,6 +484,7 @@ function main(argv) {
     const fallback = error instanceof LoadError && error.fallback ? error.fallback : FACTS_FALLBACK;
     const payload = { status: 'error', reason, fallback };
     if (error instanceof LoadError && error.matches) payload.matches = error.matches;
+    if (error instanceof LoadError && error.researchMode) payload.research_mode = error.researchMode;
     process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   }
   return 0;
