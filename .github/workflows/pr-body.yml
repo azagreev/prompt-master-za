@@ -1,7 +1,8 @@
 name: PR description
 
 # docs/PROCESS.md section 1: a PR that changes plugins/ states its level, what checked
-# it, what nobody checked, and its review (scripts/lib/pr-body.js). A separate workflow,
+# it, what nobody checked, what documentation it updated, and its review
+# (scripts/lib/pr-body.js). A separate workflow,
 # so an edit of the description reruns only this check, not CI. `edited` is not a default
 # activity type of pull_request and must be listed (GitHub docs, «Events that trigger
 # workflows», pull_request).

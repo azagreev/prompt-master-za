@@ -34,6 +34,10 @@ if (process.env.PROMPT_MASTER_ALLOW_CLAUDE_RUNNER !== '1') {
   console.error('  PROMPT_MASTER_ALLOW_CLAUDE_RUNNER=1 node scripts/host-question/live.js --runs <n>');
   process.exit(2);
 }
+if (process.env.NO_LIVE_MODEL_CALLS === '1') {
+  console.error('NO_LIVE_MODEL_CALLS=1: this script makes live model calls; refusing.');
+  process.exit(2);
+}
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const DEFAULT_SKILL = path.join(ROOT, 'plugins/prompt-master/skills/prompt-master/SKILL.md');
@@ -47,11 +51,6 @@ const OUT = arg('--out') ? path.resolve(arg('--out')) : fs.mkdtempSync(path.join
 fs.mkdirSync(OUT, { recursive: true });
 const MODEL = process.env.GOLDEN_MODEL || 'sonnet';
 const SKILL_MD = path.resolve(arg('--skill') || DEFAULT_SKILL); // --skill: a base to compare with
-
-if (process.env.NO_LIVE_MODEL_CALLS === '1') {
-  console.error('NO_LIVE_MODEL_CALLS=1: this script makes live model calls; refusing.');
-  process.exit(2);
-}
 
 const { CASES, judge } = require('./checks');
 

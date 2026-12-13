@@ -31,8 +31,9 @@
 // [HQC-9] live.js starts nothing unless run directly with PROMPT_MASTER_ALLOW_CLAUDE_RUNNER=1
 //         (the opt-in of scripts/run-golden.js): require() returns at once, and a direct run
 //         without the opt-in exits 2 before any argument parsing or temp folder. Both probes
-//         run with NO_LIVE_MODEL_CALLS=1 as a second stop, so a broken gate fails the test
-//         instead of calling a model. Retrospective 2026-12-13 (R4): a require() once
+//         run with NO_LIVE_MODEL_CALLS=1 and the test-safe.js deny guard, so a broken gate
+//         fails the test instead of calling a model, and with an empty TMPDIR that must
+//         stay empty. Retrospective 2026-12-13 (R4): a require() once
 //         launched 5 live runs.
 // [HQC-7] the case where the person asks for questions themselves (#192: «Задавай
 //         вопросы») is in the set, offers the host tool, and is not «no questions».
@@ -218,15 +219,29 @@ if (!turned) ok('HQC-4', 'MEANING matching everything turns no fixture into FAIL
 
 // [HQC-9]
 {
-  const liveJs = path.join(ROOT, DIR, 'live.js');
-  const env = { ...process.env, NO_LIVE_MODEL_CALLS: '1' };
-  delete env.PROMPT_MASTER_ALLOW_CLAUDE_RUNNER;
   const before = failed;
+  const { createClaudeDenyGuard, withClaudeDenyGuard, removeClaudeDenyGuard, deleteEnvCaseInsensitive } = require('./test-safe');
+  const liveJs = path.join(ROOT, DIR, 'live.js');
+  const guard = createClaudeDenyGuard();
+  // Two independent stops, so a broken gate fails the test instead of calling a model:
+  // NO_LIVE_MODEL_CALLS=1 inside live.js, and the deny guard of test-safe.js (a `claude`
+  // on PATH that only records the call) for a run of this file outside test-safe.js.
+  const tmpProbe = fs.mkdtempSync(path.join(os.tmpdir(), 'hqc9-tmp-'));
+  const env = withClaudeDenyGuard({ ...process.env, NO_LIVE_MODEL_CALLS: '1', TMPDIR: tmpProbe, TEMP: tmpProbe, TMP: tmpProbe }, guard);
+  deleteEnvCaseInsensitive(env, ['PROMPT_MASTER_ALLOW_CLAUDE_RUNNER']);
   const req = spawnSync(process.execPath, ['-e', `require(${JSON.stringify(liveJs)}); console.log('LOADED')`], { encoding: 'utf8', timeout: 20000, env });
   if (req.status !== 0 || !/LOADED/.test(req.stdout || '') || /NO_LIVE_MODEL_CALLS|HOST_QUESTION/.test(req.stderr || '')) fail('HQC-9', `require(live.js) must start nothing: exit ${req.status}, stderr ${(req.stderr || '').trim().slice(0, 200)}`);
-  const run = spawnSync(process.execPath, [liveJs, '--runs', '1'], { encoding: 'utf8', timeout: 20000, env });
+  // An invalid --runs: a gate moved below argument checks would answer HOST_QUESTION_BAD_ARGS.
+  const run = spawnSync(process.execPath, [liveJs, '--runs', '0'], { encoding: 'utf8', timeout: 20000, env });
   if (run.status !== 2 || !/HOST_QUESTION_NOT_ALLOWED/.test(run.stderr || '') || /model=/.test(run.stdout || '')) fail('HQC-9', `live.js without PROMPT_MASTER_ALLOW_CLAUDE_RUNNER=1 must refuse first: exit ${run.status}, stderr ${(run.stderr || '').trim().slice(0, 200)}`);
-  if (failed === before) ok('HQC-9', 'live.js: require() starts nothing, a run without the opt-in is refused');
+  // «Before any argument parsing or temp folder»: neither probe may leave a folder behind.
+  const left = fs.readdirSync(tmpProbe);
+  if (left.length) fail('HQC-9', `live.js made temp entries before its gates: ${left.join(', ')}`);
+  const denied = fs.existsSync(guard.markerFile) ? fs.readFileSync(guard.markerFile, 'utf8').trim() : '';
+  if (denied) fail('HQC-9', 'live.js reached `claude` (stopped by the deny guard)');
+  removeClaudeDenyGuard(guard);
+  fs.rmSync(tmpProbe, { recursive: true, force: true });
+  if (failed === before) ok('HQC-9', 'live.js: require() starts nothing, a run without the opt-in is refused before any temp folder');
 }
 
 console.log(failed ? `\n${failed} failed` : `\nOK: ${fixtures.length} fixtures, ${CASES.length} cases`);

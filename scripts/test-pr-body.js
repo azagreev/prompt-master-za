@@ -51,6 +51,8 @@ check('PB-29 «## 1. **Ревью**» is a heading', run({ body: FULL.replace('#
 check('PB-27b an empty «- **Чем проверено:**» does not borrow the next item', run({ body: 'Уровень: R1\n- **Чем проверено:**\n- **Не проверено:** grok.com\n- **Документация:** не нужно\n- **Ревью:** Fable' }).problems.length === 1);
 check('PB-27c «**Ревью:**» owns the list below it', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\nДокументация: не нужно\n**Ревью:**\n- Fable р.1: 2 важных\n- ocr: 1' }).problems.length === 0);
 check('PB-27d «Ревью:» owns a paragraph after a blank line', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\nДокументация: не нужно\nРевью:\n\nFable р.1, замечаний нет' }).problems.length === 0);
+check('PB-26b «Документация не нужна: причина» counts', run({ body: FULL.replace('## Документация\nне нужно: README не описывает загрузчик', 'Документация не нужна: README не описывает загрузчик') }).problems.length === 0);
+check('PB-26c «Документация не нужна, …» inside a sentence is not a section', run({ body: FULL.replace('## Документация\nне нужно: README не описывает загрузчик', 'Документация не нужна, README не описывает загрузчик') }).problems.length === 1);
 check('PB-25 CRLF bodies pass', run({ body: FULL.replace(/\n/g, '\r\n') }).problems.length === 0);
 check('PB-26 the word inside a sentence is not a section', run({ body: 'Уровень: R1\nРевью Fable прошло, чем проверено — fast, не проверено ничего, документация не нужна' }).problems.length === 4);
 
