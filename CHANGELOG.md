@@ -114,6 +114,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
+## [1.81.1] - 2026-12-13
+
+- Route alias hint: `pm-load.js route` with a model instead of a route alias («Claude Opus 5.5»,
+  `claude-opus-5-5`, a record id) still fails with `unknown route alias`, but when the string names
+  a registry record the error names it and the rows that reach it (`matches: [{record, routes}]`,
+  routes cited in tool-profiles first) and says to run `route <alias> --record <id>`. The loader
+  never picks the row: one model spans several surfaces. In the superposition step 0 all 6 runs
+  started with such a call and needed a second one. references/tool-profiles.md now says that
+  `route` takes the row's Fact lookup alias, never a model name.
+
 ## [1.80.1] - 2026-12-13
 
 - One subject, one home (#192, repeat of #176): references/intent.md no longer says to write the
@@ -3206,6 +3216,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.81.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.1
 [1.80.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.0...v1.80.1
 [1.80.0]: https://github.com/azagreev/prompt-master-za/compare/v1.79.4...v1.80.0
 [1.79.4]: https://github.com/azagreev/prompt-master-za/compare/v1.79.3...v1.79.4

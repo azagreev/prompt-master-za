@@ -2,7 +2,9 @@
 
 Choose exactly one row, load its one **Primary profile**, and resolve its **Fact
 lookup** in [facts/index.json](facts/index.json). The index is the sole source of
-route aliases/defaults and shard inventory. A simple request loads no other
+route aliases/defaults and shard inventory. `pm-load.js route` takes the row's
+**Fact lookup** alias, never a model name; a named model goes to
+`--record <record id>` on that row's alias. A simple request loads no other
 profile bundle. Only an explicit composite may load the row's single **Add-on**.
 Provider facts, current defaults, availability, channels, and status dates do
 not live here. Version-like strings in **Match** are compatibility aliases only,

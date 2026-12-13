@@ -198,9 +198,8 @@ function runtimeRecord(record) {
   };
 }
 
-// Every "## " section of tool-profiles.md / profiles/*.md whose text points at
-// this alias through a fact-lookup link.
-function profilesNaming(alias) {
+// tool-profiles.md and the profiles/*.md bundles the runtime manifest lists.
+function profileFiles() {
   const allow = manifestAllowlist();
   const files = [];
   if (allow.has(TOOL_PROFILES)) files.push(TOOL_PROFILES);
@@ -211,6 +210,13 @@ function profilesNaming(alias) {
     const relative = `${PROFILES_DIR}/${name}`;
     if (allow.has(relative)) files.push(relative);
   }
+  return files;
+}
+
+// Every "## " section of tool-profiles.md / profiles/*.md whose text points at
+// this alias through a fact-lookup link.
+function profilesNaming(alias) {
+  const files = profileFiles();
   const wanted = alias.toLowerCase();
   const found = [];
   for (const relative of files) {
@@ -226,12 +232,64 @@ function profilesNaming(alias) {
   return found;
 }
 
+// Route aliases that tool-profiles.md / profiles/*.md name in a Fact lookup
+// link: the aliases a caller is told to pass.
+function profileRouteAliases() {
+  const aliases = new Set();
+  for (const relative of profileFiles()) {
+    ROUTE_LINK.lastIndex = 0;
+    for (const match of readRuntimeText(relative).matchAll(ROUTE_LINK)) aliases.add(match[1].trim().toLowerCase());
+  }
+  return aliases;
+}
+
+// An unknown alias is most often the model the user named ("Claude Opus 5.5",
+// claude-opus-5-5) instead of the row's Fact lookup alias. When the string
+// names a registry record, say which record it is and which rows reach it, so
+// the caller retries once with route <alias> --record <id> instead of reading
+// the whole index. It never picks the row: one model spans several surfaces.
+function unknownAliasError(index, alias) {
+  const raw = alias.trim().toLowerCase();
+  const slug = raw.replace(/[\s._]+/g, '-');
+  const named = (record) => {
+    const id = String(record.id || '').toLowerCase();
+    const model = String(record.model_id || '').toLowerCase().replace(/[\s._]+/g, '-');
+    if (id === raw) return true;
+    if (!model) return false;
+    return model === slug || (/[a-z]/.test(slug) && model.endsWith(`-${slug}`));
+  };
+  const matches = [];
+  try {
+    const listed = profileRouteAliases();
+    for (const shard of index.shards || []) {
+      const records = readRuntimeJson(`references/facts/${shard.path}`).records || [];
+      for (const record of records.filter(named)) {
+        const reaching = (index.routing || []).filter((row) => (row.candidate_record_ids || []).includes(record.id)
+          || (row.capability_record_ids || []).includes(record.id));
+        const preferred = reaching.filter((row) => listed.has(String(row.alias).toLowerCase()));
+        matches.push({ record: record.id, routes: (preferred.length ? preferred : reaching).map((row) => row.alias) });
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof LoadError)) throw error;
+    return new LoadError(`unknown route alias: ${alias}`, FACTS_FALLBACK);
+  }
+  const reachable = matches.filter((match) => match.routes.length);
+  if (!reachable.length) return new LoadError(`unknown route alias: ${alias}`, FACTS_FALLBACK);
+  const listing = reachable.map((match) => `${match.record} (routes: ${match.routes.join(', ')})`).join('; ');
+  const fallback = `${alias} names a registry record, not a route: take the alias from the Fact lookup column of the `
+    + `references/tool-profiles.md row for the target surface and run route <alias> --record <id>. Matching records: ${listing}`;
+  const error = new LoadError(`unknown route alias: ${alias}`, fallback);
+  error.matches = reachable;
+  return error;
+}
+
 function route(alias, recordId) {
   if (typeof alias !== 'string' || alias.trim() === '') throw new LoadError('missing alias argument', FACTS_FALLBACK);
   const index = readRuntimeJson(FACTS_INDEX);
   const wanted = alias.trim().toLowerCase();
   const row = (index.routing || []).find((entry) => String(entry.alias).toLowerCase() === wanted);
-  if (!row) throw new LoadError(`unknown route alias: ${alias}`, FACTS_FALLBACK);
+  if (!row) throw unknownAliasError(index, alias);
   const candidates = row.candidate_record_ids || [];
   const capabilities = row.capability_record_ids || [];
   // Never invent a default: an index row without one selects nothing.
@@ -346,7 +404,9 @@ function main(argv) {
   } catch (error) {
     const reason = error instanceof LoadError ? error.reason : `${error.message}`;
     const fallback = error instanceof LoadError && error.fallback ? error.fallback : FACTS_FALLBACK;
-    process.stdout.write(`${JSON.stringify({ status: 'error', reason, fallback }, null, 2)}\n`);
+    const payload = { status: 'error', reason, fallback };
+    if (error instanceof LoadError && error.matches) payload.matches = error.matches;
+    process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
   }
   return 0;
 }
