@@ -536,6 +536,197 @@ for (const query of ['no-such-alias', 'exa', '5.5', 'flash', 'pro', 'api', 'slid
   });
 }
 
+// ---- (c3) route alias plus research-mode words ------------------------------
+// Requirement (spec 0012, round 2): route <X>, where X is no alias and names no
+// record, but X minus research-mode words (whole words only) and filler is
+//  - the Fact lookup alias of a Routing index row of tool-profiles.md that
+//    links research-browser as its primary profile or in its add-on column, or
+//  - an alias that carries research_alias in index.json, or
+//  - the alias such a row's research_alias points to,
+// prints an error with research_mode {route, add_on: research-browser, template:
+// N}, route being the matched alias's research_alias when it has one. No matches,
+// no selection. Every other row (hosted-text rows without research-browser,
+// media, coding, builders, workflows) keeps the plain fallback. Expectations below come from tool-profiles.md and index.json.
+
+const RESEARCH_ADD_ON = 'references/profiles/research-browser.md';
+
+const researchRowAliases = new Set();
+for (const line of readText('references/tool-profiles.md').split('\n')) {
+  if (!/^\| \*\*/.test(line)) continue;
+  const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim());
+  if (cells.length !== 5) continue;
+  const named = [cells[2], cells[4]].some((cell) => /\(profiles\/research-browser\.md\)/.test(cell));
+  if (!named) continue;
+  for (const match of cells[3].matchAll(/route: `([^`]+)`/g)) researchRowAliases.add(match[1].trim().toLowerCase());
+}
+const routingByAlias = new Map(factsIndex.routing.map((row) => [String(row.alias).toLowerCase(), row]));
+
+function researchEligible(alias) {
+  const row = routingByAlias.get(alias);
+  if (!row) return false;
+  if (researchRowAliases.has(alias) || typeof row.research_alias === 'string') return true;
+  return factsIndex.routing.some((other) => researchRowAliases.has(String(other.alias).toLowerCase())
+    && other.research_alias === row.alias);
+}
+const expectedResearchRoute = (alias) => {
+  const row = routingByAlias.get(alias);
+  return typeof row.research_alias === 'string' ? row.research_alias : row.alias;
+};
+
+// Minimal shell tokenizer: whitespace splits, "..." and '...' group.
+function shellWords(text) {
+  const words = [];
+  for (const match of text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)) words.push(match[1] ?? match[2] ?? match[3]);
+  return words;
+}
+
+// "run route <args> (" or up to the first comma/semicolon: the command the fallback tells the caller to run.
+function fallbackCommandArgs(fallback) {
+  const match = fallback.match(/\brun (route(?:\s+(?:"[^"]*"|'[^']*'|[^\s"'(,;]+))+)/);
+  return match ? shellWords(match[1]) : null;
+}
+
+function researchProblems(payload, query, route) {
+  const problems = [];
+  if (payload.reason !== `unknown route alias: ${query}`) problems.push(`reason ${JSON.stringify(payload.reason)}`);
+  if (payload.matches !== undefined) problems.push('matches must be absent');
+  const found = diff(payload.researchMode || payload.research_mode, { route, add_on: RESEARCH_ADD_ON, template: 'N' });
+  if (found) problems.push(`research_mode: ${found}`);
+  const fallback = String(payload.fallback || '');
+  if (!/research request/i.test(fallback)) problems.push('fallback must say it is a research request');
+  if (!/not a route alias/i.test(fallback)) problems.push('fallback must say it is not a route alias');
+  if (!fallback.includes(`route "${route}"`)) problems.push(`fallback must name route "${route}" (quoted)`);
+  // The command in the fallback, split as shell arguments, must resolve the route.
+  const args = fallbackCommandArgs(fallback);
+  if (!args || args[0] !== 'route') problems.push('fallback has no "run route ..." command');
+  else {
+    try {
+      const routed = loader.route(...args.slice(1));
+      if (!routed || routed.alias !== route) problems.push(`${args.join(' | ')} resolved ${routed && routed.alias}`);
+    } catch (error) { problems.push(`fallback command ${JSON.stringify(args)} fails: ${error.reason || error.message}`); }
+  }
+  if (!fallback.includes(RESEARCH_ADD_ON)) problems.push(`fallback must name ${RESEARCH_ADD_ON}`);
+  if (!/template N\b/i.test(fallback)) problems.push('fallback must name template N');
+  return problems;
+}
+
+check('research-mode oracle: research-browser rows found in tool-profiles.md; research_alias names a real alias', () => {
+  for (const alias of ['claude', 'chatgpt', 'grok', 'gemini', 'kimi', 'perplexity']) {
+    assert(researchRowAliases.has(alias), `${alias} is not a Fact lookup alias of a row naming research-browser`);
+  }
+  for (const alias of ['deepseek', 'qwen', 'glm', 'advisor', 'managed-agents', 'openai-api', 'image', 'video', 'codex', 'claude-code', 'gamma', 'kimi code', 'zcode']) {
+    assert(!researchRowAliases.has(alias), `${alias} must not be a research row alias`);
+  }
+  for (const row of factsIndex.routing) {
+    if (row.research_alias === undefined) continue;
+    assert(routingByAlias.has(String(row.research_alias).toLowerCase()) && row.research_alias !== row.alias,
+      `${row.alias}: research_alias ${row.research_alias} names no other alias`);
+  }
+});
+
+// Fixed anchors through the CLI. The expected route comes from index.json; the
+// one literal anchor below pins ChatGPT deep research to chatgpt work.
+check('research-mode anchor: index.json sends chatgpt research to chatgpt work', () => {
+  assert(expectedResearchRoute('chatgpt') === 'chatgpt work', `chatgpt research_alias is ${routingByAlias.get('chatgpt').research_alias}`);
+  assert(expectedResearchRoute('chatgpt chat') === 'chatgpt work', 'chatgpt chat must carry research_alias chatgpt work');
+});
+
+for (const [query, alias] of [
+  ['ChatGPT deep research', 'chatgpt'], ['deep research в ChatGPT', 'chatgpt'], ['chatgpt chat deep research', 'chatgpt chat'],
+  ['chatgpt work deep research', 'chatgpt work'], ['глубокое исследование в ChatGPT', 'chatgpt'],
+  ['chatgpt-deep-research', 'chatgpt'], ['ChatGPT deep research?', 'chatgpt'], ['дип ресёрч в ChatGPT', 'chatgpt'],
+  ['Claude Research', 'claude'], ['дип рисерч claude', 'claude'], ['Gemini Deep Research', 'gemini'],
+  ['ресёрч в gemini', 'gemini'], ['deep researcher grok', 'grok'],
+]) {
+  check(`research-mode alias: ${JSON.stringify(query)} -> research_mode for ${alias}`, () => {
+    assert(!isAlias(query) && expectedMatches(query).length === 0, `${query} is an alias or names a record; fixture is wrong`);
+    assert(researchEligible(alias), `oracle: ${alias} is not research-eligible; fixture is wrong`);
+    const route = expectedResearchRoute(alias);
+    const result = runCli(['route', query]);
+    assert(result.status === 0, `exit code ${result.status}`);
+    const payload = JSON.parse(result.stdout);
+    assert(payload.status === 'error', `expected status error, got ${String(payload.status)}`);
+    const keys = Object.keys(payload).sort().join(',');
+    assert(keys === 'fallback,reason,research_mode,status', `keys ${keys} (no matches, no selection)`);
+    const problems = researchProblems(payload, query, route);
+    assert(problems.length === 0, problems.join('; '));
+    const args = fallbackCommandArgs(payload.fallback);
+    const retry = JSON.parse(runCli(args).stdout);
+    assert(retry.status !== 'error' && retry.alias === route, `pm-load.js ${JSON.stringify(args)} must resolve ${route}, got ${JSON.stringify(retry).slice(0, 160)}`);
+  });
+}
+
+for (const query of ['deep research', 'exa research', 'Deep Research mode', 'глубокое исследование', 'researchgpt',
+  'chatgptresearch', 'midjourney deep research', 'image research', 'video deep research', 'codex research',
+  'claude-code deep research', 'claude code research', 'gamma research', 'kimi code research', 'zcode research',
+  'z.ai deep research', 'DeepSeek deep research', 'qwen research', 'deep research в glm', 'advisor research',
+  'managed-agents deep research', 'openai-api research']) {
+  check(`research-mode plain: ${JSON.stringify(query)} keeps the plain fallback`, () => {
+    assert(!isAlias(query) && expectedMatches(query).length === 0, `${query} is an alias or names a record; fixture is wrong`);
+    const payload = JSON.parse(runCli(['route', query]).stdout);
+    assert(payload.status === 'error', 'expected status error');
+    assert(payload.reason === `unknown route alias: ${query}`, `reason was ${JSON.stringify(payload.reason)}`);
+    assert(payload.fallback === PLAIN_FALLBACK, `fallback was ${JSON.stringify(payload.fallback)}`);
+    assert(!('matches' in payload) && !('research_mode' in payload), `extra keys: ${Object.keys(payload).join(', ')}`);
+  });
+}
+
+for (const query of ['kimi-researcher', 'Kimi Researcher', 'sonar-deep-research']) {
+  check(`research-mode words naming a record: ${JSON.stringify(query)} keeps matches, no research_mode`, () => {
+    const expected = expectedMatches(query);
+    assert(expected.length > 0, `oracle found no record for ${query}; fixture is wrong`);
+    const payload = JSON.parse(runCli(['route', query]).stdout);
+    assert(payload.status === 'error', 'expected status error');
+    assert(!('research_mode' in payload), 'a record name must not carry research_mode');
+    const found = diff(canonicalMatches(payload.matches), canonicalMatches(expected));
+    assert(!found, `matches: ${found}`);
+  });
+}
+
+// Whole routing table, in process (no child per query).
+const researchShapes = [
+  (alias) => `${alias} deep research`,
+  (alias) => `deep research в ${alias}`,
+  (alias) => `${alias} Research`,
+  (alias) => `глубокое исследование через ${alias}`,
+  (alias) => `${alias.toUpperCase()} DEEP RESEARCH MODE`,
+  (alias) => `${alias}-deep-research`,
+  (alias) => `${alias} — deep research?`,
+  (alias) => `дип ресёрч ${alias}`,
+  (alias) => `deep researcher ${alias}`,
+];
+
+check('research-mode sweep: every routing alias plus mode words follows the profile rule', () => {
+  const failures = [];
+  let eligible = 0;
+  let plain = 0;
+  for (const alias of routingByAlias.keys()) {
+    const wantResearch = researchEligible(alias);
+    for (const shape of researchShapes) {
+      const query = shape(alias);
+      if (isAlias(query) || expectedMatches(query).length) continue;
+      let thrown = null;
+      try { loader.route(query); } catch (error) { thrown = error; }
+      if (!thrown) { failures.push(`${JSON.stringify(query)}: resolved instead of an error`); continue; }
+      if (wantResearch) {
+        eligible++;
+        const problems = researchProblems(thrown, query, expectedResearchRoute(alias));
+        if (problems.length) failures.push(`${JSON.stringify(query)}: ${problems.join('; ')}`);
+      } else {
+        plain++;
+        if (thrown.researchMode !== undefined) failures.push(`${JSON.stringify(query)}: research_mode ${JSON.stringify(thrown.researchMode)} for a non-text row`);
+        else if (thrown.fallback !== PLAIN_FALLBACK) failures.push(`${JSON.stringify(query)}: fallback ${JSON.stringify(thrown.fallback)}`);
+      }
+    }
+    if (wantResearch) {
+      try { loader.route(expectedResearchRoute(alias)); } catch (error) { failures.push(`route ${expectedResearchRoute(alias)}: ${error.reason || error.message}`); }
+    }
+  }
+  assert(eligible > 0 && plain > 0, `sweep probed ${eligible} research and ${plain} plain queries`);
+  assert(failures.length === 0,
+    `${failures.length} research-mode failure(s):\n  ${failures.slice(0, 20).join('\n  ')}${failures.length > 20 ? `\n  ... and ${failures.length - 20} more` : ''}`);
+});
+
 // Synthetic registries on a copy of the skill tree: the copied loader finds the
 // copied runtime-manifest.json two levels above its skill root, as in the plugin.
 function withSkillCopy(mutate, body) {

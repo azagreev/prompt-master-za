@@ -191,6 +191,19 @@ NOT_DOCUMENTED and are absent from the skill text rather than guessed.
   routes the real mechanics to `.cursor/rules`, without claiming Cursor loads
   `CURSOR.md` on its own.
 
+### 2026-12-13 — research mode of a chat product (spec 0012, v1.83.0)
+
+- ChatGPT deep research runs in Work: learn.chatgpt.com/docs/web-search, section «Research a topic
+  in Work» (web): "Use deep research in Work for a question that needs investigation across
+  multiple sources and a report you can review." and "Open the **+** menu and select **Deep
+  research**, if it's available for your account and workspace." Retrieved 2026-12-13, OpenAI docs
+  MCP fetch. Held in the registry as `research_alias: "chatgpt work"` on `chatgpt` and `chatgpt chat`.
+- Claude Research is a claude.ai feature on paid plans: support.claude.com/en/articles/11088861
+  («Use research on Claude»): "Research is available for users with paid Claude plans (Pro, Max,
+  Ultra, Team, or Enterprise) using Claude on the web, Claude Desktop, or Claude Mobile."
+  Retrieved 2026-12-13, Exa fetch of the full page. No registry record: the page gives no
+  parameter of the mode, only where it lives.
+
 ### 2026-12-09 — Grok Build (formerly Cursor)
 
 Cursor was renamed on 2026-11-30; the `### Cursor` section above became

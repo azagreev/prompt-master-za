@@ -26,6 +26,7 @@ The execution mode is resolved after the surface, not with it: see
 `## Execution Mode` in [agentic.md](agentic.md).
 After resolving Chat versus Work, use `chatgpt chat` or `chatgpt work` from
 the registry; `chatgpt` remains the unresolved-family compatibility alias.
+ChatGPT deep research is already resolved to Work (`## Research-mode tie-break`).
 
 ### Presentation tie-break
 
@@ -45,11 +46,11 @@ by themselves.
 
 | Route (legacy-compatible) | Match / preserved aliases | Primary profile | Fact lookup | Add-on only for explicit composite |
 |---|---|---|---|---|
-| **Claude / Anthropic text** | Bare Claude, claude.ai, Claude API; named models resolve in registry | [hosted-text](profiles/hosted-text.md) | [route: `claude`](facts/index.json) | — |
+| **Claude / Anthropic text** | Bare Claude, claude.ai, Claude API; named models resolve in registry | [hosted-text](profiles/hosted-text.md) | [route: `claude`](facts/index.json) | [research-browser](profiles/research-browser.md), Research only |
 | **Claude frontier / long-horizon** | Explicit Fable or Mythos registry alias only | [hosted-text](profiles/hosted-text.md) | [route: `claude-frontier`](facts/index.json) | — |
 | **Claude Advisor Tool** | Claude Advisor, advisor tool, bounded Claude checkpoint | [hosted-text](profiles/hosted-text.md) | [route: `advisor`](facts/index.json) | — |
 | **Claude Managed Agents** | Claude Managed Agents, CMA, Anthropic Managed Agents, Plan Big Execute Small | [hosted-text](profiles/hosted-text.md) | [route: `managed-agents`](facts/index.json) | — |
-| **ChatGPT Chat / Work** | Explicit Chat, Quick Chat, ChatGPT Work, or non-code ChatGPT app prompt after surface resolution | [hosted-text](profiles/hosted-text.md) | [route: `chatgpt`](facts/index.json) | — |
+| **ChatGPT Chat / Work** | Explicit Chat, Quick Chat, ChatGPT Work, or non-code ChatGPT app prompt after surface resolution | [hosted-text](profiles/hosted-text.md) | [route: `chatgpt`](facts/index.json) | [research-browser](profiles/research-browser.md), deep research only |
 | **OpenAI API** | Explicit OpenAI API, Responses API, SDK/client request, endpoint, or request-field prompt | [hosted-text](profiles/hosted-text.md) | [route: `openai-api`](facts/index.json) | — |
 | **OpenAI Responses Multi-agent** | Explicit Responses Multi-agent or OpenAI API multi-agent request | [hosted-text](profiles/hosted-text.md) | [route: `responses-multi-agent`](facts/index.json) | — |
 | **OpenAI reasoning API** | Named OpenAI reasoning API record | [hosted-text](profiles/hosted-text.md) | [route: `openai-reasoning`](facts/index.json) | — |
@@ -116,3 +117,19 @@ A research/search **question** routes to **Perplexity**; in-browser **actions**
 (click, fill, transact) route to **Computer-Use / Browser agents**; a long
 multi-step autonomous **mission** (decompose and deliver) routes to
 **Manus / multi-agent orchestrators**.
+
+## Research-mode tie-break
+
+A research mode of a chat product (ChatGPT deep research, Claude Research, or
+«deep research в …» on another row that names research-browser) is a research task on that
+product, not a separate tool and not a route alias. Keep the product's row and
+pass `route` only its alias, without the mode words. The mode is the explicit
+research composite: load [research-browser](profiles/research-browser.md) as the
+row's one add-on (on a research-browser row it is already the primary) and use
+Template N. A row's `research_alias` in the index names the surface alias that
+serves the mode: ChatGPT deep research runs in Work, so it resolves to
+`chatgpt work` with no Chat-or-Work question. Claude Research is a claude.ai
+feature on paid plans, so the setup line names the app, not the API. When
+`route` gets such an alias plus mode words, its error carries `research_mode`
+with the alias to retry, the add-on, and the template. A row without
+research-browser has no research mode here.
