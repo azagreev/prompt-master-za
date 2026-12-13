@@ -126,11 +126,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.84.0] - 2026-12-13
 
 - intent.md, Grounded options: a source counts as read only once the page itself is opened; a
-  search result's excerpt, however long, is not a read source, and an empty, blocked or login page
-  stays unread; the skill never writes that it read a page it did not open (spec 0013). Found in
-  step 1 of the environment-checks research: on main 91cb7d4 three smoke researches made one search
-  each, opened no page, and two of the three wrote that they had read the changelog. Contract
-  [INT-53] in scripts/test-contracts.js.
+  search result's excerpt, however long, is not a read source, and an empty or blocked page stays
+  unread; what comes only from an excerpt or an unread page is tagged `[uncertain]` and never
+  presented as what a page says (spec 0013). Found in step 1 of the environment-checks research: on
+  main 91cb7d4 three smoke researches made one search each and opened no page; one wrote that it had
+  read the changelog and versioning pages, another cited a page it had not opened. Contracts
+  [INT-53] (three key phrases, a mutation each) and [INT-54] (Template N, Fast-changing area, keeps
+  its link to the Grounded options rule) in scripts/test-contracts.js.
 
 ## [1.83.2] - 2026-12-13
 
@@ -3298,6 +3300,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.84.0]: https://github.com/azagreev/prompt-master-za/compare/v1.83.2...v1.84.0
 [1.83.1]: https://github.com/azagreev/prompt-master-za/compare/v1.83.0...v1.83.1
 [1.83.0]: https://github.com/azagreev/prompt-master-za/compare/v1.82.0...v1.83.0
 [1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
