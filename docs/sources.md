@@ -1649,7 +1649,15 @@ Cowork). Pages read 2026-12-13 with curl (`direct`); quotes in `docs/registry-ev
   model's recommended level is marked "Default"). Claude Code's `medium` default (code.claude.com
   model-config) and Sonnet's "In Claude Code and our apps, the default effort is set to Medium"
   (announcement) are not app claims: the app surface needs an `official_support` source. Sonnet 5.5
-  on the Free plan: no page says it either way, so the Sonnet record carries no `eligibility`.
+  on the Free plan: claude.com/pricing has only the family row "Sonnet" (Free: Yes) and names no
+  version, so the Sonnet record carries no `eligibility`; its 1M context window comes from support
+  8606394, which is about paid plans only. The Opus `eligibility` rests on the family row "Opus"
+  (Free: No) together with 8606394, which lists the paid plans for Opus 5.5.
+- Inferred, not quoted per model: Sonnet 5.5 `effort_levels` in the chat app (8664678 names Sonnet
+  5.5 among models with the effort selector and says xhigh is on "Opus 4.7 and newer models"; the
+  five levels per model are listed only in code.claude.com model-config), and its "toggle does not
+  appear" (the page ties that to always-on thinking, which it names only for Fable 5.2, Opus 5.5 and
+  Fable 5.1; for Sonnet 5.5 it says only that thinking cannot be turned off).
 
 ## registry-sources CI job — root-cause fix (2026-12-04)
 
