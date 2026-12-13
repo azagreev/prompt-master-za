@@ -440,9 +440,10 @@ for (const [query, modelId] of recordQueries) {
 // drifted together, this fixed expectation still fails.
 check('record-name alias: fixed anchor for "Claude Opus 5.5"', () => {
   const payload = JSON.parse(runCli(['route', 'Claude Opus 5.5']).stdout);
-  const ids = (payload.matches || []).map((match) => match.record);
-  assert(ids.length === 1 && ids[0] === 'anthropic.claude-opus-5-5.api', `matches were ${JSON.stringify(ids)}`);
-  assert(payload.matches[0].routes.includes('claude'), 'route claude must be offered for Opus 5.5');
+  const ids = (payload.matches || []).map((match) => match.record).sort();
+  const want = ['anthropic.claude-opus-5-5.api', 'anthropic.claude-opus-5-5.app'];
+  assert(JSON.stringify(ids) === JSON.stringify(want), `matches were ${JSON.stringify(ids)}`);
+  assert(payload.matches.every((match) => match.routes.includes('claude')), 'route claude must be offered for each Opus 5.5 record');
   assert(!JSON.parse(runCli(['route', 'claude-opus-5.5x']).stdout).matches, 'a near-miss name must not match');
 });
 
