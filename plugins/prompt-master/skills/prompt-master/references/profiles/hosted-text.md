@@ -11,9 +11,6 @@ skeleton in [templates.md](../templates.md), loaded with
 `node references/scripts/pm-load.js section references/templates.md "Canonical Prompt Structure"`;
 a profile-specific template (H–O) overrides it when the route names one.
 
-For copywriting and content prompts include fillable placeholders where relevant
-ONLY: [TONE], [AUDIENCE], [BRAND VOICE], [PRODUCT NAME].
-
 ## Registry boundary
 
 Registry boundary: see references/registry-boundary.md (node references/scripts/pm-load.js section references/registry-boundary.md "Registry boundary")

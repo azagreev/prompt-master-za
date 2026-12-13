@@ -108,8 +108,8 @@ otherwise prefer the simpler techniques below.
 
 ## Safe Techniques
 
-Apply only when genuinely needed; the trigger for each is already in the
-SKILL.md Diagnostic Checklist. This section supplies the wording.
+Apply only when genuinely needed; the trigger for each is already in SKILL.md
+(Hard rules or the Diagnostic Checklist). This section supplies the wording.
 
 **Role assignment** — add a specific expert identity only when expertise,
 audience, authority boundary, or voice materially changes the result; complexity

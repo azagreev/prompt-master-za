@@ -126,16 +126,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.84.1] - 2026-12-13
 
 - Core cleanup by the core audit (research 2026-12-13, ten owner-approved criteria; draft until the
-  ChatGPT output-form experiment): the SKILL.md body goes from 23,995 to 23,018 bytes with no new
+  ChatGPT output-form experiment): the SKILL.md body goes from 23,999 to 23,405 bytes with no new
   rule. Removed as repeats inside the core: «a knob never consumes one» (the knob line says it),
   the Gamma default sentence (same line), «Never silently default or bury a fork as a placeholder»
   (Output format item 4), the role sentence and «the Primacy Zone contract decides» in the Format
-  trigger (the simpler-techniques rule and the contract say it). Removed as meta: «Never promote a
-  fact-record value into this core file» (a maintainer rule). Shortened: the blindspot branch now
-  points to its template, the staleness sentence names only the loader verdict, the refactor +
-  migrate example stays in the coding template (templates.md, «Refactor / migration safety net»).
-  Moved: the Extended Self-Critique pointer (Reference Files already loads quality-gate.md for the
-  same prompts) and the copywriting placeholders, now in profiles/hosted-text.md.
+  trigger (the simpler-techniques rule and the contract say it; quality-gate.md «Safe Techniques»
+  now points to Hard rules too). Removed as meta: «Never promote a fact-record value into this core
+  file» (a maintainer rule). Shortened: the blindspot branch keeps its content and names its
+  template section; the staleness sentence names the loader verdict and its fields; the refactor +
+  migrate example stays in templates.md «Refactor / migration safety net». Removed: the Extended
+  Self-Critique pointer line; Reference Files now names that section next to quality-gate.md.
 
 ## [1.83.2] - 2026-12-13
 
