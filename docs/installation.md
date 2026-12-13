@@ -96,8 +96,11 @@ This upload path is also a way around marketplace caching: the ZIP is built dire
 From a release: unpack `prompt-master-<version>.zip` from the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest); it holds one folder, `prompt-master/`, with the manifest already in `references/`:
 
 ```bash
+mkdir -p ~/.claude/skills
 unzip prompt-master-<version>.zip -d ~/.claude/skills/
 ```
+
+To update, delete `~/.claude/skills/prompt-master` first: unpacking over an old version keeps files the new one no longer has.
 
 From a clone, copy the manifest too:
 
@@ -118,7 +121,7 @@ The owner's run on 2026-12-13 with v1.80.1; xAI's help does not describe the upl
 1. Take `prompt-master-<version>.zip` from the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest).
 2. In grok.com open the skills page, press the new-skill button and choose the file upload, then drop the ZIP into the upload window, which accepts `.zip`, `.skill` and `.md`. The owner's interface was Russian: «Навыки» → «Новое» → «Загрузить файл с инструментом». The English labels were not checked.
 3. The skill appears under your own skills; its description starts with the version, for example `v1.80.1.`.
-4. **Update:** delete prompt-master and upload the new ZIP. The edit button on the skill («Изменить») shows its description; the owner found no way to replace the file there.
+4. **Update:** delete prompt-master and upload the new ZIP. The edit button on the skill («Изменить») shows its description; the owner did not try replacing the file there.
 
 In that run the installed skill had `references/runtime-manifest.json`. Do not let Grok replace the skill files inside a chat, for example by cloning the repository: the repository folder lacks the manifest, and in the chat where that happened (issue #192) Grok went on with the skill version the chat had started with.
 
