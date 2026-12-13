@@ -123,6 +123,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
   log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
+## [1.84.0] - 2026-12-13
+
+- intent.md, Grounded options: a source counts as read only once the page itself is opened; a
+  search result's excerpt, however long, is not a read source, and an empty or blocked page stays
+  unread; what comes only from an excerpt or an unread page is tagged `[uncertain]` and named as a
+  search excerpt, never as what the page says, and that is what to do when nothing can open a page
+  (spec 0013). Found in step 1 of the environment-checks research: on main 91cb7d4 three smoke
+  researches made one search each and opened no page; one wrote that it had read the changelog and
+  versioning pages, another cited a page it had not opened, the third called the excerpt an overview
+  page. Live run (spec 0013, Sonnet 5.5, 20 + 20 answers): PASS 18/20 with the rule against 12/20
+  on main 8c1abe0, no unopened page presented as read 19/20 against 13/20; the Wilson intervals still
+  overlap, so the effect is not proven by the R2 stopping rule (the direction is the same in every
+  row). Contracts [INT-53] (four
+  key phrases, a meaning-flipping mutation each) and [INT-54] (Template N, Fast-changing area, keeps
+  its link to the Grounded options rule) in scripts/test-contracts.js.
+
 ## [1.83.2] - 2026-12-13
 
 - Loader: `pm-load.js route chatgpt work` without quotes no longer fails with `unexpected argument`;
@@ -3289,6 +3305,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.84.0]: https://github.com/azagreev/prompt-master-za/compare/v1.83.2...v1.84.0
 [1.83.1]: https://github.com/azagreev/prompt-master-za/compare/v1.83.0...v1.83.1
 [1.83.0]: https://github.com/azagreev/prompt-master-za/compare/v1.82.0...v1.83.0
 [1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
