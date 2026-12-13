@@ -94,7 +94,7 @@ rests on (hands-on test, owner reports, manufacturer spec), where sources disagr
 and how fresh the prices are.
 ```
 
-🎯 Target: Perplexity,💡 the table shape is fixed before the search starts, every price and capability claim needs a named source, and an unknown spec is written as `not stated` rather than filled in from a neighbouring model — which is exactly where comparison tables normally go wrong. The queries carry no guessed model or price, and the list of queries run shows what was actually searched.
+🎯 Target: Perplexity,💡 the table shape is fixed before the search starts, every price and capability claim needs a named source, and an unknown spec is written as `not stated` rather than filled in from a neighbouring model — which is exactly where comparison tables normally go wrong.
 
 Don't want the questions? Say `no questions` and you get zero, plus every assumption written out so you can check them.
 
@@ -251,7 +251,7 @@ Done when:
 `npm run typecheck` passes and no file outside the scope list has been modified.
 ```
 
-🎯 Target: Grok Build (Agents Window, formerly Cursor),💡 the Claude Code version let the agent walk the repository and decide the scope itself. For Grok Build the skill anchors every edit to a path, so the same task is rewritten as a hard file list, an explicit do-not-touch boundary, and a Done when with one command that proves it worked. The model is picked in the Agents Window, not in the prompt.
+🎯 Target: Grok Build (Agents Window, formerly Cursor),💡 the Claude Code version let the agent walk the repository and decide the scope itself; for Grok Build the skill anchors every edit to a path, so the same task is rewritten as a hard file list, an explicit do-not-touch boundary, and a Done when with one command that proves it worked. The model is picked in the Agents Window, not in the prompt.
 
 ### 5. It splits work that is too big for one prompt
 
@@ -362,7 +362,7 @@ Or call it explicitly: `$prompt-master` in Codex, `/prompt-master:prompt-master`
 
 1. **The target surface is resolved first.** A model family spread across several products is not yet an answer — ChatGPT Chat, ChatGPT Work, Codex and the Responses API each need a different prompt.
 2. **Ten dimensions of intent get extracted** — goal, task, target surface, output format, constraints, success criteria, input, context, audience, examples. The goal is the outcome the task serves, so a request that names only a step still gets a prompt aimed at the result.
-3. **The gaps are closed deterministically.** At most three questions by default, and only the ones whose answers change the output. Each comes with concrete A/B options and room for your own answer; where the host has a question tool (Claude, grok.com), they arrive as a card, otherwise as text. If your answers open or contradict a fork that changes the tool, the surface or the shape of the prompt, it asks one more round about those forks only; everything else becomes a written assumption. Tell it to keep asking until it is sure and it will; say `no questions` and it asks none. When an agent or a script calls it, it asks none either: it returns the prompt with the open forks listed. Delegating to it, pass the goal and the target tool, say how you want the result back if a program reads it, and hand the forks to your person if you have one. The skill cannot ask your person before it writes the prompt: the forks come back with the prompt, and a revised request gets a revised prompt.
+3. **The gaps are closed deterministically.** At most three questions by default, and only the ones whose answers change the output. Each comes with concrete A/B options and room for your own answer; where the host has a question tool (for example grok.com), they arrive as a card, otherwise as text. If your answers open or contradict a fork that changes the tool, the surface or the shape of the prompt, it asks one more round about those forks only; everything else becomes a written assumption. Tell it to keep asking until it is sure and it will; say `no questions` and it asks none. When an agent or a script calls it, it asks none either: it returns the prompt with the open forks listed. Delegating to it, pass the goal and the target tool, say how you want the result back if a program reads it, and hand the forks to your person if you have one. The skill cannot ask your person before it writes the prompt: the forks come back with the prompt, and a revised request gets a revised prompt.
 4. **One architecture is chosen, silently.** One template, one tool profile. You never see a framework name.
 5. **Techniques are applied only where they earn it.** A role only when expertise or voice changes the result; examples only when format consistency beats instructions.
 6. **The result is audited for dead weight** and everything that would not change the output is deleted.
@@ -377,7 +377,7 @@ A few behaviours worth knowing:
 - **No smuggled guesses in search.** A research prompt keeps numbers, names and conclusions that are not in the task or in a source already read out of its search queries, starts with broad queries and ends with a "Queries run" list (not for Sonar API, which runs retrieval itself).
 - **Field-by-field returns.** When you list fields or give a schema, every field comes back with a value and its source, or `null` with where it was searched. A worker that a coordinator starts in an isolated packet opens its deliverable with `status: done | partial | failed`, plus a `stop_reason` when it is not done.
 - **Unattended runs.** A prompt for a run nobody watches, with no place to report problems, asks for a final "Problems with the task or environment" section: what still fails, what was tried, the evidence.
-- **Codex with Ultra.** Codex decides how to split the work itself, so the skill writes a single-agent prompt that lists the task's independent parts — no multi-agent root, no agent count or roles.
+- **Codex with Ultra or `use subagents as needed`.** Codex decides how to split the work itself, so the skill writes a single-agent prompt that lists the task's independent parts — no multi-agent root, no agent count or roles.
 
 ---
 
