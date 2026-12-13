@@ -36,6 +36,7 @@ for (const line of ['**Уровень:** R1', '- Уровень: `R1`', 'уро�
   check(`PB-17 «${line}» reads R1`, run({ body: line }).level === 1, String(run({ body: line }).level));
 }
 check('PB-18 a range «R1–R2» reads its upper end', run({ body: 'Уровень: R1–R2' }).level === 2);
+check('PB-19 «Уровень: R0 (не R1)» reads R0', run({ body: 'Уровень: R0 (не R1)' }).level === 0);
 
 // Sections for R1 and above.
 check('PB-20 R1 with all sections passes', run({ body: FULL }).problems.length === 0);
@@ -48,6 +49,8 @@ check('PB-27 a list item «- **Не проверено:** …» counts', run({ b
 check('PB-28 the template with R1 and empty sections fails', run({ body: fs.readFileSync(path.join(ROOT, '.github/pull_request_template.md'), 'utf8').replace('Уровень: R?', 'Уровень: R1') }).problems.length === 3);
 check('PB-29 «## 1. **Ревью**» is a heading', run({ body: FULL.replace('## Ревью', '## 1. **Ревью**') }).problems.length === 0);
 check('PB-27b an empty «- **Чем проверено:**» does not borrow the next item', run({ body: 'Уровень: R1\n- **Чем проверено:**\n- **Не проверено:** grok.com\n- **Ревью:** Fable' }).problems.length === 1);
+check('PB-27c «**Ревью:**» owns the list below it', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\n**Ревью:**\n- Fable р.1: 2 важных\n- ocr: 1' }).problems.length === 0);
+check('PB-27d «Ревью:» owns a paragraph after a blank line', run({ body: 'Уровень: R1\nЧем проверено: fast\nНе проверено: grok.com\nРевью:\n\nFable р.1, замечаний нет' }).problems.length === 0);
 check('PB-25 CRLF bodies pass', run({ body: FULL.replace(/\n/g, '\r\n') }).problems.length === 0);
 check('PB-26 the word inside a sentence is not a section', run({ body: 'Уровень: R1\nРевью Fable прошло, чем проверено — fast, не проверено ничего' }).problems.length === 3);
 
@@ -77,6 +80,22 @@ try {
     r = spawnSync(process.execPath, ['scripts/check-pr-body.js'], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GITHUB_EVENT_PATH: ev } });
     check('PB-32 event mode reads the diff and decides', r.status === 0 && /check-pr-body: (OK|skipped)/.test(r.stdout), `${r.status} ${r.stdout}${r.stderr}`);
   } else console.log('SKIP PB-32 no git history (shallow clone without a parent)');
+
+  // PB-34: a move out of plugins/ of a file with a Cyrillic path, in a throwaway repo.
+  // Default git diff would list only docs/… (rename) and quote the old path (quotePath).
+  const repo = path.join(dir, 'repo');
+  const g = (...a) => spawnSync(git, a, { cwd: repo, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' } });
+  fs.mkdirSync(path.join(repo, 'plugins', 'правила'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'plugins', 'правила', 'вопрос.md'), 'одно правило\n'.repeat(20));
+  const ok = g('init', '-q').status === 0 && g('add', '.').status === 0 && g('commit', '-qm', 'a').status === 0;
+  fs.mkdirSync(path.join(repo, 'docs'));
+  const moved = ok && g('mv', 'plugins/правила/вопрос.md', 'docs/вопрос.md').status === 0 && g('commit', '-qm', 'b').status === 0;
+  if (moved) {
+    const ev2 = path.join(dir, 'event2.json');
+    fs.writeFileSync(ev2, JSON.stringify({ pull_request: { body: 'нет уровня', base: { sha: g('rev-parse', 'HEAD~1').stdout.trim() }, head: { sha: g('rev-parse', 'HEAD').stdout.trim() } } }));
+    r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/check-pr-body.js')], { cwd: repo, encoding: 'utf8', env: { ...process.env, GITHUB_EVENT_PATH: ev2 } });
+    check('PB-34 a move of a Cyrillic path out of plugins/ is in scope', r.status === 1 && /Уровень/.test(r.stderr), `${r.status} ${r.stdout}${r.stderr}`);
+  } else check('PB-34 throwaway git repo', false, 'git init/commit failed');
 } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 
 // Wiring.

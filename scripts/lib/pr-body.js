@@ -26,6 +26,9 @@ const HEADING = /^\s{0,3}#{1,6}\s/;
 // Decoration a writer puts before a name: list marker, quote, number, bold, code.
 const LEAD = '[-*>#\\s]*(?:\\d+[.)]\\s*)?[*_`]*';
 
+// A label line: «Ревью:», «- **Не проверено:** …» — a short name and a colon.
+const LABEL = /^[-*>\s]*[*_]*[\p{L}][\p{L} ]{1,30}[*_]*\s*:[*_]*(?:\s|$)/u;
+
 function sectionText(lines, pattern) {
   // pattern is regex source (callers pass e.g. '(?:Что )?не проверено'), not display text.
   // A heading («## Ревью», «## 1. **Ревью**») or a line that opens with the name and a
@@ -38,11 +41,12 @@ function sectionText(lines, pattern) {
     const m = lines[i].match(head);
     if (!m) continue;
     if (!isHeading && !new RegExp(`${pattern}(?!\\p{L})[*_\`]*\\s*:`, 'iu').test(lines[i])) continue;
-    // A heading owns the lines up to the next heading; a «Name:» line owns its paragraph
-    // (up to a blank line), so an empty «- **Ревью:**» does not borrow the next item.
+    // A heading owns the lines up to the next heading. A «Name:» line owns the lines below
+    // it (a list of rounds, a paragraph after a blank line) up to the next heading or the
+    // next «Name:» label, so an empty «- **Чем проверено:**» does not borrow the next item.
     const parts = [m[1]];
     for (let j = i + 1; j < lines.length && !HEADING.test(lines[j]); j++) {
-      if (!isHeading && (!lines[j].trim() || /^\s*[-*]\s/.test(lines[j]))) break;
+      if (!isHeading && LABEL.test(lines[j])) break;
       parts.push(lines[j]);
     }
     return parts.join('\n');
@@ -68,8 +72,10 @@ function prBodyProblems({ body, changedFiles }) {
   const levels = [];
   for (const l of lines) {
     const m = l.match(/^[-*>#\s`]*[*_]*Уровень[*_]*\s*:[*_`\s]*(.*)$/iu);
-    if (!m || !/^[*_`]*[RР][0-3](?![0-9])/iu.test(m[1])) continue;
-    for (const d of m[1].matchAll(/[RР]([0-3])(?![0-9])/giu)) levels.push(Number(d[1]));
+    // Only the level and a range right after it: «R0 (не R1)» is R0.
+    const r = m && m[1].match(/^[*_`]*[RР]([0-3])(?![0-9])(?:[*_`]*\s*[-–—/]\s*[*_`]*[RР]([0-3])(?![0-9]))?/iu);
+    if (!r) continue;
+    levels.push(Math.max(Number(r[1]), r[2] === undefined ? 0 : Number(r[2])));
   }
   const level = levels.length ? Math.max(...levels) : null;
   if (level === null) problems.push('no «Уровень: R0|R1|R2|R3» line at the start of a line (docs/PROCESS.md section 1)');
