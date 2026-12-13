@@ -604,7 +604,8 @@ function splitBlock(text) {
 
 // The alias a route call loaded, read as pm-load.js reads it: the words left
 // after --record <id>, several of them trimmed, empty ones dropped and joined
-// by one space (route gamma api loads the row "gamma api", not "gamma").
+// by one space, then trimmed and lower-cased as route() does (route gamma api
+// loads the row "gamma api", not "gamma"; route Gamma loads "gamma").
 function routeAlias(argv) {
   const words = [];
   for (let index = 1; index < argv.length; index++) {
@@ -612,7 +613,7 @@ function routeAlias(argv) {
     else words.push(argv[index]);
   }
   const parts = words.length > 1 ? words.map((word) => word.trim()).filter(Boolean) : words;
-  return parts.join(' ');
+  return parts.join(' ').trim().toLowerCase();
 }
 
 // The loads signal of one repeat (api.loadsCheck): the expected and forbidden

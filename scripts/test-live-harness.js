@@ -1776,6 +1776,14 @@ const CASES = {
       const recs = verdictById(set);
       if (!recs.vg || recs.vg.loads !== 'ok') problems.push(`gamma with --record before the alias: loads ${JSON.stringify(recs.vg && recs.vg.loads)}, expected ok`);
     }
+    {
+      // route() trims and lower-cases the alias: route "Gamma " loads the row gamma.
+      const { set } = loadsSet();
+      baseAnswers(set, { vg: false });
+      jot(set, 'vg', [OK(C_PRES), OK(['route', 'Gamma ']), OK(C_O)]);
+      const recs = verdictById(set);
+      if (!recs.vg || recs.vg.loads !== 'ok') problems.push(`gamma called as "Gamma ": loads ${JSON.stringify(recs.vg && recs.vg.loads)}, expected ok`);
+    }
     assert(!problems.length, problems.join('; '));
   },
   'LH-94'() {
