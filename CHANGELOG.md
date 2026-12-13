@@ -120,12 +120,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   status API): Template N, `Data gaps & confidence` — when the user listed fields or gave a
   schema, every field gets a value with its source or `null` with one line on where it was
   searched. Managed Agents worker contract: `Deliverable` opens with `status: done | partial |
-  failed` and `stop_reason`, a partial result lists what is collected and what is missing; new
-  `Large output` item (only with a shared filesystem or store: write to a path the coordinator
-  sets, return the path, record count and a short summary). #28 Degraded output opens with the
-  same status line. When to orchestrate: dependent targets (each page or step reached from the
-  previous one) are not fanned out; a sub-task that needs a tool the workers lack stays with the
-  coordinator.
+  failed` and `stop_reason`, a partial result lists what is collected and what is missing.
+  #28 Degraded output opens with the same status line. Two other candidates (return a file
+  path instead of large data; do not fan out dependent targets) were dropped: the skill on main
+  already wrote both in 3 of 3 step-0 answers.
 
 ## [1.80.0] - 2026-12-12
 

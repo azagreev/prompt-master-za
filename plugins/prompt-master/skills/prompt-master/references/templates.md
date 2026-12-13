@@ -419,7 +419,7 @@ Data gaps & confidence: [REQUIRED compatibility label — what could not be foun
 
 *Opt-in drop-ins for prompts that drive a **real multi-agent / tool-using runtime** (orchestrator + sub-agents, an eval loop, a review gate). Add ONLY when the user explicitly asks for an agentic prompt — never as a default; the one exception is Finish the whole task at the end of this section, which quality-gate.md routes by registry tag. Each fragment is a clause to paste into the relevant section of a canonical text-LLM prompt; do not restate that skeleton here. Any numeric ceiling below is an illustrative heuristic, not a measured limit; real caps come from the runtime and its registry record.*
 
-**When to orchestrate (default: one agent).** Keep one agent for a bounded task that fits one context. Delegate when the selected runtime supports native subagents, its surface-specific trigger and governing instructions permit delegation, and independent bounded work would materially improve speed, coverage, isolation, or quality; a failed single-agent attempt is not required first. Do NOT add orchestration for simple edits, small read-only questions, or ordinary drafting. Useful signs include: (1) context too large/noisy for one window; (2) independent packets can proceed concurrently; (3) explicit budget control is needed; (4) high impact calls for independent review before execution; (5) findings may conflict; (6) broad coverage across many files/records/systems is needed; (7) verification is substantial. Do not fan out dependent targets, where each page or step is reached from the previous one; keep a sub-task that needs a tool the workers lack with the coordinator.
+**When to orchestrate (default: one agent).** Keep one agent for a bounded task that fits one context. Delegate when the selected runtime supports native subagents, its surface-specific trigger and governing instructions permit delegation, and independent bounded work would materially improve speed, coverage, isolation, or quality; a failed single-agent attempt is not required first. Do NOT add orchestration for simple edits, small read-only questions, or ordinary drafting. Useful signs include: (1) context too large/noisy for one window; (2) independent packets can proceed concurrently; (3) explicit budget control is needed; (4) high impact calls for independent review before execution; (5) findings may conflict; (6) broad coverage across many files/records/systems is needed; (7) verification is substantial.
 
 **Situation → pattern**
 
@@ -478,9 +478,6 @@ For every worker, create an isolated packet:
   `status: done | partial | failed` and `stop_reason` (budget, step limit,
   blocked, no data); a partial result lists what is collected and what is missing]
 - Evidence/tests: [file:line, command output, source citation, or artifact]
-- Large output: [only where workers share a filesystem or store: write large
-  datasets to a path the coordinator sets; return the path, record count, and a
-  short summary, not the data]
 
 Mirror these worker constraints in the visible coordinator plan so the user can
 see the same scope, permissions, stop condition, and expected deliverable that
