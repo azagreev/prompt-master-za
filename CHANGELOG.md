@@ -125,6 +125,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   path instead of large data; do not fan out dependent targets) were dropped: the skill on main
   already wrote both in 3 of 3 step-0 answers.
 
+## [1.80.1] - 2026-12-13
+
+- One subject, one home (#192, repeat of #176): references/intent.md no longer says to write the
+  answer options of a clarifying question «as A) B) lines»; it gives concrete A/B options with a
+  free-text escape, «delivered as the SKILL.md NEEDS REVISION rule says» (through the host's
+  question tool if any, else as text). The core loads intent.md before any question, so the old
+  line contradicted the core rule, and [INT-31] pinned it. New contract [INT-52a–c] in
+  scripts/test-contracts.js scans every .md file of the skill sentence by sentence: a sentence on
+  how a clarifying question is delivered, a number on questions, or the host question tool by name
+  may stand only in its home (the NEEDS REVISION and budget lines of SKILL.md, the presentations.md
+  default of two meaning questions, the Spec-by-interview template). The word lists are closed lists
+  over the skill's own text: they catch the known forms and near variants, not every paraphrase.
+  scripts/w1-harness/int49-prove-host-question-bites.js proves each check with 1–2 mutations.
+  docs/PROCESS.md: a bug of one host is `Refs`, not `Closes`, until a run on that host; review briefs
+  ask for every sentence on the changed subject in all skill files. Not checked: behaviour in grok.com.
+
 ## [1.80.0] - 2026-12-12
 
 - Search queries in research prompts (spec 0010, search smuggling): Template N gets a
@@ -3201,7 +3217,8 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
-[1.81.0]: https://github.com/azagreev/prompt-master-za/compare/v1.80.0...v1.81.0
+[1.81.0]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.0
+[1.80.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.0...v1.80.1
 [1.80.0]: https://github.com/azagreev/prompt-master-za/compare/v1.79.4...v1.80.0
 [1.79.4]: https://github.com/azagreev/prompt-master-za/compare/v1.79.3...v1.79.4
 [1.79.3]: https://github.com/azagreev/prompt-master-za/compare/v1.79.2...v1.79.3
