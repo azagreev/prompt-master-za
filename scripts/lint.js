@@ -719,6 +719,56 @@ for (const [name, text] of publicDocs) {
   }
 }
 
+// [INST-1] #193: in the repository the loader's manifest sits at
+// plugins/prompt-master/runtime-manifest.json, two levels above the skill folder;
+// a copied skill folder without it makes every pm-load.js command fail with
+// "runtime manifest not found or unreadable" (grok.com, 2026-12-12). Inside one
+// fenced code block, a command that copies the skill folder out of a clone must be
+// followed by a copy of the manifest into that destination's references/, where the
+// loader looks first. Returns the copied folders left without a manifest.
+function foldersCopiedWithoutManifest(text) {
+  const q = `["']?`;
+  const folderCopy = new RegExp(`^\\s*cp\\s+(?:-\\w+\\s+)*${q}\\S*plugins/prompt-master/skills/prompt-master/?${q}\\s+${q}([^"'\\s]+?)/?${q}\\s*$`);
+  const manifestCopy = new RegExp(`^\\s*cp\\s+(?:-\\w+\\s+)*${q}\\S*plugins/prompt-master/runtime-manifest\\.json${q}\\s+${q}([^"'\\s]+?)/?${q}\\s*$`);
+  const missing = [];
+  for (const block of text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)) {
+    const lines = block[1].split('\n');
+    lines.forEach((line, i) => {
+      const copy = line.match(folderCopy);
+      if (!copy) return;
+      const want = `${copy[1].replace(/\/+$/, '')}/references`;
+      const covered = lines.slice(i + 1).some((later) => {
+        const m = later.match(manifestCopy);
+        return m && m[1].replace(/\/+$/, '') === want;
+      });
+      if (!covered) missing.push(copy[1]);
+    });
+  }
+  return missing;
+}
+// The guard proves itself on fixed samples before it judges the guides.
+const instFence = (body) => '```bash\n' + body + '\n```';
+const SRC = 'repo/plugins/prompt-master/skills/prompt-master';
+const MAN = 'cp repo/plugins/prompt-master/runtime-manifest.json ~/.claude/skills/prompt-master/references/';
+for (const [label, text, expectMissing] of [
+  ['folder copy alone', instFence(`cp -r ${SRC} ~/.claude/skills/prompt-master`), 1],
+  ['folder copy then manifest', instFence(`cp -r ${SRC} ~/.claude/skills/prompt-master\n${MAN}`), 0],
+  ['cp -R with a trailing slash', instFence(`cp -R ${SRC}/ ~/.claude/skills/prompt-master`), 1],
+  ['cp -a quoted', instFence(`cp -a "${SRC}" "~/.claude/skills/prompt-master/"`), 1],
+  ['manifest before the folder', instFence(`${MAN}\ncp -r ${SRC} ~/.claude/skills/prompt-master`), 1],
+  ['manifest into another folder', instFence(`cp -r ${SRC} ~/.claude/skills/prompt-master\ncp repo/plugins/prompt-master/runtime-manifest.json ~/other/references/`), 1],
+  ['manifest in another block', `${instFence(`cp -r ${SRC} ~/.claude/skills/prompt-master`)}\n\n${instFence(MAN)}`, 1],
+  ['manifest only in prose', `${instFence(`cp -r ${SRC} ~/.claude/skills/prompt-master`)}\nThen ${MAN}.`, 1],
+]) {
+  const got = foldersCopiedWithoutManifest(text).length;
+  if (got !== expectMissing) errors.push(`[INST-1] self-check "${label}": expected ${expectMissing} folder(s) without a manifest, got ${got}`);
+}
+for (const [name, text] of [['docs/installation.md', installText], ['docs/installation.ru.md', installRuText]]) {
+  for (const dest of foldersCopiedWithoutManifest(text)) {
+    errors.push(`[INST-1] ${name}: copies the skill folder from the repository to ${dest} but not plugins/prompt-master/runtime-manifest.json into ${dest}/references/ after it, in the same code block (#193)`);
+  }
+}
+
 // v1.51.0 T-17 [F12][RC-7]: README image-generation examples are handwritten
 // and never checked against the registry's own knobs. facts/midjourney.json
 // documents the negative-prompt control as the flag `--no`

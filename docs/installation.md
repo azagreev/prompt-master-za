@@ -2,7 +2,22 @@
 
 **English** · [Русский](installation.ru.md) · [← back to README](../README.md)
 
-Prompt Master was written as a Claude skill. Since v1.34 the same canonical runtime is reachable through separate host-specific entry points: the Claude Code / Cowork plugin, a claude.ai ZIP upload, a Codex repository skill, a Codex plugin, and since v1.79.3 one plugin package for claude.ai, ChatGPT and Codex. `SKILL.md` and `references/` are never copied into a separate Codex implementation — every entry point resolves to the same files under `plugins/prompt-master/skills/prompt-master/`.
+Prompt Master was written as a Claude skill. Since v1.34 the same canonical runtime is reachable through separate host-specific entry points: the Claude Code / Cowork plugin, a claude.ai ZIP upload, a Codex repository skill, a Codex plugin, since v1.79.3 one plugin package for claude.ai, ChatGPT and Codex, and a grok.com skill upload (the same skill archive). `SKILL.md` and `references/` are never copied into a separate Codex implementation — every entry point resolves to the same files under `plugins/prompt-master/skills/prompt-master/`.
+
+## Which file for which host
+
+Take a file from the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest), not the skill folder from the repository and not GitHub's **Code → Download ZIP**: the release archives carry `references/runtime-manifest.json`, which the skill's loader needs, and the repository folder does not.
+
+| Host | What to take | Where it goes |
+|---|---|---|
+| Claude Code, Cowork | nothing to download | [plugin marketplace](#claude-code-and-cowork--plugin-marketplace) |
+| claude.ai, new skill | `prompt-master-<version>.zip` or `.skill` | [ZIP upload](#claudeai--zip-upload) |
+| claude.ai, update | `prompt-master-<version>.skill` | [ZIP upload](#claudeai--zip-upload), step 3 |
+| claude.ai, plugin instead of the skill | `prompt-master-<version>-plugin.zip` | [Plugin ZIP upload](#plugin-zip-upload--claudeai-chatgpt-and-codex) |
+| Claude Code, manual | `prompt-master-<version>.zip`, unpacked | [manual skills directory](#claude-code--manual-skills-directory) |
+| grok.com | `prompt-master-<version>.zip` | [grok.com skill upload](#grokcom--skill-upload) |
+| ChatGPT | `prompt-master-<version>-plugin.zip` | [Plugin ZIP upload](#plugin-zip-upload--claudeai-chatgpt-and-codex) |
+| Codex | a clone, the Git marketplace, or `prompt-master-<version>-plugin.zip` through ChatGPT | [Codex modes](#codex--pick-exactly-one-mode), [Plugin ZIP upload](#plugin-zip-upload--claudeai-chatgpt-and-codex) |
 
 ## Contents
 
@@ -10,6 +25,7 @@ Prompt Master was written as a Claude skill. Since v1.34 the same canonical runt
 - [Claude Code and Cowork — plugin marketplace](#claude-code-and-cowork--plugin-marketplace)
 - [claude.ai — ZIP upload](#claudeai--zip-upload)
 - [Claude Code — manual skills directory](#claude-code--manual-skills-directory)
+- [grok.com — skill upload](#grokcom--skill-upload)
 - [Plugin ZIP upload — claude.ai, ChatGPT and Codex](#plugin-zip-upload--claudeai-chatgpt-and-codex)
 - [Codex — pick exactly one mode](#codex--pick-exactly-one-mode)
 - [Keeping it up to date](#keeping-it-up-to-date)
@@ -20,7 +36,7 @@ Prompt Master was written as a Claude skill. Since v1.34 the same canonical runt
 
 ## Requirements
 
-Using the skill needs nothing beyond your host: Claude Code, Cowork, claude.ai, ChatGPT, or Codex.
+Using the skill needs nothing beyond your host: Claude Code, Cowork, claude.ai, grok.com, ChatGPT, or Codex.
 
 Extra tooling is only needed if you build or test the repository yourself:
 
@@ -77,12 +93,37 @@ This upload path is also a way around marketplace caching: the ZIP is built dire
 
 ## Claude Code — manual skills directory
 
+From a release: unpack `prompt-master-<version>.zip` from the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest); it holds one folder, `prompt-master/`, with the manifest already in `references/`:
+
+```bash
+mkdir -p ~/.claude/skills
+unzip prompt-master-<version>.zip -d ~/.claude/skills/
+```
+
+To update, delete `~/.claude/skills/prompt-master` first: unpacking over an old version keeps files the new one no longer has.
+
+From a clone, copy the manifest too:
+
 ```bash
 git clone https://github.com/azagreev/prompt-master-za.git
 cp -r prompt-master-za/plugins/prompt-master/skills/prompt-master ~/.claude/skills/prompt-master
+cp prompt-master-za/plugins/prompt-master/runtime-manifest.json ~/.claude/skills/prompt-master/references/
 ```
 
-The skill directory must contain `SKILL.md` and `references/` at its root — copying the path above gives you exactly that.
+The skill directory must contain `SKILL.md` and `references/` at its root. The second `cp` matters: in the repository the loader's manifest sits two levels above the skill folder, so a copied folder without it makes `references/scripts/pm-load.js` answer `runtime manifest not found or unreadable` for every command.
+
+---
+
+## grok.com — skill upload
+
+The owner's run on 2026-12-13 with v1.80.1; xAI's help does not describe the upload step by step (the [Skills announcement](https://grok.com/news/grok-skills) says only that a skill can be added by uploading a file).
+
+1. Take `prompt-master-<version>.zip` from the [latest release](https://github.com/azagreev/prompt-master-za/releases/latest).
+2. In grok.com open the skills page, press the new-skill button and choose the file upload, then drop the ZIP into the upload window, which accepts `.zip`, `.skill` and `.md`. The owner's interface was Russian: «Навыки» → «Новое» → «Загрузить файл с инструментом». The English labels were not checked.
+3. The skill appears under your own skills; its description starts with the version, for example `v1.80.1.`.
+4. **Update:** delete prompt-master and upload the new ZIP. The edit button on the skill («Изменить») shows its description; the owner did not try replacing the file there.
+
+In that run the installed skill had `references/runtime-manifest.json`. Do not let Grok replace the skill files inside a chat, for example by cloning the repository: the repository folder lacks the manifest, and in the chat where that happened (issue #192) Grok went on with the skill version the chat had started with.
 
 ---
 
