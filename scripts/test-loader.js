@@ -529,25 +529,24 @@ for (const query of ['no-such-alias', 'exa', '5.5', 'flash', 'pro', 'api', 'slid
 // ---- (c3) route alias plus research-mode words ------------------------------
 // Requirement (spec 0012, round 2): route <X>, where X is no alias and names no
 // record, but X minus research-mode words (whole words only) and filler is
-//  - the Fact lookup alias of a Routing index row of tool-profiles.md whose
-//    primary profile is hosted-text or research-browser, or
+//  - the Fact lookup alias of a Routing index row of tool-profiles.md that
+//    links research-browser as its primary profile or in its add-on column, or
 //  - an alias that carries research_alias in index.json, or
 //  - the alias such a row's research_alias points to,
 // prints an error with research_mode {route, add_on: research-browser, template:
 // N}, route being the matched alias's research_alias when it has one. No matches,
-// no selection. Media, coding, builder and workflow aliases keep the plain
-// fallback. Expectations below come from tool-profiles.md and index.json.
+// no selection. Every other row (hosted-text rows without research-browser,
+// media, coding, builders, workflows) keeps the plain fallback. Expectations below come from tool-profiles.md and index.json.
 
 const RESEARCH_ADD_ON = 'references/profiles/research-browser.md';
-const RESEARCH_ROW_PROFILES = new Set(['hosted-text.md', 'research-browser.md']);
 
 const researchRowAliases = new Set();
 for (const line of readText('references/tool-profiles.md').split('\n')) {
   if (!/^\| \*\*/.test(line)) continue;
   const cells = line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim());
   if (cells.length !== 5) continue;
-  const profile = (cells[2].match(/\(profiles\/([^)]+)\)/) || [])[1];
-  if (!RESEARCH_ROW_PROFILES.has(profile)) continue;
+  const named = [cells[2], cells[4]].some((cell) => /\(profiles\/research-browser\.md\)/.test(cell));
+  if (!named) continue;
   for (const match of cells[3].matchAll(/route: `([^`]+)`/g)) researchRowAliases.add(match[1].trim().toLowerCase());
 }
 const routingByAlias = new Map(factsIndex.routing.map((row) => [String(row.alias).toLowerCase(), row]));
@@ -579,11 +578,11 @@ function researchProblems(payload, query, route) {
   return problems;
 }
 
-check('research-mode oracle: text rows found in tool-profiles.md; research_alias names a real alias', () => {
-  for (const alias of ['claude', 'chatgpt', 'gemini', 'perplexity']) {
-    assert(researchRowAliases.has(alias), `${alias} is not a Fact lookup alias of a hosted-text/research-browser row`);
+check('research-mode oracle: research-browser rows found in tool-profiles.md; research_alias names a real alias', () => {
+  for (const alias of ['claude', 'chatgpt', 'grok', 'gemini', 'kimi', 'perplexity']) {
+    assert(researchRowAliases.has(alias), `${alias} is not a Fact lookup alias of a row naming research-browser`);
   }
-  for (const alias of ['image', 'video', 'codex', 'claude-code', 'gamma', 'kimi code', 'zcode']) {
+  for (const alias of ['deepseek', 'qwen', 'glm', 'advisor', 'managed-agents', 'openai-api', 'image', 'video', 'codex', 'claude-code', 'gamma', 'kimi code', 'zcode']) {
     assert(!researchRowAliases.has(alias), `${alias} must not be a research row alias`);
   }
   for (const row of factsIndex.routing) {
@@ -627,7 +626,8 @@ for (const [query, alias] of [
 for (const query of ['deep research', 'exa research', 'Deep Research mode', 'глубокое исследование', 'researchgpt',
   'chatgptresearch', 'midjourney deep research', 'image research', 'video deep research', 'codex research',
   'claude-code deep research', 'claude code research', 'gamma research', 'kimi code research', 'zcode research',
-  'z.ai deep research']) {
+  'z.ai deep research', 'DeepSeek deep research', 'qwen research', 'deep research в glm', 'advisor research',
+  'managed-agents deep research', 'openai-api research']) {
   check(`research-mode plain: ${JSON.stringify(query)} keeps the plain fallback`, () => {
     assert(!isAlias(query) && expectedMatches(query).length === 0, `${query} is an alias or names a record; fixture is wrong`);
     const payload = JSON.parse(runCli(['route', query]).stdout);

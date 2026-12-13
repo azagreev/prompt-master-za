@@ -258,32 +258,30 @@ function profileRouteAliases() {
 // be read, leaves the plain unknown-alias error.
 // A product name with its research mode ("ChatGPT deep research", "Claude
 // Research", "deep research в ChatGPT") is no alias either: it is a research
-// task on that product's text row. When the string minus the mode words is the
-// Fact lookup alias of a hosted-text or research-browser row in tool-profiles.md
+// task on that product's row. When the string minus the mode words is the Fact
+// lookup alias of a row that names research-browser in tool-profiles.md
 // (or a surface alias of that product named by research_alias), say so: the
 // route to retry (the row's research_alias in index.json when it has one, as
 // ChatGPT deep research runs in Work), research-browser as the add-on, and
-// Template N. Media, coding, builder and workflow rows never get the hint. A
+// Template N. Rows without research-browser never get the hint. A
 // string that names a registry record ("kimi-researcher") keeps the record hint
 // below.
 const RESEARCH_MODE_WORDS = /(?<![\p{L}\p{N}])(?:deep[\s_-]*research(?:er)?|deep[\s_-]*search|research(?:er)?|дип[\s_-]*р[еи]с[её]рч\p{L}*|глубок\p{L}*\s+(?:исследовани\p{L}*|поиск\p{L}*|р[еи]с[её]рч\p{L}*)|исследовани\p{L}*|р[еи]с[её]рч\p{L}*)(?![\p{L}\p{N}])/gu;
 const RESEARCH_MODE_FILLER = new Set(['in', 'on', 'via', 'with', 'for', 'the', 'a', 'mode',
   'в', 'во', 'на', 'через', 'с', 'для', 'режим', 'режиме', 'режима']);
 const RESEARCH_ADD_ON = 'references/profiles/research-browser.md';
-const RESEARCH_PROFILES = new Set(['hosted-text.md', 'research-browser.md']);
 
-// Fact lookup aliases of the routing table whose row's primary profile is a
-// text or research one.
+// Fact lookup aliases of the routing table whose row names research-browser,
+// as its primary profile or in its add-on column.
 function researchRowAliases() {
   const text = new Set();
   for (const line of readRuntimeText(TOOL_PROFILES).split('\n')) {
     if (!line.startsWith('| **')) continue;
     const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
-    if (cells.length < 4) continue;
-    const profile = (cells[2].match(/profiles\/([^)\s]+)/) || [])[1];
+    if (cells.length < 5) continue;
     const alias = (cells[3].match(/`([^`]+)`/) || [])[1];
-    if (!profile || !alias) continue;
-    if (RESEARCH_PROFILES.has(profile)) text.add(alias.trim().toLowerCase());
+    if (!alias || !/profiles\/research-browser\.md/.test(`${cells[2]} ${cells[4]}`)) continue;
+    text.add(alias.trim().toLowerCase());
   }
   return { text };
 }

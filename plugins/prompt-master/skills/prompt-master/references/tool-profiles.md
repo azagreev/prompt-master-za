@@ -121,7 +121,7 @@ multi-step autonomous **mission** (decompose and deliver) routes to
 ## Research-mode tie-break
 
 A research mode of a chat product (ChatGPT deep research, Claude Research, or
-«deep research в …» on another hosted-text row) is a research task on that
+«deep research в …» on another row that names research-browser) is a research task on that
 product, not a separate tool and not a route alias. Keep the product's row and
 pass `route` only its alias, without the mode words. The mode is the explicit
 research composite: load [research-browser](profiles/research-browser.md) as the
@@ -131,5 +131,5 @@ serves the mode: ChatGPT deep research runs in Work, so it resolves to
 `chatgpt work` with no Chat-or-Work question. Claude Research is a claude.ai
 feature on paid plans, so the setup line names the app, not the API. When
 `route` gets such an alias plus mode words, its error carries `research_mode`
-with the alias to retry, the add-on, and the template. Media, coding, builder,
-and workflow rows have no research mode here.
+with the alias to retry, the add-on, and the template. A row without
+research-browser has no research mode here.

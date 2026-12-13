@@ -129,16 +129,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   0011: none of 10 answers for «deep research в ChatGPT» read research-browser.md, 7 called
   `route "ChatGPT deep research"` and fell back to `chatgpt chat`). tool-profiles.md gains
   `## Research-mode tie-break`: a research mode of a chat product (ChatGPT deep research, Claude
-  Research, «deep research в …» on a hosted-text row) keeps the product's row, passes `route` only
+  Research, «deep research в …» on another row that names research-browser) keeps the product's row, passes `route` only
   its alias, loads research-browser.md as the one add-on and uses Template N; ChatGPT deep research
   runs in Work (learn.chatgpt.com/docs/web-search), so it resolves to `chatgpt work` with no
   Chat-or-Work question; Claude Research names the app surface. The ChatGPT Chat / Work and Claude
   rows name research-browser in the add-on column; hosted-text.md (Claude, ChatGPT), research-browser.md
   and the OpenAI surface tie-break point to the rule. Registry: optional route field
   `research_alias` (`chatgpt`, `chatgpt chat` → `chatgpt work`), validated to name another alias.
-  `pm-load.js route` with a text/research row's alias plus research-mode words prints
-  `research_mode: {route, add_on, template}` (route = `research_alias` when set); media, coding,
-  builder and workflow rows get no hint; a string that names a registry record keeps `matches`.
+  `pm-load.js route` with the alias of a row that names research-browser plus research-mode words
+  prints `research_mode: {route, add_on, template}` (route = `research_alias` when set); other rows
+  get no hint; a string that names a registry record keeps `matches`. Live run (23 calls, Sonnet 5.5):
+  Template N plus research-browser.md 10/10 against 2/10 on main 8157f15.
 
 ## [1.82.0] - 2026-12-13
 
