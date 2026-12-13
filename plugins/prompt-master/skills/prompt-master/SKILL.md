@@ -32,7 +32,7 @@ Build one prompt by default, ready to paste. Only when the user explicitly asks 
 
 **Output format — Follow this format**
 
-1. One copyable fenced code block holding the deliverable itself for the mode above (`Prompt 1..N` for split); a saved file never replaces it or the Target line. Never emit a second prompt fence. A reply with a deliverable opens with it; above it only one-line labels (`What you'll get:`, `Assumed …:`) or notices (item 5, a saved file), no intro or heading.
+1. One copyable fenced code block holding the deliverable itself for the mode above (`Prompt 1..N` for split); a saved file never replaces it or the Target line. Never emit a second prompt fence. A reply with a deliverable opens with it; above it only one-line labels (`What you'll get:`, `Assumed …:`) or notices (e.g. item 5, a saved file), no intro or heading.
 2. 🎯 Target: [tool name],💡 [One sentence — what was optimized and why]; its labels, `⚙️ Recommended setup:` and `Assumed …:` stay verbatim English, values in the user's language.
 3. `⚙️ Recommended setup:` — a 1-2 line note below the target line; keep it and usage advice outside the fenced prompt. Emit it only when the route resolved through the registry (`pm-load.js route` returned a selected record) and the target still needs a surface, model, or mode choice: the resolved choice, one fit reason, where to change it. Otherwise omit it — never emit it marked `[unverified]`.
 4. If any decision fork is still open at generation time, append a short note: the assumptions you baked in, plus a bullet list of every still-open fork. List the forks — do not bury them as placeholders.

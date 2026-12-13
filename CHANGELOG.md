@@ -127,7 +127,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Output format holds on hosts that restyle it (#206, field check in ChatGPT: 4 chats on a fresh
   skill). Item 1: a reply with a deliverable opens with the fence; above it only one-line labels
-  (`What you'll get:`, `Assumed …:`) or notices (item 5, a saved file), no intro or heading (the chats put an intro paragraph and a «Готовый
+  (`What you'll get:`, `Assumed …:`) or notices (e.g. item 5, a saved file), no intro or heading (the chats put an intro paragraph and a «Готовый
   промпт» heading above it). Item 2: its labels (🎯 Target:, 💡), `⚙️ Recommended setup:` and `Assumed …:` stay verbatim
   English, values in the user's language (the chats wrote «🎯 **Целевая среда — …**» without `Target:`/💡 and «⚙️ **Рекомендую**»
   for `⚙️ Recommended setup:`). NEEDS REVISION: one fork per question, no sub-questions (one card
