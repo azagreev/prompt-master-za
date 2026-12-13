@@ -406,7 +406,7 @@ Output structure: [named sections; tables where comparative; length; attribution
 Source contract (omit for Sonar API): [provider-supported attribution; for tools with prompt-controlled citations, cite retrieved sources only and mark unsourced claims [uncertain]]
 Source priorities + freshness: [domain-appropriate hierarchy; prefer primary only when authoritative; source quality/authority; date horizon]
 Search queries: [no numbers, names, or conclusions in a query that are not in the task or in a retrieved source; start with short broad queries; on a contested question open at least one source per side; end with a "Queries run" list of every query verbatim, where the tool shows its queries; no such list for Sonar API]
-Data gaps & confidence: [REQUIRED compatibility label — what could not be found; claim-to-source traceability; evidence authority/quality/agreement or conflict/coverage/freshness; explicit inference; never model self-confidence]
+Data gaps & confidence: [REQUIRED compatibility label — what could not be found; claim-to-source traceability; evidence authority/quality/agreement or conflict/coverage/freshness; explicit inference; never model self-confidence; when the user listed fields or gave a schema, every field gets a value with its source, or `null` with one line on where it was searched; `null` only for a value that was not found: a found non-numeric answer ("price on request") is a value, and a value from an indirect source stays with that source, tagged `[uncertain]`; for Sonar API: a value (tagged if indirect) or `null`, no per-field URL and no where-searched line]
 ```
 
 **Fast-changing area** (a product, API, price, or model), in this order, also under `no questions`: (1) the area first: if you can search, read 2-3 overview pages of the field the prompt touches (for a product or API: changelog, deprecations, API reference, pricing) with neutral queries (the product name plus docs, changelog, or pricing; no feature, endpoint, or mode name from memory) by the Grounded options rule in [intent.md](intent.md); (2) then the details: take Specific aspects from what you read and tag an aspect from memory alone `[uncertain]`; without search, tag such aspects `[uncertain]`; (3) then the goal: Role + Goal names the decision the report serves, and a missing goal follows the `Assumed goal:` rule in [intent.md](intent.md).
@@ -474,7 +474,10 @@ For every worker, create an isolated packet:
 - Network destinations: [none, or host/service -> exact purpose; deny all other
   egress and never transmit secret values]
 - Stop condition: [when to stop or hand back]
-- Deliverable: [schema/artifact the coordinator can merge]
+- Deliverable: [schema/artifact the coordinator can merge; it opens with
+  `status: done | partial | failed`, plus `stop_reason` (budget, step limit,
+  blocked, no data) when the status is not `done`; a partial result lists what
+  is collected and what is missing]
 - Evidence/tests: [file:line, command output, source citation, or artifact]
 
 Mirror these worker constraints in the visible coordinator plan so the user can
@@ -517,9 +520,10 @@ Handoff block (one agent → next):
 - Evidence required: [proof the deliverable meets criteria]
 - Handoff to: [next agent / role]
 
-Degraded output: if you cannot finish, emit a structured partial result with
-explicit gaps (done / blocked / unknown) — do not refuse, and do not return
-prose in place of the contracted format.
+Degraded output: if you cannot finish, emit a structured partial result that
+opens with `status: partial | failed` and `stop_reason` (budget, step limit,
+blocked, no data) and marks each part done / blocked / unknown — do not refuse,
+and do not return prose in place of the contracted format.
 ```
 
 **#29 HITL gates** — choose the lightest that fits; over-escalation trains the human to rubber-stamp and defeats the gate:

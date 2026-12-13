@@ -123,6 +123,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scripts/test-host-question-checks.js gains [HQC-5] launch arguments, [HQC-6] read confinement and
   log (server.js over stdio), [HQC-7] the case. Not live-run. Not in the skill package.
 
+## [1.82.0] - 2026-12-13
+
+- Subagent return contract (spec 0011; ideas from Firecrawl's open web-agent and the /agent
+  status API): Template N, `Data gaps & confidence` — when the user listed fields or gave a
+  schema, every field gets a value with its source or `null` with one line on where it was
+  searched; `null` only for a value not found (a found non-numeric answer is a value, an
+  indirect source stays tagged `[uncertain]`); for Sonar API a value or `null` only. Managed
+  Agents worker contract: `Deliverable` opens with `status: done | partial | failed`, plus
+  `stop_reason` when not `done`. #28 Degraded output opens with `status: partial | failed` and
+  `stop_reason`. hosted-text.md (Managed Agents) points to the same line instead of
+  `done`/`blocked`; research-browser.md points to the per-field rule. Golden
+  `research-fields-null`, `orchestrator-worker-status` (meaning). Step 0 on main 056fd59: 0/3
+  and 0/3. Live run: per-field rule 6/10 vs 1/10 (not proven; the misses did not load Template N) and status 5/5 vs 0/5. Two other candidates
+  (return a file path instead of large data; do not fan out dependent targets) were dropped:
+  the skill on main already wrote both in 3 of 3 step-0 answers.
+
 ## [1.81.1] - 2026-12-13
 
 - Route alias hint: `pm-load.js route` with a model instead of a route alias («Claude Opus 5.5»,
@@ -3226,6 +3242,7 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
+[1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
 [1.81.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.1
 [1.80.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.0...v1.80.1
 [1.80.0]: https://github.com/azagreev/prompt-master-za/compare/v1.79.4...v1.80.0

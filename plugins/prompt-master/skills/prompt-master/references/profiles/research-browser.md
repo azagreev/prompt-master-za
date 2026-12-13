@@ -32,6 +32,8 @@ Apply prompting constraints from the record without enumerating their membership
   confidence means evidence-backed authority/quality/agreement/freshness, never
   model self-confidence. End with the provider-native attribution form supported
   by the selected surface.
+- When the user lists fields or gives a schema, apply the per-field rule of
+  Template N `Data gaps & confidence` ([templates.md](../templates.md)).
 - Keep guessed numbers, names, and conclusions out of search queries, and require
   a closing list of the queries run, except for Sonar API (Template N, Search queries).
 - Surface only unspecified retrieval controls in an `Assumed settings:` note and
