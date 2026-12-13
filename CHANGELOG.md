@@ -114,7 +114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   control. The K6-24 «round-3 form» mutation is still caught, on the probe and on the owner sample
   of `gamma-assumed-settings`. Not in the skill package.
 
-## [1.81.0] - 2026-12-13
+## [1.82.0] - 2026-12-13
 
 - Subagent return contract (spec 0011; ideas from Firecrawl's open web-agent and the /agent
   status API): Template N, `Data gaps & confidence` — when the user listed fields or gave a
@@ -129,6 +129,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and 0/3. Live run: per-field rule 6/10 vs 1/10 (not proven; the misses did not load Template N) and status 5/5 vs 0/5. Two other candidates
   (return a file path instead of large data; do not fan out dependent targets) were dropped:
   the skill on main already wrote both in 3 of 3 step-0 answers.
+
+## [1.81.1] - 2026-12-13
+
+- Route alias hint: `pm-load.js route` with a model instead of a route alias («Claude Opus 5.5»,
+  `claude-opus-5-5`, a record id) still fails with `unknown route alias`, but when the string names
+  a registry record the error names it and the rows that reach it (`matches: [{record, routes}]`,
+  routes cited in tool-profiles first) and says to run `route <alias> --record <id>`. The loader
+  never picks the row: one model spans several surfaces. A bare word (`flash`, `pro`) is not
+  matched by suffix. Seen in live runs (2026-12-12): 6 of 6 runs naming Opus 5.5 started with such
+  a call and needed a second one. references/tool-profiles.md now says that `route` takes a
+  registry alias and a model name that is not an alias goes to `--record`.
 
 ## [1.80.1] - 2026-12-13
 
@@ -3222,7 +3233,8 @@ Progressive disclosure (идея из апстрим-PR [nidhinjs#13](https://gi
 
 
 
-[1.81.0]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.0
+[1.82.0]: https://github.com/azagreev/prompt-master-za/compare/v1.81.1...v1.82.0
+[1.81.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.1...v1.81.1
 [1.80.1]: https://github.com/azagreev/prompt-master-za/compare/v1.80.0...v1.80.1
 [1.80.0]: https://github.com/azagreev/prompt-master-za/compare/v1.79.4...v1.80.0
 [1.79.4]: https://github.com/azagreev/prompt-master-za/compare/v1.79.3...v1.79.4

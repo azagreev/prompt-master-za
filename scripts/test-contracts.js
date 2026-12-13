@@ -1601,6 +1601,8 @@ const cases = [
     requireMatch(sources.profileIndex, /ChatGPT Chat \/ Work[\s\S]{0,240}route: `chatgpt`/i, 'profile index missing ChatGPT route');
     requireMatch(sources.profileIndex, /OpenAI API[\s\S]{0,240}route: `openai-api`/i, 'profile index missing OpenAI API route');
     requireMatch(sources.profileIndex, /\| \*\*Codex\*\*[\s\S]{0,240}coding-agents[\s\S]{0,120}route: `codex`/i, 'profile index missing Codex route');
+    // Route alias hint (PR 198): all 6 live runs naming Opus 5.5 first passed the model to route.
+    requireMatch(sources.profileIndex, /`pm-load\.js route` takes a registry alias[\s\S]{0,160}model\s+name that is not an alias goes to\s+`--record <record id>`/, '[ROUTE-ALIAS] tool-profiles.md must say that route takes a registry alias and a model name goes to --record');
   },
 
   function PMO_04_surfaceSpecificMultiAgentTemplateContract() {
